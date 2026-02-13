@@ -222,6 +222,50 @@ export function useTradeData() {
     setTrades((prev) => prev.filter((t) => t.id !== tradeId));
   }, [user, trades]);
 
+  // Fetch all trades across all accounts for overview
+  const fetchAllAccountsData = useCallback(async () => {
+    if (!user) return [];
+    const { data } = await supabase
+      .from("trades")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
+    if (!data) return [];
+    return data.map((t) => ({
+      id: Date.parse(t.created_at),
+      pair: t.pair,
+      direction: t.direction as "Long" | "Short",
+      entry: t.entry_price,
+      exit: t.exit_price,
+      pnl: t.pnl,
+      notes: t.notes,
+      date: t.trade_date,
+      time: t.trade_time,
+      category: t.category || "Forex",
+      dbId: t.id,
+      accountId: t.account_id,
+    }));
+  }, [user]);
+
+  // Fetch all capital adjustments across all accounts
+  const fetchAllAdjustments = useCallback(async () => {
+    if (!user) return [];
+    const { data } = await supabase
+      .from("capital_adjustments")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true });
+    if (!data) return [];
+    return data.map((a) => ({
+      id: Date.parse(a.created_at),
+      type: a.type as "deposit" | "withdrawal",
+      amount: Number(a.amount),
+      date: a.date,
+      dbId: a.id,
+      accountId: a.account_id,
+    }));
+  }, [user]);
+
   return {
     accounts,
     activeAccountId,
@@ -244,5 +288,7 @@ export function useTradeData() {
     deleteTrade,
     setTrades,
     setCapitalAdjustments,
+    fetchAllAccountsData,
+    fetchAllAdjustments,
   };
 }
