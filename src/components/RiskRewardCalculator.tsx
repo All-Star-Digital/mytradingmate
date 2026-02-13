@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { Target } from "lucide-react";
+import { Target, Coins } from "lucide-react";
 
 const RiskRewardCalculator = () => {
   const [entry, setEntry] = useState("");
   const [stopLoss, setStopLoss] = useState("");
   const [takeProfit, setTakeProfit] = useState("");
+
+  const [riskCapital, setRiskCapital] = useState("100");
+  const [tokenPrice, setTokenPrice] = useState("");
 
   const risk = Math.abs(parseFloat(entry || "0") - parseFloat(stopLoss || "0"));
   const reward = Math.abs(parseFloat(takeProfit || "0") - parseFloat(entry || "0"));
@@ -98,6 +101,61 @@ const RiskRewardCalculator = () => {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Token Purchase Calculator */}
+      <div className="mt-10">
+        <h2 className="text-2xl font-bold text-foreground">Token Purchase Calculator</h2>
+        <p className="text-muted-foreground text-sm mt-1">See how many tokens your risk capital can buy</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-card border border-border rounded-lg p-6 space-y-5">
+          <h3 className="font-semibold text-foreground flex items-center gap-2">
+            <Coins className="w-4 h-4 text-primary" />
+            Purchase Setup
+          </h3>
+
+          {[
+            { label: "Risk Capital ($)", value: riskCapital, setter: setRiskCapital, placeholder: "100" },
+            { label: "Token Price ($)", value: tokenPrice, setter: setTokenPrice, placeholder: "0.50" },
+          ].map((field) => (
+            <div key={field.label}>
+              <label className="text-sm text-muted-foreground block mb-1.5">{field.label}</label>
+              <input
+                type="number"
+                value={field.value}
+                onChange={(e) => field.setter(e.target.value)}
+                placeholder={field.placeholder}
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              />
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-4">
+          <div className="bg-card border border-primary/20 rounded-lg p-6 glow-primary">
+            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Tokens You Can Buy</p>
+            <p className="text-4xl font-bold font-mono text-primary">
+              {parseFloat(tokenPrice) > 0 ? (parseFloat(riskCapital || "0") / parseFloat(tokenPrice)).toLocaleString(undefined, { maximumFractionDigits: 2 }) : "—"}
+            </p>
+            <p className="text-sm text-muted-foreground mt-1">tokens</p>
+          </div>
+
+          <div className="bg-card border border-border rounded-lg p-6">
+            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Cost Per Token</p>
+            <p className="text-2xl font-bold font-mono text-foreground">
+              {parseFloat(tokenPrice) > 0 ? `$${parseFloat(tokenPrice).toFixed(6)}` : "—"}
+            </p>
+          </div>
+
+          <div className="bg-card border border-border rounded-lg p-6">
+            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Investment</p>
+            <p className="text-2xl font-bold font-mono text-foreground">
+              ${parseFloat(riskCapital || "0").toFixed(2)}
+            </p>
           </div>
         </div>
       </div>
