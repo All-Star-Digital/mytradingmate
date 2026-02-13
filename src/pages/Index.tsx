@@ -21,7 +21,7 @@ const Index = () => {
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
-      <main className="flex-1 p-8 overflow-auto">
+      <main className="flex-1 p-4 pt-18 lg:p-8 overflow-auto">
         {renderView()}
       </main>
     </div>
