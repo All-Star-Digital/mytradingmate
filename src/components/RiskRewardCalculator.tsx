@@ -1,0 +1,108 @@
+import { useState } from "react";
+import { Target } from "lucide-react";
+
+const RiskRewardCalculator = () => {
+  const [entry, setEntry] = useState("");
+  const [stopLoss, setStopLoss] = useState("");
+  const [takeProfit, setTakeProfit] = useState("");
+
+  const risk = Math.abs(parseFloat(entry || "0") - parseFloat(stopLoss || "0"));
+  const reward = Math.abs(parseFloat(takeProfit || "0") - parseFloat(entry || "0"));
+  const ratio = risk > 0 ? reward / risk : 0;
+  const isGoodRatio = ratio >= 2;
+
+  const riskPercent = risk + reward > 0 ? (risk / (risk + reward)) * 100 : 50;
+  const rewardPercent = risk + reward > 0 ? (reward / (risk + reward)) * 100 : 50;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-foreground">Risk/Reward Calculator</h2>
+        <p className="text-muted-foreground text-sm mt-1">Evaluate trade quality before you enter</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-card border border-border rounded-lg p-6 space-y-5">
+          <h3 className="font-semibold text-foreground flex items-center gap-2">
+            <Target className="w-4 h-4 text-primary" />
+            Trade Setup
+          </h3>
+
+          {[
+            { label: "Entry Price", value: entry, setter: setEntry, placeholder: "1.0850" },
+            { label: "Stop Loss", value: stopLoss, setter: setStopLoss, placeholder: "1.0800" },
+            { label: "Take Profit", value: takeProfit, setter: setTakeProfit, placeholder: "1.0950" },
+          ].map((field) => (
+            <div key={field.label}>
+              <label className="text-sm text-muted-foreground block mb-1.5">{field.label}</label>
+              <input
+                type="number"
+                value={field.value}
+                onChange={(e) => field.setter(e.target.value)}
+                placeholder={field.placeholder}
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              />
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-4">
+          <div className={`bg-card border rounded-lg p-6 ${isGoodRatio && ratio > 0 ? "border-profit glow-primary" : ratio > 0 ? "border-loss glow-loss" : "border-border"}`}>
+            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Risk : Reward Ratio</p>
+            <p className={`text-4xl font-bold font-mono ${isGoodRatio ? "text-profit" : ratio > 0 ? "text-loss" : "text-foreground"}`}>
+              {ratio > 0 ? `1 : ${ratio.toFixed(1)}` : "—"}
+            </p>
+            {ratio > 0 && (
+              <p className={`text-sm mt-2 font-medium ${isGoodRatio ? "text-profit" : "text-loss"}`}>
+                {isGoodRatio ? "✓ Good trade setup" : "✗ Consider a better entry"}
+              </p>
+            )}
+          </div>
+
+          {/* Visual bar */}
+          <div className="bg-card border border-border rounded-lg p-6">
+            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3">Visual Breakdown</p>
+            <div className="flex rounded-lg overflow-hidden h-8">
+              <div
+                className="bg-loss/10 border-r border-background flex items-center justify-center transition-all duration-500"
+                style={{ width: `${riskPercent}%` }}
+              >
+                <span className="text-xs font-mono text-loss font-medium">Risk</span>
+              </div>
+              <div
+                className="bg-profit/10 flex items-center justify-center transition-all duration-500"
+                style={{ width: `${rewardPercent}%` }}
+              >
+                <span className="text-xs font-mono text-profit font-medium">Reward</span>
+              </div>
+            </div>
+            <div className="flex justify-between mt-2">
+              <span className="text-xs font-mono text-loss">{risk > 0 ? risk.toFixed(4) : "—"}</span>
+              <span className="text-xs font-mono text-profit">{reward > 0 ? reward.toFixed(4) : "—"}</span>
+            </div>
+          </div>
+
+          <div className="bg-card border border-border rounded-lg p-6">
+            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Quick Assessment</p>
+            <div className="space-y-2">
+              {[
+                { label: "Minimum R:R (1:2)", met: ratio >= 2 },
+                { label: "Good R:R (1:3)", met: ratio >= 3 },
+                { label: "Excellent R:R (1:4+)", met: ratio >= 4 },
+              ].map((check) => (
+                <div key={check.label} className="flex items-center gap-2 text-sm">
+                  <span className={check.met ? "text-profit" : "text-muted-foreground"}>
+                    {check.met ? "●" : "○"}
+                  </span>
+                  <span className={check.met ? "text-foreground" : "text-muted-foreground"}>{check.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default RiskRewardCalculator;
