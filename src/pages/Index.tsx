@@ -18,6 +18,7 @@ export interface Trade {
   notes: string;
   date: string;
   time: string;
+  category: string;
   dbId?: string;
 }
 

@@ -1,5 +1,5 @@
 import { Plus, X, Clock } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import type { Trade } from "@/pages/Index";
 
 type TimezoneOption = "America/New_York" | "UTC" | "America/Chicago";
@@ -9,6 +9,8 @@ const TIMEZONE_LABELS: Record<TimezoneOption, string> = {
   "UTC": "UTC",
   "America/Chicago": "Chicago (CT / CME)",
 };
+
+const DEFAULT_CATEGORIES = ["All", "Forex", "Crypto", "ETFs", "Stocks", "Options", "Futures"];
 
 const formatTimeForTz = (isoDate: string, time: string, tz: TimezoneOption): string => {
   if (!isoDate || !time) return "";
@@ -47,11 +49,13 @@ interface TradeJournalProps {
 
 const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ pair: "", direction: "Long" as "Long" | "Short", entry: "", exit: "", pnl: "", notes: "" });
+  const [form, setForm] = useState({ pair: "", direction: "Long" as "Long" | "Short", entry: "", exit: "", pnl: "", notes: "", category: "Forex" });
   const [formDate, setFormDate] = useState(getNowDate());
   const [formTime, setFormTime] = useState(getNowTime());
   const [targetPercent, setTargetPercent] = useState("");
   const [timezone, setTimezone] = useState<TimezoneOption>("America/New_York");
+  const [activeCategory, setActiveCategory] = useState("All");
+  const [customCategory, setCustomCategory] = useState("");
 
   const entryNum = parseFloat(form.entry);
   const calculatedExit = !isNaN(entryNum) && targetPercent
@@ -60,10 +64,24 @@ const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
       : entryNum * (1 - parseFloat(targetPercent) / 100)
     ) : null;
 
+  // Derive all unique categories from trades + defaults
+  const allCategories = useMemo(() => {
+    const fromTrades = trades.map((t) => t.category).filter(Boolean);
+    const merged = new Set([...DEFAULT_CATEGORIES.slice(1), ...fromTrades]);
+    return ["All", ...Array.from(merged).sort()];
+  }, [trades]);
+
+  const filteredTrades = useMemo(() => {
+    if (activeCategory === "All") return trades;
+    return trades.filter((t) => t.category === activeCategory);
+  }, [trades, activeCategory]);
+
   const handleAddTrade = () => {
     if (!form.pair || !form.entry) return;
-    addTrade({ ...form, date: formDate, time: formTime });
-    setForm({ pair: "", direction: "Long", entry: "", exit: "", pnl: "", notes: "" });
+    const category = customCategory.trim() || form.category;
+    addTrade({ ...form, category, date: formDate, time: formTime });
+    setForm({ pair: "", direction: "Long", entry: "", exit: "", pnl: "", notes: "", category: form.category });
+    setCustomCategory("");
     setFormDate(getNowDate());
     setFormTime(getNowTime());
     setShowForm(false);
@@ -77,7 +95,6 @@ const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
           <p className="text-muted-foreground text-sm mt-1">Log and review your trades</p>
         </div>
         <div className="flex items-center gap-3">
-          {/* Timezone Selector */}
           <div className="flex items-center gap-1.5 bg-muted border border-border rounded-lg px-3 py-2">
             <Clock className="w-3.5 h-3.5 text-muted-foreground" />
             <select
@@ -100,10 +117,66 @@ const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
         </div>
       </div>
 
+      {/* Category Tabs */}
+      <div className="flex items-center gap-2 flex-wrap">
+        {allCategories.map((cat) => (
+          <button
+            key={cat}
+            onClick={() => setActiveCategory(cat)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              activeCategory === cat
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground hover:text-foreground hover:bg-accent"
+            }`}
+          >
+            {cat}
+            {cat !== "All" && (
+              <span className="ml-1.5 opacity-70">
+                ({trades.filter((t) => t.category === cat).length})
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
       {showForm && (
         <div className="bg-card border border-primary/20 rounded-lg p-6 animate-slide-up glow-primary">
           <h3 className="font-semibold text-foreground mb-4">Log Trade</h3>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            {/* Category */}
+            <div>
+              <label className="text-sm text-muted-foreground block mb-1.5">Category</label>
+              <select
+                value={customCategory ? "__custom__" : form.category}
+                onChange={(e) => {
+                  if (e.target.value === "__custom__") {
+                    setCustomCategory("");
+                  } else {
+                    setCustomCategory("");
+                    setForm({ ...form, category: e.target.value });
+                  }
+                }}
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              >
+                {DEFAULT_CATEGORIES.slice(1).map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+                {/* Show any custom categories from existing trades */}
+                {allCategories.filter((c) => c !== "All" && !DEFAULT_CATEGORIES.includes(c)).map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+                <option value="__custom__">+ Custom...</option>
+              </select>
+              {(customCategory !== "" || form.category === "__custom__") && (
+                <input
+                  value={customCategory}
+                  onChange={(e) => setCustomCategory(e.target.value)}
+                  placeholder="e.g. Commodities"
+                  className="w-full mt-2 bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                  autoFocus
+                />
+              )}
+            </div>
             {/* Date & Time */}
             <div>
               <label className="text-sm text-muted-foreground block mb-1.5">Date</label>
@@ -128,7 +201,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
               <input
                 value={form.pair}
                 onChange={(e) => setForm({ ...form, pair: e.target.value })}
-                placeholder="EUR/USD"
+                placeholder="EUR/USD, BTC, SPY..."
                 className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
               />
             </div>
@@ -228,7 +301,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                {["Date & Time", "Pair", "Direction", "Entry", "Exit", "P&L", "Notes", ""].map((h) => (
+                {["Date & Time", "Category", "Pair", "Direction", "Entry", "Exit", "P&L", "Notes", ""].map((h) => (
                   <th key={h} className="text-left text-xs text-muted-foreground uppercase tracking-wider font-medium px-4 py-3">
                     {h}
                   </th>
@@ -236,7 +309,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
               </tr>
             </thead>
             <tbody>
-              {trades.map((trade) => (
+              {filteredTrades.map((trade) => (
                 <tr key={trade.id} className="border-b border-border last:border-0 hover:bg-accent/50 transition-colors">
                   <td className="px-4 py-3">
                     <div className="text-sm text-foreground font-mono">{trade.date}</div>
@@ -246,6 +319,11 @@ const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
                         {timezone === "UTC" ? "UTC" : timezone === "America/New_York" ? "ET" : "CT"}
                       </span>
                     </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="text-xs px-2 py-0.5 rounded bg-accent text-muted-foreground font-medium">
+                      {trade.category}
+                    </span>
                   </td>
                   <td className="px-4 py-3 text-sm font-mono font-medium text-foreground">{trade.pair}</td>
                   <td className="px-4 py-3">
@@ -270,10 +348,12 @@ const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
                   </td>
                 </tr>
               ))}
-              {trades.length === 0 && (
+              {filteredTrades.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-12 text-center text-muted-foreground text-sm">
-                    No trades logged yet. Click "New Trade" to get started.
+                  <td colSpan={9} className="px-4 py-12 text-center text-muted-foreground text-sm">
+                    {activeCategory === "All"
+                      ? 'No trades logged yet. Click "New Trade" to get started.'
+                      : `No ${activeCategory} trades yet.`}
                   </td>
                 </tr>
               )}

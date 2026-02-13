@@ -74,6 +74,7 @@ export function useTradeData() {
             notes: t.notes,
             date: t.trade_date,
             time: t.trade_time,
+            category: (t as any).category || "Forex",
             dbId: t.id,
           }))
         );
@@ -155,6 +156,7 @@ export function useTradeData() {
         notes: trade.notes,
         trade_date: trade.date,
         trade_time: trade.time,
+        category: trade.category,
       })
       .select()
       .single();
@@ -171,6 +173,7 @@ export function useTradeData() {
           notes: data.notes,
           date: data.trade_date,
           time: data.trade_time,
+          category: (data as any).category || "Forex",
           dbId: data.id,
         },
         ...prev,

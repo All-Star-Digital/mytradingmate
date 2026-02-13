@@ -88,6 +88,7 @@ export type Database = {
       }
       trades: {
         Row: {
+          category: string
           created_at: string
           direction: string
           entry_price: string
@@ -101,6 +102,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          category?: string
           created_at?: string
           direction: string
           entry_price: string
@@ -114,6 +116,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          category?: string
           created_at?: string
           direction?: string
           entry_price?: string
