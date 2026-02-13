@@ -210,11 +210,15 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
               }`}
             >
               {cat}
-              {cat !== "All" && (
-                <span className="ml-1.5 opacity-70">
-                  ({trades.filter((t) => t.category === cat).length})
-                </span>
-              )}
+              {cat !== "All" && (() => {
+                const tradeCount = trades.filter((t) => t.category === cat).length;
+                const tickerCount = getTickersForCategory(cat).length;
+                return (
+                  <span className="ml-1.5 opacity-70">
+                    ({tradeCount} {tradeCount === 1 ? "trade" : "trades"}{tickerCount > 0 ? ` · ${tickerCount} ${tickerCount === 1 ? "ticker" : "tickers"}` : ""})
+                  </span>
+                );
+              })()}
             </button>
           ))}
         </div>
