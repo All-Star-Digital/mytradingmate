@@ -41,10 +41,11 @@ const getNowDate = (): string => {
 
 interface TradeJournalProps {
   trades: Trade[];
-  setTrades: React.Dispatch<React.SetStateAction<Trade[]>>;
+  addTrade: (trade: Omit<Trade, "id">) => void;
+  deleteTrade: (tradeId: number) => void;
 }
 
-const TradeJournal = ({ trades, setTrades }: TradeJournalProps) => {
+const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ pair: "", direction: "Long" as "Long" | "Short", entry: "", exit: "", pnl: "", notes: "" });
   const [formDate, setFormDate] = useState(getNowDate());
@@ -59,20 +60,13 @@ const TradeJournal = ({ trades, setTrades }: TradeJournalProps) => {
       : entryNum * (1 - parseFloat(targetPercent) / 100)
     ) : null;
 
-  const addTrade = () => {
+  const handleAddTrade = () => {
     if (!form.pair || !form.entry) return;
-    setTrades((prev) => [
-      { ...form, id: Date.now(), date: formDate, time: formTime },
-      ...prev,
-    ]);
+    addTrade({ ...form, date: formDate, time: formTime });
     setForm({ pair: "", direction: "Long", entry: "", exit: "", pnl: "", notes: "" });
     setFormDate(getNowDate());
     setFormTime(getNowTime());
     setShowForm(false);
-  };
-
-  const deleteTrade = (id: number) => {
-    setTrades((prev) => prev.filter((t) => t.id !== id));
   };
 
   return (
@@ -214,7 +208,7 @@ const TradeJournal = ({ trades, setTrades }: TradeJournalProps) => {
           </div>
           <div className="flex gap-3 mt-4">
             <button
-              onClick={addTrade}
+              onClick={handleAddTrade}
               className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
             >
               Save Trade
