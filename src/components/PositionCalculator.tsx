@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Calculator, TrendingUp, TrendingDown, Plus, Minus, Wallet, Lock, Unlock } from "lucide-react";
+import { Calculator, TrendingUp, TrendingDown, Plus, Minus, Wallet, Lock, Unlock, Pencil, Trash2, Check, X } from "lucide-react";
 import type { CapitalAdjustment } from "@/pages/Index";
 
 interface PositionCalculatorProps {
@@ -8,6 +8,8 @@ interface PositionCalculatorProps {
   setInitialCapital: (val: number) => void;
   capitalAdjustments: CapitalAdjustment[];
   addCapitalAdjustment: (type: "deposit" | "withdrawal", amount: number) => void;
+  updateCapitalAdjustment: (adjId: number, type: "deposit" | "withdrawal", amount: number) => void;
+  deleteCapitalAdjustment: (adjId: number) => void;
   totalPnl: number;
   totalAdjustments: number;
   isLocked: boolean;
@@ -20,6 +22,8 @@ const PositionCalculator = ({
   setInitialCapital,
   capitalAdjustments,
   addCapitalAdjustment,
+  updateCapitalAdjustment,
+  deleteCapitalAdjustment,
   totalPnl,
   totalAdjustments,
   isLocked,
@@ -31,6 +35,9 @@ const PositionCalculator = ({
   const [capitalInput, setCapitalInput] = useState("");
   const [initialInput, setInitialInput] = useState(initialCapital.toString());
   const [hasSetInitial, setHasSetInitial] = useState(initialCapital > 0);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editType, setEditType] = useState<"deposit" | "withdrawal">("deposit");
+  const [editAmount, setEditAmount] = useState("");
 
   const riskAmount = (accountSize * parseFloat(riskPercent || "0")) / 100;
   const priceDiff = Math.abs(parseFloat(entryPrice || "0") - parseFloat(stopLoss || "0"));
@@ -53,6 +60,22 @@ const PositionCalculator = ({
     addCapitalAdjustment(type, amount);
     setCapitalInput("");
   };
+
+  const startEdit = (adj: CapitalAdjustment) => {
+    setEditingId(adj.id);
+    setEditType(adj.type);
+    setEditAmount(adj.amount.toString());
+  };
+
+  const saveEdit = () => {
+    if (editingId === null) return;
+    const amount = parseFloat(editAmount);
+    if (isNaN(amount) || amount <= 0) return;
+    updateCapitalAdjustment(editingId, editType, amount);
+    setEditingId(null);
+  };
+
+  const cancelEdit = () => setEditingId(null);
 
   return (
     <div className="space-y-6">
@@ -146,23 +169,60 @@ const PositionCalculator = ({
         </div>
 
         {capitalAdjustments.length > 0 && (
-          <div className="mt-4 space-y-1.5 max-h-32 overflow-y-auto">
+          <div className="mt-4 space-y-1.5 max-h-40 overflow-y-auto">
             {capitalAdjustments.map((adj) => (
               <div key={adj.id} className="flex items-center justify-between text-xs py-1.5 border-b border-border last:border-0">
-                <div className="flex items-center gap-2">
-                  {adj.type === "deposit" ? (
-                    <Plus className="w-3 h-3 text-profit" />
-                  ) : (
-                    <Minus className="w-3 h-3 text-loss" />
-                  )}
-                  <span className="text-muted-foreground capitalize">{adj.type}</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className={`font-mono font-medium ${adj.type === "deposit" ? "text-profit" : "text-loss"}`}>
-                    {adj.type === "deposit" ? "+" : "-"}${adj.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </span>
-                  <span className="text-muted-foreground">{adj.date}</span>
-                </div>
+                {editingId === adj.id ? (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={editType}
+                        onChange={(e) => setEditType(e.target.value as "deposit" | "withdrawal")}
+                        className="bg-muted border border-border rounded px-1.5 py-1 text-xs text-foreground"
+                      >
+                        <option value="deposit">Deposit</option>
+                        <option value="withdrawal">Withdrawal</option>
+                      </select>
+                      <input
+                        type="number"
+                        value={editAmount}
+                        onChange={(e) => setEditAmount(e.target.value)}
+                        className="w-24 bg-muted border border-border rounded px-2 py-1 text-xs font-mono text-foreground"
+                      />
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button onClick={saveEdit} className="p-1 rounded hover:bg-profit/10 text-profit transition-colors">
+                        <Check className="w-3.5 h-3.5" />
+                      </button>
+                      <button onClick={cancelEdit} className="p-1 rounded hover:bg-loss/10 text-loss transition-colors">
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-2">
+                      {adj.type === "deposit" ? (
+                        <Plus className="w-3 h-3 text-profit" />
+                      ) : (
+                        <Minus className="w-3 h-3 text-loss" />
+                      )}
+                      <span className="text-muted-foreground capitalize">{adj.type}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={`font-mono font-medium ${adj.type === "deposit" ? "text-profit" : "text-loss"}`}>
+                        {adj.type === "deposit" ? "+" : "-"}${adj.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                      </span>
+                      <span className="text-muted-foreground">{adj.date}</span>
+                      <button onClick={() => startEdit(adj)} className="p-1 rounded hover:bg-accent text-muted-foreground hover:text-foreground transition-colors">
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                      <button onClick={() => deleteCapitalAdjustment(adj.id)} className="p-1 rounded hover:bg-loss/10 text-muted-foreground hover:text-loss transition-colors">
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             ))}
           </div>

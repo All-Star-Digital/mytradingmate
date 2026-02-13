@@ -50,6 +50,7 @@ export function useTradeData() {
             type: a.type as "deposit" | "withdrawal",
             amount: Number(a.amount),
             date: a.date,
+            dbId: a.id,
           }))
         );
       }
@@ -113,10 +114,32 @@ export function useTradeData() {
     if (data) {
       setCapitalAdjustments((prev) => [
         ...prev,
-        { id: Date.parse(data.created_at), type: data.type as "deposit" | "withdrawal", amount: Number(data.amount), date: data.date },
+        { id: Date.parse(data.created_at), type: data.type as "deposit" | "withdrawal", amount: Number(data.amount), date: data.date, dbId: data.id },
       ]);
     }
   }, [user]);
+
+  const updateCapitalAdjustment = useCallback(async (adjId: number, type: "deposit" | "withdrawal", amount: number) => {
+    if (!user) return;
+    const adj = capitalAdjustments.find((a) => a.id === adjId);
+    if (!adj?.dbId) return;
+    await supabase
+      .from("capital_adjustments")
+      .update({ type, amount })
+      .eq("id", adj.dbId);
+    setCapitalAdjustments((prev) =>
+      prev.map((a) => (a.id === adjId ? { ...a, type, amount } : a))
+    );
+  }, [user, capitalAdjustments]);
+
+  const deleteCapitalAdjustment = useCallback(async (adjId: number) => {
+    if (!user) return;
+    const adj = capitalAdjustments.find((a) => a.id === adjId);
+    if (adj?.dbId) {
+      await supabase.from("capital_adjustments").delete().eq("id", adj.dbId);
+    }
+    setCapitalAdjustments((prev) => prev.filter((a) => a.id !== adjId));
+  }, [user, capitalAdjustments]);
 
   const addTrade = useCallback(async (trade: Omit<Trade, "id">) => {
     if (!user) return;
@@ -173,6 +196,8 @@ export function useTradeData() {
     setInitialCapital,
     setIsLocked,
     addCapitalAdjustment,
+    updateCapitalAdjustment,
+    deleteCapitalAdjustment,
     addTrade,
     deleteTrade,
     setTrades,
