@@ -1,6 +1,7 @@
-import { Plus, X, Clock } from "lucide-react";
+import { Plus, X, Clock, Settings, Trash2 } from "lucide-react";
 import { useState, useMemo } from "react";
 import type { Trade } from "@/pages/Index";
+import type { CategoryTicker } from "@/hooks/useCategoryTickers";
 
 type TimezoneOption = "America/New_York" | "UTC" | "America/Chicago";
 
@@ -45,9 +46,13 @@ interface TradeJournalProps {
   trades: Trade[];
   addTrade: (trade: Omit<Trade, "id">) => void;
   deleteTrade: (tradeId: number) => void;
+  categoryTickers: CategoryTicker[];
+  addTicker: (category: string, ticker: string) => Promise<void>;
+  removeTicker: (tickerId: string) => Promise<void>;
+  getTickersForCategory: (category: string) => CategoryTicker[];
 }
 
-const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
+const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicker, removeTicker, getTickersForCategory }: TradeJournalProps) => {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ pair: "", direction: "Long" as "Long" | "Short", entry: "", exit: "", pnl: "", notes: "", category: "Forex" });
   const [formDate, setFormDate] = useState(getNowDate());
@@ -56,6 +61,9 @@ const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
   const [timezone, setTimezone] = useState<TimezoneOption>("America/New_York");
   const [activeCategory, setActiveCategory] = useState("All");
   const [customCategory, setCustomCategory] = useState("");
+  const [showTickerManager, setShowTickerManager] = useState(false);
+  const [manageCategory, setManageCategory] = useState("Forex");
+  const [newTickerInput, setNewTickerInput] = useState("");
 
   const entryNum = parseFloat(form.entry);
   const calculatedExit = !isNaN(entryNum) && targetPercent
@@ -64,7 +72,6 @@ const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
       : entryNum * (1 - parseFloat(targetPercent) / 100)
     ) : null;
 
-  // Derive all unique categories from trades + defaults
   const allCategories = useMemo(() => {
     const fromTrades = trades.map((t) => t.category).filter(Boolean);
     const merged = new Set([...DEFAULT_CATEGORIES.slice(1), ...fromTrades]);
@@ -75,6 +82,11 @@ const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
     if (activeCategory === "All") return trades;
     return trades.filter((t) => t.category === activeCategory);
   }, [trades, activeCategory]);
+
+  // Get tickers for the currently selected form category
+  const currentFormCategory = customCategory.trim() || form.category;
+  const tickersForFormCategory = getTickersForCategory(currentFormCategory);
+  const tickersForManageCategory = getTickersForCategory(manageCategory);
 
   const handleAddTrade = () => {
     if (!form.pair || !form.entry) return;
@@ -87,6 +99,12 @@ const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
     setShowForm(false);
   };
 
+  const handleAddTicker = async () => {
+    if (!newTickerInput.trim()) return;
+    await addTicker(manageCategory, newTickerInput);
+    setNewTickerInput("");
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -95,6 +113,14 @@ const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
           <p className="text-muted-foreground text-sm mt-1">Log and review your trades</p>
         </div>
         <div className="flex items-center gap-3">
+          <button
+            onClick={() => setShowTickerManager(!showTickerManager)}
+            className="flex items-center gap-2 px-3 py-2.5 bg-muted text-muted-foreground rounded-lg text-sm font-medium hover:text-foreground transition-colors border border-border"
+            title="Manage Tickers"
+          >
+            <Settings className="w-4 h-4" />
+            Tickers
+          </button>
           <div className="flex items-center gap-1.5 bg-muted border border-border rounded-lg px-3 py-2">
             <Clock className="w-3.5 h-3.5 text-muted-foreground" />
             <select
@@ -116,6 +142,59 @@ const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
           </button>
         </div>
       </div>
+
+      {/* Ticker Manager */}
+      {showTickerManager && (
+        <div className="bg-card border border-border rounded-lg p-5 animate-slide-up">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold text-foreground">Manage Tickers by Category</h3>
+            <button onClick={() => setShowTickerManager(false)} className="text-muted-foreground hover:text-foreground">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex items-center gap-3 mb-4">
+            <label className="text-sm text-muted-foreground">Category:</label>
+            <select
+              value={manageCategory}
+              onChange={(e) => setManageCategory(e.target.value)}
+              className="bg-muted border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 [&>option]:bg-card [&>option]:text-foreground"
+            >
+              {allCategories.filter((c) => c !== "All").map((cat) => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-center gap-2 mb-3">
+            <input
+              value={newTickerInput}
+              onChange={(e) => setNewTickerInput(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleAddTicker()}
+              placeholder="Add ticker (e.g. BTC, AAPL)"
+              className="flex-1 bg-muted border border-border rounded-lg px-3 py-2 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+            />
+            <button
+              onClick={handleAddTicker}
+              className="px-3 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+          </div>
+          {tickersForManageCategory.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {tickersForManageCategory.map((t) => (
+                <span key={t.id} className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-muted border border-border rounded-lg text-sm font-mono text-foreground">
+                  {t.ticker}
+                  <button onClick={() => removeTicker(t.id)} className="text-muted-foreground hover:text-loss transition-colors">
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">No tickers added for {manageCategory} yet.</p>
+          )}
+        </div>
+      )}
 
       {/* Category Tabs */}
       <div className="flex items-center gap-2 flex-wrap">
@@ -153,15 +232,14 @@ const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
                     setCustomCategory("");
                   } else {
                     setCustomCategory("");
-                    setForm({ ...form, category: e.target.value });
+                    setForm({ ...form, category: e.target.value, pair: "" });
                   }
                 }}
-                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all [&>option]:bg-card [&>option]:text-foreground"
               >
                 {DEFAULT_CATEGORIES.slice(1).map((cat) => (
                   <option key={cat} value={cat}>{cat}</option>
                 ))}
-                {/* Show any custom categories from existing trades */}
                 {allCategories.filter((c) => c !== "All" && !DEFAULT_CATEGORIES.includes(c)).map((cat) => (
                   <option key={cat} value={cat}>{cat}</option>
                 ))}
@@ -196,21 +274,47 @@ const TradeJournal = ({ trades, addTrade, deleteTrade }: TradeJournalProps) => {
                 className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
               />
             </div>
+            {/* Pair/Symbol - now with dropdown if tickers exist */}
             <div>
               <label className="text-sm text-muted-foreground block mb-1.5">Pair/Symbol</label>
-              <input
-                value={form.pair}
-                onChange={(e) => setForm({ ...form, pair: e.target.value })}
-                placeholder="EUR/USD, BTC, SPY..."
-                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-              />
+              {tickersForFormCategory.length > 0 ? (
+                <div className="space-y-2">
+                  <select
+                    value={form.pair}
+                    onChange={(e) => setForm({ ...form, pair: e.target.value })}
+                    className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all [&>option]:bg-card [&>option]:text-foreground"
+                  >
+                    <option value="">Select ticker...</option>
+                    {tickersForFormCategory.map((t) => (
+                      <option key={t.id} value={t.ticker}>{t.ticker}</option>
+                    ))}
+                    <option value="__manual__">Type manually...</option>
+                  </select>
+                  {form.pair === "__manual__" && (
+                    <input
+                      value=""
+                      onChange={(e) => setForm({ ...form, pair: e.target.value })}
+                      placeholder="EUR/USD, BTC, SPY..."
+                      className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                      autoFocus
+                    />
+                  )}
+                </div>
+              ) : (
+                <input
+                  value={form.pair}
+                  onChange={(e) => setForm({ ...form, pair: e.target.value })}
+                  placeholder="EUR/USD, BTC, SPY..."
+                  className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                />
+              )}
             </div>
             <div>
               <label className="text-sm text-muted-foreground block mb-1.5">Direction</label>
               <select
                 value={form.direction}
                 onChange={(e) => setForm({ ...form, direction: e.target.value as "Long" | "Short" })}
-                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all [&>option]:bg-card [&>option]:text-foreground"
               >
                 <option value="Long">Long</option>
                 <option value="Short">Short</option>
