@@ -224,21 +224,6 @@ const RiskRewardCalculator = () => {
                     </div>
                   )}
 
-                  <div className="bg-card border border-border rounded-lg p-6">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3">Visual Breakdown</p>
-                    <div className="flex rounded-lg overflow-hidden h-8">
-                      <div className="bg-loss/10 border-r border-background flex items-center justify-center transition-all duration-500" style={{ width: `${rrRiskPct}%` }}>
-                        <span className="text-xs font-mono text-loss font-medium">Risk</span>
-                      </div>
-                      <div className="bg-profit/10 flex items-center justify-center transition-all duration-500" style={{ width: `${rrRewardPct}%` }}>
-                        <span className="text-xs font-mono text-profit font-medium">Reward</span>
-                      </div>
-                    </div>
-                    <div className="flex justify-between mt-2">
-                      <span className="text-xs font-mono text-loss">1</span>
-                      <span className="text-xs font-mono text-profit">{hasRR ? rrVal.toFixed(1) : "—"}</span>
-                    </div>
-                  </div>
                 </>
               );
             })()
