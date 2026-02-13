@@ -8,6 +8,7 @@ import DashboardView from "@/components/DashboardView";
 import PositionCalculator from "@/components/PositionCalculator";
 import RiskRewardCalculator from "@/components/RiskRewardCalculator";
 import TradeJournal from "@/components/TradeJournal";
+import AccountSwitcher from "@/components/AccountSwitcher";
 
 export interface Trade {
   id: number;
@@ -34,6 +35,13 @@ export interface CapitalAdjustment {
 const Index = () => {
   const { user, loading: authLoading } = useAuth();
   const {
+    accounts,
+    activeAccountId,
+    activeAccount,
+    setActiveAccountId,
+    addAccount,
+    renameAccount,
+    deleteAccount,
     trades,
     capitalAdjustments,
     initialCapital,
@@ -47,7 +55,7 @@ const Index = () => {
     addTrade,
     deleteTrade,
   } = useTradeData();
-  const { tickers: categoryTickers, addTicker, removeTicker, getTickersForCategory } = useCategoryTickers();
+  const { tickers: categoryTickers, addTicker, removeTicker, getTickersForCategory } = useCategoryTickers(activeAccountId);
   const [activeTab, setActiveTab] = useState("dashboard");
 
   if (authLoading) {
@@ -107,7 +115,17 @@ const Index = () => {
             <p className="text-muted-foreground">Loading your data...</p>
           </div>
         ) : (
-          renderView()
+          <div className="space-y-6">
+            <AccountSwitcher
+              accounts={accounts}
+              activeAccountId={activeAccountId}
+              onSelectAccount={setActiveAccountId}
+              onAddAccount={addAccount}
+              onRenameAccount={renameAccount}
+              onDeleteAccount={deleteAccount}
+            />
+            {renderView()}
+          </div>
         )}
       </main>
     </div>
