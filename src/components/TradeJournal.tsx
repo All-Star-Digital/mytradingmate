@@ -10,6 +10,14 @@ interface TradeJournalProps {
 const TradeJournal = ({ trades, setTrades }: TradeJournalProps) => {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ pair: "", direction: "Long" as "Long" | "Short", entry: "", exit: "", pnl: "", notes: "" });
+  const [targetPercent, setTargetPercent] = useState("");
+
+  const entryNum = parseFloat(form.entry);
+  const calculatedExit = !isNaN(entryNum) && targetPercent
+    ? (form.direction === "Long"
+      ? entryNum * (1 + parseFloat(targetPercent) / 100)
+      : entryNum * (1 - parseFloat(targetPercent) / 100)
+    ) : null;
 
   const addTrade = () => {
     if (!form.pair || !form.entry) return;
@@ -73,6 +81,32 @@ const TradeJournal = ({ trades, setTrades }: TradeJournalProps) => {
                 placeholder="1.0850"
                 className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
               />
+            </div>
+            <div>
+              <label className="text-sm text-muted-foreground block mb-1.5">Target Profit (%)</label>
+              <input
+                type="number"
+                value={targetPercent}
+                onChange={(e) => setTargetPercent(e.target.value)}
+                placeholder="25"
+                disabled={!form.entry}
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all disabled:opacity-40"
+              />
+              {calculatedExit !== null && !isNaN(calculatedExit) && (
+                <div className="flex items-center gap-2 mt-1.5">
+                  <span className="text-xs text-profit font-mono">Exit: {calculatedExit.toFixed(4)}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForm({ ...form, exit: calculatedExit.toFixed(4) });
+                      setTargetPercent("");
+                    }}
+                    className="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors font-medium"
+                  >
+                    Use
+                  </button>
+                </div>
+              )}
             </div>
             <div>
               <label className="text-sm text-muted-foreground block mb-1.5">Exit</label>
