@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { TrendingUp, TrendingDown, DollarSign, Activity } from "lucide-react";
+import { useMemo, useState } from "react";
+import { TrendingUp, TrendingDown, DollarSign, Activity, BarChart2, CheckCircle, XCircle } from "lucide-react";
 import {
   LineChart, Line, AreaChart, Area, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -63,12 +63,17 @@ interface DashboardViewProps {
 }
 
 const DashboardView = ({ accountBalance, trades }: DashboardViewProps) => {
+  const [winsDisplay, setWinsDisplay] = useState<"%" | "$">("%");
+  const [lossesDisplay, setLossesDisplay] = useState<"%" | "$">("%");
   const stats = useMemo(() => {
     if (trades.length === 0) {
       return {
         winRate: 0,
         winCount: 0,
+        lossCount: 0,
         totalCount: 0,
+        totalWinAmount: 0,
+        totalLossAmount: 0,
         todayPnl: 0,
         todayCount: 0,
         monthPnl: 0,
@@ -143,9 +148,13 @@ const DashboardView = ({ accountBalance, trades }: DashboardViewProps) => {
     const avgLoss = lossAmounts.length > 0 ? lossAmounts.reduce((a, b) => a + b, 0) / lossAmounts.length : 1;
     const avgRR = avgLoss > 0 ? avgWin / avgLoss : 0;
 
+    const totalWinAmount = winAmounts.length > 0 ? winAmounts.reduce((a, b) => a + b, 0) : 0;
+    const totalLossAmount = lossAmounts.length > 0 ? lossAmounts.reduce((a, b) => a + b, 0) : 0;
+    const lossCount = trades.filter(t => parsePnl(t.pnl) < 0).length;
+
     const recentTrades = [...trades].slice(0, 5);
 
-    return { winRate, winCount: wins, totalCount: trades.length, todayPnl, todayCount, monthPnl, monthCount, avgRR, pnlByMonth, cumulativePnl, winRateByMonth, recentTrades };
+    return { winRate, winCount: wins, lossCount, totalCount: trades.length, totalWinAmount, totalLossAmount, todayPnl, todayCount, monthPnl, monthCount, avgRR, pnlByMonth, cumulativePnl, winRateByMonth, recentTrades };
   }, [trades]);
 
   const fmtPnl = (v: number) => `${v >= 0 ? "+" : ""}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -165,21 +174,66 @@ const DashboardView = ({ accountBalance, trades }: DashboardViewProps) => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         <StatCard
-          title="Win Rate"
-          value={trades.length > 0 ? `${stats.winRate.toFixed(1)}%` : "—"}
-          subtitle={trades.length > 0 ? `${stats.winCount}/${stats.totalCount} trades` : "No trades yet"}
-          icon={TrendingUp}
-          trend={stats.winRate >= 50 ? "up" : stats.winRate > 0 ? "down" : "neutral"}
+          title="Total Trades"
+          value={trades.length > 0 ? `${stats.totalCount}` : "—"}
+          subtitle="All time"
+          icon={BarChart2}
+          trend="neutral"
         />
-        <StatCard
-          title="Avg R:R"
-          value={trades.length > 0 ? `1:${stats.avgRR.toFixed(1)}` : "—"}
-          subtitle="Avg win / avg loss"
-          icon={Activity}
-          trend={stats.avgRR >= 1 ? "up" : stats.avgRR > 0 ? "down" : "neutral"}
-        />
+        <div className="bg-card border border-border rounded-lg p-5 animate-slide-up">
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Trades Won</p>
+                <button
+                  onClick={() => setWinsDisplay(winsDisplay === "%" ? "$" : "%")}
+                  className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium"
+                >
+                  {winsDisplay === "%" ? "%" : "$"}
+                </button>
+              </div>
+              <p className="text-2xl font-bold font-mono mt-1 text-profit">
+                {trades.length > 0
+                  ? winsDisplay === "%"
+                    ? `${stats.winRate.toFixed(1)}%`
+                    : fmtPnl(stats.totalWinAmount)
+                  : "—"}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">{stats.winCount} winning trade{stats.winCount !== 1 ? "s" : ""}</p>
+            </div>
+            <div className="p-2 rounded-lg bg-profit/10">
+              <CheckCircle className="w-4 h-4 text-profit" />
+            </div>
+          </div>
+        </div>
+        <div className="bg-card border border-border rounded-lg p-5 animate-slide-up">
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Trades Lost</p>
+                <button
+                  onClick={() => setLossesDisplay(lossesDisplay === "%" ? "$" : "%")}
+                  className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium"
+                >
+                  {lossesDisplay === "%" ? "%" : "$"}
+                </button>
+              </div>
+              <p className="text-2xl font-bold font-mono mt-1 text-loss">
+                {trades.length > 0
+                  ? lossesDisplay === "%"
+                    ? `${(100 - stats.winRate).toFixed(1)}%`
+                    : `-$${stats.totalLossAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                  : "—"}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">{stats.lossCount} losing trade{stats.lossCount !== 1 ? "s" : ""}</p>
+            </div>
+            <div className="p-2 rounded-lg bg-loss/10">
+              <XCircle className="w-4 h-4 text-loss" />
+            </div>
+          </div>
+        </div>
         <StatCard
           title="Today's P&L"
           value={stats.todayCount > 0 ? fmtPnl(stats.todayPnl) : "—"}
