@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       capital_adjustments: {
         Row: {
+          account_id: string | null
           amount: number
           created_at: string
           date: string
@@ -24,6 +25,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          account_id?: string | null
           amount: number
           created_at?: string
           date?: string
@@ -32,6 +34,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          account_id?: string | null
           amount?: number
           created_at?: string
           date?: string
@@ -39,7 +42,15 @@ export type Database = {
           type?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "capital_adjustments_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       capital_settings: {
         Row: {
@@ -70,6 +81,7 @@ export type Database = {
       }
       category_tickers: {
         Row: {
+          account_id: string | null
           category: string
           created_at: string
           id: string
@@ -77,6 +89,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          account_id?: string | null
           category: string
           created_at?: string
           id?: string
@@ -84,13 +97,22 @@ export type Database = {
           user_id: string
         }
         Update: {
+          account_id?: string | null
           category?: string
           created_at?: string
           id?: string
           ticker?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "category_tickers_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -112,6 +134,7 @@ export type Database = {
       }
       trades: {
         Row: {
+          account_id: string | null
           category: string
           created_at: string
           direction: string
@@ -126,6 +149,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          account_id?: string | null
           category?: string
           created_at?: string
           direction: string
@@ -140,6 +164,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          account_id?: string | null
           category?: string
           created_at?: string
           direction?: string
@@ -151,6 +176,44 @@ export type Database = {
           pnl?: string
           trade_date?: string
           trade_time?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trades_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trading_accounts: {
+        Row: {
+          created_at: string
+          id: string
+          initial_capital: number
+          is_locked: boolean
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          initial_capital?: number
+          is_locked?: boolean
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          initial_capital?: number
+          is_locked?: boolean
+          name?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: []

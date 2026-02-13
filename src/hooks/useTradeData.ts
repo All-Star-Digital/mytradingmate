@@ -3,134 +3,169 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import type { Trade, CapitalAdjustment } from "@/pages/Index";
 
+export interface TradingAccount {
+  id: string;
+  name: string;
+  initialCapital: number;
+  isLocked: boolean;
+}
+
 export function useTradeData() {
   const { user } = useAuth();
+  const [accounts, setAccounts] = useState<TradingAccount[]>([]);
+  const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
   const [trades, setTrades] = useState<Trade[]>([]);
   const [capitalAdjustments, setCapitalAdjustments] = useState<CapitalAdjustment[]>([]);
-  const [initialCapital, setInitialCapitalState] = useState(10000);
-  const [isLocked, setIsLockedState] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // Fetch all data on mount
+  const activeAccount = accounts.find((a) => a.id === activeAccountId) || null;
+  const initialCapital = activeAccount?.initialCapital ?? 10000;
+  const isLocked = activeAccount?.isLocked ?? false;
+
+  // Fetch accounts on mount
   useEffect(() => {
     if (!user) return;
-    const fetchAll = async () => {
+    const fetchAccounts = async () => {
       setLoading(true);
-
-      // Capital settings
-      const { data: capData } = await supabase
-        .from("capital_settings")
-        .select("*")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (capData) {
-        setInitialCapitalState(Number(capData.initial_capital));
-        setIsLockedState(capData.is_locked);
-      } else {
-        // Create default capital settings
-        await supabase.from("capital_settings").insert({
-          user_id: user.id,
-          initial_capital: 10000,
-          is_locked: false,
-        });
-      }
-
-      // Capital adjustments
-      const { data: adjData } = await supabase
-        .from("capital_adjustments")
+      const { data } = await supabase
+        .from("trading_accounts")
         .select("*")
         .eq("user_id", user.id)
         .order("created_at", { ascending: true });
 
-      if (adjData) {
-        setCapitalAdjustments(
-          adjData.map((a) => ({
-            id: Date.parse(a.created_at),
-            type: a.type as "deposit" | "withdrawal",
-            amount: Number(a.amount),
-            date: a.date,
-            dbId: a.id,
-          }))
-        );
+      if (data && data.length > 0) {
+        const mapped = data.map((a) => ({
+          id: a.id,
+          name: a.name,
+          initialCapital: Number(a.initial_capital),
+          isLocked: a.is_locked,
+        }));
+        setAccounts(mapped);
+        setActiveAccountId(mapped[0].id);
+      } else {
+        // Create default account
+        const { data: newAcc } = await supabase
+          .from("trading_accounts")
+          .insert({ user_id: user.id, name: "Default Account", initial_capital: 10000, is_locked: false })
+          .select()
+          .single();
+        if (newAcc) {
+          const mapped = { id: newAcc.id, name: newAcc.name, initialCapital: Number(newAcc.initial_capital), isLocked: newAcc.is_locked };
+          setAccounts([mapped]);
+          setActiveAccountId(newAcc.id);
+        }
       }
-
-      // Trades
-      const { data: tradeData } = await supabase
-        .from("trades")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
-
-      if (tradeData) {
-        setTrades(
-          tradeData.map((t) => ({
-            id: Date.parse(t.created_at),
-            pair: t.pair,
-            direction: t.direction as "Long" | "Short",
-            entry: t.entry_price,
-            exit: t.exit_price,
-            pnl: t.pnl,
-            notes: t.notes,
-            date: t.trade_date,
-            time: t.trade_time,
-            category: (t as any).category || "Forex",
-            dbId: t.id,
-          }))
-        );
-      }
-
       setLoading(false);
     };
-    fetchAll();
+    fetchAccounts();
   }, [user]);
+
+  // Fetch trades & adjustments when active account changes
+  useEffect(() => {
+    if (!user || !activeAccountId) return;
+    const fetchAccountData = async () => {
+      const [{ data: tradeData }, { data: adjData }] = await Promise.all([
+        supabase.from("trades").select("*").eq("user_id", user.id).eq("account_id", activeAccountId).order("created_at", { ascending: false }),
+        supabase.from("capital_adjustments").select("*").eq("user_id", user.id).eq("account_id", activeAccountId).order("created_at", { ascending: true }),
+      ]);
+
+      if (tradeData) {
+        setTrades(tradeData.map((t) => ({
+          id: Date.parse(t.created_at),
+          pair: t.pair,
+          direction: t.direction as "Long" | "Short",
+          entry: t.entry_price,
+          exit: t.exit_price,
+          pnl: t.pnl,
+          notes: t.notes,
+          date: t.trade_date,
+          time: t.trade_time,
+          category: t.category || "Forex",
+          dbId: t.id,
+        })));
+      } else {
+        setTrades([]);
+      }
+
+      if (adjData) {
+        setCapitalAdjustments(adjData.map((a) => ({
+          id: Date.parse(a.created_at),
+          type: a.type as "deposit" | "withdrawal",
+          amount: Number(a.amount),
+          date: a.date,
+          dbId: a.id,
+        })));
+      } else {
+        setCapitalAdjustments([]);
+      }
+    };
+    fetchAccountData();
+  }, [user, activeAccountId]);
+
+  // Account CRUD
+  const addAccount = useCallback(async (name: string, capital: number) => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("trading_accounts")
+      .insert({ user_id: user.id, name, initial_capital: capital, is_locked: false })
+      .select()
+      .single();
+    if (data) {
+      const mapped = { id: data.id, name: data.name, initialCapital: Number(data.initial_capital), isLocked: data.is_locked };
+      setAccounts((prev) => [...prev, mapped]);
+      setActiveAccountId(data.id);
+    }
+  }, [user]);
+
+  const renameAccount = useCallback(async (accountId: string, name: string) => {
+    if (!user) return;
+    await supabase.from("trading_accounts").update({ name }).eq("id", accountId);
+    setAccounts((prev) => prev.map((a) => a.id === accountId ? { ...a, name } : a));
+  }, [user]);
+
+  const deleteAccount = useCallback(async (accountId: string) => {
+    if (!user) return;
+    await supabase.from("trading_accounts").delete().eq("id", accountId);
+    setAccounts((prev) => {
+      const remaining = prev.filter((a) => a.id !== accountId);
+      if (activeAccountId === accountId && remaining.length > 0) {
+        setActiveAccountId(remaining[0].id);
+      }
+      return remaining;
+    });
+  }, [user, activeAccountId]);
 
   const setInitialCapital = useCallback(async (val: number) => {
-    if (!user) return;
-    setInitialCapitalState(val);
-    await supabase
-      .from("capital_settings")
-      .update({ initial_capital: val })
-      .eq("user_id", user.id);
-  }, [user]);
+    if (!user || !activeAccountId) return;
+    await supabase.from("trading_accounts").update({ initial_capital: val }).eq("id", activeAccountId);
+    setAccounts((prev) => prev.map((a) => a.id === activeAccountId ? { ...a, initialCapital: val } : a));
+  }, [user, activeAccountId]);
 
   const setIsLocked = useCallback(async (locked: boolean) => {
-    if (!user) return;
-    setIsLockedState(locked);
-    await supabase
-      .from("capital_settings")
-      .update({ is_locked: locked })
-      .eq("user_id", user.id);
-  }, [user]);
+    if (!user || !activeAccountId) return;
+    await supabase.from("trading_accounts").update({ is_locked: locked }).eq("id", activeAccountId);
+    setAccounts((prev) => prev.map((a) => a.id === activeAccountId ? { ...a, isLocked: locked } : a));
+  }, [user, activeAccountId]);
 
   const addCapitalAdjustment = useCallback(async (type: "deposit" | "withdrawal", amount: number) => {
-    if (!user) return;
+    if (!user || !activeAccountId) return;
     const date = new Date().toISOString().split("T")[0];
     const { data } = await supabase
       .from("capital_adjustments")
-      .insert({ user_id: user.id, type, amount, date })
+      .insert({ user_id: user.id, type, amount, date, account_id: activeAccountId })
       .select()
       .single();
-
     if (data) {
-      setCapitalAdjustments((prev) => [
-        ...prev,
-        { id: Date.parse(data.created_at), type: data.type as "deposit" | "withdrawal", amount: Number(data.amount), date: data.date, dbId: data.id },
-      ]);
+      setCapitalAdjustments((prev) => [...prev, { id: Date.parse(data.created_at), type: data.type as "deposit" | "withdrawal", amount: Number(data.amount), date: data.date, dbId: data.id }]);
     }
-  }, [user]);
+  }, [user, activeAccountId]);
 
   const updateCapitalAdjustment = useCallback(async (adjId: number, type: "deposit" | "withdrawal", amount: number) => {
     if (!user) return;
     const adj = capitalAdjustments.find((a) => a.id === adjId);
     if (!adj?.dbId) return;
-    await supabase
-      .from("capital_adjustments")
-      .update({ type, amount })
-      .eq("id", adj.dbId);
-    setCapitalAdjustments((prev) =>
-      prev.map((a) => (a.id === adjId ? { ...a, type, amount } : a))
-    );
+    await supabase.from("capital_adjustments").update({ type, amount }).eq("id", adj.dbId);
+    setCapitalAdjustments((prev) => prev.map((a) => (a.id === adjId ? { ...a, type, amount } : a)));
   }, [user, capitalAdjustments]);
 
   const deleteCapitalAdjustment = useCallback(async (adjId: number) => {
@@ -143,7 +178,7 @@ export function useTradeData() {
   }, [user, capitalAdjustments]);
 
   const addTrade = useCallback(async (trade: Omit<Trade, "id">) => {
-    if (!user) return;
+    if (!user || !activeAccountId) return;
     const { data } = await supabase
       .from("trades")
       .insert({
@@ -157,40 +192,44 @@ export function useTradeData() {
         trade_date: trade.date,
         trade_time: trade.time,
         category: trade.category,
+        account_id: activeAccountId,
       })
       .select()
       .single();
-
     if (data) {
-      setTrades((prev) => [
-        {
-          id: Date.parse(data.created_at),
-          pair: data.pair,
-          direction: data.direction as "Long" | "Short",
-          entry: data.entry_price,
-          exit: data.exit_price,
-          pnl: data.pnl,
-          notes: data.notes,
-          date: data.trade_date,
-          time: data.trade_time,
-          category: (data as any).category || "Forex",
-          dbId: data.id,
-        },
-        ...prev,
-      ]);
+      setTrades((prev) => [{
+        id: Date.parse(data.created_at),
+        pair: data.pair,
+        direction: data.direction as "Long" | "Short",
+        entry: data.entry_price,
+        exit: data.exit_price,
+        pnl: data.pnl,
+        notes: data.notes,
+        date: data.trade_date,
+        time: data.trade_time,
+        category: data.category || "Forex",
+        dbId: data.id,
+      }, ...prev]);
     }
-  }, [user]);
+  }, [user, activeAccountId]);
 
   const deleteTrade = useCallback(async (tradeId: number) => {
     if (!user) return;
     const trade = trades.find((t) => t.id === tradeId);
-    if (trade && (trade as any).dbId) {
-      await supabase.from("trades").delete().eq("id", (trade as any).dbId);
+    if (trade?.dbId) {
+      await supabase.from("trades").delete().eq("id", trade.dbId);
     }
     setTrades((prev) => prev.filter((t) => t.id !== tradeId));
   }, [user, trades]);
 
   return {
+    accounts,
+    activeAccountId,
+    activeAccount,
+    setActiveAccountId,
+    addAccount,
+    renameAccount,
+    deleteAccount,
     trades,
     capitalAdjustments,
     initialCapital,
