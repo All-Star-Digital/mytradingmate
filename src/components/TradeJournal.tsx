@@ -1,22 +1,13 @@
-import { useState } from "react";
 import { BookOpen, Plus, X } from "lucide-react";
+import { useState } from "react";
+import type { Trade } from "@/pages/Index";
 
-interface Trade {
-  id: number;
-  pair: string;
-  direction: "Long" | "Short";
-  entry: string;
-  exit: string;
-  pnl: string;
-  notes: string;
-  date: string;
+interface TradeJournalProps {
+  trades: Trade[];
+  setTrades: React.Dispatch<React.SetStateAction<Trade[]>>;
 }
 
-const TradeJournal = () => {
-  const [trades, setTrades] = useState<Trade[]>([
-    { id: 1, pair: "EUR/USD", direction: "Long", entry: "1.0850", exit: "1.0920", pnl: "+85.00", notes: "Clean breakout above resistance", date: "2026-02-13" },
-    { id: 2, pair: "GBP/JPY", direction: "Short", entry: "188.50", exit: "189.10", pnl: "-42.50", notes: "Stopped out — news event", date: "2026-02-12" },
-  ]);
+const TradeJournal = ({ trades, setTrades }: TradeJournalProps) => {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ pair: "", direction: "Long" as "Long" | "Short", entry: "", exit: "", pnl: "", notes: "" });
 
