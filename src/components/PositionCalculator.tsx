@@ -1,21 +1,42 @@
 import { useState } from "react";
-import { Calculator } from "lucide-react";
+import { Calculator, TrendingUp, TrendingDown } from "lucide-react";
 
-const PositionCalculator = () => {
-  const [accountSize, setAccountSize] = useState("10000");
+interface PositionCalculatorProps {
+  accountSize: number;
+}
+
+const PositionCalculator = ({ accountSize }: PositionCalculatorProps) => {
   const [riskPercent, setRiskPercent] = useState("1");
   const [entryPrice, setEntryPrice] = useState("");
   const [stopLoss, setStopLoss] = useState("");
 
-  const riskAmount = (parseFloat(accountSize || "0") * parseFloat(riskPercent || "0")) / 100;
+  const riskAmount = (accountSize * parseFloat(riskPercent || "0")) / 100;
   const priceDiff = Math.abs(parseFloat(entryPrice || "0") - parseFloat(stopLoss || "0"));
   const positionSize = priceDiff > 0 ? riskAmount / priceDiff : 0;
+
+  const isProfit = accountSize >= 10000;
 
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold text-foreground">Position Size Calculator</h2>
         <p className="text-muted-foreground text-sm mt-1">Calculate the perfect position size based on your risk tolerance</p>
+      </div>
+
+      {/* Live Account Size Banner */}
+      <div className={`border rounded-lg p-4 flex items-center justify-between ${
+        isProfit ? "bg-profit/5 border-profit/20" : "bg-loss/5 border-loss/20"
+      }`}>
+        <div className="flex items-center gap-3">
+          {isProfit ? <TrendingUp className="w-5 h-5 text-profit" /> : <TrendingDown className="w-5 h-5 text-loss" />}
+          <div>
+            <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Live Account Size</p>
+            <p className={`text-xl font-bold font-mono ${isProfit ? "text-profit" : "text-loss"}`}>
+              ${accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </p>
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground">Auto-updated from Trade Journal</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -26,7 +47,6 @@ const PositionCalculator = () => {
           </h3>
 
           {[
-            { label: "Account Size ($)", value: accountSize, setter: setAccountSize, placeholder: "10000" },
             { label: "Risk Per Trade (%)", value: riskPercent, setter: setRiskPercent, placeholder: "1" },
             { label: "Entry Price", value: entryPrice, setter: setEntryPrice, placeholder: "1.0850" },
             { label: "Stop Loss Price", value: stopLoss, setter: setStopLoss, placeholder: "1.0800" },
@@ -58,7 +78,7 @@ const PositionCalculator = () => {
             <p className="text-2xl font-bold font-mono text-loss">
               ${riskAmount.toFixed(2)}
             </p>
-            <p className="text-sm text-muted-foreground mt-1">{riskPercent}% of ${parseFloat(accountSize || "0").toLocaleString()}</p>
+            <p className="text-sm text-muted-foreground mt-1">{riskPercent}% of ${accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
           </div>
 
           <div className="bg-card border border-border rounded-lg p-6">
