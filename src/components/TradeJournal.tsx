@@ -89,10 +89,10 @@ const TradeJournal = ({ trades, setTrades }: TradeJournalProps) => {
             <select
               value={timezone}
               onChange={(e) => setTimezone(e.target.value as TimezoneOption)}
-              className="bg-transparent text-sm text-foreground focus:outline-none cursor-pointer"
+              className="bg-muted text-sm text-foreground font-bold focus:outline-none cursor-pointer [&>option]:bg-card [&>option]:text-foreground [&>option]:font-bold"
             >
               {Object.entries(TIMEZONE_LABELS).map(([val, label]) => (
-                <option key={val} value={val}>{label}</option>
+                <option key={val} value={val} className="bg-card text-foreground font-bold">{label}</option>
               ))}
             </select>
           </div>
