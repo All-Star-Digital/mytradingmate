@@ -1,0 +1,185 @@
+import { useState } from "react";
+import { BookOpen, Plus, X } from "lucide-react";
+
+interface Trade {
+  id: number;
+  pair: string;
+  direction: "Long" | "Short";
+  entry: string;
+  exit: string;
+  pnl: string;
+  notes: string;
+  date: string;
+}
+
+const TradeJournal = () => {
+  const [trades, setTrades] = useState<Trade[]>([
+    { id: 1, pair: "EUR/USD", direction: "Long", entry: "1.0850", exit: "1.0920", pnl: "+85.00", notes: "Clean breakout above resistance", date: "2026-02-13" },
+    { id: 2, pair: "GBP/JPY", direction: "Short", entry: "188.50", exit: "189.10", pnl: "-42.50", notes: "Stopped out — news event", date: "2026-02-12" },
+  ]);
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ pair: "", direction: "Long" as "Long" | "Short", entry: "", exit: "", pnl: "", notes: "" });
+
+  const addTrade = () => {
+    if (!form.pair || !form.entry) return;
+    setTrades((prev) => [
+      { ...form, id: Date.now(), date: new Date().toISOString().split("T")[0] },
+      ...prev,
+    ]);
+    setForm({ pair: "", direction: "Long", entry: "", exit: "", pnl: "", notes: "" });
+    setShowForm(false);
+  };
+
+  const deleteTrade = (id: number) => {
+    setTrades((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-foreground">Trade Journal</h2>
+          <p className="text-muted-foreground text-sm mt-1">Log and review your trades</p>
+        </div>
+        <button
+          onClick={() => setShowForm(!showForm)}
+          className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
+        >
+          <Plus className="w-4 h-4" />
+          New Trade
+        </button>
+      </div>
+
+      {showForm && (
+        <div className="bg-card border border-primary/20 rounded-lg p-6 animate-slide-up glow-primary">
+          <h3 className="font-semibold text-foreground mb-4">Log Trade</h3>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            <div>
+              <label className="text-sm text-muted-foreground block mb-1.5">Pair/Symbol</label>
+              <input
+                value={form.pair}
+                onChange={(e) => setForm({ ...form, pair: e.target.value })}
+                placeholder="EUR/USD"
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              />
+            </div>
+            <div>
+              <label className="text-sm text-muted-foreground block mb-1.5">Direction</label>
+              <select
+                value={form.direction}
+                onChange={(e) => setForm({ ...form, direction: e.target.value as "Long" | "Short" })}
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              >
+                <option value="Long">Long</option>
+                <option value="Short">Short</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-sm text-muted-foreground block mb-1.5">Entry</label>
+              <input
+                value={form.entry}
+                onChange={(e) => setForm({ ...form, entry: e.target.value })}
+                placeholder="1.0850"
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              />
+            </div>
+            <div>
+              <label className="text-sm text-muted-foreground block mb-1.5">Exit</label>
+              <input
+                value={form.exit}
+                onChange={(e) => setForm({ ...form, exit: e.target.value })}
+                placeholder="1.0920"
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              />
+            </div>
+            <div>
+              <label className="text-sm text-muted-foreground block mb-1.5">P&L ($)</label>
+              <input
+                value={form.pnl}
+                onChange={(e) => setForm({ ...form, pnl: e.target.value })}
+                placeholder="+85.00"
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              />
+            </div>
+            <div>
+              <label className="text-sm text-muted-foreground block mb-1.5">Notes</label>
+              <input
+                value={form.notes}
+                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                placeholder="Trade notes..."
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              />
+            </div>
+          </div>
+          <div className="flex gap-3 mt-4">
+            <button
+              onClick={addTrade}
+              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
+            >
+              Save Trade
+            </button>
+            <button
+              onClick={() => setShowForm(false)}
+              className="px-4 py-2 bg-muted text-muted-foreground rounded-lg text-sm font-medium hover:text-foreground transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="bg-card border border-border rounded-lg overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-border">
+                {["Date", "Pair", "Direction", "Entry", "Exit", "P&L", "Notes", ""].map((h) => (
+                  <th key={h} className="text-left text-xs text-muted-foreground uppercase tracking-wider font-medium px-4 py-3">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {trades.map((trade) => (
+                <tr key={trade.id} className="border-b border-border last:border-0 hover:bg-accent/50 transition-colors">
+                  <td className="px-4 py-3 text-sm text-muted-foreground font-mono">{trade.date}</td>
+                  <td className="px-4 py-3 text-sm font-mono font-medium text-foreground">{trade.pair}</td>
+                  <td className="px-4 py-3">
+                    <span className={`text-xs px-2 py-0.5 rounded font-medium ${
+                      trade.direction === "Long" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"
+                    }`}>
+                      {trade.direction}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-sm font-mono text-muted-foreground">{trade.entry}</td>
+                  <td className="px-4 py-3 text-sm font-mono text-muted-foreground">{trade.exit}</td>
+                  <td className={`px-4 py-3 text-sm font-mono font-medium ${
+                    trade.pnl.startsWith("+") || trade.pnl.startsWith("-") ? (trade.pnl.startsWith("+") ? "text-profit" : "text-loss") : "text-foreground"
+                  }`}>
+                    ${trade.pnl}
+                  </td>
+                  <td className="px-4 py-3 text-sm text-muted-foreground max-w-[200px] truncate">{trade.notes}</td>
+                  <td className="px-4 py-3">
+                    <button onClick={() => deleteTrade(trade.id)} className="text-muted-foreground hover:text-loss transition-colors">
+                      <X className="w-4 h-4" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {trades.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="px-4 py-12 text-center text-muted-foreground text-sm">
+                    No trades logged yet. Click "New Trade" to get started.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default TradeJournal;

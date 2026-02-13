@@ -1,12 +1,29 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState } from "react";
+import Sidebar from "@/components/Sidebar";
+import DashboardView from "@/components/DashboardView";
+import PositionCalculator from "@/components/PositionCalculator";
+import RiskRewardCalculator from "@/components/RiskRewardCalculator";
+import TradeJournal from "@/components/TradeJournal";
 
 const Index = () => {
+  const [activeTab, setActiveTab] = useState("dashboard");
+
+  const renderView = () => {
+    switch (activeTab) {
+      case "dashboard": return <DashboardView />;
+      case "position": return <PositionCalculator />;
+      case "riskreward": return <RiskRewardCalculator />;
+      case "journal": return <TradeJournal />;
+      default: return <DashboardView />;
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="flex min-h-screen bg-background">
+      <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
+      <main className="flex-1 p-8 overflow-auto">
+        {renderView()}
+      </main>
     </div>
   );
 };
