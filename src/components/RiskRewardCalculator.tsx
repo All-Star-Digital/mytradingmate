@@ -167,11 +167,12 @@ const RiskRewardCalculator = () => {
               const hasEntry = ep > 0;
               const tokens = parseFloat(tokenPrice) > 0 ? parseFloat(riskCapital || "0") / parseFloat(tokenPrice) : 0;
 
-              // Derive profit from R:R: total reward = riskCapital * R:R
-              const totalProfit = hasRR ? parseFloat(riskCapital || "0") * rrVal : 0;
-              const profitPerToken = hasRR && tokens > 0 ? totalProfit / tokens : 0;
-              const displayExit = hasEntry && profitPerToken > 0 ? ep + profitPerToken : 0;
-              const displayPct = hasEntry && displayExit > 0 ? ((displayExit - ep) / ep) * 100 : 0;
+              // Derive exit price directly from R:R ratio: reward = risk * R:R
+              // For simplicity, risk = entry price (100% loss), so exit = entry * (1 + R:R)
+              const displayPct = hasRR ? rrVal * 100 : 0;
+              const displayExit = hasEntry && hasRR ? ep * (1 + rrVal) : 0;
+              const profitPerToken = hasEntry && hasRR ? displayExit - ep : 0;
+              const totalProfit = tokens > 0 && profitPerToken > 0 ? tokens * profitPerToken : 0;
 
               const rrRiskPct = hasRR ? (1 / (1 + rrVal)) * 100 : 50;
               const rrRewardPct = hasRR ? (rrVal / (1 + rrVal)) * 100 : 50;
