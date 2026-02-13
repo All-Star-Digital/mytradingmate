@@ -1,45 +1,10 @@
+import { useMemo } from "react";
 import { TrendingUp, TrendingDown, DollarSign, Activity } from "lucide-react";
 import {
   LineChart, Line, AreaChart, Area, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
-
-// --- Mock data ---
-const pnlData = [
-  { date: "Jan", pnl: 120 },
-  { date: "Feb", pnl: -45 },
-  { date: "Mar", pnl: 310 },
-  { date: "Apr", pnl: 180 },
-  { date: "May", pnl: -90 },
-  { date: "Jun", pnl: 420 },
-  { date: "Jul", pnl: 250 },
-  { date: "Aug", pnl: -30 },
-  { date: "Sep", pnl: 560 },
-  { date: "Oct", pnl: 340 },
-  { date: "Nov", pnl: -110 },
-  { date: "Dec", pnl: 480 },
-];
-
-const cumulativePnl = pnlData.reduce<{ date: string; cumulative: number }[]>((acc, item) => {
-  const prev = acc.length > 0 ? acc[acc.length - 1].cumulative : 0;
-  acc.push({ date: item.date, cumulative: prev + item.pnl });
-  return acc;
-}, []);
-
-const winRateData = [
-  { date: "Jan", winRate: 58 },
-  { date: "Feb", winRate: 52 },
-  { date: "Mar", winRate: 67 },
-  { date: "Apr", winRate: 61 },
-  { date: "May", winRate: 55 },
-  { date: "Jun", winRate: 70 },
-  { date: "Jul", winRate: 64 },
-  { date: "Aug", winRate: 59 },
-  { date: "Sep", winRate: 72 },
-  { date: "Oct", winRate: 68 },
-  { date: "Nov", winRate: 60 },
-  { date: "Dec", winRate: 65 },
-];
+import type { Trade } from "@/pages/Index";
 
 // --- Stat Card ---
 interface StatCardProps {
@@ -87,11 +52,104 @@ const CustomTooltip = ({ active, payload, label, suffix = "" }: any) => {
   );
 };
 
+// --- Helpers ---
+const parsePnl = (pnl: string) => parseFloat(pnl.replace("+", "")) || 0;
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 interface DashboardViewProps {
   accountBalance: number;
+  trades: Trade[];
 }
 
-const DashboardView = ({ accountBalance }: DashboardViewProps) => {
+const DashboardView = ({ accountBalance, trades }: DashboardViewProps) => {
+  const stats = useMemo(() => {
+    if (trades.length === 0) {
+      return {
+        winRate: 0,
+        winCount: 0,
+        totalCount: 0,
+        todayPnl: 0,
+        todayCount: 0,
+        monthPnl: 0,
+        monthCount: 0,
+        avgRR: 0,
+        pnlByMonth: [] as { date: string; pnl: number }[],
+        cumulativePnl: [] as { date: string; cumulative: number }[],
+        winRateByMonth: [] as { date: string; winRate: number }[],
+        recentTrades: [] as Trade[],
+      };
+    }
+
+    const today = new Date().toISOString().split("T")[0];
+    const currentMonth = today.slice(0, 7); // YYYY-MM
+
+    let wins = 0;
+    let todayPnl = 0;
+    let todayCount = 0;
+    let monthPnl = 0;
+    let monthCount = 0;
+    const monthlyData: Record<string, { total: number; wins: number; count: number }> = {};
+
+    for (const t of trades) {
+      const pnl = parsePnl(t.pnl);
+      const isWin = pnl > 0;
+      if (isWin) wins++;
+
+      if (t.date === today) {
+        todayPnl += pnl;
+        todayCount++;
+      }
+      if (t.date.startsWith(currentMonth)) {
+        monthPnl += pnl;
+        monthCount++;
+      }
+
+      // Group by YYYY-MM
+      const ym = t.date.slice(0, 7);
+      if (!monthlyData[ym]) monthlyData[ym] = { total: 0, wins: 0, count: 0 };
+      monthlyData[ym].total += pnl;
+      if (isWin) monthlyData[ym].wins++;
+      monthlyData[ym].count++;
+    }
+
+    const winRate = trades.length > 0 ? (wins / trades.length) * 100 : 0;
+
+    // Build sorted monthly arrays
+    const sortedMonths = Object.keys(monthlyData).sort();
+    const pnlByMonth = sortedMonths.map((ym) => {
+      const monthIdx = parseInt(ym.split("-")[1]) - 1;
+      const year = ym.split("-")[0].slice(2);
+      return { date: `${MONTHS[monthIdx]} '${year}`, pnl: Math.round(monthlyData[ym].total * 100) / 100 };
+    });
+
+    const cumulativePnl = pnlByMonth.reduce<{ date: string; cumulative: number }[]>((acc, item) => {
+      const prev = acc.length > 0 ? acc[acc.length - 1].cumulative : 0;
+      acc.push({ date: item.date, cumulative: Math.round((prev + item.pnl) * 100) / 100 });
+      return acc;
+    }, []);
+
+    const winRateByMonth = sortedMonths.map((ym) => {
+      const monthIdx = parseInt(ym.split("-")[1]) - 1;
+      const year = ym.split("-")[0].slice(2);
+      const d = monthlyData[ym];
+      return { date: `${MONTHS[monthIdx]} '${year}`, winRate: d.count > 0 ? Math.round((d.wins / d.count) * 100) : 0 };
+    });
+
+    // Avg win / avg loss ratio
+    const winAmounts = trades.filter(t => parsePnl(t.pnl) > 0).map(t => parsePnl(t.pnl));
+    const lossAmounts = trades.filter(t => parsePnl(t.pnl) < 0).map(t => Math.abs(parsePnl(t.pnl)));
+    const avgWin = winAmounts.length > 0 ? winAmounts.reduce((a, b) => a + b, 0) / winAmounts.length : 0;
+    const avgLoss = lossAmounts.length > 0 ? lossAmounts.reduce((a, b) => a + b, 0) / lossAmounts.length : 1;
+    const avgRR = avgLoss > 0 ? avgWin / avgLoss : 0;
+
+    const recentTrades = [...trades].slice(0, 5);
+
+    return { winRate, winCount: wins, totalCount: trades.length, todayPnl, todayCount, monthPnl, monthCount, avgRR, pnlByMonth, cumulativePnl, winRateByMonth, recentTrades };
+  }, [trades]);
+
+  const fmtPnl = (v: number) => `${v >= 0 ? "+" : ""}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -108,10 +166,34 @@ const DashboardView = ({ accountBalance }: DashboardViewProps) => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Win Rate" value="64.2%" subtitle="Last 30 trades" icon={TrendingUp} trend="up" />
-        <StatCard title="Avg R:R" value="1:2.4" subtitle="Risk to reward" icon={Activity} trend="up" />
-        <StatCard title="Today's P&L" value="-$127.50" subtitle="2 trades taken" icon={DollarSign} trend="down" />
-        <StatCard title="Monthly P&L" value="+$2,340" subtitle="18 trades" icon={TrendingUp} trend="up" />
+        <StatCard
+          title="Win Rate"
+          value={trades.length > 0 ? `${stats.winRate.toFixed(1)}%` : "—"}
+          subtitle={trades.length > 0 ? `${stats.winCount}/${stats.totalCount} trades` : "No trades yet"}
+          icon={TrendingUp}
+          trend={stats.winRate >= 50 ? "up" : stats.winRate > 0 ? "down" : "neutral"}
+        />
+        <StatCard
+          title="Avg R:R"
+          value={trades.length > 0 ? `1:${stats.avgRR.toFixed(1)}` : "—"}
+          subtitle="Avg win / avg loss"
+          icon={Activity}
+          trend={stats.avgRR >= 1 ? "up" : stats.avgRR > 0 ? "down" : "neutral"}
+        />
+        <StatCard
+          title="Today's P&L"
+          value={stats.todayCount > 0 ? fmtPnl(stats.todayPnl) : "—"}
+          subtitle={stats.todayCount > 0 ? `${stats.todayCount} trade${stats.todayCount > 1 ? "s" : ""}` : "No trades today"}
+          icon={DollarSign}
+          trend={stats.todayPnl > 0 ? "up" : stats.todayPnl < 0 ? "down" : "neutral"}
+        />
+        <StatCard
+          title="Monthly P&L"
+          value={stats.monthCount > 0 ? fmtPnl(stats.monthPnl) : "—"}
+          subtitle={stats.monthCount > 0 ? `${stats.monthCount} trade${stats.monthCount > 1 ? "s" : ""}` : "No trades this month"}
+          icon={stats.monthPnl >= 0 ? TrendingUp : TrendingDown}
+          trend={stats.monthPnl > 0 ? "up" : stats.monthPnl < 0 ? "down" : "neutral"}
+        />
       </div>
 
       {/* Charts Row */}
@@ -121,35 +203,31 @@ const DashboardView = ({ accountBalance }: DashboardViewProps) => {
           <h3 className="font-semibold text-foreground mb-1">Monthly P&L</h3>
           <p className="text-xs text-muted-foreground mb-4">Profit & loss per month</p>
           <div className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={pnlData} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
-                <XAxis dataKey="date" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
-                <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `$${v}`} />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar
-                  dataKey="pnl"
-                  radius={[4, 4, 0, 0]}
-                  fill="currentColor"
-                  className="fill-primary"
-                  // Color bars individually
-                  shape={(props: any) => {
-                    const { x, y, width, height, payload } = props;
-                    const isNeg = payload.pnl < 0;
-                    return (
-                      <rect
-                        x={x}
-                        y={isNeg ? y : y}
-                        width={width}
-                        height={Math.abs(height)}
-                        rx={4}
-                        className={isNeg ? "fill-loss" : "fill-profit"}
-                      />
-                    );
-                  }}
-                />
-              </BarChart>
-            </ResponsiveContainer>
+            {stats.pnlByMonth.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={stats.pnlByMonth} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
+                  <XAxis dataKey="date" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
+                  <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `$${v}`} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Bar
+                    dataKey="pnl"
+                    radius={[4, 4, 0, 0]}
+                    fill="currentColor"
+                    className="fill-primary"
+                    shape={(props: any) => {
+                      const { x, y, width, height, payload } = props;
+                      const isNeg = payload.pnl < 0;
+                      return (
+                        <rect x={x} y={y} width={width} height={Math.abs(height)} rx={4} className={isNeg ? "fill-loss" : "fill-profit"} />
+                      );
+                    }}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex items-center justify-center h-full text-muted-foreground text-sm">No trade data yet</div>
+            )}
           </div>
         </div>
 
@@ -158,54 +236,56 @@ const DashboardView = ({ accountBalance }: DashboardViewProps) => {
           <h3 className="font-semibold text-foreground mb-1">Cumulative P&L</h3>
           <p className="text-xs text-muted-foreground mb-4">Running total over time</p>
           <div className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={cumulativePnl} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
-                <defs>
-                  <linearGradient id="pnlGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="hsl(var(--profit))" stopOpacity={0.3} />
-                    <stop offset="100%" stopColor="hsl(var(--profit))" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
-                <XAxis dataKey="date" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
-                <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `$${v}`} />
-                <Tooltip content={<CustomTooltip />} />
-                <Area
-                  type="monotone"
-                  dataKey="cumulative"
-                  stroke="hsl(var(--profit))"
-                  strokeWidth={2}
-                  fill="url(#pnlGradient)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+            {stats.cumulativePnl.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={stats.cumulativePnl} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
+                  <defs>
+                    <linearGradient id="pnlGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="hsl(var(--profit))" stopOpacity={0.3} />
+                      <stop offset="100%" stopColor="hsl(var(--profit))" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
+                  <XAxis dataKey="date" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
+                  <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `$${v}`} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Area type="monotone" dataKey="cumulative" stroke="hsl(var(--profit))" strokeWidth={2} fill="url(#pnlGradient)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex items-center justify-center h-full text-muted-foreground text-sm">No trade data yet</div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Win Rate Chart + Quick Tips */}
+      {/* Win Rate Chart + Recent Trades */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Win Rate Trend */}
         <div className="bg-card border border-border rounded-lg p-6">
           <h3 className="font-semibold text-foreground mb-1">Win Rate Trend</h3>
           <p className="text-xs text-muted-foreground mb-4">Monthly win percentage</p>
           <div className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={winRateData} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
-                <XAxis dataKey="date" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
-                <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" domain={[40, 80]} tickFormatter={(v) => `${v}%`} />
-                <Tooltip content={<CustomTooltip suffix="%" />} />
-                <Line
-                  type="monotone"
-                  dataKey="winRate"
-                  stroke="hsl(var(--primary))"
-                  strokeWidth={2}
-                  dot={{ r: 4, fill: "hsl(var(--primary))", strokeWidth: 0 }}
-                  activeDot={{ r: 6, fill: "hsl(var(--primary))" }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+            {stats.winRateByMonth.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={stats.winRateByMonth} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
+                  <XAxis dataKey="date" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
+                  <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
+                  <Tooltip content={<CustomTooltip suffix="%" />} />
+                  <Line
+                    type="monotone"
+                    dataKey="winRate"
+                    stroke="hsl(var(--primary))"
+                    strokeWidth={2}
+                    dot={{ r: 4, fill: "hsl(var(--primary))", strokeWidth: 0 }}
+                    activeDot={{ r: 6, fill: "hsl(var(--primary))" }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex items-center justify-center h-full text-muted-foreground text-sm">No trade data yet</div>
+            )}
           </div>
         </div>
 
@@ -213,26 +293,29 @@ const DashboardView = ({ accountBalance }: DashboardViewProps) => {
         <div className="bg-card border border-border rounded-lg p-6">
           <h3 className="font-semibold text-foreground mb-4">Recent Trades</h3>
           <div className="space-y-3">
-            {[
-              { pair: "EUR/USD", type: "Long", pnl: "+$85.00", rr: "1:2.1" },
-              { pair: "GBP/JPY", type: "Short", pnl: "-$42.50", rr: "1:1.5" },
-              { pair: "BTC/USD", type: "Long", pnl: "+$210.00", rr: "1:3.0" },
-            ].map((trade, i) => (
-              <div key={i} className="flex items-center justify-between py-2 border-b border-border last:border-0">
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-sm font-medium text-foreground">{trade.pair}</span>
-                  <span className={`text-xs px-2 py-0.5 rounded ${
-                    trade.type === "Long" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"
-                  }`}>{trade.type}</span>
-                </div>
-                <div className="text-right">
-                  <span className={`font-mono text-sm font-medium ${
-                    trade.pnl.startsWith("+") ? "text-profit" : "text-loss"
-                  }`}>{trade.pnl}</span>
-                  <span className="text-xs text-muted-foreground ml-2">{trade.rr}</span>
-                </div>
-              </div>
-            ))}
+            {stats.recentTrades.length > 0 ? (
+              stats.recentTrades.map((trade) => {
+                const pnlVal = parsePnl(trade.pnl);
+                return (
+                  <div key={trade.id} className="flex items-center justify-between py-2 border-b border-border last:border-0">
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono text-sm font-medium text-foreground">{trade.pair}</span>
+                      <span className={`text-xs px-2 py-0.5 rounded ${
+                        trade.direction === "Long" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"
+                      }`}>{trade.direction}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className={`font-mono text-sm font-medium ${pnlVal >= 0 ? "text-profit" : "text-loss"}`}>
+                        {fmtPnl(pnlVal)}
+                      </span>
+                      <span className="text-xs text-muted-foreground ml-2">{trade.date}</span>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <p className="text-muted-foreground text-sm text-center py-8">No trades recorded yet</p>
+            )}
           </div>
         </div>
       </div>
