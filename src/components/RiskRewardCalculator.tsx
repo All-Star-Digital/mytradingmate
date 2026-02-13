@@ -150,9 +150,25 @@ const RiskRewardCalculator = () => {
             )}
 
             {profitOption === "C" && (
-              <div>
-                <label className="text-sm text-muted-foreground block mb-1.5">Desired R:R (1 : ?)</label>
-                <input type="number" value={desiredRR} onChange={(e) => setDesiredRR(e.target.value)} placeholder="2" className={inputClass} />
+              <div className="space-y-4">
+                <div>
+                  <label className="text-sm text-muted-foreground block mb-1.5">Desired R:R (1 : ?)</label>
+                  <input type="number" value={desiredRR} onChange={(e) => setDesiredRR(e.target.value)} placeholder="2" className={inputClass} />
+                </div>
+                {(() => {
+                  const rrVal = parseFloat(desiredRR || "0");
+                  const hasRR = rrVal > 0;
+                  return hasRR ? (
+                    <div className={`rounded-lg p-4 ${rrVal >= 2 ? "bg-profit/10 border border-profit/30" : "bg-loss/10 border border-loss/30"}`}>
+                      <p className={`text-3xl font-bold font-mono ${rrVal >= 2 ? "text-profit" : "text-loss"}`}>
+                        1 : {rrVal.toFixed(1)}
+                      </p>
+                      <p className={`text-sm mt-1 font-medium ${rrVal >= 2 ? "text-profit" : "text-loss"}`}>
+                        {rrVal >= 2 ? "✓ Good trade setup" : "✗ Consider a better entry"}
+                      </p>
+                    </div>
+                  ) : null;
+                })()}
               </div>
             )}
           </div>
@@ -179,17 +195,6 @@ const RiskRewardCalculator = () => {
 
               return (
                 <>
-                  <div className={`bg-card border rounded-lg p-6 ${hasRR ? (rrVal >= 2 ? "border-profit glow-primary" : "border-loss glow-loss") : "border-border"}`}>
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Risk : Reward Ratio</p>
-                    <p className={`text-4xl font-bold font-mono ${hasRR ? (rrVal >= 2 ? "text-profit" : "text-loss") : "text-foreground"}`}>
-                      {hasRR ? `1 : ${rrVal.toFixed(1)}` : "—"}
-                    </p>
-                    {hasRR && (
-                      <p className={`text-sm mt-2 font-medium ${rrVal >= 2 ? "text-profit" : "text-loss"}`}>
-                        {rrVal >= 2 ? "✓ Good trade setup" : "✗ Consider a better entry"}
-                      </p>
-                    )}
-                  </div>
 
                   <div className={`bg-card border rounded-lg p-6 ${hasEntry && displayExit > 0 ? "border-profit" : "border-border"}`}>
                     <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Target Exit Price</p>
