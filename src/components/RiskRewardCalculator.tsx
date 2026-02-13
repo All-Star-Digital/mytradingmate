@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Target, Coins } from "lucide-react";
+import { Target, Coins, TrendingUp } from "lucide-react";
 
 const RiskRewardCalculator = () => {
   const [entry, setEntry] = useState("");
@@ -8,6 +8,11 @@ const RiskRewardCalculator = () => {
 
   const [riskCapital, setRiskCapital] = useState("100");
   const [tokenPrice, setTokenPrice] = useState("");
+
+  // Profit target states
+  const [ptEntryPrice, setPtEntryPrice] = useState("");
+  const [profitPercent, setProfitPercent] = useState("25");
+  const [targetExitPrice, setTargetExitPrice] = useState("");
 
   const risk = Math.abs(parseFloat(entry || "0") - parseFloat(stopLoss || "0"));
   const reward = Math.abs(parseFloat(takeProfit || "0") - parseFloat(entry || "0"));
@@ -157,6 +162,112 @@ const RiskRewardCalculator = () => {
               ${parseFloat(riskCapital || "0").toFixed(2)}
             </p>
           </div>
+        </div>
+      </div>
+
+      {/* Profit Target Calculator */}
+      <div className="mt-10">
+        <h2 className="text-2xl font-bold text-foreground">Profit Target Calculator</h2>
+        <p className="text-muted-foreground text-sm mt-1">Calculate your exit price from a % target, or find the % gain from a target price</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-card border border-border rounded-lg p-6 space-y-5">
+          <h3 className="font-semibold text-foreground flex items-center gap-2">
+            <TrendingUp className="w-4 h-4 text-primary" />
+            Profit Setup
+          </h3>
+
+          <div>
+            <label className="text-sm text-muted-foreground block mb-1.5">Entry Price ($)</label>
+            <input
+              type="number"
+              value={ptEntryPrice}
+              onChange={(e) => setPtEntryPrice(e.target.value)}
+              placeholder="0.50"
+              className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+            />
+          </div>
+
+          <div className="border-t border-border pt-5">
+            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3">Option A — Enter desired % gain</p>
+            <label className="text-sm text-muted-foreground block mb-1.5">Target Profit (%)</label>
+            <input
+              type="number"
+              value={profitPercent}
+              onChange={(e) => { setProfitPercent(e.target.value); setTargetExitPrice(""); }}
+              placeholder="25"
+              className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+            />
+          </div>
+
+          <div className="border-t border-border pt-5">
+            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3">Option B — Enter target exit price</p>
+            <label className="text-sm text-muted-foreground block mb-1.5">Target Exit Price ($)</label>
+            <input
+              type="number"
+              value={targetExitPrice}
+              onChange={(e) => { setTargetExitPrice(e.target.value); setProfitPercent(""); }}
+              placeholder="0.625"
+              className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          {(() => {
+            const ep = parseFloat(ptEntryPrice || "0");
+            const hasEntry = ep > 0;
+            const pct = parseFloat(profitPercent || "0");
+            const exitP = parseFloat(targetExitPrice || "0");
+            const useA = profitPercent !== "" && pct > 0;
+            const useB = targetExitPrice !== "" && exitP > 0;
+
+            const displayExit = useA ? ep * (1 + pct / 100) : useB ? exitP : 0;
+            const displayPct = useA ? pct : useB && hasEntry ? ((exitP - ep) / ep) * 100 : 0;
+            const profitPerToken = hasEntry && displayExit > 0 ? displayExit - ep : 0;
+            const isPos = displayPct >= 0;
+
+            const tokens = parseFloat(tokenPrice) > 0 ? parseFloat(riskCapital || "0") / parseFloat(tokenPrice) : 0;
+            const totalProfit = tokens > 0 ? tokens * profitPerToken : 0;
+
+            return (
+              <>
+                <div className={`bg-card border rounded-lg p-6 ${hasEntry && displayExit > 0 ? "border-profit glow-primary" : "border-border"}`}>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Target Exit Price</p>
+                  <p className={`text-4xl font-bold font-mono ${isPos && displayExit > 0 ? "text-profit" : displayExit > 0 ? "text-loss" : "text-foreground"}`}>
+                    {displayExit > 0 ? `$${displayExit.toFixed(6)}` : "—"}
+                  </p>
+                </div>
+
+                <div className="bg-card border border-border rounded-lg p-6">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Profit Percentage</p>
+                  <p className={`text-2xl font-bold font-mono ${isPos && displayPct !== 0 ? "text-profit" : displayPct !== 0 ? "text-loss" : "text-foreground"}`}>
+                    {displayPct !== 0 ? `${displayPct >= 0 ? "+" : ""}${displayPct.toFixed(2)}%` : "—"}
+                  </p>
+                </div>
+
+                <div className="bg-card border border-border rounded-lg p-6">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Profit Per Token</p>
+                  <p className={`text-2xl font-bold font-mono ${profitPerToken > 0 ? "text-profit" : profitPerToken < 0 ? "text-loss" : "text-foreground"}`}>
+                    {profitPerToken !== 0 ? `${profitPerToken >= 0 ? "+" : ""}$${profitPerToken.toFixed(6)}` : "—"}
+                  </p>
+                </div>
+
+                {tokens > 0 && profitPerToken !== 0 && (
+                  <div className={`bg-card border rounded-lg p-6 ${totalProfit > 0 ? "border-profit" : "border-loss"}`}>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
+                      Total Profit ({tokens.toLocaleString(undefined, { maximumFractionDigits: 2 })} tokens)
+                    </p>
+                    <p className={`text-2xl font-bold font-mono ${totalProfit > 0 ? "text-profit" : "text-loss"}`}>
+                      {totalProfit >= 0 ? "+" : ""}${totalProfit.toFixed(2)}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">Based on your token purchase above</p>
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </div>
       </div>
     </div>
