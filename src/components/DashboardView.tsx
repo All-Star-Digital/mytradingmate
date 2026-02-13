@@ -77,9 +77,10 @@ interface DashboardViewProps {
   accounts: TradingAccount[];
   fetchAllAccountsData: () => Promise<TradeWithAccount[]>;
   fetchAllAdjustments: () => Promise<AdjustmentWithAccount[]>;
+  onSelectAccount?: (id: string) => void;
 }
 
-const DashboardView = ({ accountBalance, trades, accounts, fetchAllAccountsData, fetchAllAdjustments }: DashboardViewProps) => {
+const DashboardView = ({ accountBalance, trades, accounts, fetchAllAccountsData, fetchAllAdjustments, onSelectAccount }: DashboardViewProps) => {
   const [showAllPlatforms, setShowAllPlatforms] = useState(false);
   const [allTrades, setAllTrades] = useState<TradeWithAccount[]>([]);
   const [allAdjustments, setAllAdjustments] = useState<AdjustmentWithAccount[]>([]);
@@ -236,7 +237,7 @@ const DashboardView = ({ accountBalance, trades, accounts, fetchAllAccountsData,
             <p className="text-muted-foreground">Loading all platforms...</p>
           </div>
         ) : (
-          <AllPlatformsView accounts={accounts} allTrades={allTrades} allAdjustments={allAdjustments} />
+          <AllPlatformsView accounts={accounts} allTrades={allTrades} allAdjustments={allAdjustments} onSelectAccount={(id) => { onSelectAccount?.(id); setShowAllPlatforms(false); }} />
         )
       ) : (
         <div className="space-y-6">
@@ -511,9 +512,10 @@ interface AllPlatformsViewProps {
   accounts: TradingAccount[];
   allTrades: TradeWithAccount[];
   allAdjustments: AdjustmentWithAccount[];
+  onSelectAccount?: (id: string) => void;
 }
 
-const AllPlatformsView = ({ accounts, allTrades, allAdjustments }: AllPlatformsViewProps) => {
+const AllPlatformsView = ({ accounts, allTrades, allAdjustments, onSelectAccount }: AllPlatformsViewProps) => {
   const fmtPnl = (v: number) => `${v >= 0 ? "+" : ""}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   const accountStats = useMemo(() => {
@@ -555,7 +557,7 @@ const AllPlatformsView = ({ accounts, allTrades, allAdjustments }: AllPlatformsV
       <h3 className="text-lg font-semibold text-foreground">Platform Breakdown</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {accountStats.map(({ account, tradeCount, totalPnl, balance, winRate }) => (
-          <div key={account.id} className="bg-card border border-border rounded-lg p-5 space-y-3 animate-slide-up">
+          <div key={account.id} onClick={() => onSelectAccount?.(account.id)} className="bg-card border border-border rounded-lg p-5 space-y-3 animate-slide-up cursor-pointer hover:border-primary/50 hover:shadow-md transition-all">
             <div className="flex items-center justify-between">
               <h4 className="font-semibold text-foreground">{account.name}</h4>
               <span className={`text-xs px-2 py-0.5 rounded font-medium ${totalPnl >= 0 ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"}`}>
