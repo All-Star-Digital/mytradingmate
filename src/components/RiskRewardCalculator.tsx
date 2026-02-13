@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Target, Coins, TrendingUp } from "lucide-react";
+import { Coins, TrendingUp } from "lucide-react";
 
 const RiskRewardCalculator = () => {
   const [riskCapital, setRiskCapital] = useState("100");
@@ -9,22 +9,8 @@ const RiskRewardCalculator = () => {
   const [ptEntryPrice, setPtEntryPrice] = useState("");
   const [profitPercent, setProfitPercent] = useState("25");
   const [targetExitPrice, setTargetExitPrice] = useState("");
-  const [stopLoss, setStopLoss] = useState("");
-  const [takeProfit, setTakeProfit] = useState("");
   const [desiredRR, setDesiredRR] = useState("2");
   const [profitOption, setProfitOption] = useState<"A" | "B" | "C">("A");
-
-  // R:R calculations (for Option C)
-  const entryNum = parseFloat(ptEntryPrice || "0");
-  const slNum = parseFloat(stopLoss || "0");
-  const tpNum = parseFloat(takeProfit || "0");
-  const risk = entryNum > 0 && slNum > 0 ? Math.abs(entryNum - slNum) : 0;
-  const reward = entryNum > 0 && tpNum > 0 ? Math.abs(tpNum - entryNum) : 0;
-  const ratio = risk > 0 ? reward / risk : 0;
-  const minRatio = parseFloat(desiredRR || "2");
-  const isGoodRatio = ratio >= minRatio;
-  const riskPercent = risk + reward > 0 ? (risk / (risk + reward)) * 100 : 50;
-  const rewardPercent = risk + reward > 0 ? (reward / (risk + reward)) * 100 : 50;
 
   const inputClass = "w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all";
 
@@ -112,7 +98,7 @@ const RiskRewardCalculator = () => {
           <div className="border-t border-border pt-5">
             <div className="flex flex-wrap items-center gap-2 mb-4">
               <button
-                onClick={() => { setProfitOption("A"); setTargetExitPrice(""); setStopLoss(""); setTakeProfit(""); }}
+                onClick={() => { setProfitOption("A"); setTargetExitPrice(""); }}
                 className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                   profitOption === "A" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
                 }`}
@@ -120,7 +106,7 @@ const RiskRewardCalculator = () => {
                 A — % Gain
               </button>
               <button
-                onClick={() => { setProfitOption("B"); setProfitPercent(""); setStopLoss(""); setTakeProfit(""); }}
+                onClick={() => { setProfitOption("B"); setProfitPercent(""); }}
                 className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                   profitOption === "B" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
                 }`}
@@ -164,19 +150,9 @@ const RiskRewardCalculator = () => {
             )}
 
             {profitOption === "C" && (
-              <div className="space-y-4">
-                <div>
-                  <label className="text-sm text-muted-foreground block mb-1.5">Stop Loss ($)</label>
-                  <input type="number" value={stopLoss} onChange={(e) => setStopLoss(e.target.value)} placeholder="0.45" className={inputClass} />
-                </div>
-                <div>
-                  <label className="text-sm text-muted-foreground block mb-1.5">Take Profit ($)</label>
-                  <input type="number" value={takeProfit} onChange={(e) => setTakeProfit(e.target.value)} placeholder="0.65" className={inputClass} />
-                </div>
-                <div>
-                  <label className="text-sm text-muted-foreground block mb-1.5">Desired R:R (1 : ?)</label>
-                  <input type="number" value={desiredRR} onChange={(e) => setDesiredRR(e.target.value)} placeholder="2" className={inputClass} />
-                </div>
+              <div>
+                <label className="text-sm text-muted-foreground block mb-1.5">Desired R:R (1 : ?)</label>
+                <input type="number" value={desiredRR} onChange={(e) => setDesiredRR(e.target.value)} placeholder="2" className={inputClass} />
               </div>
             )}
           </div>
@@ -184,51 +160,60 @@ const RiskRewardCalculator = () => {
 
         <div className="space-y-4">
           {profitOption === "C" ? (
-            <>
-              <div className={`bg-card border rounded-lg p-6 ${isGoodRatio && ratio > 0 ? "border-profit glow-primary" : ratio > 0 ? "border-loss glow-loss" : "border-border"}`}>
-                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Risk : Reward Ratio</p>
-                <p className={`text-4xl font-bold font-mono ${isGoodRatio ? "text-profit" : ratio > 0 ? "text-loss" : "text-foreground"}`}>
-                  {ratio > 0 ? `1 : ${ratio.toFixed(1)}` : "—"}
-                </p>
-                {ratio > 0 && (
-                  <p className={`text-sm mt-2 font-medium ${isGoodRatio ? "text-profit" : "text-loss"}`}>
-                    {isGoodRatio ? "✓ Good trade setup" : "✗ Consider a better entry"}
-                  </p>
-                )}
-              </div>
+            (() => {
+              const rrVal = parseFloat(desiredRR || "0");
+              const hasRR = rrVal > 0;
+              const rrRiskPct = hasRR ? (1 / (1 + rrVal)) * 100 : 50;
+              const rrRewardPct = hasRR ? (rrVal / (1 + rrVal)) * 100 : 50;
 
-              <div className="bg-card border border-border rounded-lg p-6">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3">Visual Breakdown</p>
-                <div className="flex rounded-lg overflow-hidden h-8">
-                  <div className="bg-loss/10 border-r border-background flex items-center justify-center transition-all duration-500" style={{ width: `${riskPercent}%` }}>
-                    <span className="text-xs font-mono text-loss font-medium">Risk</span>
+              return (
+                <>
+                  <div className={`bg-card border rounded-lg p-6 ${hasRR ? (rrVal >= 2 ? "border-profit glow-primary" : "border-loss glow-loss") : "border-border"}`}>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Risk : Reward Ratio</p>
+                    <p className={`text-4xl font-bold font-mono ${hasRR ? (rrVal >= 2 ? "text-profit" : "text-loss") : "text-foreground"}`}>
+                      {hasRR ? `1 : ${rrVal.toFixed(1)}` : "—"}
+                    </p>
+                    {hasRR && (
+                      <p className={`text-sm mt-2 font-medium ${rrVal >= 2 ? "text-profit" : "text-loss"}`}>
+                        {rrVal >= 2 ? "✓ Good trade setup" : "✗ Consider a better entry"}
+                      </p>
+                    )}
                   </div>
-                  <div className="bg-profit/10 flex items-center justify-center transition-all duration-500" style={{ width: `${rewardPercent}%` }}>
-                    <span className="text-xs font-mono text-profit font-medium">Reward</span>
-                  </div>
-                </div>
-                <div className="flex justify-between mt-2">
-                  <span className="text-xs font-mono text-loss">{risk > 0 ? risk.toFixed(4) : "—"}</span>
-                  <span className="text-xs font-mono text-profit">{reward > 0 ? reward.toFixed(4) : "—"}</span>
-                </div>
-              </div>
 
-              <div className="bg-card border border-border rounded-lg p-6">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Quick Assessment</p>
-                <div className="space-y-2">
-                  {[
-                    { label: `Your Target R:R (1:${minRatio})`, met: ratio >= minRatio },
-                    { label: "Good R:R (1:3)", met: ratio >= 3 },
-                    { label: "Excellent R:R (1:4+)", met: ratio >= 4 },
-                  ].map((check) => (
-                    <div key={check.label} className="flex items-center gap-2 text-sm">
-                      <span className={check.met ? "text-profit" : "text-muted-foreground"}>{check.met ? "●" : "○"}</span>
-                      <span className={check.met ? "text-foreground" : "text-muted-foreground"}>{check.label}</span>
+                  <div className="bg-card border border-border rounded-lg p-6">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3">Visual Breakdown</p>
+                    <div className="flex rounded-lg overflow-hidden h-8">
+                      <div className="bg-loss/10 border-r border-background flex items-center justify-center transition-all duration-500" style={{ width: `${rrRiskPct}%` }}>
+                        <span className="text-xs font-mono text-loss font-medium">Risk</span>
+                      </div>
+                      <div className="bg-profit/10 flex items-center justify-center transition-all duration-500" style={{ width: `${rrRewardPct}%` }}>
+                        <span className="text-xs font-mono text-profit font-medium">Reward</span>
+                      </div>
                     </div>
-                  ))}
-                </div>
-              </div>
-            </>
+                    <div className="flex justify-between mt-2">
+                      <span className="text-xs font-mono text-loss">1</span>
+                      <span className="text-xs font-mono text-profit">{hasRR ? rrVal.toFixed(1) : "—"}</span>
+                    </div>
+                  </div>
+
+                  <div className="bg-card border border-border rounded-lg p-6">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Quick Assessment</p>
+                    <div className="space-y-2">
+                      {[
+                        { label: "Minimum R:R (1:2)", met: rrVal >= 2 },
+                        { label: "Good R:R (1:3)", met: rrVal >= 3 },
+                        { label: "Excellent R:R (1:4+)", met: rrVal >= 4 },
+                      ].map((check) => (
+                        <div key={check.label} className="flex items-center gap-2 text-sm">
+                          <span className={check.met ? "text-profit" : "text-muted-foreground"}>{check.met ? "●" : "○"}</span>
+                          <span className={check.met ? "text-foreground" : "text-muted-foreground"}>{check.label}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              );
+            })()
           ) : (
             (() => {
               const ep = parseFloat(ptEntryPrice || "0");
