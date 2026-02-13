@@ -135,9 +135,6 @@ const ProfitRiskSetup = ({
                 <p className={`text-3xl font-bold font-mono ${rrVal >= 2 ? "text-profit" : "text-loss"}`}>
                   1 : {rrVal.toFixed(1)}
                 </p>
-                <p className={`text-sm mt-1 font-medium ${rrVal >= 2 ? "text-profit" : "text-loss"}`}>
-                  {rrVal >= 2 ? "✓ Good trade setup" : "✗ Consider a better entry"}
-                </p>
               </div>
             )}
           </div>
