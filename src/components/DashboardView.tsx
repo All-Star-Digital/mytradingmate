@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
-import { TrendingUp, TrendingDown, DollarSign, Activity, BarChart2, CheckCircle, XCircle } from "lucide-react";
+import { useMemo, useState, useEffect } from "react";
+import { TrendingUp, TrendingDown, DollarSign, Activity, BarChart2, CheckCircle, XCircle, Layers } from "lucide-react";
 import {
   LineChart, Line, AreaChart, Area, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
 import type { Trade } from "@/pages/Index";
+import type { TradingAccount } from "@/hooks/useTradeData";
 
 // --- Stat Card ---
 interface StatCardProps {
@@ -57,12 +58,43 @@ const parsePnl = (pnl: string) => parseFloat(pnl.replace("+", "")) || 0;
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+interface TradeWithAccount extends Trade {
+  accountId?: string | null;
+}
+
+interface AdjustmentWithAccount {
+  id: number;
+  type: "deposit" | "withdrawal";
+  amount: number;
+  date: string;
+  dbId?: string;
+  accountId?: string | null;
+}
+
 interface DashboardViewProps {
   accountBalance: number;
   trades: Trade[];
+  accounts: TradingAccount[];
+  fetchAllAccountsData: () => Promise<TradeWithAccount[]>;
+  fetchAllAdjustments: () => Promise<AdjustmentWithAccount[]>;
 }
 
-const DashboardView = ({ accountBalance, trades }: DashboardViewProps) => {
+const DashboardView = ({ accountBalance, trades, accounts, fetchAllAccountsData, fetchAllAdjustments }: DashboardViewProps) => {
+  const [showAllPlatforms, setShowAllPlatforms] = useState(false);
+  const [allTrades, setAllTrades] = useState<TradeWithAccount[]>([]);
+  const [allAdjustments, setAllAdjustments] = useState<AdjustmentWithAccount[]>([]);
+  const [loadingAll, setLoadingAll] = useState(false);
+
+  useEffect(() => {
+    if (showAllPlatforms) {
+      setLoadingAll(true);
+      Promise.all([fetchAllAccountsData(), fetchAllAdjustments()]).then(([t, a]) => {
+        setAllTrades(t);
+        setAllAdjustments(a);
+        setLoadingAll(false);
+      });
+    }
+  }, [showAllPlatforms, fetchAllAccountsData, fetchAllAdjustments]);
   const [winsDisplay, setWinsDisplay] = useState<"%" | "$">("%");
   const [lossesDisplay, setLossesDisplay] = useState<"%" | "$">("%");
   const [pnlPeriod, setPnlPeriod] = useState<"month" | "ytd">("month");
@@ -175,14 +207,39 @@ const DashboardView = ({ accountBalance, trades }: DashboardViewProps) => {
           <h2 className="text-2xl font-bold text-foreground">Dashboard</h2>
           <p className="text-muted-foreground text-sm mt-1">Your trading overview at a glance</p>
         </div>
-        <div className="bg-card border border-border rounded-lg px-6 py-4 animate-slide-up">
-          <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Account Balance</p>
-          <p className={`text-3xl font-bold font-mono mt-1 ${accountBalance >= 0 ? "text-profit" : "text-loss"}`}>
-            ${accountBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-          </p>
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => setShowAllPlatforms(!showAllPlatforms)}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
+              showAllPlatforms
+                ? "bg-primary text-primary-foreground border-primary"
+                : "bg-card border-border text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Layers className="w-4 h-4" />
+            {showAllPlatforms ? "All Platforms" : "Current Platform"}
+          </button>
+          {!showAllPlatforms && (
+            <div className="bg-card border border-border rounded-lg px-6 py-4 animate-slide-up">
+              <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Account Balance</p>
+              <p className={`text-3xl font-bold font-mono mt-1 ${accountBalance >= 0 ? "text-profit" : "text-loss"}`}>
+                ${accountBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
+      {showAllPlatforms ? (
+        loadingAll ? (
+          <div className="flex items-center justify-center h-64">
+            <p className="text-muted-foreground">Loading all platforms...</p>
+          </div>
+        ) : (
+          <AllPlatformsView accounts={accounts} allTrades={allTrades} allAdjustments={allAdjustments} />
+        )
+      ) : (
+        <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         <StatCard
           title="Total Trades"
@@ -442,6 +499,95 @@ const DashboardView = ({ accountBalance, trades }: DashboardViewProps) => {
             )}
           </div>
         </div>
+      </div>
+      </div>
+      )}
+    </div>
+  );
+};
+
+// --- All Platforms Overview ---
+interface AllPlatformsViewProps {
+  accounts: TradingAccount[];
+  allTrades: TradeWithAccount[];
+  allAdjustments: AdjustmentWithAccount[];
+}
+
+const AllPlatformsView = ({ accounts, allTrades, allAdjustments }: AllPlatformsViewProps) => {
+  const fmtPnl = (v: number) => `${v >= 0 ? "+" : ""}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  const accountStats = useMemo(() => {
+    return accounts.map((account) => {
+      const acctTrades = allTrades.filter((t) => t.accountId === account.id);
+      const acctAdj = allAdjustments.filter((a) => a.accountId === account.id);
+
+      const totalPnl = acctTrades.reduce((s, t) => s + (parseFloat(t.pnl.replace("+", "")) || 0), 0);
+      const totalAdj = acctAdj.reduce((s, a) => s + (a.type === "deposit" ? a.amount : -a.amount), 0);
+      const balance = account.initialCapital + totalAdj + totalPnl;
+
+      const wins = acctTrades.filter((t) => (parseFloat(t.pnl.replace("+", "")) || 0) > 0).length;
+      const winRate = acctTrades.length > 0 ? (wins / acctTrades.length) * 100 : 0;
+
+      return { account, tradeCount: acctTrades.length, totalPnl, balance, winRate, wins };
+    });
+  }, [accounts, allTrades, allAdjustments]);
+
+  const totals = useMemo(() => {
+    const totalBalance = accountStats.reduce((s, a) => s + a.balance, 0);
+    const totalPnl = accountStats.reduce((s, a) => s + a.totalPnl, 0);
+    const totalTrades = allTrades.length;
+    const totalWins = accountStats.reduce((s, a) => s + a.wins, 0);
+    const winRate = totalTrades > 0 ? (totalWins / totalTrades) * 100 : 0;
+    return { totalBalance, totalPnl, totalTrades, winRate };
+  }, [accountStats, allTrades]);
+
+  return (
+    <div className="space-y-6">
+      {/* Combined totals */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <StatCard title="Total Balance" value={`$${totals.totalBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} subtitle="All platforms" icon={DollarSign} trend={totals.totalBalance >= 0 ? "up" : "down"} />
+        <StatCard title="Total P&L" value={fmtPnl(totals.totalPnl)} subtitle="All time" icon={totals.totalPnl >= 0 ? TrendingUp : TrendingDown} trend={totals.totalPnl >= 0 ? "up" : "down"} />
+        <StatCard title="Total Trades" value={`${totals.totalTrades}`} subtitle="All platforms" icon={BarChart2} />
+        <StatCard title="Overall Win Rate" value={`${totals.winRate.toFixed(1)}%`} subtitle="All platforms" icon={Activity} trend={totals.winRate >= 50 ? "up" : totals.winRate > 0 ? "down" : "neutral"} />
+      </div>
+
+      {/* Per-platform cards */}
+      <h3 className="text-lg font-semibold text-foreground">Platform Breakdown</h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {accountStats.map(({ account, tradeCount, totalPnl, balance, winRate }) => (
+          <div key={account.id} className="bg-card border border-border rounded-lg p-5 space-y-3 animate-slide-up">
+            <div className="flex items-center justify-between">
+              <h4 className="font-semibold text-foreground">{account.name}</h4>
+              <span className={`text-xs px-2 py-0.5 rounded font-medium ${totalPnl >= 0 ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"}`}>
+                {fmtPnl(totalPnl)}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <p className="text-xs text-muted-foreground">Balance</p>
+                <p className={`font-mono font-medium ${balance >= 0 ? "text-profit" : "text-loss"}`}>
+                  ${balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Initial Capital</p>
+                <p className="font-mono font-medium text-foreground">
+                  ${account.initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Trades</p>
+                <p className="font-mono font-medium text-foreground">{tradeCount}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Win Rate</p>
+                <p className={`font-mono font-medium ${winRate >= 50 ? "text-profit" : winRate > 0 ? "text-loss" : "text-foreground"}`}>
+                  {tradeCount > 0 ? `${winRate.toFixed(1)}%` : "—"}
+                </p>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

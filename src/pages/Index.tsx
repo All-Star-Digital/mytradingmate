@@ -54,6 +54,8 @@ const Index = () => {
     deleteCapitalAdjustment,
     addTrade,
     deleteTrade,
+    fetchAllAccountsData,
+    fetchAllAdjustments,
   } = useTradeData();
   const { tickers: categoryTickers, addTicker, removeTicker, getTickersForCategory } = useCategoryTickers(activeAccountId);
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -83,7 +85,7 @@ const Index = () => {
 
   const renderView = () => {
     switch (activeTab) {
-      case "dashboard": return <DashboardView accountBalance={currentAccountSize} trades={trades} />;
+      case "dashboard": return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} />;
       case "position":
         return (
           <PositionCalculator
@@ -102,7 +104,7 @@ const Index = () => {
         );
       case "riskreward": return <RiskRewardCalculator />;
       case "journal": return <TradeJournal trades={trades} addTrade={addTrade} deleteTrade={deleteTrade} categoryTickers={categoryTickers} addTicker={addTicker} removeTicker={removeTicker} getTickersForCategory={getTickersForCategory} />;
-      default: return <DashboardView accountBalance={currentAccountSize} trades={trades} />;
+      default: return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} />;
     }
   };
 
