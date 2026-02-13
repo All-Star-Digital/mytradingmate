@@ -66,6 +66,8 @@ const DashboardView = ({ accountBalance, trades }: DashboardViewProps) => {
   const [winsDisplay, setWinsDisplay] = useState<"%" | "$">("%");
   const [lossesDisplay, setLossesDisplay] = useState<"%" | "$">("%");
   const [pnlPeriod, setPnlPeriod] = useState<"month" | "ytd">("month");
+  const [todayPnlDisplay, setTodayPnlDisplay] = useState<"$" | "%">("$");
+  const [periodPnlDisplay, setPeriodPnlDisplay] = useState<"$" | "%">("$");
   const stats = useMemo(() => {
     if (trades.length === 0) {
       return {
@@ -241,13 +243,34 @@ const DashboardView = ({ accountBalance, trades }: DashboardViewProps) => {
             </div>
           </div>
         </div>
-        <StatCard
-          title="Today's P&L"
-          value={stats.todayCount > 0 ? fmtPnl(stats.todayPnl) : "—"}
-          subtitle={stats.todayCount > 0 ? `${stats.todayCount} trade${stats.todayCount > 1 ? "s" : ""}` : "No trades today"}
-          icon={DollarSign}
-          trend={stats.todayPnl > 0 ? "up" : stats.todayPnl < 0 ? "down" : "neutral"}
-        />
+        <div className="bg-card border border-border rounded-lg p-5 animate-slide-up">
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Today's P&L</p>
+                <button
+                  onClick={() => setTodayPnlDisplay(todayPnlDisplay === "$" ? "%" : "$")}
+                  className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium"
+                >
+                  {todayPnlDisplay}
+                </button>
+              </div>
+              <p className={`text-2xl font-bold font-mono mt-1 ${stats.todayPnl > 0 ? "text-profit" : stats.todayPnl < 0 ? "text-loss" : "text-foreground"}`}>
+                {stats.todayCount > 0
+                  ? todayPnlDisplay === "$"
+                    ? fmtPnl(stats.todayPnl)
+                    : `${stats.todayPnl >= 0 ? "+" : ""}${((stats.todayPnl / accountBalance) * 100).toFixed(2)}%`
+                  : "—"}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {stats.todayCount > 0 ? `${stats.todayCount} trade${stats.todayCount > 1 ? "s" : ""}` : "No trades today"}
+              </p>
+            </div>
+            <div className={`p-2 rounded-lg ${stats.todayPnl > 0 ? "bg-profit/10" : stats.todayPnl < 0 ? "bg-loss/10" : "bg-accent"}`}>
+              <DollarSign className={`w-4 h-4 ${stats.todayPnl > 0 ? "text-profit" : stats.todayPnl < 0 ? "text-loss" : "text-muted-foreground"}`} />
+            </div>
+          </div>
+        </div>
         <div className="bg-card border border-border rounded-lg p-5 animate-slide-up">
           <div className="flex items-start justify-between">
             <div>
@@ -261,26 +284,32 @@ const DashboardView = ({ accountBalance, trades }: DashboardViewProps) => {
                 >
                   {pnlPeriod === "month" ? "MTD" : "YTD"}
                 </button>
+                <button
+                  onClick={() => setPeriodPnlDisplay(periodPnlDisplay === "$" ? "%" : "$")}
+                  className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium"
+                >
+                  {periodPnlDisplay}
+                </button>
               </div>
-              {pnlPeriod === "month" ? (
-                <>
-                  <p className={`text-2xl font-bold font-mono mt-1 ${stats.monthPnl > 0 ? "text-profit" : stats.monthPnl < 0 ? "text-loss" : "text-foreground"}`}>
-                    {stats.monthCount > 0 ? fmtPnl(stats.monthPnl) : "—"}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {stats.monthCount > 0 ? `${stats.monthCount} trade${stats.monthCount > 1 ? "s" : ""} this month` : "No trades this month"}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className={`text-2xl font-bold font-mono mt-1 ${stats.ytdPnl > 0 ? "text-profit" : stats.ytdPnl < 0 ? "text-loss" : "text-foreground"}`}>
-                    {stats.ytdCount > 0 ? fmtPnl(stats.ytdPnl) : "—"}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {stats.ytdCount > 0 ? `${stats.ytdCount} trade${stats.ytdCount > 1 ? "s" : ""} this year` : "No trades this year"}
-                  </p>
-                </>
-              )}
+              {(() => {
+                const pnlVal = pnlPeriod === "month" ? stats.monthPnl : stats.ytdPnl;
+                const count = pnlPeriod === "month" ? stats.monthCount : stats.ytdCount;
+                const periodLabel = pnlPeriod === "month" ? "this month" : "this year";
+                return (
+                  <>
+                    <p className={`text-2xl font-bold font-mono mt-1 ${pnlVal > 0 ? "text-profit" : pnlVal < 0 ? "text-loss" : "text-foreground"}`}>
+                      {count > 0
+                        ? periodPnlDisplay === "$"
+                          ? fmtPnl(pnlVal)
+                          : `${pnlVal >= 0 ? "+" : ""}${((pnlVal / accountBalance) * 100).toFixed(2)}%`
+                        : "—"}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {count > 0 ? `${count} trade${count > 1 ? "s" : ""} ${periodLabel}` : `No trades ${periodLabel}`}
+                    </p>
+                  </>
+                );
+              })()}
             </div>
             <div className={`p-2 rounded-lg ${(pnlPeriod === "month" ? stats.monthPnl : stats.ytdPnl) >= 0 ? "bg-profit/10" : "bg-loss/10"}`}>
               {(pnlPeriod === "month" ? stats.monthPnl : stats.ytdPnl) >= 0
