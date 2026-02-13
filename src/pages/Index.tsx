@@ -14,6 +14,7 @@ export interface Trade {
   pnl: string;
   notes: string;
   date: string;
+  time: string;
 }
 
 export interface CapitalAdjustment {
@@ -28,8 +29,8 @@ const Index = () => {
   const [initialCapital, setInitialCapital] = useState(10000);
   const [capitalAdjustments, setCapitalAdjustments] = useState<CapitalAdjustment[]>([]);
   const [trades, setTrades] = useState<Trade[]>([
-    { id: 1, pair: "EUR/USD", direction: "Long", entry: "1.0850", exit: "1.0920", pnl: "+85.00", notes: "Clean breakout above resistance", date: "2026-02-13" },
-    { id: 2, pair: "GBP/JPY", direction: "Short", entry: "188.50", exit: "189.10", pnl: "-42.50", notes: "Stopped out — news event", date: "2026-02-12" },
+    { id: 1, pair: "EUR/USD", direction: "Long", entry: "1.0850", exit: "1.0920", pnl: "+85.00", notes: "Clean breakout above resistance", date: "2026-02-13", time: "09:30" },
+    { id: 2, pair: "GBP/JPY", direction: "Short", entry: "188.50", exit: "189.10", pnl: "-42.50", notes: "Stopped out — news event", date: "2026-02-12", time: "14:15" },
   ]);
 
   const totalPnl = trades.reduce((sum, t) => {
