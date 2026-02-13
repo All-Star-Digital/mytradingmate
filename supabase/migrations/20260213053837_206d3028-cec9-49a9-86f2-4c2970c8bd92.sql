@@ -1,0 +1,1 @@
+ALTER TABLE public.trades ADD COLUMN category text NOT NULL DEFAULT 'Forex';
