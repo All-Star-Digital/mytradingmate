@@ -65,6 +65,7 @@ interface DashboardViewProps {
 const DashboardView = ({ accountBalance, trades }: DashboardViewProps) => {
   const [winsDisplay, setWinsDisplay] = useState<"%" | "$">("%");
   const [lossesDisplay, setLossesDisplay] = useState<"%" | "$">("%");
+  const [pnlPeriod, setPnlPeriod] = useState<"month" | "ytd">("month");
   const stats = useMemo(() => {
     if (trades.length === 0) {
       return {
@@ -76,8 +77,7 @@ const DashboardView = ({ accountBalance, trades }: DashboardViewProps) => {
         totalLossAmount: 0,
         todayPnl: 0,
         todayCount: 0,
-        monthPnl: 0,
-        monthCount: 0,
+        monthPnl: 0, monthCount: 0, ytdPnl: 0, ytdCount: 0,
         avgRR: 0,
         pnlByMonth: [] as { date: string; pnl: number }[],
         cumulativePnl: [] as { date: string; cumulative: number }[],
@@ -88,12 +88,15 @@ const DashboardView = ({ accountBalance, trades }: DashboardViewProps) => {
 
     const today = new Date().toISOString().split("T")[0];
     const currentMonth = today.slice(0, 7); // YYYY-MM
+    const currentYear = today.slice(0, 4); // YYYY
 
     let wins = 0;
     let todayPnl = 0;
     let todayCount = 0;
     let monthPnl = 0;
     let monthCount = 0;
+    let ytdPnl = 0;
+    let ytdCount = 0;
     const monthlyData: Record<string, { total: number; wins: number; count: number }> = {};
 
     for (const t of trades) {
@@ -108,6 +111,10 @@ const DashboardView = ({ accountBalance, trades }: DashboardViewProps) => {
       if (t.date.startsWith(currentMonth)) {
         monthPnl += pnl;
         monthCount++;
+      }
+      if (t.date.startsWith(currentYear)) {
+        ytdPnl += pnl;
+        ytdCount++;
       }
 
       // Group by YYYY-MM
@@ -154,7 +161,7 @@ const DashboardView = ({ accountBalance, trades }: DashboardViewProps) => {
 
     const recentTrades = [...trades].slice(0, 5);
 
-    return { winRate, winCount: wins, lossCount, totalCount: trades.length, totalWinAmount, totalLossAmount, todayPnl, todayCount, monthPnl, monthCount, avgRR, pnlByMonth, cumulativePnl, winRateByMonth, recentTrades };
+    return { winRate, winCount: wins, lossCount, totalCount: trades.length, totalWinAmount, totalLossAmount, todayPnl, todayCount, monthPnl, monthCount, ytdPnl, ytdCount, avgRR, pnlByMonth, cumulativePnl, winRateByMonth, recentTrades };
   }, [trades]);
 
   const fmtPnl = (v: number) => `${v >= 0 ? "+" : ""}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -241,13 +248,47 @@ const DashboardView = ({ accountBalance, trades }: DashboardViewProps) => {
           icon={DollarSign}
           trend={stats.todayPnl > 0 ? "up" : stats.todayPnl < 0 ? "down" : "neutral"}
         />
-        <StatCard
-          title="Monthly P&L"
-          value={stats.monthCount > 0 ? fmtPnl(stats.monthPnl) : "—"}
-          subtitle={stats.monthCount > 0 ? `${stats.monthCount} trade${stats.monthCount > 1 ? "s" : ""}` : "No trades this month"}
-          icon={stats.monthPnl >= 0 ? TrendingUp : TrendingDown}
-          trend={stats.monthPnl > 0 ? "up" : stats.monthPnl < 0 ? "down" : "neutral"}
-        />
+        <div className="bg-card border border-border rounded-lg p-5 animate-slide-up">
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
+                  {pnlPeriod === "month" ? "Monthly P&L" : "YTD P&L"}
+                </p>
+                <button
+                  onClick={() => setPnlPeriod(pnlPeriod === "month" ? "ytd" : "month")}
+                  className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium"
+                >
+                  {pnlPeriod === "month" ? "MTD" : "YTD"}
+                </button>
+              </div>
+              {pnlPeriod === "month" ? (
+                <>
+                  <p className={`text-2xl font-bold font-mono mt-1 ${stats.monthPnl > 0 ? "text-profit" : stats.monthPnl < 0 ? "text-loss" : "text-foreground"}`}>
+                    {stats.monthCount > 0 ? fmtPnl(stats.monthPnl) : "—"}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {stats.monthCount > 0 ? `${stats.monthCount} trade${stats.monthCount > 1 ? "s" : ""} this month` : "No trades this month"}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className={`text-2xl font-bold font-mono mt-1 ${stats.ytdPnl > 0 ? "text-profit" : stats.ytdPnl < 0 ? "text-loss" : "text-foreground"}`}>
+                    {stats.ytdCount > 0 ? fmtPnl(stats.ytdPnl) : "—"}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {stats.ytdCount > 0 ? `${stats.ytdCount} trade${stats.ytdCount > 1 ? "s" : ""} this year` : "No trades this year"}
+                  </p>
+                </>
+              )}
+            </div>
+            <div className={`p-2 rounded-lg ${(pnlPeriod === "month" ? stats.monthPnl : stats.ytdPnl) >= 0 ? "bg-profit/10" : "bg-loss/10"}`}>
+              {(pnlPeriod === "month" ? stats.monthPnl : stats.ytdPnl) >= 0
+                ? <TrendingUp className="w-4 h-4 text-profit" />
+                : <TrendingDown className="w-4 h-4 text-loss" />}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Charts Row */}
