@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useTradeData } from "@/hooks/useTradeData";
+import { useCategoryTickers } from "@/hooks/useCategoryTickers";
 import Sidebar from "@/components/Sidebar";
 import DashboardView from "@/components/DashboardView";
 import PositionCalculator from "@/components/PositionCalculator";
@@ -46,6 +47,7 @@ const Index = () => {
     addTrade,
     deleteTrade,
   } = useTradeData();
+  const { tickers: categoryTickers, addTicker, removeTicker, getTickersForCategory } = useCategoryTickers();
   const [activeTab, setActiveTab] = useState("dashboard");
 
   if (authLoading) {
@@ -91,7 +93,7 @@ const Index = () => {
           />
         );
       case "riskreward": return <RiskRewardCalculator />;
-      case "journal": return <TradeJournal trades={trades} addTrade={addTrade} deleteTrade={deleteTrade} />;
+      case "journal": return <TradeJournal trades={trades} addTrade={addTrade} deleteTrade={deleteTrade} categoryTickers={categoryTickers} addTicker={addTicker} removeTicker={removeTicker} getTickersForCategory={getTickersForCategory} />;
       default: return <DashboardView accountBalance={currentAccountSize} trades={trades} />;
     }
   };
