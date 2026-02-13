@@ -275,7 +275,6 @@ const PositionCalculator = ({
           {[
             { label: "Risk Per Trade (%)", value: riskPercent, setter: setRiskPercent, placeholder: "1" },
             { label: "Entry Price", value: entryPrice, setter: setEntryPrice, placeholder: "1.0850" },
-            { label: "Stop Loss Price", value: stopLoss, setter: setStopLoss, placeholder: "1.0800" },
           ].map((field) => (
             <div key={field.label}>
               <label className="text-sm text-muted-foreground block mb-1.5">{field.label}</label>
@@ -307,13 +306,6 @@ const PositionCalculator = ({
             <p className="text-sm text-muted-foreground mt-1">{riskPercent}% of ${accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
           </div>
 
-          <div className="bg-card border border-border rounded-lg p-6">
-            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Stop Distance</p>
-            <p className="text-2xl font-bold font-mono text-foreground">
-              {priceDiff > 0 ? priceDiff.toFixed(4) : "—"}
-            </p>
-            <p className="text-sm text-muted-foreground mt-1">price distance to stop</p>
-          </div>
         </div>
       </div>
     </div>
