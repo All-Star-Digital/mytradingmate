@@ -5,6 +5,7 @@ const RiskRewardCalculator = () => {
   const [entry, setEntry] = useState("");
   const [stopLoss, setStopLoss] = useState("");
   const [takeProfit, setTakeProfit] = useState("");
+  const [desiredRR, setDesiredRR] = useState("2");
 
   const [riskCapital, setRiskCapital] = useState("100");
   const [tokenPrice, setTokenPrice] = useState("");
@@ -17,7 +18,8 @@ const RiskRewardCalculator = () => {
   const risk = Math.abs(parseFloat(entry || "0") - parseFloat(stopLoss || "0"));
   const reward = Math.abs(parseFloat(takeProfit || "0") - parseFloat(entry || "0"));
   const ratio = risk > 0 ? reward / risk : 0;
-  const isGoodRatio = ratio >= 2;
+  const minRatio = parseFloat(desiredRR || "2");
+  const isGoodRatio = ratio >= minRatio;
 
   const riskPercent = risk + reward > 0 ? (risk / (risk + reward)) * 100 : 50;
   const rewardPercent = risk + reward > 0 ? (reward / (risk + reward)) * 100 : 50;
@@ -52,6 +54,17 @@ const RiskRewardCalculator = () => {
               />
             </div>
           ))}
+
+          <div className="border-t border-border pt-4">
+            <label className="text-sm text-muted-foreground block mb-1.5">Desired R:R (1 : ?)</label>
+            <input
+              type="number"
+              value={desiredRR}
+              onChange={(e) => setDesiredRR(e.target.value)}
+              placeholder="2"
+              className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+            />
+          </div>
         </div>
 
         <div className="space-y-4">
@@ -94,7 +107,7 @@ const RiskRewardCalculator = () => {
             <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Quick Assessment</p>
             <div className="space-y-2">
               {[
-                { label: "Minimum R:R (1:2)", met: ratio >= 2 },
+                { label: `Your Target R:R (1:${minRatio})`, met: ratio >= minRatio },
                 { label: "Good R:R (1:3)", met: ratio >= 3 },
                 { label: "Excellent R:R (1:4+)", met: ratio >= 4 },
               ].map((check) => (
