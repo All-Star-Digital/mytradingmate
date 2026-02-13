@@ -16,10 +16,17 @@ export interface Trade {
   date: string;
 }
 
-const INITIAL_ACCOUNT_SIZE = 10000;
+export interface CapitalAdjustment {
+  id: number;
+  type: "deposit" | "withdrawal";
+  amount: number;
+  date: string;
+}
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [initialCapital, setInitialCapital] = useState(10000);
+  const [capitalAdjustments, setCapitalAdjustments] = useState<CapitalAdjustment[]>([]);
   const [trades, setTrades] = useState<Trade[]>([
     { id: 1, pair: "EUR/USD", direction: "Long", entry: "1.0850", exit: "1.0920", pnl: "+85.00", notes: "Clean breakout above resistance", date: "2026-02-13" },
     { id: 2, pair: "GBP/JPY", direction: "Short", entry: "188.50", exit: "189.10", pnl: "-42.50", notes: "Stopped out — news event", date: "2026-02-12" },
@@ -30,12 +37,27 @@ const Index = () => {
     return sum + val;
   }, 0);
 
-  const currentAccountSize = INITIAL_ACCOUNT_SIZE + totalPnl;
+  const totalAdjustments = capitalAdjustments.reduce((sum, a) => {
+    return sum + (a.type === "deposit" ? a.amount : -a.amount);
+  }, 0);
+
+  const currentAccountSize = initialCapital + totalAdjustments + totalPnl;
 
   const renderView = () => {
     switch (activeTab) {
       case "dashboard": return <DashboardView />;
-      case "position": return <PositionCalculator accountSize={currentAccountSize} />;
+      case "position":
+        return (
+          <PositionCalculator
+            accountSize={currentAccountSize}
+            initialCapital={initialCapital}
+            setInitialCapital={setInitialCapital}
+            capitalAdjustments={capitalAdjustments}
+            setCapitalAdjustments={setCapitalAdjustments}
+            totalPnl={totalPnl}
+            totalAdjustments={totalAdjustments}
+          />
+        );
       case "riskreward": return <RiskRewardCalculator />;
       case "journal": return <TradeJournal trades={trades} setTrades={setTrades} />;
       default: return <DashboardView />;

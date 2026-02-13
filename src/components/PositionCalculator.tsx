@@ -1,20 +1,56 @@
 import { useState } from "react";
-import { Calculator, TrendingUp, TrendingDown } from "lucide-react";
+import { Calculator, TrendingUp, TrendingDown, Plus, Minus, Wallet, DollarSign } from "lucide-react";
+import type { CapitalAdjustment } from "@/pages/Index";
 
 interface PositionCalculatorProps {
   accountSize: number;
+  initialCapital: number;
+  setInitialCapital: (val: number) => void;
+  capitalAdjustments: CapitalAdjustment[];
+  setCapitalAdjustments: React.Dispatch<React.SetStateAction<CapitalAdjustment[]>>;
+  totalPnl: number;
+  totalAdjustments: number;
 }
 
-const PositionCalculator = ({ accountSize }: PositionCalculatorProps) => {
+const PositionCalculator = ({
+  accountSize,
+  initialCapital,
+  setInitialCapital,
+  capitalAdjustments,
+  setCapitalAdjustments,
+  totalPnl,
+  totalAdjustments,
+}: PositionCalculatorProps) => {
   const [riskPercent, setRiskPercent] = useState("1");
   const [entryPrice, setEntryPrice] = useState("");
   const [stopLoss, setStopLoss] = useState("");
+  const [capitalInput, setCapitalInput] = useState("");
+  const [initialInput, setInitialInput] = useState(initialCapital.toString());
+  const [hasSetInitial, setHasSetInitial] = useState(initialCapital > 0);
 
   const riskAmount = (accountSize * parseFloat(riskPercent || "0")) / 100;
   const priceDiff = Math.abs(parseFloat(entryPrice || "0") - parseFloat(stopLoss || "0"));
   const positionSize = priceDiff > 0 ? riskAmount / priceDiff : 0;
 
-  const isProfit = accountSize >= 10000;
+  const isProfit = accountSize >= initialCapital;
+
+  const handleSetInitial = () => {
+    const val = parseFloat(initialInput);
+    if (!isNaN(val) && val > 0) {
+      setInitialCapital(val);
+      setHasSetInitial(true);
+    }
+  };
+
+  const handleAdjustment = (type: "deposit" | "withdrawal") => {
+    const amount = parseFloat(capitalInput);
+    if (isNaN(amount) || amount <= 0) return;
+    setCapitalAdjustments((prev) => [
+      ...prev,
+      { id: Date.now(), type, amount, date: new Date().toISOString().split("T")[0] },
+    ]);
+    setCapitalInput("");
+  };
 
   return (
     <div className="space-y-6">
@@ -23,22 +59,130 @@ const PositionCalculator = ({ accountSize }: PositionCalculatorProps) => {
         <p className="text-muted-foreground text-sm mt-1">Calculate the perfect position size based on your risk tolerance</p>
       </div>
 
+      {/* Step 1: Initial Capital */}
+      <div className="bg-card border-2 border-primary/30 rounded-lg p-6 glow-primary">
+        <div className="flex items-center gap-2 mb-4">
+          <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">1</span>
+          <h3 className="font-semibold text-foreground">Set Initial Capital</h3>
+        </div>
+        <div className="flex gap-3 items-end">
+          <div className="flex-1">
+            <label className="text-sm text-muted-foreground block mb-1.5">Starting Account Balance ($)</label>
+            <input
+              type="number"
+              value={initialInput}
+              onChange={(e) => setInitialInput(e.target.value)}
+              placeholder="10000"
+              className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+            />
+          </div>
+          <button
+            onClick={handleSetInitial}
+            className="px-5 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
+          >
+            {hasSetInitial ? "Update" : "Set Capital"}
+          </button>
+        </div>
+        {hasSetInitial && (
+          <p className="text-xs text-profit mt-2 font-mono">
+            ✓ Initial capital set to ${initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+          </p>
+        )}
+      </div>
+
+      {/* Add / Withdraw Capital */}
+      <div className="bg-card border border-border rounded-lg p-6">
+        <div className="flex items-center gap-2 mb-4">
+          <Wallet className="w-4 h-4 text-primary" />
+          <h3 className="font-semibold text-foreground">Capital Management</h3>
+        </div>
+        <div className="flex gap-3 items-end flex-wrap">
+          <div className="flex-1 min-w-[180px]">
+            <label className="text-sm text-muted-foreground block mb-1.5">Amount ($)</label>
+            <input
+              type="number"
+              value={capitalInput}
+              onChange={(e) => setCapitalInput(e.target.value)}
+              placeholder="1000"
+              className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+            />
+          </div>
+          <button
+            onClick={() => handleAdjustment("deposit")}
+            className="flex items-center gap-1.5 px-4 py-2.5 bg-profit/10 text-profit border border-profit/20 rounded-lg text-sm font-medium hover:bg-profit/20 transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            Add Capital
+          </button>
+          <button
+            onClick={() => handleAdjustment("withdrawal")}
+            className="flex items-center gap-1.5 px-4 py-2.5 bg-loss/10 text-loss border border-loss/20 rounded-lg text-sm font-medium hover:bg-loss/20 transition-colors"
+          >
+            <Minus className="w-4 h-4" />
+            Withdraw
+          </button>
+        </div>
+
+        {capitalAdjustments.length > 0 && (
+          <div className="mt-4 space-y-1.5 max-h-32 overflow-y-auto">
+            {capitalAdjustments.map((adj) => (
+              <div key={adj.id} className="flex items-center justify-between text-xs py-1.5 border-b border-border last:border-0">
+                <div className="flex items-center gap-2">
+                  {adj.type === "deposit" ? (
+                    <Plus className="w-3 h-3 text-profit" />
+                  ) : (
+                    <Minus className="w-3 h-3 text-loss" />
+                  )}
+                  <span className="text-muted-foreground capitalize">{adj.type}</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className={`font-mono font-medium ${adj.type === "deposit" ? "text-profit" : "text-loss"}`}>
+                    {adj.type === "deposit" ? "+" : "-"}${adj.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  </span>
+                  <span className="text-muted-foreground">{adj.date}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Live Account Size Banner */}
-      <div className={`border rounded-lg p-4 flex items-center justify-between ${
+      <div className={`border rounded-lg p-5 ${
         isProfit ? "bg-profit/5 border-profit/20" : "bg-loss/5 border-loss/20"
       }`}>
-        <div className="flex items-center gap-3">
-          {isProfit ? <TrendingUp className="w-5 h-5 text-profit" /> : <TrendingDown className="w-5 h-5 text-loss" />}
-          <div>
-            <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Live Account Size</p>
-            <p className={`text-xl font-bold font-mono ${isProfit ? "text-profit" : "text-loss"}`}>
-              ${accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-3">
+            {isProfit ? <TrendingUp className="w-5 h-5 text-profit" /> : <TrendingDown className="w-5 h-5 text-loss" />}
+            <div>
+              <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Live Account Size</p>
+              <p className={`text-2xl font-bold font-mono ${isProfit ? "text-profit" : "text-loss"}`}>
+                ${accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-3 text-center">
+          <div className="bg-background/50 rounded-lg p-2">
+            <p className="text-[10px] text-muted-foreground uppercase">Initial</p>
+            <p className="font-mono text-sm font-medium text-foreground">${initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+          </div>
+          <div className="bg-background/50 rounded-lg p-2">
+            <p className="text-[10px] text-muted-foreground uppercase">Deposits/Withdrawals</p>
+            <p className={`font-mono text-sm font-medium ${totalAdjustments >= 0 ? "text-profit" : "text-loss"}`}>
+              {totalAdjustments >= 0 ? "+" : ""}${totalAdjustments.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            </p>
+          </div>
+          <div className="bg-background/50 rounded-lg p-2">
+            <p className="text-[10px] text-muted-foreground uppercase">Trade P&L</p>
+            <p className={`font-mono text-sm font-medium ${totalPnl >= 0 ? "text-profit" : "text-loss"}`}>
+              {totalPnl >= 0 ? "+" : ""}${totalPnl.toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </p>
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">Auto-updated from Trade Journal</p>
       </div>
 
+      {/* Position Sizing */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-card border border-border rounded-lg p-6 space-y-5">
           <h3 className="font-semibold text-foreground flex items-center gap-2">
