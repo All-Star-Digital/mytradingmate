@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { Navigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { useTradeData } from "@/hooks/useTradeData";
 import Sidebar from "@/components/Sidebar";
 import DashboardView from "@/components/DashboardView";
 import PositionCalculator from "@/components/PositionCalculator";
@@ -15,6 +18,7 @@ export interface Trade {
   notes: string;
   date: string;
   time: string;
+  dbId?: string;
 }
 
 export interface CapitalAdjustment {
@@ -25,13 +29,32 @@ export interface CapitalAdjustment {
 }
 
 const Index = () => {
+  const { user, loading: authLoading } = useAuth();
+  const {
+    trades,
+    capitalAdjustments,
+    initialCapital,
+    isLocked,
+    loading: dataLoading,
+    setInitialCapital,
+    setIsLocked,
+    addCapitalAdjustment,
+    addTrade,
+    deleteTrade,
+  } = useTradeData();
   const [activeTab, setActiveTab] = useState("dashboard");
-  const [initialCapital, setInitialCapital] = useState(10000);
-  const [capitalAdjustments, setCapitalAdjustments] = useState<CapitalAdjustment[]>([]);
-  const [trades, setTrades] = useState<Trade[]>([
-    { id: 1, pair: "EUR/USD", direction: "Long", entry: "1.0850", exit: "1.0920", pnl: "+85.00", notes: "Clean breakout above resistance", date: "2026-02-13", time: "09:30" },
-    { id: 2, pair: "GBP/JPY", direction: "Short", entry: "188.50", exit: "189.10", pnl: "-42.50", notes: "Stopped out — news event", date: "2026-02-12", time: "14:15" },
-  ]);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Loading...</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/auth" replace />;
+  }
 
   const totalPnl = trades.reduce((sum, t) => {
     const val = parseFloat(t.pnl.replace("+", "")) || 0;
@@ -54,13 +77,15 @@ const Index = () => {
             initialCapital={initialCapital}
             setInitialCapital={setInitialCapital}
             capitalAdjustments={capitalAdjustments}
-            setCapitalAdjustments={setCapitalAdjustments}
+            addCapitalAdjustment={addCapitalAdjustment}
             totalPnl={totalPnl}
             totalAdjustments={totalAdjustments}
+            isLocked={isLocked}
+            setIsLocked={setIsLocked}
           />
         );
       case "riskreward": return <RiskRewardCalculator />;
-      case "journal": return <TradeJournal trades={trades} setTrades={setTrades} />;
+      case "journal": return <TradeJournal trades={trades} addTrade={addTrade} deleteTrade={deleteTrade} />;
       default: return <DashboardView />;
     }
   };
@@ -69,7 +94,13 @@ const Index = () => {
     <div className="flex min-h-screen bg-background">
       <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
       <main className="flex-1 p-4 pt-18 lg:p-8 overflow-auto">
-        {renderView()}
+        {dataLoading ? (
+          <div className="flex items-center justify-center h-64">
+            <p className="text-muted-foreground">Loading your data...</p>
+          </div>
+        ) : (
+          renderView()
+        )}
       </main>
     </div>
   );

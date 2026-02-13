@@ -7,9 +7,11 @@ interface PositionCalculatorProps {
   initialCapital: number;
   setInitialCapital: (val: number) => void;
   capitalAdjustments: CapitalAdjustment[];
-  setCapitalAdjustments: React.Dispatch<React.SetStateAction<CapitalAdjustment[]>>;
+  addCapitalAdjustment: (type: "deposit" | "withdrawal", amount: number) => void;
   totalPnl: number;
   totalAdjustments: number;
+  isLocked: boolean;
+  setIsLocked: (locked: boolean) => void;
 }
 
 const PositionCalculator = ({
@@ -17,9 +19,11 @@ const PositionCalculator = ({
   initialCapital,
   setInitialCapital,
   capitalAdjustments,
-  setCapitalAdjustments,
+  addCapitalAdjustment,
   totalPnl,
   totalAdjustments,
+  isLocked,
+  setIsLocked,
 }: PositionCalculatorProps) => {
   const [riskPercent, setRiskPercent] = useState("1");
   const [entryPrice, setEntryPrice] = useState("");
@@ -27,7 +31,6 @@ const PositionCalculator = ({
   const [capitalInput, setCapitalInput] = useState("");
   const [initialInput, setInitialInput] = useState(initialCapital.toString());
   const [hasSetInitial, setHasSetInitial] = useState(initialCapital > 0);
-  const [isLocked, setIsLocked] = useState(false);
 
   const riskAmount = (accountSize * parseFloat(riskPercent || "0")) / 100;
   const priceDiff = Math.abs(parseFloat(entryPrice || "0") - parseFloat(stopLoss || "0"));
@@ -47,10 +50,7 @@ const PositionCalculator = ({
   const handleAdjustment = (type: "deposit" | "withdrawal") => {
     const amount = parseFloat(capitalInput);
     if (isNaN(amount) || amount <= 0) return;
-    setCapitalAdjustments((prev) => [
-      ...prev,
-      { id: Date.now(), type, amount, date: new Date().toISOString().split("T")[0] },
-    ]);
+    addCapitalAdjustment(type, amount);
     setCapitalInput("");
   };
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft } from "lucide-react";
+import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
 
 const navItems = [
   { id: "dashboard", label: "Dashboard", icon: BarChart3 },
@@ -15,6 +16,7 @@ interface SidebarProps {
 }
 
 const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
+  const { signOut } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -57,11 +59,20 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
           </button>
         ))}
       </nav>
-      {!collapsed && (
-        <div className="p-4 border-t border-border">
-          <p className="text-xs text-muted-foreground text-center">v1.0 • Trade Smarter</p>
-        </div>
-      )}
+      <div className={cn("p-4 border-t border-border", collapsed && "p-2")}>
+        <button
+          onClick={signOut}
+          title={collapsed ? "Sign Out" : undefined}
+          className={cn(
+            "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-loss hover:bg-loss/10 transition-colors",
+            collapsed && "justify-center px-0"
+          )}
+        >
+          <LogOut className="w-4 h-4 shrink-0" />
+          {!collapsed && "Sign Out"}
+        </button>
+        {!collapsed && <p className="text-xs text-muted-foreground text-center mt-2">v1.0 • Trade Smarter</p>}
+      </div>
     </>
   );
 
