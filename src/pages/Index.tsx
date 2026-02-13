@@ -69,7 +69,7 @@ const Index = () => {
 
   const renderView = () => {
     switch (activeTab) {
-      case "dashboard": return <DashboardView />;
+      case "dashboard": return <DashboardView accountBalance={currentAccountSize} />;
       case "position":
         return (
           <PositionCalculator
@@ -86,7 +86,7 @@ const Index = () => {
         );
       case "riskreward": return <RiskRewardCalculator />;
       case "journal": return <TradeJournal trades={trades} addTrade={addTrade} deleteTrade={deleteTrade} />;
-      default: return <DashboardView />;
+      default: return <DashboardView accountBalance={currentAccountSize} />;
     }
   };
 

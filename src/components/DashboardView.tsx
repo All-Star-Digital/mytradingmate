@@ -87,12 +87,24 @@ const CustomTooltip = ({ active, payload, label, suffix = "" }: any) => {
   );
 };
 
-const DashboardView = () => {
+interface DashboardViewProps {
+  accountBalance: number;
+}
+
+const DashboardView = ({ accountBalance }: DashboardViewProps) => {
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">Dashboard</h2>
-        <p className="text-muted-foreground text-sm mt-1">Your trading overview at a glance</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-foreground">Dashboard</h2>
+          <p className="text-muted-foreground text-sm mt-1">Your trading overview at a glance</p>
+        </div>
+        <div className="bg-card border border-border rounded-lg px-6 py-4 animate-slide-up">
+          <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Account Balance</p>
+          <p className={`text-3xl font-bold font-mono mt-1 ${accountBalance >= 0 ? "text-profit" : "text-loss"}`}>
+            ${accountBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
