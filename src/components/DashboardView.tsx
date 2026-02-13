@@ -361,6 +361,7 @@ const DashboardView = ({ accountBalance, trades, accounts, fetchAllAccountsData,
   const [allAdjustments, setAllAdjustments] = useState<AdjustmentWithAccount[]>([]);
   const [loadingAll, setLoadingAll] = useState(false);
 
+  // Refetch all-platforms data whenever toggled on, or when current-platform trades change while viewing all
   useEffect(() => {
     if (showAllPlatforms) {
       setLoadingAll(true);
@@ -370,7 +371,7 @@ const DashboardView = ({ accountBalance, trades, accounts, fetchAllAccountsData,
         setLoadingAll(false);
       });
     }
-  }, [showAllPlatforms, fetchAllAccountsData, fetchAllAdjustments]);
+  }, [showAllPlatforms, trades, fetchAllAccountsData, fetchAllAdjustments]);
 
   const stats = useMemo(() => computeStats(trades), [trades]);
 
