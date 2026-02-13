@@ -163,6 +163,16 @@ const RiskRewardCalculator = () => {
             (() => {
               const rrVal = parseFloat(desiredRR || "0");
               const hasRR = rrVal > 0;
+              const ep = parseFloat(ptEntryPrice || "0");
+              const hasEntry = ep > 0;
+              const tokens = parseFloat(tokenPrice) > 0 ? parseFloat(riskCapital || "0") / parseFloat(tokenPrice) : 0;
+
+              // Derive profit from R:R: total reward = riskCapital * R:R
+              const totalProfit = hasRR ? parseFloat(riskCapital || "0") * rrVal : 0;
+              const profitPerToken = hasRR && tokens > 0 ? totalProfit / tokens : 0;
+              const displayExit = hasEntry && profitPerToken > 0 ? ep + profitPerToken : 0;
+              const displayPct = hasEntry && displayExit > 0 ? ((displayExit - ep) / ep) * 100 : 0;
+
               const rrRiskPct = hasRR ? (1 / (1 + rrVal)) * 100 : 50;
               const rrRewardPct = hasRR ? (rrVal / (1 + rrVal)) * 100 : 50;
 
@@ -180,6 +190,39 @@ const RiskRewardCalculator = () => {
                     )}
                   </div>
 
+                  <div className={`bg-card border rounded-lg p-6 ${hasEntry && displayExit > 0 ? "border-profit" : "border-border"}`}>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Target Exit Price</p>
+                    <p className={`text-2xl font-bold font-mono ${displayExit > 0 ? "text-profit" : "text-foreground"}`}>
+                      {displayExit > 0 ? `$${displayExit.toFixed(6)}` : "—"}
+                    </p>
+                  </div>
+
+                  <div className="bg-card border border-border rounded-lg p-6">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Profit Percentage</p>
+                    <p className={`text-2xl font-bold font-mono ${displayPct > 0 ? "text-profit" : "text-foreground"}`}>
+                      {displayPct > 0 ? `+${displayPct.toFixed(2)}%` : "—"}
+                    </p>
+                  </div>
+
+                  <div className="bg-card border border-border rounded-lg p-6">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Profit Per Token</p>
+                    <p className={`text-2xl font-bold font-mono ${profitPerToken > 0 ? "text-profit" : "text-foreground"}`}>
+                      {profitPerToken > 0 ? `+$${profitPerToken.toFixed(6)}` : "—"}
+                    </p>
+                  </div>
+
+                  {tokens > 0 && totalProfit > 0 && (
+                    <div className="bg-card border border-profit rounded-lg p-6">
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
+                        Total Profit ({tokens.toLocaleString(undefined, { maximumFractionDigits: 2 })} tokens)
+                      </p>
+                      <p className="text-2xl font-bold font-mono text-profit">
+                        +${totalProfit.toFixed(2)}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">Based on your token purchase above</p>
+                    </div>
+                  )}
+
                   <div className="bg-card border border-border rounded-lg p-6">
                     <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3">Visual Breakdown</p>
                     <div className="flex rounded-lg overflow-hidden h-8">
@@ -193,22 +236,6 @@ const RiskRewardCalculator = () => {
                     <div className="flex justify-between mt-2">
                       <span className="text-xs font-mono text-loss">1</span>
                       <span className="text-xs font-mono text-profit">{hasRR ? rrVal.toFixed(1) : "—"}</span>
-                    </div>
-                  </div>
-
-                  <div className="bg-card border border-border rounded-lg p-6">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Quick Assessment</p>
-                    <div className="space-y-2">
-                      {[
-                        { label: "Minimum R:R (1:2)", met: rrVal >= 2 },
-                        { label: "Good R:R (1:3)", met: rrVal >= 3 },
-                        { label: "Excellent R:R (1:4+)", met: rrVal >= 4 },
-                      ].map((check) => (
-                        <div key={check.label} className="flex items-center gap-2 text-sm">
-                          <span className={check.met ? "text-profit" : "text-muted-foreground"}>{check.met ? "●" : "○"}</span>
-                          <span className={check.met ? "text-foreground" : "text-muted-foreground"}>{check.label}</span>
-                        </div>
-                      ))}
                     </div>
                   </div>
                 </>
