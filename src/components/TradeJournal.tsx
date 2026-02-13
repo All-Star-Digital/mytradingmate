@@ -197,25 +197,45 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
       )}
 
       {/* Category Tabs */}
-      <div className="flex items-center gap-2 flex-wrap">
-        {allCategories.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => setActiveCategory(cat)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              activeCategory === cat
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted text-muted-foreground hover:text-foreground hover:bg-accent"
-            }`}
-          >
-            {cat}
-            {cat !== "All" && (
-              <span className="ml-1.5 opacity-70">
-                ({trades.filter((t) => t.category === cat).length})
-              </span>
-            )}
-          </button>
-        ))}
+      <div className="space-y-3">
+        <div className="flex items-center gap-2 flex-wrap">
+          {allCategories.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setActiveCategory(cat)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                activeCategory === cat
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-muted-foreground hover:text-foreground hover:bg-accent"
+              }`}
+            >
+              {cat}
+              {cat !== "All" && (
+                <span className="ml-1.5 opacity-70">
+                  ({trades.filter((t) => t.category === cat).length})
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* Ticker bubbles for active category */}
+        {activeCategory !== "All" && (() => {
+          const activeTickers = getTickersForCategory(activeCategory);
+          return activeTickers.length > 0 ? (
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs text-muted-foreground">Tickers:</span>
+              {activeTickers.map((t) => (
+                <span
+                  key={t.id}
+                  className="inline-flex items-center px-2.5 py-1 bg-muted border border-border rounded-full text-xs font-mono text-foreground"
+                >
+                  {t.ticker}
+                </span>
+              ))}
+            </div>
+          ) : null;
+        })()}
       </div>
 
       {showForm && (

@@ -14,28 +14,35 @@ export function useCategoryTickers(accountId: string | null) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user || !accountId) return;
+    if (!user) return;
     const fetch = async () => {
       setLoading(true);
       const { data } = await supabase
         .from("category_tickers")
         .select("*")
         .eq("user_id", user.id)
-        .eq("account_id", accountId)
         .order("ticker", { ascending: true });
 
       if (data) {
-        setTickers(data.map((d) => ({ id: d.id, category: d.category, ticker: d.ticker })));
+        // Deduplicate by category+ticker (tickers may exist across multiple accounts)
+        const seen = new Set<string>();
+        const unique = data.filter((d) => {
+          const key = `${d.category}::${d.ticker}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        setTickers(unique.map((d) => ({ id: d.id, category: d.category, ticker: d.ticker })));
       } else {
         setTickers([]);
       }
       setLoading(false);
     };
     fetch();
-  }, [user, accountId]);
+  }, [user]);
 
   const addTicker = useCallback(async (category: string, ticker: string) => {
-    if (!user || !accountId) return;
+    if (!user) return;
     const trimmed = ticker.trim().toUpperCase();
     if (!trimmed) return;
     if (tickers.some((t) => t.category === category && t.ticker === trimmed)) return;
