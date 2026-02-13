@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Target, Coins, TrendingUp } from "lucide-react";
 
 const RiskRewardCalculator = () => {
@@ -14,6 +14,7 @@ const RiskRewardCalculator = () => {
   const [ptEntryPrice, setPtEntryPrice] = useState("");
   const [profitPercent, setProfitPercent] = useState("25");
   const [targetExitPrice, setTargetExitPrice] = useState("");
+  const [profitOption, setProfitOption] = useState<"A" | "B">("A");
 
   const risk = Math.abs(parseFloat(entry || "0") - parseFloat(stopLoss || "0"));
   const reward = Math.abs(parseFloat(takeProfit || "0") - parseFloat(entry || "0"));
@@ -203,27 +204,52 @@ const RiskRewardCalculator = () => {
           </div>
 
           <div className="border-t border-border pt-5">
-            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3">Option A — Enter desired % gain</p>
-            <label className="text-sm text-muted-foreground block mb-1.5">Target Profit (%)</label>
-            <input
-              type="number"
-              value={profitPercent}
-              onChange={(e) => { setProfitPercent(e.target.value); setTargetExitPrice(""); }}
-              placeholder="25"
-              className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-            />
-          </div>
+            <div className="flex items-center gap-2 mb-4">
+              <button
+                onClick={() => { setProfitOption("A"); setTargetExitPrice(""); }}
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  profitOption === "A"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Option A — % Gain
+              </button>
+              <button
+                onClick={() => { setProfitOption("B"); setProfitPercent(""); }}
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  profitOption === "B"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Option B — Exit Price
+              </button>
+            </div>
 
-          <div className="border-t border-border pt-5">
-            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3">Option B — Enter target exit price</p>
-            <label className="text-sm text-muted-foreground block mb-1.5">Target Exit Price ($)</label>
-            <input
-              type="number"
-              value={targetExitPrice}
-              onChange={(e) => { setTargetExitPrice(e.target.value); setProfitPercent(""); }}
-              placeholder="0.625"
-              className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-            />
+            {profitOption === "A" ? (
+              <div>
+                <label className="text-sm text-muted-foreground block mb-1.5">Target Profit (%)</label>
+                <input
+                  type="number"
+                  value={profitPercent}
+                  onChange={(e) => { setProfitPercent(e.target.value); setTargetExitPrice(""); }}
+                  placeholder="25"
+                  className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                />
+              </div>
+            ) : (
+              <div>
+                <label className="text-sm text-muted-foreground block mb-1.5">Target Exit Price ($)</label>
+                <input
+                  type="number"
+                  value={targetExitPrice}
+                  onChange={(e) => { setTargetExitPrice(e.target.value); setProfitPercent(""); }}
+                  placeholder="0.625"
+                  className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                />
+              </div>
+            )}
           </div>
         </div>
 
