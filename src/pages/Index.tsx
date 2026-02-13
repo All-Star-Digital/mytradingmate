@@ -26,6 +26,7 @@ export interface CapitalAdjustment {
   type: "deposit" | "withdrawal";
   amount: number;
   date: string;
+  dbId?: string;
 }
 
 const Index = () => {
@@ -39,6 +40,8 @@ const Index = () => {
     setInitialCapital,
     setIsLocked,
     addCapitalAdjustment,
+    updateCapitalAdjustment,
+    deleteCapitalAdjustment,
     addTrade,
     deleteTrade,
   } = useTradeData();
@@ -78,6 +81,8 @@ const Index = () => {
             setInitialCapital={setInitialCapital}
             capitalAdjustments={capitalAdjustments}
             addCapitalAdjustment={addCapitalAdjustment}
+            updateCapitalAdjustment={updateCapitalAdjustment}
+            deleteCapitalAdjustment={deleteCapitalAdjustment}
             totalPnl={totalPnl}
             totalAdjustments={totalAdjustments}
             isLocked={isLocked}
