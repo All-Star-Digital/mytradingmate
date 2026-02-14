@@ -411,11 +411,15 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     setCustomCategory("");
                     const newCat = e.target.value;
                     setForm({ ...form, category: newCat, pair: "" });
-                    // Auto-switch to UTC for Crypto trades
+                    // Auto-switch timezone based on category
                     if (newCat === "Crypto") {
                       setTimezone("UTC");
                       setFormDate(getNowDate("UTC"));
                       setFormTime(getNowTime("UTC"));
+                    } else {
+                      setTimezone("America/New_York");
+                      setFormDate(getNowDate("America/New_York"));
+                      setFormTime(getNowTime("America/New_York"));
                     }
                   }
                 }}
