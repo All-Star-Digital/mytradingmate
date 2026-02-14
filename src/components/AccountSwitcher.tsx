@@ -11,6 +11,7 @@ interface AccountSwitcherProps {
   onDeleteAccount: (id: string) => Promise<void>;
   currentBalance?: number;
   onNavigateToAccountManagement?: () => void;
+  activeTab?: string;
 }
 
 const AccountSwitcher = ({
@@ -22,6 +23,7 @@ const AccountSwitcher = ({
   onDeleteAccount,
   currentBalance,
   onNavigateToAccountManagement,
+  activeTab,
 }: AccountSwitcherProps) => {
   const [showDropdown, setShowDropdown] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -64,13 +66,15 @@ const AccountSwitcher = ({
             </span>
           </div>
         )}
-        <button
-          onClick={() => { setShowAddForm(true); setShowDropdown(false); }}
-          className="flex items-center gap-1.5 px-3 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
-        >
-          <Plus className="w-4 h-4" />
-          Add Platform
-        </button>
+        {activeTab === "position" && (
+          <button
+            onClick={() => { setShowAddForm(true); setShowDropdown(false); }}
+            className="flex items-center gap-1.5 px-3 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
+          >
+            <Plus className="w-4 h-4" />
+            Add Platform
+          </button>
+        )}
       </div>
 
       {/* Dropdown */}
