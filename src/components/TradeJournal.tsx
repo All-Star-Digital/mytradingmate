@@ -145,6 +145,26 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
     });
   }, [trades]);
 
+  // Auto-calculate exit price from entry + stop loss
+  useEffect(() => {
+    if (isOption) return;
+    const entry = parseFloat(form.entry);
+    const sl = parseFloat(form.stopLoss);
+    if (isNaN(entry) || isNaN(sl) || !form.stopLoss) return;
+
+    let exitPrice: number;
+    if (stopLossType === "dollar") {
+      // Stop loss is a price level — use it directly as exit
+      exitPrice = sl;
+    } else {
+      // Stop loss is a percentage
+      exitPrice = form.direction === "Long"
+        ? entry * (1 - sl / 100)
+        : entry * (1 + sl / 100);
+    }
+    setForm((prev) => ({ ...prev, exit: exitPrice.toFixed(4) }));
+  }, [form.entry, form.stopLoss, form.direction, stopLossType, isOption]);
+
   const entryNum = parseFloat(form.entry);
   const calculatedExit = !isNaN(entryNum) && targetPercent
     ? (form.direction === "Long"
