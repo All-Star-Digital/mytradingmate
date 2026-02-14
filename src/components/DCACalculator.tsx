@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
-import { Lock, Unlock, CalendarClock, CalendarIcon, Bell, BellRing } from "lucide-react";
+import { Lock, Unlock, CalendarClock, CalendarIcon, Bell, BellRing, ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -29,6 +29,7 @@ const DCACalculator = () => {
   const [frequency, setFrequency] = useState<Frequency>("weekly");
   const [startDate, setStartDate] = useState<Date>();
   const [contributionLocked, setContributionLocked] = useState(false);
+  const [contributionExpanded, setContributionExpanded] = useState(true);
   const [alertDaysBefore, setAlertDaysBefore] = useState<number>(3);
   const [alertOnDay, setAlertOnDay] = useState(true);
   const [pushEnabled, setPushEnabled] = useState(false);
@@ -58,6 +59,8 @@ const DCACalculator = () => {
         setAlertDaysBefore(data.alert_days_before);
         setAlertOnDay(data.alert_on_day);
         setContributionLocked(data.is_locked);
+        // Auto-collapse if already locked
+        if (data.is_locked) setContributionExpanded(false);
       }
 
       const subscribed = await isPushSubscribed();
@@ -66,6 +69,7 @@ const DCACalculator = () => {
     loadSettings();
   }, [user]);
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const saveSettings = async (overrides: Record<string, any> = {}) => {
     if (!user) return;
     const payload = {
@@ -102,6 +106,7 @@ const DCACalculator = () => {
     const val = parseFloat(contributionAmount);
     if (!isNaN(val) && val > 0 && startDate && user) {
       setContributionLocked(true);
+      setContributionExpanded(false); // Collapse after locking
       await saveSettings({ contribution_amount: val, is_locked: true });
 
       // Subscribe to push notifications
@@ -184,183 +189,225 @@ const DCACalculator = () => {
         )}
       </div>
 
-      {/* Step 2: Set Up Recurring Contributions */}
-      <div className={`bg-card border-2 rounded-lg p-6 ${contributionLocked ? "border-profit/30" : "border-border"}`}>
-        <div className="flex items-center justify-between mb-4">
+      {/* Step 2: Set Up Recurring Contributions - Collapsible */}
+      <div className={`bg-card border-2 rounded-lg overflow-hidden ${contributionLocked ? "border-profit/30" : "border-border"}`}>
+        {/* Header - always visible, clickable to expand/collapse when locked */}
+        <button
+          onClick={() => contributionLocked ? setContributionExpanded(!contributionExpanded) : setContributionExpanded(true)}
+          className="w-full flex items-center justify-between px-6 py-4 hover:bg-muted/30 transition-colors"
+        >
           <div className="flex items-center gap-2">
             <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">2</span>
             <h3 className="font-semibold text-foreground">Set Up Recurring Contributions</h3>
           </div>
-          {contributionLocked && (
-            <button
-              onClick={() => setContributionLocked(false)}
-              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded border border-border hover:border-primary/50"
-            >
-              <Unlock className="w-3 h-3" />
-              Unlock to Edit
-            </button>
-          )}
-        </div>
+          <div className="flex items-center gap-2">
+            {contributionLocked && (
+              <span className="flex items-center gap-1 text-xs text-profit bg-profit/10 border border-profit/20 px-2 py-0.5 rounded-full">
+                <Lock className="w-3 h-3" />
+                Active
+              </span>
+            )}
+            {contributionLocked && (
+              contributionExpanded
+                ? <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                : <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            )}
+          </div>
+        </button>
 
-        <div className="space-y-4">
-          {/* Frequency Selection */}
-          <div>
-            <label className="text-sm text-muted-foreground block mb-2">Frequency</label>
-            <div className="flex gap-2">
-              {(["weekly", "biweekly", "monthly"] as Frequency[]).map((f) => (
+        {/* Collapsed summary when locked */}
+        {contributionLocked && !contributionExpanded && startDate && (
+          <div className="px-6 pb-4 space-y-2">
+            <div className="text-xs font-mono text-profit space-y-0.5">
+              <p>🔒 Contributing ${parseFloat(contributionAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {frequencyLabels[frequency].toLowerCase()} starting {format(startDate, "PPP")}</p>
+              <p>🔔 Alert {alertDaysBefore} day{alertDaysBefore > 1 ? "s" : ""} before{alertOnDay ? " + morning of due date" : ""}</p>
+            </div>
+            <p className="text-[10px] text-muted-foreground">
+              ⚠️ All contributions require your manual confirmation before updating your balance.
+            </p>
+          </div>
+        )}
+
+        {/* Expanded form content */}
+        {contributionExpanded && (
+          <div className="px-6 pb-6 space-y-4">
+            {contributionLocked && (
+              <div className="flex justify-end">
                 <button
-                  key={f}
-                  onClick={() => !contributionLocked && setFrequency(f)}
+                  onClick={() => setContributionLocked(false)}
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded border border-border hover:border-primary/50"
+                >
+                  <Unlock className="w-3 h-3" />
+                  Unlock to Edit
+                </button>
+              </div>
+            )}
+
+            {/* Frequency Selection */}
+            <div>
+              <label className="text-sm text-muted-foreground block mb-2">Frequency</label>
+              <div className="flex gap-2">
+                {(["weekly", "biweekly", "monthly"] as Frequency[]).map((f) => (
+                  <button
+                    key={f}
+                    onClick={() => !contributionLocked && setFrequency(f)}
+                    disabled={contributionLocked}
+                    className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all border ${
+                      frequency === f
+                        ? "bg-primary/10 text-primary border-primary/30"
+                        : "bg-muted text-muted-foreground border-border hover:border-primary/20 hover:text-foreground"
+                    } disabled:opacity-60 disabled:cursor-not-allowed`}
+                  >
+                    <CalendarClock className="w-3.5 h-3.5" />
+                    {frequencyLabels[f]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Start Date Picker */}
+            <div>
+              <label className="text-sm text-muted-foreground block mb-1.5">Start Date</label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    disabled={contributionLocked}
+                    className={cn(
+                      "w-full justify-start text-left font-normal bg-muted border-border",
+                      !startDate && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {startDate ? format(startDate, "PPP") : <span>Pick a start date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={startDate}
+                    onSelect={setStartDate}
+                    initialFocus
+                    className={cn("p-3 pointer-events-auto")}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            {/* Alerts */}
+            <div>
+              <label className="text-sm text-muted-foreground block mb-2">
+                <Bell className="w-3.5 h-3.5 inline mr-1.5" />
+                Contribution Alerts
+              </label>
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <span className="text-sm text-foreground whitespace-nowrap">Remind me</span>
+                  <div className="flex gap-1.5">
+                    {[1, 2, 3, 5, 7].map((d) => (
+                      <button
+                        key={d}
+                        onClick={() => !contributionLocked && setAlertDaysBefore(d)}
+                        disabled={contributionLocked}
+                        className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-all border ${
+                          alertDaysBefore === d
+                            ? "bg-primary/10 text-primary border-primary/30"
+                            : "bg-muted text-muted-foreground border-border hover:border-primary/20"
+                        } disabled:opacity-60 disabled:cursor-not-allowed`}
+                      >
+                        {d}d
+                      </button>
+                    ))}
+                  </div>
+                  <span className="text-sm text-foreground whitespace-nowrap">before</span>
+                </div>
+
+                <button
+                  onClick={() => !contributionLocked && setAlertOnDay(!alertOnDay)}
                   disabled={contributionLocked}
-                  className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all border ${
-                    frequency === f
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all border w-full ${
+                    alertOnDay
                       ? "bg-primary/10 text-primary border-primary/30"
-                      : "bg-muted text-muted-foreground border-border hover:border-primary/20 hover:text-foreground"
+                      : "bg-muted text-muted-foreground border-border hover:border-primary/20"
                   } disabled:opacity-60 disabled:cursor-not-allowed`}
                 >
-                  <CalendarClock className="w-3.5 h-3.5" />
-                  {frequencyLabels[f]}
+                  <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${alertOnDay ? "border-primary bg-primary" : "border-muted-foreground"}`}>
+                    {alertOnDay && <span className="text-primary-foreground text-[10px]">✓</span>}
+                  </div>
+                  Alert on the morning contribution is due
                 </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Start Date Picker */}
-          <div>
-            <label className="text-sm text-muted-foreground block mb-1.5">Start Date</label>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  disabled={contributionLocked}
-                  className={cn(
-                    "w-full justify-start text-left font-normal bg-muted border-border",
-                    !startDate && "text-muted-foreground"
-                  )}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {startDate ? format(startDate, "PPP") : <span>Pick a start date</span>}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  mode="single"
-                  selected={startDate}
-                  onSelect={setStartDate}
-                  initialFocus
-                  className={cn("p-3 pointer-events-auto")}
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          {/* Alerts */}
-          <div>
-            <label className="text-sm text-muted-foreground block mb-2">
-              <Bell className="w-3.5 h-3.5 inline mr-1.5" />
-              Contribution Alerts
-            </label>
-            <div className="space-y-3">
-              {/* Reminder before due */}
-              <div className="flex items-center gap-3">
-                <span className="text-sm text-foreground whitespace-nowrap">Remind me</span>
-                <div className="flex gap-1.5">
-                  {[1, 2, 3, 5, 7].map((d) => (
-                    <button
-                      key={d}
-                      onClick={() => !contributionLocked && setAlertDaysBefore(d)}
-                      disabled={contributionLocked}
-                      className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-all border ${
-                        alertDaysBefore === d
-                          ? "bg-primary/10 text-primary border-primary/30"
-                          : "bg-muted text-muted-foreground border-border hover:border-primary/20"
-                      } disabled:opacity-60 disabled:cursor-not-allowed`}
-                    >
-                      {d}d
-                    </button>
-                  ))}
-                </div>
-                <span className="text-sm text-foreground whitespace-nowrap">before</span>
               </div>
+            </div>
 
-              {/* Alert on morning of */}
-              <button
-                onClick={() => !contributionLocked && setAlertOnDay(!alertOnDay)}
-                disabled={contributionLocked}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all border w-full ${
-                  alertOnDay
-                    ? "bg-primary/10 text-primary border-primary/30"
-                    : "bg-muted text-muted-foreground border-border hover:border-primary/20"
-                } disabled:opacity-60 disabled:cursor-not-allowed`}
-              >
-                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${alertOnDay ? "border-primary bg-primary" : "border-muted-foreground"}`}>
-                  {alertOnDay && <span className="text-primary-foreground text-[10px]">✓</span>}
+            {/* Contribution Amount */}
+            <div className="flex gap-3 items-end">
+              <div className="flex-1">
+                <label className="text-sm text-muted-foreground block mb-1.5">Contribution Amount ($)</label>
+                <input
+                  type="number"
+                  value={contributionAmount}
+                  onChange={(e) => setContributionAmount(e.target.value)}
+                  placeholder="500"
+                  disabled={contributionLocked}
+                  className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                />
+              </div>
+              {!contributionLocked ? (
+                <button
+                  onClick={handleLockContribution}
+                  className="flex items-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  Set & Lock
+                </button>
+              ) : (
+                <div className="flex items-center gap-1.5 px-5 py-2.5 bg-profit/10 text-profit border border-profit/20 rounded-lg text-sm font-medium whitespace-nowrap">
+                  <Lock className="w-3.5 h-3.5" />
+                  Locked
                 </div>
-                Alert on the morning contribution is due
-              </button>
+              )}
             </div>
-          </div>
 
-          {/* Contribution Amount */}
-          <div className="flex gap-3 items-end">
-            <div className="flex-1">
-              <label className="text-sm text-muted-foreground block mb-1.5">Contribution Amount ($)</label>
-              <input
-                type="number"
-                value={contributionAmount}
-                onChange={(e) => setContributionAmount(e.target.value)}
-                placeholder="500"
-                disabled={contributionLocked}
-                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-              />
+            {/* Confirmation notice */}
+            <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-muted/50 border border-border">
+              <span className="text-sm">⚠️</span>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                <span className="font-medium text-foreground">Manual confirmation required.</span>{" "}
+                Recurring contributions will send you a reminder notification. You must manually confirm each contribution to ensure your capital balance stays accurate.
+              </p>
             </div>
-            {!contributionLocked ? (
-              <button
-                onClick={handleLockContribution}
-                className="flex items-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
-              >
-                <Lock className="w-3.5 h-3.5" />
-                Set & Lock
-              </button>
-            ) : (
-              <div className="flex items-center gap-1.5 px-5 py-2.5 bg-profit/10 text-profit border border-profit/20 rounded-lg text-sm font-medium whitespace-nowrap">
-                <Lock className="w-3.5 h-3.5" />
-                Locked
+
+            {contributionLocked && startDate && (
+              <div className="space-y-2">
+                <div className="text-xs font-mono text-profit space-y-0.5">
+                  <p>🔒 Contributing ${parseFloat(contributionAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {frequencyLabels[frequency].toLowerCase()} starting {format(startDate, "PPP")}</p>
+                  <p>🔔 Alert {alertDaysBefore} day{alertDaysBefore > 1 ? "s" : ""} before{alertOnDay ? " + morning of due date" : ""}</p>
+                </div>
+
+                <div className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs border ${
+                  pushEnabled
+                    ? "bg-profit/5 border-profit/20 text-profit"
+                    : "bg-muted border-border text-muted-foreground"
+                }`}>
+                  <BellRing className="w-3.5 h-3.5" />
+                  {pushEnabled ? (
+                    <span>Push notifications active</span>
+                  ) : (
+                    <>
+                      <span>Push notifications not enabled</span>
+                      <button
+                        onClick={handleEnablePush}
+                        className="ml-auto text-primary hover:underline font-medium"
+                      >
+                        Enable
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             )}
           </div>
-
-          {contributionLocked && startDate && (
-            <div className="space-y-2">
-              <div className="text-xs font-mono text-profit space-y-0.5">
-                <p>🔒 Contributing ${parseFloat(contributionAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {frequencyLabels[frequency].toLowerCase()} starting {format(startDate, "PPP")}</p>
-                <p>🔔 Alert {alertDaysBefore} day{alertDaysBefore > 1 ? "s" : ""} before{alertOnDay ? " + morning of due date" : ""}</p>
-              </div>
-
-              {/* Push notification status */}
-              <div className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs border ${
-                pushEnabled
-                  ? "bg-profit/5 border-profit/20 text-profit"
-                  : "bg-muted border-border text-muted-foreground"
-              }`}>
-                <BellRing className="w-3.5 h-3.5" />
-                {pushEnabled ? (
-                  <span>Push notifications active</span>
-                ) : (
-                  <>
-                    <span>Push notifications not enabled</span>
-                    <button
-                      onClick={handleEnablePush}
-                      className="ml-auto text-primary hover:underline font-medium"
-                    >
-                      Enable
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );
