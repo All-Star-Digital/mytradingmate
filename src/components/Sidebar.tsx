@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown } from "lucide-react";
+import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import type { TradingAccount } from "@/hooks/useTradeData";
@@ -17,9 +17,10 @@ interface SidebarProps {
   accounts?: TradingAccount[];
   activeAccountId?: string | null;
   onSelectAccount?: (id: string) => void;
+  onNewAccountSetup?: () => void;
 }
 
-const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSelectAccount }: SidebarProps) => {
+const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSelectAccount, onNewAccountSetup }: SidebarProps) => {
   const { signOut } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -83,6 +84,17 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
             {/* Account Management submenu */}
             {item.hasSubmenu && !collapsed && accountsOpen && (
               <div className="ml-5 mt-1 space-y-0.5 border-l-2 border-border pl-3">
+                {/* New Account Setup */}
+                <button
+                  onClick={() => {
+                    onNewAccountSetup?.();
+                    handleTabChange("position");
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all text-muted-foreground hover:text-foreground hover:bg-accent"
+                >
+                  <PlusCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>New Account Setup</span>
+                </button>
                 {/* Platform list */}
                 {accounts.length > 0 && accounts.map((acc) => (
                   <button

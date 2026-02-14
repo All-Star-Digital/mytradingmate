@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Plus, Pencil, Trash2, Check, X, ChevronDown } from "lucide-react";
 import type { TradingAccount } from "@/hooks/useTradeData";
 import AccountSetupWizard from "@/components/AccountSetupWizard";
@@ -15,6 +15,8 @@ interface AccountSwitcherProps {
   currentBalance?: number;
   onNavigateToAccountManagement?: () => void;
   activeTab?: string;
+  triggerNewAccount?: boolean;
+  onTriggerNewAccountHandled?: () => void;
 }
 
 const AccountSwitcher = ({
@@ -29,10 +31,19 @@ const AccountSwitcher = ({
   activeTab,
   onSetInitialCapital,
   onSetIsLocked,
+  triggerNewAccount,
+  onTriggerNewAccountHandled,
 }: AccountSwitcherProps) => {
   const [showDropdown, setShowDropdown] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (triggerNewAccount) {
+      setShowAddForm(true);
+      onTriggerNewAccountHandled?.();
+    }
+  }, [triggerNewAccount, onTriggerNewAccountHandled]);
   const [editName, setEditName] = useState("");
 
   const activeAccount = accounts.find((a) => a.id === activeAccountId);
