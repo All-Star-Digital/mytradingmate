@@ -925,10 +925,6 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     {calculatedExitPrice !== null && !isNaN(calculatedExitPrice) ? calculatedExitPrice.toFixed(4) : "—"}
                   </div>
                 </div>
-                <div>
-                  <label className={labelClass}>P&L ($)</label>
-                  <input value={form.pnl} onChange={(e) => setForm({ ...form, pnl: e.target.value })} placeholder="+85.00" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
-                </div>
                 {/* Trade Status for regular trades */}
                 <div className="col-span-2 md:col-span-3">
                   <label className={labelClass}>Trade Status</label>
