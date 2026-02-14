@@ -199,7 +199,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
       strike2: isOption ? strike2 : undefined,
       maxProfit: isOption ? maxProfit : undefined,
       maxLoss: isOption ? maxLoss : undefined,
-      tradeStatus: isOption ? (tradeStatus === "Closed" && tradeOutcome ? `Closed - ${tradeOutcome}` : tradeStatus) : undefined,
+      tradeStatus: tradeStatus === "Closed" && tradeOutcome ? `Closed - ${tradeOutcome}` : tradeStatus,
       // For options, use strike1 as entry
       entry: isOption ? strike1 : form.entry,
       exit: isOption ? "" : form.exit,
@@ -735,6 +735,51 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   <label className={labelClass}>Notes</label>
                   <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Trade notes..." className={`${inputClass} placeholder:text-muted-foreground`} />
                 </div>
+                {/* Trade Status for regular trades */}
+                <div className="col-span-2 md:col-span-3">
+                  <label className={labelClass}>Trade Status</label>
+                  <div className="flex items-center gap-4 flex-wrap">
+                    <div className="flex gap-2">
+                      {(["Open", "Closed"] as const).map(status => (
+                        <button
+                          key={status}
+                          type="button"
+                          onClick={() => { setTradeStatus(status); if (status === "Open") setTradeOutcome(""); }}
+                          className={cn(
+                            "px-4 py-2 rounded-lg text-sm font-medium border transition-all",
+                            tradeStatus === status
+                              ? status === "Open" ? "bg-profit/10 border-profit text-profit" : "bg-loss/10 border-loss text-loss"
+                              : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                          )}
+                        >
+                          {status}
+                        </button>
+                      ))}
+                    </div>
+                    {tradeStatus === "Closed" && (
+                      <>
+                        <span className="text-muted-foreground text-sm">→</span>
+                        <div className="flex gap-2">
+                          {(["Win", "Loss"] as const).map(outcome => (
+                            <button
+                              key={outcome}
+                              type="button"
+                              onClick={() => setTradeOutcome(outcome)}
+                              className={cn(
+                                "px-4 py-2 rounded-lg text-sm font-medium border transition-all",
+                                tradeOutcome === outcome
+                                  ? outcome === "Win" ? "bg-profit/10 border-profit text-profit" : "bg-loss/10 border-loss text-loss"
+                                  : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                              )}
+                            >
+                              {outcome}
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
               </>
             )}
           </div>
@@ -818,11 +863,11 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     {trade.isOption ? `${getDaysInTrade(trade.date)}d` : "—"}
                   </td>
                   <td className="px-3 py-3">
-                    {trade.isOption && trade.tradeStatus ? (() => {
+                    {trade.tradeStatus ? (() => {
                       const status = trade.tradeStatus || "";
                       const parts = status.split(" - ");
-                      const mainStatus = parts[0]; // "Open" or "Closed"
-                      const outcome = parts[1]; // "Win", "Loss", "Rolled" or undefined
+                      const mainStatus = parts[0];
+                      const outcome = parts[1];
                       const mainColor = mainStatus === "Open" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss";
                       const outcomeColorMap: Record<string, string> = {
                         Win: "bg-profit/10 text-profit",
