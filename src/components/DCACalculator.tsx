@@ -1,7 +1,18 @@
 import { useState } from "react";
-import { Lock, Unlock, CalendarClock } from "lucide-react";
+import { format } from "date-fns";
+import { Lock, Unlock, CalendarClock, CalendarIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-type Frequency = "weekly" | "fortnightly" | "monthly";
+type Frequency = "weekly" | "biweekly" | "monthly";
+
+const frequencyLabels: Record<Frequency, string> = {
+  weekly: "Weekly",
+  biweekly: "Bi-Weekly",
+  monthly: "Monthly",
+};
 
 const DCACalculator = () => {
   const [initialInput, setInitialInput] = useState("");
@@ -11,6 +22,7 @@ const DCACalculator = () => {
 
   const [contributionAmount, setContributionAmount] = useState("");
   const [frequency, setFrequency] = useState<Frequency>("weekly");
+  const [startDate, setStartDate] = useState<Date>();
   const [contributionLocked, setContributionLocked] = useState(false);
 
   const handleSetInitial = () => {
@@ -19,6 +31,13 @@ const DCACalculator = () => {
       setInitialBalance(val);
       setHasSet(true);
       setIsLocked(true);
+    }
+  };
+
+  const handleLockContribution = () => {
+    const val = parseFloat(contributionAmount);
+    if (!isNaN(val) && val > 0 && startDate) {
+      setContributionLocked(true);
     }
   };
 
@@ -103,7 +122,7 @@ const DCACalculator = () => {
           <div>
             <label className="text-sm text-muted-foreground block mb-2">Frequency</label>
             <div className="flex gap-2">
-              {(["weekly", "fortnightly", "monthly"] as Frequency[]).map((f) => (
+              {(["weekly", "biweekly", "monthly"] as Frequency[]).map((f) => (
                 <button
                   key={f}
                   onClick={() => !contributionLocked && setFrequency(f)}
@@ -112,13 +131,42 @@ const DCACalculator = () => {
                     frequency === f
                       ? "bg-primary/10 text-primary border-primary/30"
                       : "bg-muted text-muted-foreground border-border hover:border-primary/20 hover:text-foreground"
-                  } disabled:opacity-60 disabled:cursor-not-allowed capitalize`}
+                  } disabled:opacity-60 disabled:cursor-not-allowed`}
                 >
                   <CalendarClock className="w-3.5 h-3.5" />
-                  {f}
+                  {frequencyLabels[f]}
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Start Date Picker */}
+          <div>
+            <label className="text-sm text-muted-foreground block mb-1.5">Start Date</label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  disabled={contributionLocked}
+                  className={cn(
+                    "w-full justify-start text-left font-normal bg-muted border-border",
+                    !startDate && "text-muted-foreground"
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {startDate ? format(startDate, "PPP") : <span>Pick a start date</span>}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={startDate}
+                  onSelect={setStartDate}
+                  initialFocus
+                  className={cn("p-3 pointer-events-auto")}
+                />
+              </PopoverContent>
+            </Popover>
           </div>
 
           {/* Contribution Amount */}
@@ -136,10 +184,7 @@ const DCACalculator = () => {
             </div>
             {!contributionLocked ? (
               <button
-                onClick={() => {
-                  const val = parseFloat(contributionAmount);
-                  if (!isNaN(val) && val > 0) setContributionLocked(true);
-                }}
+                onClick={handleLockContribution}
                 className="flex items-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
               >
                 <Lock className="w-3.5 h-3.5" />
@@ -153,9 +198,9 @@ const DCACalculator = () => {
             )}
           </div>
 
-          {contributionLocked && (
+          {contributionLocked && startDate && (
             <p className="text-xs mt-1 font-mono text-profit">
-              🔒 Contributing ${parseFloat(contributionAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {frequency}
+              🔒 Contributing ${parseFloat(contributionAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {frequencyLabels[frequency].toLowerCase()} starting {format(startDate, "PPP")}
             </p>
           )}
         </div>
