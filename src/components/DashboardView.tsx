@@ -82,13 +82,14 @@ interface DashboardViewProps {
 
 // --- Shared stats computation ---
 function computeStats(trades: Trade[]) {
-  // For options trades, only count closed trades with an outcome (Win/Loss) in stats
+  // Only count closed trades with Win/Loss outcome in stats
   const countableTrades = trades.filter(t => {
-    if (t.isOption) {
-      // Only include closed options with Win or Loss outcome
-      return t.tradeStatus?.startsWith("Closed - Win") || t.tradeStatus?.startsWith("Closed - Loss");
+    // If trade has a status field, only count if closed with win/loss
+    if (t.tradeStatus) {
+      return t.tradeStatus === "Closed - Win" || t.tradeStatus === "Closed - Loss";
     }
-    return true; // regular trades always count
+    // Legacy trades without status always count
+    return true;
   });
 
   if (countableTrades.length === 0) {
@@ -113,14 +114,19 @@ function computeStats(trades: Trade[]) {
   const monthlyData: Record<string, { total: number; wins: number; count: number }> = {};
 
   for (const t of countableTrades) {
-    // For options, determine win/loss from tradeStatus; for regular trades, from pnl
     let pnl: number;
     let isWin: boolean;
-    if (t.isOption) {
-      isWin = t.tradeStatus === "Closed - Win";
-      // Use maxProfit for wins, maxLoss for losses
-      pnl = isWin ? (parseFloat(t.maxProfit || "0") || 0) : -(Math.abs(parseFloat(t.maxLoss || "0") || 0));
+
+    if (t.tradeStatus === "Closed - Win") {
+      isWin = true;
+      pnl = t.isOption ? (parseFloat(t.maxProfit || "0") || 0) : parsePnl(t.pnl);
+      if (pnl <= 0) pnl = Math.abs(pnl); // ensure positive for wins
+    } else if (t.tradeStatus === "Closed - Loss") {
+      isWin = false;
+      pnl = t.isOption ? -(Math.abs(parseFloat(t.maxLoss || "0") || 0)) : parsePnl(t.pnl);
+      if (pnl > 0) pnl = -pnl; // ensure negative for losses
     } else {
+      // Legacy trades without status
       pnl = parsePnl(t.pnl);
       isWin = pnl > 0;
     }
