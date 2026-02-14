@@ -75,6 +75,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
   const [targetPercent, setTargetPercent] = useState("");
   const [commission, setCommission] = useState("");
   const [commissionType, setCommissionType] = useState<"dollar" | "percent">("dollar");
+  const [stopLossType, setStopLossType] = useState<"dollar" | "percent">("dollar");
   const [timezone, setTimezone] = useState<TimezoneOption>("America/New_York");
   const [activeCategory, setActiveCategory] = useState("All");
   const [customCategory, setCustomCategory] = useState("");
@@ -760,13 +761,25 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     <option value="Short">Short</option>
                   </select>
                 </div>
-                <div>
-                  <label className={labelClass}>Entry</label>
-                  <input value={form.entry} onChange={(e) => setForm({ ...form, entry: e.target.value })} placeholder="1.0850" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
-                </div>
-                <div>
-                  <label className={labelClass}>Stop Loss</label>
-                  <input value={form.stopLoss} onChange={(e) => setForm({ ...form, stopLoss: e.target.value })} placeholder="1.0800 or 2%" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
+                {/* Entry, Stop Loss, Exit in one row */}
+                <div className="col-span-2 md:col-span-3 grid grid-cols-3 gap-3">
+                  <div>
+                    <label className={labelClass}>Entry Price</label>
+                    <input value={form.entry} onChange={(e) => setForm({ ...form, entry: e.target.value })} placeholder="1.0850" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Stop Loss</label>
+                    <div className="flex gap-1">
+                      <input value={form.stopLoss} onChange={(e) => setForm({ ...form, stopLoss: e.target.value })} placeholder={stopLossType === "dollar" ? "1.0800" : "2"} className={`${inputClass} font-mono placeholder:text-muted-foreground flex-1`} />
+                      <button type="button" onClick={() => setStopLossType(stopLossType === "dollar" ? "percent" : "dollar")} className="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-border bg-muted hover:bg-accent transition-colors min-w-[36px]">
+                        {stopLossType === "dollar" ? "$" : "%"}
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className={labelClass}>Exit Price</label>
+                    <input value={form.exit} onChange={(e) => setForm({ ...form, exit: e.target.value })} placeholder="1.0920" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
+                  </div>
                 </div>
                 <div>
                   <label className={labelClass}>Target Profit (%)</label>
@@ -777,10 +790,6 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                       <button type="button" onClick={() => { setForm({ ...form, exit: calculatedExit.toFixed(4) }); setTargetPercent(""); }} className="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors font-medium">Use</button>
                     </div>
                   )}
-                </div>
-                <div>
-                  <label className={labelClass}>Exit</label>
-                  <input value={form.exit} onChange={(e) => setForm({ ...form, exit: e.target.value })} placeholder="1.0920" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
                 </div>
                 <div>
                   <label className={labelClass}>P&L ($)</label>
