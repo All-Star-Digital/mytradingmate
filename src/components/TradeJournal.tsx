@@ -850,7 +850,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     </div>
                   </div>
                   <div>
-                    <label className={labelClass}>Exit Price</label>
+                    <label className={labelClass}>Stop Loss Price</label>
                     <input value={form.exit} onChange={(e) => setForm({ ...form, exit: e.target.value })} placeholder="1.0920" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
                   </div>
                 </div>
