@@ -73,6 +73,8 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
   const [formDate, setFormDate] = useState(getNowDate());
   const [formTime, setFormTime] = useState(getNowTime());
   const [targetPercent, setTargetPercent] = useState("");
+  const [commission, setCommission] = useState("");
+  const [commissionType, setCommissionType] = useState<"dollar" | "percent">("dollar");
   const [timezone, setTimezone] = useState<TimezoneOption>("America/New_York");
   const [activeCategory, setActiveCategory] = useState("All");
   const [customCategory, setCustomCategory] = useState("");
@@ -205,6 +207,8 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
       entry: isOption ? strike1 : form.entry,
       exit: isOption ? "" : form.exit,
       pnl: isOption ? "0" : form.pnl,
+      commission,
+      commissionType,
     });
 
     // If option trade was rolled, re-open form pre-filled for the new rolled position
@@ -233,6 +237,8 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
     setFormDate(getNowDate(tz));
     setFormTime(getNowTime(tz));
     setTargetPercent("");
+    setCommission("");
+    setCommissionType("dollar");
     resetOptionsForm();
     setShowForm(false);
   };
@@ -727,6 +733,17 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   </div>
                 </div>
 
+                {/* Commission for option trades */}
+                <div>
+                  <label className={labelClass}>Commission</label>
+                  <div className="flex gap-1">
+                    <input value={commission} onChange={(e) => setCommission(e.target.value)} placeholder="0.00" className={`${inputClass} font-mono placeholder:text-muted-foreground flex-1`} />
+                    <button type="button" onClick={() => setCommissionType(commissionType === "dollar" ? "percent" : "dollar")} className="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-border bg-muted hover:bg-accent transition-colors min-w-[36px]">
+                      {commissionType === "dollar" ? "$" : "%"}
+                    </button>
+                  </div>
+                </div>
+
                 {/* Notes */}
                 <div className="col-span-2 md:col-span-3">
                   <label className={labelClass}>Trade Notes</label>
@@ -768,6 +785,15 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                 <div>
                   <label className={labelClass}>P&L ($)</label>
                   <input value={form.pnl} onChange={(e) => setForm({ ...form, pnl: e.target.value })} placeholder="+85.00" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
+                </div>
+                <div>
+                  <label className={labelClass}>Commission</label>
+                  <div className="flex gap-1">
+                    <input value={commission} onChange={(e) => setCommission(e.target.value)} placeholder="0.00" className={`${inputClass} font-mono placeholder:text-muted-foreground flex-1`} />
+                    <button type="button" onClick={() => setCommissionType(commissionType === "dollar" ? "percent" : "dollar")} className="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-border bg-muted hover:bg-accent transition-colors min-w-[36px]">
+                      {commissionType === "dollar" ? "$" : "%"}
+                    </button>
+                  </div>
                 </div>
                 {/* Trade Status for regular trades */}
                 <div className="col-span-2 md:col-span-3">

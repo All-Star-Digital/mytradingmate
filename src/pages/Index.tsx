@@ -23,6 +23,8 @@ export interface Trade {
   category: string;
   dbId?: string;
   stopLoss?: string;
+  commission?: string;
+  commissionType?: 'dollar' | 'percent';
   // Options fields
   isOption?: boolean;
   optionStrategy?: string;
@@ -89,11 +91,20 @@ const Index = () => {
     return sum + val;
   }, 0);
 
+  const totalCommissions = trades.reduce((sum, t) => {
+    const commVal = parseFloat(t.commission || "0") || 0;
+    if (t.commissionType === "percent") {
+      const pnl = Math.abs(parseFloat(t.pnl.replace("+", "")) || 0);
+      return sum + (pnl * commVal / 100);
+    }
+    return sum + commVal;
+  }, 0);
+
   const totalAdjustments = capitalAdjustments.reduce((sum, a) => {
     return sum + (a.type === "deposit" ? a.amount : -a.amount);
   }, 0);
 
-  const currentAccountSize = initialCapital + totalAdjustments + totalPnl;
+  const currentAccountSize = initialCapital + totalAdjustments + totalPnl - totalCommissions;
 
   const renderView = () => {
     switch (activeTab) {

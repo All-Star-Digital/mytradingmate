@@ -169,6 +169,8 @@ export type Database = {
           account_id: string | null
           call_put: string
           category: string
+          commission: string
+          commission_type: string
           created_at: string
           direction: string
           entry_price: string
@@ -195,6 +197,8 @@ export type Database = {
           account_id?: string | null
           call_put?: string
           category?: string
+          commission?: string
+          commission_type?: string
           created_at?: string
           direction: string
           entry_price: string
@@ -221,6 +225,8 @@ export type Database = {
           account_id?: string | null
           call_put?: string
           category?: string
+          commission?: string
+          commission_type?: string
           created_at?: string
           direction?: string
           entry_price?: string
