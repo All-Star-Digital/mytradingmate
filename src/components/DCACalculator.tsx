@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { format } from "date-fns";
-import { Lock, Unlock, CalendarClock, CalendarIcon } from "lucide-react";
+import { Lock, Unlock, CalendarClock, CalendarIcon, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -24,6 +24,8 @@ const DCACalculator = () => {
   const [frequency, setFrequency] = useState<Frequency>("weekly");
   const [startDate, setStartDate] = useState<Date>();
   const [contributionLocked, setContributionLocked] = useState(false);
+  const [alertDaysBefore, setAlertDaysBefore] = useState<number>(3);
+  const [alertOnDay, setAlertOnDay] = useState(true);
 
   const handleSetInitial = () => {
     const val = parseFloat(initialInput);
@@ -169,6 +171,53 @@ const DCACalculator = () => {
             </Popover>
           </div>
 
+          {/* Alerts */}
+          <div>
+            <label className="text-sm text-muted-foreground block mb-2">
+              <Bell className="w-3.5 h-3.5 inline mr-1.5" />
+              Contribution Alerts
+            </label>
+            <div className="space-y-3">
+              {/* Reminder before due */}
+              <div className="flex items-center gap-3">
+                <span className="text-sm text-foreground whitespace-nowrap">Remind me</span>
+                <div className="flex gap-1.5">
+                  {[1, 2, 3, 5, 7].map((d) => (
+                    <button
+                      key={d}
+                      onClick={() => !contributionLocked && setAlertDaysBefore(d)}
+                      disabled={contributionLocked}
+                      className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-all border ${
+                        alertDaysBefore === d
+                          ? "bg-primary/10 text-primary border-primary/30"
+                          : "bg-muted text-muted-foreground border-border hover:border-primary/20"
+                      } disabled:opacity-60 disabled:cursor-not-allowed`}
+                    >
+                      {d}d
+                    </button>
+                  ))}
+                </div>
+                <span className="text-sm text-foreground whitespace-nowrap">before</span>
+              </div>
+
+              {/* Alert on morning of */}
+              <button
+                onClick={() => !contributionLocked && setAlertOnDay(!alertOnDay)}
+                disabled={contributionLocked}
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all border w-full ${
+                  alertOnDay
+                    ? "bg-primary/10 text-primary border-primary/30"
+                    : "bg-muted text-muted-foreground border-border hover:border-primary/20"
+                } disabled:opacity-60 disabled:cursor-not-allowed`}
+              >
+                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${alertOnDay ? "border-primary bg-primary" : "border-muted-foreground"}`}>
+                  {alertOnDay && <span className="text-primary-foreground text-[10px]">✓</span>}
+                </div>
+                Alert on the morning contribution is due
+              </button>
+            </div>
+          </div>
+
           {/* Contribution Amount */}
           <div className="flex gap-3 items-end">
             <div className="flex-1">
@@ -199,9 +248,10 @@ const DCACalculator = () => {
           </div>
 
           {contributionLocked && startDate && (
-            <p className="text-xs mt-1 font-mono text-profit">
-              🔒 Contributing ${parseFloat(contributionAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {frequencyLabels[frequency].toLowerCase()} starting {format(startDate, "PPP")}
-            </p>
+            <div className="text-xs mt-1 font-mono text-profit space-y-0.5">
+              <p>🔒 Contributing ${parseFloat(contributionAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {frequencyLabels[frequency].toLowerCase()} starting {format(startDate, "PPP")}</p>
+              <p>🔔 Alert {alertDaysBefore} day{alertDaysBefore > 1 ? "s" : ""} before{alertOnDay ? " + morning of due date" : ""}</p>
+            </div>
           )}
         </div>
       </div>
