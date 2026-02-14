@@ -797,16 +797,6 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   <label className={labelClass}>P&L ($)</label>
                   <input value={form.pnl} onChange={(e) => setForm({ ...form, pnl: e.target.value })} placeholder="+85.00" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
                 </div>
-                <div>
-                  <label className={labelClass}>Commission</label>
-                  <div className="flex gap-0.5">
-                    <input value={commission} onChange={(e) => setCommission(e.target.value)} placeholder="0.00" className={`${inputClass} font-mono placeholder:text-muted-foreground flex-1`} />
-                    <div className="flex rounded-lg overflow-hidden border border-border">
-                      <button type="button" onClick={() => setCommissionType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${commissionType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>$</button>
-                      <button type="button" onClick={() => setCommissionType("percent")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${commissionType === "percent" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>%</button>
-                    </div>
-                  </div>
-                </div>
                 {/* Trade Status for regular trades */}
                 <div className="col-span-2 md:col-span-3">
                   <label className={labelClass}>Trade Status</label>
@@ -850,6 +840,16 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                         </div>
                       </>
                     )}
+                  </div>
+                </div>
+                <div>
+                  <label className={labelClass}>Commission</label>
+                  <div className="flex gap-0.5">
+                    <input value={commission} onChange={(e) => setCommission(e.target.value)} placeholder="0.00" className={`${inputClass} font-mono placeholder:text-muted-foreground flex-1`} />
+                    <div className="flex rounded-lg overflow-hidden border border-border">
+                      <button type="button" onClick={() => setCommissionType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${commissionType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>$</button>
+                      <button type="button" onClick={() => setCommissionType("percent")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${commissionType === "percent" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>%</button>
+                    </div>
                   </div>
                 </div>
                 <div className="col-span-2 md:col-span-3">
