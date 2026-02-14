@@ -183,12 +183,13 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
     if (isOption && !strike1) return;
 
     const category = customCategory.trim() || form.category;
+    const finalStatus = tradeStatus === "Closed" && tradeOutcome ? `Closed - ${tradeOutcome}` : tradeStatus;
+
     addTrade({
       ...form,
       category,
       date: formDate,
       time: formTime,
-      // Options fields
       isOption,
       optionStrategy: isOption ? optionStrategy : undefined,
       tradeType: isOption ? tradeType : undefined,
@@ -199,12 +200,32 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
       strike2: isOption ? strike2 : undefined,
       maxProfit: isOption ? maxProfit : undefined,
       maxLoss: isOption ? maxLoss : undefined,
-      tradeStatus: tradeStatus === "Closed" && tradeOutcome ? `Closed - ${tradeOutcome}` : tradeStatus,
-      // For options, use strike1 as entry
+      tradeStatus: finalStatus,
       entry: isOption ? strike1 : form.entry,
       exit: isOption ? "" : form.exit,
       pnl: isOption ? "0" : form.pnl,
     });
+
+    // If option trade was rolled, re-open form pre-filled for the new rolled position
+    if (isOption && finalStatus === "Closed - Rolled") {
+      // Keep same pair, category, strategy, trade type, direction, call/put
+      // Reset strikes, dates, profit/loss, and status to Open
+      setFormDate(getNowDate());
+      setFormTime(getNowTime());
+      setStrike1("");
+      setStrike2("");
+      setMaxProfit("");
+      setMaxLoss("");
+      setExpiryDate(undefined);
+      setTradeStatus("Open");
+      setTradeOutcome("");
+      setTargetPercent("");
+      // Keep form open with a note referencing the roll
+      setForm({ ...form, pair: form.pair, notes: `Rolled from previous position`, category });
+      toast.info(`📋 Rolled trade — log the new position with updated details`, { duration: 5000 });
+      return; // Don't close the form
+    }
+
     setForm({ pair: "", direction: "Long", entry: "", exit: "", pnl: "", notes: "", category: form.category });
     setCustomCategory("");
     setFormDate(getNowDate());
