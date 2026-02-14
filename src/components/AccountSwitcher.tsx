@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { Plus, Pencil, Trash2, Check, X, ChevronDown } from "lucide-react";
 import type { TradingAccount } from "@/hooks/useTradeData";
+import AccountSetupWizard from "@/components/AccountSetupWizard";
 
 interface AccountSwitcherProps {
   accounts: TradingAccount[];
   activeAccountId: string | null;
   onSelectAccount: (id: string) => void;
   onAddAccount: (name: string, capital: number) => Promise<void>;
+  onSetInitialCapital?: (val: number) => void;
+  onSetIsLocked?: (locked: boolean) => void;
   onRenameAccount: (id: string, name: string) => Promise<void>;
   onDeleteAccount: (id: string) => Promise<void>;
   currentBalance?: number;
@@ -24,19 +27,21 @@ const AccountSwitcher = ({
   currentBalance,
   onNavigateToAccountManagement,
   activeTab,
+  onSetInitialCapital,
+  onSetIsLocked,
 }: AccountSwitcherProps) => {
   const [showDropdown, setShowDropdown] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [newName, setNewName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
 
   const activeAccount = accounts.find((a) => a.id === activeAccountId);
 
-  const handleAdd = async () => {
-    if (!newName.trim()) return;
-    await onAddAccount(newName.trim(), 0);
-    setNewName("");
+  const handleWizardComplete = async (name: string, capital: number) => {
+    await onAddAccount(name, capital);
+    // After creating, set initial capital and lock it on the new active account
+    onSetInitialCapital?.(capital);
+    onSetIsLocked?.(true);
     setShowAddForm(false);
     onNavigateToAccountManagement?.();
   };
@@ -134,31 +139,12 @@ const AccountSwitcher = ({
         </div>
       )}
 
-      {/* Add Form */}
       {showAddForm && (
-        <div className="mt-3 bg-card border border-primary/20 rounded-lg p-5 glow-primary max-w-md">
-          <h3 className="font-semibold text-foreground mb-3 text-sm">Add Trading Platform</h3>
-          <div className="space-y-3">
-            <div>
-              <label className="text-xs text-muted-foreground block mb-1">Platform Name</label>
-              <input
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="e.g. Tasty Trade, Kraken..."
-                className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                autoFocus
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">You'll be redirected to Account Management to set up initial capital.</p>
-            <div className="flex gap-2">
-              <button onClick={handleAdd} className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity">
-                Create
-              </button>
-              <button onClick={() => setShowAddForm(false)} className="px-4 py-2 bg-muted text-muted-foreground rounded-lg text-sm font-medium hover:text-foreground transition-colors">
-                Cancel
-              </button>
-            </div>
-          </div>
+        <div className="mt-3">
+          <AccountSetupWizard
+            onComplete={handleWizardComplete}
+            onCancel={() => setShowAddForm(false)}
+          />
         </div>
       )}
     </div>
