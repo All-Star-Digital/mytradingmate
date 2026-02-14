@@ -525,7 +525,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
             </div>
             {/* Pair/Symbol */}
             <div>
-              <label className={labelClass}>Pair/Symbol</label>
+              <label className={labelClass}>Symbol</label>
               {tickersForFormCategory.length > 0 ? (
                 <div className="space-y-2">
                   <select value={form.pair} onChange={(e) => setForm({ ...form, pair: e.target.value })} className={`${selectClass} font-mono`}>
@@ -1077,8 +1077,8 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
         const regularTrades = filteredTrades.filter(t => !t.isOption);
         const optionTrades = filteredTrades.filter(t => t.isOption);
 
-        const regularHeaders = ["Date & Time", "Category", "Pair", "Direction", "Entry", "Exit", "Stop Loss", "P&L", "Commission", "Notes", ""];
-        const optionHeaders = ["Date & Time", "Category", "Pair", "Direction", "Type", "Strategy", "Strike 1", "Strike 2", "Max Profit", "Max Loss", "Expiry", "Days", "Status", "Notes", ""];
+        const regularHeaders = ["Date & Time", "Category", "Symbol", "Direction", "Entry", "Exit", "Stop Loss", "P&L", "Commission", "Days", "Notes", ""];
+        const optionHeaders = ["Date & Time", "Category", "Symbol", "Direction", "Type", "Strategy", "Strike 1", "Strike 2", "Max Profit", "Max Loss", "Expiry", "Days", "Status", "Notes", ""];
 
         return (
           <div className="space-y-6">
@@ -1135,6 +1135,9 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                             ? `${trade.commissionType === "percent" ? "" : "$"}${trade.commission}${trade.commissionType === "percent" ? "%" : ""}`
                             : "—"}
                         </td>
+                        <td className="px-3 py-3 text-xs font-mono text-muted-foreground">
+                          {`${getDaysInTrade(trade.date)}d`}
+                        </td>
                         <td className="px-3 py-3 text-sm text-muted-foreground max-w-[150px] truncate">{trade.notes || "—"}</td>
                         <td className="px-3 py-3">
                           <button onClick={() => deleteTrade(trade.id)} className="text-muted-foreground hover:text-loss transition-colors">
@@ -1145,7 +1148,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     ))}
                     {regularTrades.length === 0 && (
                       <tr>
-                        <td colSpan={11} className="px-4 py-12 text-center text-muted-foreground text-sm">
+                        <td colSpan={12} className="px-4 py-12 text-center text-muted-foreground text-sm">
                           {activeCategory === "All"
                             ? 'No regular trades logged yet. Click "New Trade" to get started.'
                             : `No ${activeCategory} trades yet.`}
