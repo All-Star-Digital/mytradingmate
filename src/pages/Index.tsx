@@ -22,6 +22,7 @@ export interface Trade {
   time: string;
   category: string;
   dbId?: string;
+  stopLoss?: string;
   // Options fields
   isOption?: boolean;
   optionStrategy?: string;

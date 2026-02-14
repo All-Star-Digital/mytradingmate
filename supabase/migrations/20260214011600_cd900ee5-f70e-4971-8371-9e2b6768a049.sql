@@ -1,0 +1,1 @@
+ALTER TABLE public.trades ADD COLUMN stop_loss text NOT NULL DEFAULT '';

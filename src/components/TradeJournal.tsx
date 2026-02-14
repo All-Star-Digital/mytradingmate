@@ -69,7 +69,7 @@ interface OptionStrategy {
 const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicker, removeTicker, getTickersForCategory }: TradeJournalProps) => {
   const { user } = useAuth();
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ pair: "", direction: "Long" as "Long" | "Short", entry: "", exit: "", pnl: "", notes: "", category: "Forex" });
+  const [form, setForm] = useState({ pair: "", direction: "Long" as "Long" | "Short", entry: "", exit: "", pnl: "", notes: "", category: "Forex", stopLoss: "" });
   const [formDate, setFormDate] = useState(getNowDate());
   const [formTime, setFormTime] = useState(getNowTime());
   const [targetPercent, setTargetPercent] = useState("");
@@ -227,7 +227,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
       return; // Don't close the form
     }
 
-    setForm({ pair: "", direction: "Long", entry: "", exit: "", pnl: "", notes: "", category: form.category });
+    setForm({ pair: "", direction: "Long", entry: "", exit: "", pnl: "", notes: "", category: form.category, stopLoss: "" });
     setCustomCategory("");
     const tz = form.category === "Crypto" ? "UTC" : "America/New_York";
     setFormDate(getNowDate(tz));
@@ -746,6 +746,10 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                 <div>
                   <label className={labelClass}>Entry</label>
                   <input value={form.entry} onChange={(e) => setForm({ ...form, entry: e.target.value })} placeholder="1.0850" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
+                </div>
+                <div>
+                  <label className={labelClass}>Stop Loss</label>
+                  <input value={form.stopLoss} onChange={(e) => setForm({ ...form, stopLoss: e.target.value })} placeholder="1.0800 or 2%" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
                 </div>
                 <div>
                   <label className={labelClass}>Target Profit (%)</label>
