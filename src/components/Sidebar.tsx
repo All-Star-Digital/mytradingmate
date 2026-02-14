@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers } from "lucide-react";
+import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import type { TradingAccount } from "@/hooks/useTradeData";
 
 const navItems = [
   { id: "dashboard", label: "Dashboard", icon: BarChart3 },
-  { id: "position", label: "Account Management", icon: Calculator },
+  { id: "position", label: "Account Management", icon: Calculator, hasSubmenu: true },
   { id: "riskreward", label: "Calculators", icon: Target },
   { id: "journal", label: "Trade Journal", icon: BookOpen },
   { id: "dca", label: "DCA", icon: Layers },
@@ -14,12 +15,16 @@ const navItems = [
 interface SidebarProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
+  accounts?: TradingAccount[];
+  activeAccountId?: string | null;
+  onSelectAccount?: (id: string) => void;
 }
 
-const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
+const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSelectAccount }: SidebarProps) => {
   const { signOut } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [accountsOpen, setAccountsOpen] = useState(false);
 
   const handleTabChange = (tab: string) => {
     onTabChange(tab);
@@ -43,21 +48,66 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
       </div>
       <nav className="flex-1 p-2 space-y-1">
         {navItems.map((item) => (
-          <button
-            key={item.id}
-            onClick={() => handleTabChange(item.id)}
-            title={collapsed ? item.label : undefined}
-            className={cn(
-              "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
-              collapsed && "justify-center px-0",
-              activeTab === item.id
-                ? "bg-primary/10 text-primary glow-primary"
-                : "text-muted-foreground hover:text-foreground hover:bg-accent"
+          <div key={item.id}>
+            <button
+              onClick={() => {
+                handleTabChange(item.id);
+                if (item.hasSubmenu && !collapsed) {
+                  setAccountsOpen((prev) => !prev);
+                }
+              }}
+              title={collapsed ? item.label : undefined}
+              className={cn(
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
+                collapsed && "justify-center px-0",
+                activeTab === item.id
+                  ? "bg-primary/10 text-primary glow-primary"
+                  : "text-muted-foreground hover:text-foreground hover:bg-accent"
+              )}
+            >
+              <item.icon className="w-4 h-4 shrink-0" />
+              {!collapsed && (
+                <>
+                  <span className="flex-1 text-left">{item.label}</span>
+                  {item.hasSubmenu && accounts.length > 0 && (
+                    <ChevronDown
+                      className={cn(
+                        "w-3.5 h-3.5 transition-transform duration-200",
+                        accountsOpen && activeTab === "position" ? "rotate-180" : ""
+                      )}
+                    />
+                  )}
+                </>
+              )}
+            </button>
+
+            {/* Account/Platform submenu */}
+            {item.hasSubmenu && !collapsed && accountsOpen && accounts.length > 0 && (
+              <div className="ml-5 mt-1 space-y-0.5 border-l-2 border-border pl-3">
+                {accounts.map((acc) => (
+                  <button
+                    key={acc.id}
+                    onClick={() => {
+                      onSelectAccount?.(acc.id);
+                      handleTabChange("position");
+                    }}
+                    className={cn(
+                      "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                      acc.id === activeAccountId
+                        ? "text-primary bg-primary/5"
+                        : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                    )}
+                  >
+                    <span className={cn(
+                      "w-1.5 h-1.5 rounded-full shrink-0",
+                      acc.id === activeAccountId ? "bg-primary" : "bg-muted-foreground/40"
+                    )} />
+                    <span className="truncate">{acc.name}</span>
+                  </button>
+                ))}
+              </div>
             )}
-          >
-            <item.icon className="w-4 h-4 shrink-0" />
-            {!collapsed && item.label}
-          </button>
+          </div>
         ))}
       </nav>
       <div className={cn("p-4 border-t border-border", collapsed && "p-2")}>
