@@ -127,7 +127,7 @@ const Index = () => {
             setIsLocked={setIsLocked}
           />
         );
-      case "riskreward": return <RiskRewardCalculator />;
+      case "riskreward": return <RiskRewardCalculator accountSize={currentAccountSize} />;
       case "journal": return <TradeJournal trades={trades} addTrade={addTrade} deleteTrade={deleteTrade} categoryTickers={categoryTickers} addTicker={addTicker} removeTicker={removeTicker} getTickersForCategory={getTickersForCategory} currentBalance={currentAccountSize} />;
       default: return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} />;
     }
