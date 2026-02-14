@@ -76,6 +76,7 @@ const Index = () => {
   } = useTradeData();
   const { tickers: categoryTickers, addTicker, removeTicker, getTickersForCategory } = useCategoryTickers(activeAccountId);
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [triggerNewAccount, setTriggerNewAccount] = useState(false);
 
   if (authLoading) {
     return (
@@ -137,7 +138,7 @@ const Index = () => {
 
   return (
     <div className="flex min-h-screen bg-background">
-      <Sidebar activeTab={activeTab} onTabChange={setActiveTab} accounts={accounts} activeAccountId={activeAccountId} onSelectAccount={setActiveAccountId} />
+      <Sidebar activeTab={activeTab} onTabChange={setActiveTab} accounts={accounts} activeAccountId={activeAccountId} onSelectAccount={setActiveAccountId} onNewAccountSetup={() => { setTriggerNewAccount(true); setActiveTab("position"); }} />
       <main className="flex-1 p-4 pt-18 lg:p-8 overflow-auto">
         {dataLoading ? (
           <div className="flex items-center justify-center h-64">
@@ -145,19 +146,21 @@ const Index = () => {
           </div>
         ) : (
           <div className="space-y-6">
-            <AccountSwitcher
-              accounts={accounts}
-              activeAccountId={activeAccountId}
-              onSelectAccount={setActiveAccountId}
-              onAddAccount={addAccount}
-              onRenameAccount={renameAccount}
-              onDeleteAccount={deleteAccount}
-              currentBalance={currentAccountSize}
-              onNavigateToAccountManagement={() => setActiveTab("position")}
-              activeTab={activeTab}
-              onSetInitialCapital={setInitialCapital}
-              onSetIsLocked={setIsLocked}
-            />
+             <AccountSwitcher
+               accounts={accounts}
+               activeAccountId={activeAccountId}
+               onSelectAccount={setActiveAccountId}
+               onAddAccount={addAccount}
+               onRenameAccount={renameAccount}
+               onDeleteAccount={deleteAccount}
+               currentBalance={currentAccountSize}
+               onNavigateToAccountManagement={() => setActiveTab("position")}
+               activeTab={activeTab}
+               onSetInitialCapital={setInitialCapital}
+               onSetIsLocked={setIsLocked}
+               triggerNewAccount={triggerNewAccount}
+               onTriggerNewAccountHandled={() => setTriggerNewAccount(false)}
+             />
             {renderView()}
           </div>
         )}
