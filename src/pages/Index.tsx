@@ -8,6 +8,7 @@ import DashboardView from "@/components/DashboardView";
 import PositionCalculator from "@/components/PositionCalculator";
 import RiskRewardCalculator from "@/components/RiskRewardCalculator";
 import TradeJournal from "@/components/TradeJournal";
+import DCACalculator from "@/components/DCACalculator";
 import AccountSwitcher from "@/components/AccountSwitcher";
 
 export interface Trade {
@@ -129,6 +130,7 @@ const Index = () => {
         );
       case "riskreward": return <RiskRewardCalculator accountSize={currentAccountSize} />;
       case "journal": return <TradeJournal trades={trades} addTrade={addTrade} deleteTrade={deleteTrade} categoryTickers={categoryTickers} addTicker={addTicker} removeTicker={removeTicker} getTickersForCategory={getTickersForCategory} currentBalance={currentAccountSize} />;
+      case "dca": return <DCACalculator />;
       default: return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} />;
     }
   };
