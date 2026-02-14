@@ -34,7 +34,7 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <h1 className="font-bold text-foreground text-lg leading-tight">Trading Buddy</h1>
+              <h1 className="font-bold text-foreground text-lg leading-tight">Trade Mate</h1>
               <p className="text-xs text-muted-foreground">Smart tools for traders</p>
             </div>
           )}
