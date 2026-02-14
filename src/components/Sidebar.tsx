@@ -9,7 +9,6 @@ const navItems = [
   { id: "position", label: "Account Management", icon: Calculator, hasSubmenu: true },
   { id: "riskreward", label: "Calculators", icon: Target },
   { id: "journal", label: "Trade Journal", icon: BookOpen },
-  { id: "dca", label: "DCA", icon: Layers },
 ];
 
 interface SidebarProps {
@@ -24,7 +23,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
   const { signOut } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [accountsOpen, setAccountsOpen] = useState(false);
+  const [accountsOpen, setAccountsOpen] = useState(activeTab === "position" || activeTab === "dca");
 
   const handleTabChange = (tab: string) => {
     onTabChange(tab);
@@ -60,7 +59,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
                 collapsed && "justify-center px-0",
-                activeTab === item.id
+                activeTab === item.id || (item.id === "position" && activeTab === "dca")
                   ? "bg-primary/10 text-primary glow-primary"
                   : "text-muted-foreground hover:text-foreground hover:bg-accent"
               )}
@@ -81,10 +80,11 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
               )}
             </button>
 
-            {/* Account/Platform submenu */}
-            {item.hasSubmenu && !collapsed && accountsOpen && accounts.length > 0 && (
+            {/* Account Management submenu */}
+            {item.hasSubmenu && !collapsed && accountsOpen && (
               <div className="ml-5 mt-1 space-y-0.5 border-l-2 border-border pl-3">
-                {accounts.map((acc) => (
+                {/* Platform list */}
+                {accounts.length > 0 && accounts.map((acc) => (
                   <button
                     key={acc.id}
                     onClick={() => {
@@ -93,7 +93,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                     }}
                     className={cn(
                       "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-                      acc.id === activeAccountId
+                      acc.id === activeAccountId && activeTab === "position"
                         ? "text-primary bg-primary/5"
                         : "text-muted-foreground hover:text-foreground hover:bg-accent"
                     )}
@@ -105,6 +105,19 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                     <span className="truncate">{acc.name}</span>
                   </button>
                 ))}
+                {/* DCA sub-item */}
+                <button
+                  onClick={() => handleTabChange("dca")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "dca"
+                      ? "text-primary bg-primary/5"
+                      : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
+                  <Layers className="w-3.5 h-3.5 shrink-0" />
+                  <span>DCA</span>
+                </button>
               </div>
             )}
           </div>
