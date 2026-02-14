@@ -20,12 +20,10 @@ const RiskRewardCalculator = ({ accountSize = 0 }: RiskRewardCalculatorProps) =>
 
   // Parameters state
   const [riskPercent, setRiskPercent] = useState("1");
-  const [entryPrice, setEntryPrice] = useState("");
-  const [stopLoss, setStopLoss] = useState("");
+  const [purchasePrice, setPurchasePrice] = useState("");
 
   const riskAmount = (accountSize * parseFloat(riskPercent || "0")) / 100;
-  const priceDiff = Math.abs(parseFloat(entryPrice || "0") - parseFloat(stopLoss || "0"));
-  const positionSize = priceDiff > 0 ? riskAmount / priceDiff : 0;
+  const positionSize = parseFloat(purchasePrice || "0") > 0 ? riskAmount / parseFloat(purchasePrice) : 0;
 
   return (
     <div className="space-y-6">
@@ -43,8 +41,7 @@ const RiskRewardCalculator = ({ accountSize = 0 }: RiskRewardCalculatorProps) =>
           </h3>
           {[
             { label: "Risk Per Trade (%)", value: riskPercent, setter: setRiskPercent, placeholder: "1" },
-            { label: "Entry Price", value: entryPrice, setter: setEntryPrice, placeholder: "1.0850" },
-            { label: "Stop Loss", value: stopLoss, setter: setStopLoss, placeholder: "1.0800" },
+            { label: "Purchase Price", value: purchasePrice, setter: setPurchasePrice, placeholder: "1.0850" },
           ].map((field) => (
             <div key={field.label}>
               <label className="text-sm text-muted-foreground block mb-1.5">{field.label}</label>
