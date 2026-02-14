@@ -36,18 +36,19 @@ const formatTimeForTz = (isoDate: string, time: string, tz: TimezoneOption): str
   }
 };
 
-const getNowTime = (): string => {
+const getNowTime = (tz: string = "America/New_York"): string => {
   const now = new Date();
   return now.toLocaleTimeString("en-US", {
-    timeZone: "America/New_York",
+    timeZone: tz,
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
   });
 };
 
-const getNowDate = (): string => {
-  return new Date().toISOString().split("T")[0];
+const getNowDate = (tz: string = "America/New_York"): string => {
+  const now = new Date();
+  return now.toLocaleDateString("en-CA", { timeZone: tz });
 };
 
 interface TradeJournalProps {
@@ -228,8 +229,9 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
 
     setForm({ pair: "", direction: "Long", entry: "", exit: "", pnl: "", notes: "", category: form.category });
     setCustomCategory("");
-    setFormDate(getNowDate());
-    setFormTime(getNowTime());
+    const tz = form.category === "Crypto" ? "UTC" : "America/New_York";
+    setFormDate(getNowDate(tz));
+    setFormTime(getNowTime(tz));
     setTargetPercent("");
     resetOptionsForm();
     setShowForm(false);
@@ -407,7 +409,14 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     setCustomCategory("");
                   } else {
                     setCustomCategory("");
-                    setForm({ ...form, category: e.target.value, pair: "" });
+                    const newCat = e.target.value;
+                    setForm({ ...form, category: newCat, pair: "" });
+                    // Auto-switch to UTC for Crypto trades
+                    if (newCat === "Crypto") {
+                      setTimezone("UTC");
+                      setFormDate(getNowDate("UTC"));
+                      setFormTime(getNowTime("UTC"));
+                    }
                   }
                 }}
                 className={selectClass}
