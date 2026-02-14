@@ -745,6 +745,38 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   <input value={maxLoss} onChange={(e) => setMaxLoss(e.target.value)} placeholder="-200.00" className={`${inputClass} font-mono placeholder:text-muted-foreground text-loss`} />
                 </div>
 
+                {/* Actual Profit / Loss */}
+                <div>
+                  <label className={labelClass}>Actual Profit / Loss ($)</label>
+                  {(() => {
+                    const maxProfitNum = parseFloat(maxProfit);
+                    const targetPct = parseFloat(targetPercent);
+                    const isClosed = tradeStatus === "Closed";
+                    const isWin = tradeOutcome === "Win";
+                    const isLoss = tradeOutcome === "Loss";
+                    
+                    if (isClosed && isWin && !isNaN(maxProfitNum) && !isNaN(targetPct) && targetPct > 0) {
+                      const actual = maxProfitNum * (targetPct / 100);
+                      return (
+                        <div className={cn(inputClass, "font-mono text-profit bg-muted/50 cursor-default")}>
+                          +{actual.toFixed(2)}
+                        </div>
+                      );
+                    } else if (isClosed && isLoss && !isNaN(parseFloat(maxLoss))) {
+                      return (
+                        <div className={cn(inputClass, "font-mono text-loss bg-muted/50 cursor-default")}>
+                          {parseFloat(maxLoss) > 0 ? `-${parseFloat(maxLoss).toFixed(2)}` : parseFloat(maxLoss).toFixed(2)}
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className={cn(inputClass, "font-mono text-muted-foreground bg-muted/50 cursor-default")}>
+                        —
+                      </div>
+                    );
+                  })()}
+                </div>
+
                 {/* Trade Status */}
                 <div className="col-span-2 md:col-span-3">
                   <label className={labelClass}>Trade Status</label>
