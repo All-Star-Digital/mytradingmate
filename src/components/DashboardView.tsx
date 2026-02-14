@@ -71,10 +71,16 @@ interface AdjustmentWithAccount {
   accountId?: string | null;
 }
 
+interface CapitalAdjustmentSimple {
+  type: "deposit" | "withdrawal";
+  amount: number;
+}
+
 interface DashboardViewProps {
   accountBalance: number;
   trades: Trade[];
   accounts: TradingAccount[];
+  capitalAdjustments: CapitalAdjustmentSimple[];
   fetchAllAccountsData: () => Promise<TradeWithAccount[]>;
   fetchAllAdjustments: () => Promise<AdjustmentWithAccount[]>;
   onSelectAccount?: (id: string) => void;
@@ -96,6 +102,7 @@ function computeStats(trades: Trade[]) {
     return {
       winRate: 0, winCount: 0, lossCount: 0, totalCount: 0,
       totalWinAmount: 0, totalLossAmount: 0,
+      avgWinAmount: 0, avgLossAmount: 0,
       todayPnl: 0, todayCount: 0,
       monthPnl: 0, monthCount: 0, ytdPnl: 0, ytdCount: 0,
       avgRR: 0,
@@ -180,7 +187,10 @@ function computeStats(trades: Trade[]) {
   const lossCount = countableTrades.filter(t => getPnlForTrade(t) < 0).length;
   const recentTrades = [...countableTrades].slice(0, 5);
 
-  return { winRate, winCount: wins, lossCount, totalCount: countableTrades.length, totalWinAmount, totalLossAmount, todayPnl, todayCount, monthPnl, monthCount, ytdPnl, ytdCount, avgRR, pnlByMonth, cumulativePnl, winRateByMonth, recentTrades };
+  const avgWinAmount = winAmounts.length > 0 ? winAmounts.reduce((a, b) => a + b, 0) / winAmounts.length : 0;
+  const avgLossAmount = lossAmounts.length > 0 ? lossAmounts.reduce((a, b) => a + b, 0) / lossAmounts.length : 0;
+
+  return { winRate, winCount: wins, lossCount, totalCount: countableTrades.length, totalWinAmount, totalLossAmount, avgWinAmount, avgLossAmount, todayPnl, todayCount, monthPnl, monthCount, ytdPnl, ytdCount, avgRR, pnlByMonth, cumulativePnl, winRateByMonth, recentTrades };
 }
 
 // --- Shared Charts + Stats UI ---
@@ -188,9 +198,11 @@ interface FullDashboardContentProps {
   stats: ReturnType<typeof computeStats>;
   balanceForPercent: number;
   subtitleSuffix?: string;
+  totalDeposits?: number;
+  totalWithdrawals?: number;
 }
 
-const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "" }: FullDashboardContentProps) => {
+const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", totalDeposits = 0, totalWithdrawals = 0 }: FullDashboardContentProps) => {
   const [winsDisplay, setWinsDisplay] = useState<"%" | "$">("%");
   const [lossesDisplay, setLossesDisplay] = useState<"%" | "$">("%");
   const [pnlPeriod, setPnlPeriod] = useState<"month" | "ytd">("month");
@@ -279,6 +291,14 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "" }:
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Capital Flow & Averages */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard title="Total Deposits" value={totalDeposits > 0 ? `+$${totalDeposits.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Capital added${sub}`} icon={TrendingUp} trend={totalDeposits > 0 ? "up" : "neutral"} />
+        <StatCard title="Total Withdrawals" value={totalWithdrawals > 0 ? `-$${totalWithdrawals.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Capital removed${sub}`} icon={TrendingDown} trend={totalWithdrawals > 0 ? "down" : "neutral"} />
+        <StatCard title="Avg Profit" value={stats.avgWinAmount > 0 ? `+$${stats.avgWinAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Per winning trade${sub}`} icon={TrendingUp} trend={stats.avgWinAmount > 0 ? "up" : "neutral"} />
+        <StatCard title="Avg Loss" value={stats.avgLossAmount > 0 ? `-$${stats.avgLossAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Per losing trade${sub}`} icon={TrendingDown} trend={stats.avgLossAmount > 0 ? "down" : "neutral"} />
       </div>
 
       {/* Charts Row */}
@@ -389,7 +409,7 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "" }:
   );
 };
 
-const DashboardView = ({ accountBalance, trades, accounts, fetchAllAccountsData, fetchAllAdjustments, onSelectAccount }: DashboardViewProps) => {
+const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, fetchAllAccountsData, fetchAllAdjustments, onSelectAccount }: DashboardViewProps) => {
   const [showAllPlatforms, setShowAllPlatforms] = useState(false);
   const [allTrades, setAllTrades] = useState<TradeWithAccount[]>([]);
   const [allAdjustments, setAllAdjustments] = useState<AdjustmentWithAccount[]>([]);
@@ -450,7 +470,7 @@ const DashboardView = ({ accountBalance, trades, accounts, fetchAllAccountsData,
           <AllPlatformsView accounts={accounts} allTrades={allTrades} allAdjustments={allAdjustments} onSelectAccount={(id) => { onSelectAccount?.(id); setShowAllPlatforms(false); }} />
         )
       ) : (
-        <FullDashboardContent stats={stats} balanceForPercent={accountBalance} />
+        <FullDashboardContent stats={stats} balanceForPercent={accountBalance} totalDeposits={capitalAdjustments.filter(a => a.type === "deposit").reduce((s, a) => s + a.amount, 0)} totalWithdrawals={capitalAdjustments.filter(a => a.type === "withdrawal").reduce((s, a) => s + a.amount, 0)} />
       )}
     </div>
   );
@@ -543,7 +563,7 @@ const AllPlatformsView = ({ accounts, allTrades, allAdjustments, onSelectAccount
       </div>
 
       {/* Full overview with charts */}
-      <FullDashboardContent stats={stats} balanceForPercent={totals.totalBalance} subtitleSuffix="(all platforms)" />
+      <FullDashboardContent stats={stats} balanceForPercent={totals.totalBalance} subtitleSuffix="(all platforms)" totalDeposits={allAdjustments.filter(a => a.type === "deposit").reduce((s, a) => s + a.amount, 0)} totalWithdrawals={allAdjustments.filter(a => a.type === "withdrawal").reduce((s, a) => s + a.amount, 0)} />
     </div>
   );
 };

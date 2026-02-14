@@ -108,7 +108,7 @@ const Index = () => {
 
   const renderView = () => {
     switch (activeTab) {
-      case "dashboard": return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} />;
+      case "dashboard": return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} />;
       case "position":
         return (
           <PositionCalculator
@@ -127,7 +127,7 @@ const Index = () => {
         );
       case "riskreward": return <RiskRewardCalculator />;
       case "journal": return <TradeJournal trades={trades} addTrade={addTrade} deleteTrade={deleteTrade} categoryTickers={categoryTickers} addTicker={addTicker} removeTicker={removeTicker} getTickersForCategory={getTickersForCategory} />;
-      default: return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} />;
+      default: return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} />;
     }
   };
 
