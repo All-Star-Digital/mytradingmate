@@ -90,7 +90,8 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
   const [strike2, setStrike2] = useState("");
   const [maxProfit, setMaxProfit] = useState("");
   const [maxLoss, setMaxLoss] = useState("");
-  const [tradeStatus, setTradeStatus] = useState<"" | "Open" | "Closed" | "Win" | "Loss" | "Rolled">("");
+  const [tradeStatus, setTradeStatus] = useState<"" | "Open" | "Closed">("");
+  const [tradeOutcome, setTradeOutcome] = useState<"" | "Win" | "Loss" | "Rolled">("");
 
   // Strategies
   const [strategies, setStrategies] = useState<OptionStrategy[]>([]);
@@ -173,6 +174,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
     setMaxProfit("");
     setMaxLoss("");
     setTradeStatus("");
+    setTradeOutcome("");
   };
 
   const handleAddTrade = () => {
@@ -197,7 +199,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
       strike2: isOption ? strike2 : undefined,
       maxProfit: isOption ? maxProfit : undefined,
       maxLoss: isOption ? maxLoss : undefined,
-      tradeStatus: isOption ? tradeStatus : undefined,
+      tradeStatus: isOption ? (tradeStatus === "Closed" && tradeOutcome ? `Closed - ${tradeOutcome}` : tradeStatus) : undefined,
       // For options, use strike1 as entry
       entry: isOption ? strike1 : form.entry,
       exit: isOption ? "" : form.exit,
@@ -639,33 +641,55 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                 </div>
 
                 {/* Trade Status */}
-                <div>
+                <div className="col-span-2 md:col-span-3">
                   <label className={labelClass}>Trade Status</label>
-                  <div className="flex flex-wrap gap-2">
-                    {(["Open", "Closed", "Win", "Loss", "Rolled"] as const).map(status => {
-                      const colorMap: Record<string, string> = {
-                        Open: "bg-profit/10 border-profit text-profit",
-                        Closed: "bg-loss/10 border-loss text-loss",
-                        Win: "bg-profit/10 border-profit text-profit",
-                        Loss: "bg-loss/10 border-loss text-loss",
-                        Rolled: "bg-[hsl(var(--warning))]/10 border-[hsl(var(--warning))] text-warning",
-                      };
-                      return (
+                  <div className="flex items-center gap-4 flex-wrap">
+                    <div className="flex gap-2">
+                      {(["Open", "Closed"] as const).map(status => (
                         <button
                           key={status}
                           type="button"
-                          onClick={() => setTradeStatus(status)}
+                          onClick={() => { setTradeStatus(status); if (status === "Open") setTradeOutcome(""); }}
                           className={cn(
-                            "px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
+                            "px-4 py-2 rounded-lg text-sm font-medium border transition-all",
                             tradeStatus === status
-                              ? colorMap[status]
+                              ? status === "Open" ? "bg-profit/10 border-profit text-profit" : "bg-loss/10 border-loss text-loss"
                               : "bg-muted border-border text-muted-foreground hover:text-foreground"
                           )}
                         >
                           {status}
                         </button>
-                      );
-                    })}
+                      ))}
+                    </div>
+                    {tradeStatus === "Closed" && (
+                      <>
+                        <span className="text-muted-foreground text-sm">→</span>
+                        <div className="flex gap-2">
+                          {(["Win", "Loss", "Rolled"] as const).map(outcome => {
+                            const colorMap: Record<string, string> = {
+                              Win: "bg-profit/10 border-profit text-profit",
+                              Loss: "bg-loss/10 border-loss text-loss",
+                              Rolled: "bg-[hsl(var(--warning))]/10 border-[hsl(var(--warning))] text-warning",
+                            };
+                            return (
+                              <button
+                                key={outcome}
+                                type="button"
+                                onClick={() => setTradeOutcome(outcome)}
+                                className={cn(
+                                  "px-4 py-2 rounded-lg text-sm font-medium border transition-all",
+                                  tradeOutcome === outcome
+                                    ? colorMap[outcome]
+                                    : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                                )}
+                              >
+                                {outcome}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -795,17 +819,23 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   </td>
                   <td className="px-3 py-3">
                     {trade.isOption && trade.tradeStatus ? (() => {
-                      const colorMap: Record<string, string> = {
-                        Open: "bg-profit/10 text-profit",
-                        Closed: "bg-loss/10 text-loss",
+                      const status = trade.tradeStatus || "";
+                      const parts = status.split(" - ");
+                      const mainStatus = parts[0]; // "Open" or "Closed"
+                      const outcome = parts[1]; // "Win", "Loss", "Rolled" or undefined
+                      const mainColor = mainStatus === "Open" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss";
+                      const outcomeColorMap: Record<string, string> = {
                         Win: "bg-profit/10 text-profit",
                         Loss: "bg-loss/10 text-loss",
                         Rolled: "bg-[hsl(var(--warning))]/10 text-warning",
                       };
                       return (
-                        <span className={`text-xs px-2 py-0.5 rounded font-medium ${colorMap[trade.tradeStatus] || ""}`}>
-                          {trade.tradeStatus}
-                        </span>
+                        <div className="flex flex-col gap-1">
+                          <span className={`text-xs px-2 py-0.5 rounded font-medium ${mainColor}`}>{mainStatus}</span>
+                          {outcome && (
+                            <span className={`text-xs px-2 py-0.5 rounded font-medium ${outcomeColorMap[outcome] || ""}`}>{outcome}</span>
+                          )}
+                        </div>
                       );
                     })() : <span className="text-xs text-muted-foreground">—</span>}
                   </td>

@@ -82,7 +82,16 @@ interface DashboardViewProps {
 
 // --- Shared stats computation ---
 function computeStats(trades: Trade[]) {
-  if (trades.length === 0) {
+  // For options trades, only count closed trades with an outcome (Win/Loss) in stats
+  const countableTrades = trades.filter(t => {
+    if (t.isOption) {
+      // Only include closed options with Win or Loss outcome
+      return t.tradeStatus?.startsWith("Closed - Win") || t.tradeStatus?.startsWith("Closed - Loss");
+    }
+    return true; // regular trades always count
+  });
+
+  if (countableTrades.length === 0) {
     return {
       winRate: 0, winCount: 0, lossCount: 0, totalCount: 0,
       totalWinAmount: 0, totalLossAmount: 0,
@@ -103,9 +112,19 @@ function computeStats(trades: Trade[]) {
   let wins = 0, todayPnl = 0, todayCount = 0, monthPnl = 0, monthCount = 0, ytdPnl = 0, ytdCount = 0;
   const monthlyData: Record<string, { total: number; wins: number; count: number }> = {};
 
-  for (const t of trades) {
-    const pnl = parsePnl(t.pnl);
-    const isWin = pnl > 0;
+  for (const t of countableTrades) {
+    // For options, determine win/loss from tradeStatus; for regular trades, from pnl
+    let pnl: number;
+    let isWin: boolean;
+    if (t.isOption) {
+      isWin = t.tradeStatus === "Closed - Win";
+      // Use maxProfit for wins, maxLoss for losses
+      pnl = isWin ? (parseFloat(t.maxProfit || "0") || 0) : -(Math.abs(parseFloat(t.maxLoss || "0") || 0));
+    } else {
+      pnl = parsePnl(t.pnl);
+      isWin = pnl > 0;
+    }
+
     if (isWin) wins++;
     if (t.date === today) { todayPnl += pnl; todayCount++; }
     if (t.date.startsWith(currentMonth)) { monthPnl += pnl; monthCount++; }
@@ -117,7 +136,7 @@ function computeStats(trades: Trade[]) {
     monthlyData[ym].count++;
   }
 
-  const winRate = trades.length > 0 ? (wins / trades.length) * 100 : 0;
+  const winRate = countableTrades.length > 0 ? (wins / countableTrades.length) * 100 : 0;
   const sortedMonths = Object.keys(monthlyData).sort();
   const pnlByMonth = sortedMonths.map((ym) => {
     const monthIdx = parseInt(ym.split("-")[1]) - 1;
@@ -136,17 +155,26 @@ function computeStats(trades: Trade[]) {
     return { date: `${MONTHS[monthIdx]} '${year}`, winRate: d.count > 0 ? Math.round((d.wins / d.count) * 100) : 0 };
   });
 
-  const winAmounts = trades.filter(t => parsePnl(t.pnl) > 0).map(t => parsePnl(t.pnl));
-  const lossAmounts = trades.filter(t => parsePnl(t.pnl) < 0).map(t => Math.abs(parsePnl(t.pnl)));
+  // For amount calculations, use the same pnl logic
+  const getPnlForTrade = (t: Trade) => {
+    if (t.isOption) {
+      const isWin = t.tradeStatus === "Closed - Win";
+      return isWin ? (parseFloat(t.maxProfit || "0") || 0) : -(Math.abs(parseFloat(t.maxLoss || "0") || 0));
+    }
+    return parsePnl(t.pnl);
+  };
+
+  const winAmounts = countableTrades.filter(t => getPnlForTrade(t) > 0).map(t => getPnlForTrade(t));
+  const lossAmounts = countableTrades.filter(t => getPnlForTrade(t) < 0).map(t => Math.abs(getPnlForTrade(t)));
   const avgWin = winAmounts.length > 0 ? winAmounts.reduce((a, b) => a + b, 0) / winAmounts.length : 0;
   const avgLoss = lossAmounts.length > 0 ? lossAmounts.reduce((a, b) => a + b, 0) / lossAmounts.length : 1;
   const avgRR = avgLoss > 0 ? avgWin / avgLoss : 0;
   const totalWinAmount = winAmounts.length > 0 ? winAmounts.reduce((a, b) => a + b, 0) : 0;
   const totalLossAmount = lossAmounts.length > 0 ? lossAmounts.reduce((a, b) => a + b, 0) : 0;
-  const lossCount = trades.filter(t => parsePnl(t.pnl) < 0).length;
-  const recentTrades = [...trades].slice(0, 5);
+  const lossCount = countableTrades.filter(t => getPnlForTrade(t) < 0).length;
+  const recentTrades = [...countableTrades].slice(0, 5);
 
-  return { winRate, winCount: wins, lossCount, totalCount: trades.length, totalWinAmount, totalLossAmount, todayPnl, todayCount, monthPnl, monthCount, ytdPnl, ytdCount, avgRR, pnlByMonth, cumulativePnl, winRateByMonth, recentTrades };
+  return { winRate, winCount: wins, lossCount, totalCount: countableTrades.length, totalWinAmount, totalLossAmount, todayPnl, todayCount, monthPnl, monthCount, ytdPnl, ytdCount, avgRR, pnlByMonth, cumulativePnl, winRateByMonth, recentTrades };
 }
 
 // --- Shared Charts + Stats UI ---
