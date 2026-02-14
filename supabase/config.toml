@@ -1,1 +1,7 @@
 project_id = "jddbkumapnorbxahqrch"
+
+[functions.send-dca-reminders]
+verify_jwt = false
+
+[functions.setup-vapid-keys]
+verify_jwt = false

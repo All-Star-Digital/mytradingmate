@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_settings: {
+        Row: {
+          created_at: string
+          id: string
+          key: string
+          value: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          key: string
+          value: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          key?: string
+          value?: string
+        }
+        Relationships: []
+      }
       capital_adjustments: {
         Row: {
           account_id: string | null
@@ -114,6 +135,48 @@ export type Database = {
           },
         ]
       }
+      dca_settings: {
+        Row: {
+          alert_days_before: number
+          alert_on_day: boolean
+          contribution_amount: number
+          created_at: string
+          frequency: string
+          id: string
+          initial_balance: number
+          is_locked: boolean
+          start_date: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          alert_days_before?: number
+          alert_on_day?: boolean
+          contribution_amount?: number
+          created_at?: string
+          frequency?: string
+          id?: string
+          initial_balance?: number
+          is_locked?: boolean
+          start_date?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          alert_days_before?: number
+          alert_on_day?: boolean
+          contribution_amount?: number
+          created_at?: string
+          frequency?: string
+          id?: string
+          initial_balance?: number
+          is_locked?: boolean
+          start_date?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       option_strategies: {
         Row: {
           account_id: string | null
@@ -160,6 +223,33 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
           user_id?: string
         }
         Relationships: []
