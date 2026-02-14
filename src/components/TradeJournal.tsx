@@ -76,6 +76,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
   const [targetProfitType, setTargetProfitType] = useState<"percent" | "dollar" | "rr">("percent");
   const [commission, setCommission] = useState("");
   const [commissionType, setCommissionType] = useState<"dollar" | "percent">("dollar");
+  const [riskedCapital, setRiskedCapital] = useState("");
   const [stopLossType, setStopLossType] = useState<"dollar" | "percent">("dollar");
   const [timezone, setTimezone] = useState<TimezoneOption>("America/New_York");
   const [activeCategory, setActiveCategory] = useState("All");
@@ -299,6 +300,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
     setTargetPercent("");
     setCommission("");
     setCommissionType("dollar");
+    setRiskedCapital("");
     resetOptionsForm();
     setShowForm(false);
   };
@@ -866,6 +868,10 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     <option value="Long">Long</option>
                     <option value="Short">Short</option>
                   </select>
+                </div>
+                <div>
+                  <label className={labelClass}>Risked Capital ($)</label>
+                  <input value={riskedCapital} onChange={(e) => setRiskedCapital(e.target.value)} placeholder="100.00" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
                 </div>
                 {/* Entry, Stop Loss, Exit in one row */}
                 <div className="col-span-2 md:col-span-3 grid grid-cols-3 gap-3">
