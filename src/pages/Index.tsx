@@ -153,6 +153,7 @@ const Index = () => {
               onRenameAccount={renameAccount}
               onDeleteAccount={deleteAccount}
               currentBalance={currentAccountSize}
+              onNavigateToAccountManagement={() => setActiveTab("position")}
             />
             {renderView()}
           </div>

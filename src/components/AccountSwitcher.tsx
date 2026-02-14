@@ -10,6 +10,7 @@ interface AccountSwitcherProps {
   onRenameAccount: (id: string, name: string) => Promise<void>;
   onDeleteAccount: (id: string) => Promise<void>;
   currentBalance?: number;
+  onNavigateToAccountManagement?: () => void;
 }
 
 const AccountSwitcher = ({
@@ -20,11 +21,11 @@ const AccountSwitcher = ({
   onRenameAccount,
   onDeleteAccount,
   currentBalance,
+  onNavigateToAccountManagement,
 }: AccountSwitcherProps) => {
   const [showDropdown, setShowDropdown] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newName, setNewName] = useState("");
-  const [newCapital, setNewCapital] = useState("10000");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
 
@@ -32,10 +33,10 @@ const AccountSwitcher = ({
 
   const handleAdd = async () => {
     if (!newName.trim()) return;
-    await onAddAccount(newName.trim(), parseFloat(newCapital) || 10000);
+    await onAddAccount(newName.trim(), 0);
     setNewName("");
-    setNewCapital("10000");
     setShowAddForm(false);
+    onNavigateToAccountManagement?.();
   };
 
   const handleRename = async (id: string) => {
@@ -105,9 +106,6 @@ const AccountSwitcher = ({
                     onClick={() => { onSelectAccount(acc.id); setShowDropdown(false); }}
                   >
                     <p className="text-sm font-medium text-foreground">{acc.name}</p>
-                    <p className="text-xs text-muted-foreground font-mono">
-                      Capital: ${acc.initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                    </p>
                   </div>
                   <div className="flex items-center gap-1">
                     <button
@@ -147,16 +145,7 @@ const AccountSwitcher = ({
                 autoFocus
               />
             </div>
-            <div>
-              <label className="text-xs text-muted-foreground block mb-1">Initial Capital ($)</label>
-              <input
-                type="number"
-                value={newCapital}
-                onChange={(e) => setNewCapital(e.target.value)}
-                placeholder="10000"
-                className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-              />
-            </div>
+            <p className="text-xs text-muted-foreground">You'll be redirected to Account Management to set up initial capital.</p>
             <div className="flex gap-2">
               <button onClick={handleAdd} className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity">
                 Create
