@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Calculator, TrendingUp, TrendingDown, Plus, Minus, Wallet, Lock, Unlock, Pencil, Trash2, Check, X } from "lucide-react";
+import { TrendingUp, TrendingDown, Plus, Minus, Wallet, Lock, Unlock, Pencil, Trash2, Check, X } from "lucide-react";
 import type { CapitalAdjustment } from "@/pages/Index";
 
 interface PositionCalculatorProps {
@@ -29,19 +29,12 @@ const PositionCalculator = ({
   isLocked,
   setIsLocked,
 }: PositionCalculatorProps) => {
-  const [riskPercent, setRiskPercent] = useState("1");
-  const [entryPrice, setEntryPrice] = useState("");
-  const [stopLoss, setStopLoss] = useState("");
   const [capitalInput, setCapitalInput] = useState("");
   const [initialInput, setInitialInput] = useState(initialCapital.toString());
   const [hasSetInitial, setHasSetInitial] = useState(initialCapital > 0);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editType, setEditType] = useState<"deposit" | "withdrawal">("deposit");
   const [editAmount, setEditAmount] = useState("");
-
-  const riskAmount = (accountSize * parseFloat(riskPercent || "0")) / 100;
-  const priceDiff = Math.abs(parseFloat(entryPrice || "0") - parseFloat(stopLoss || "0"));
-  const positionSize = priceDiff > 0 ? riskAmount / priceDiff : 0;
 
   const isProfit = accountSize >= initialCapital;
 
@@ -264,24 +257,6 @@ const PositionCalculator = ({
         </div>
       </div>
 
-      {/* Position Sizing Result */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-card border border-primary/20 rounded-lg p-6 glow-primary">
-          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Position Size</p>
-          <p className="text-4xl font-bold font-mono text-primary">
-            {positionSize > 0 ? positionSize.toFixed(2) : "—"}
-          </p>
-          <p className="text-sm text-muted-foreground mt-1">units</p>
-        </div>
-
-        <div className="bg-card border border-border rounded-lg p-6">
-          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Risk Amount</p>
-          <p className="text-2xl font-bold font-mono text-loss">
-            ${riskAmount.toFixed(2)}
-          </p>
-          <p className="text-sm text-muted-foreground mt-1">{riskPercent}% of ${accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-        </div>
-      </div>
     </div>
   );
 };
