@@ -73,6 +73,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
   const [formDate, setFormDate] = useState(getNowDate());
   const [formTime, setFormTime] = useState(getNowTime());
   const [targetPercent, setTargetPercent] = useState("");
+  const [targetProfitType, setTargetProfitType] = useState<"percent" | "dollar" | "rr">("percent");
   const [commission, setCommission] = useState("");
   const [commissionType, setCommissionType] = useState<"dollar" | "percent">("dollar");
   const [stopLossType, setStopLossType] = useState<"dollar" | "percent">("dollar");
@@ -166,11 +167,42 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
   }, [form.entry, form.stopLoss, form.direction, stopLossType, isOption]);
 
   const entryNum = parseFloat(form.entry);
-  const calculatedExit = !isNaN(entryNum) && targetPercent
-    ? (form.direction === "Long"
-      ? entryNum * (1 + parseFloat(targetPercent) / 100)
-      : entryNum * (1 - parseFloat(targetPercent) / 100)
-    ) : null;
+  const stopLossNum = parseFloat(form.stopLoss);
+  const targetVal = parseFloat(targetPercent);
+
+  const calculatedExitPrice = useMemo(() => {
+    if (isNaN(entryNum) || !targetPercent || isNaN(targetVal)) return null;
+
+    if (targetProfitType === "percent") {
+      return form.direction === "Long"
+        ? entryNum * (1 + targetVal / 100)
+        : entryNum * (1 - targetVal / 100);
+    }
+
+    if (targetProfitType === "dollar") {
+      return form.direction === "Long"
+        ? entryNum + targetVal
+        : entryNum - targetVal;
+    }
+
+    if (targetProfitType === "rr") {
+      // R:R needs the risk (distance to stop loss)
+      let riskPerUnit: number;
+      if (isNaN(stopLossNum) || !form.stopLoss) return null;
+
+      if (stopLossType === "dollar") {
+        riskPerUnit = Math.abs(entryNum - stopLossNum);
+      } else {
+        riskPerUnit = entryNum * (stopLossNum / 100);
+      }
+
+      return form.direction === "Long"
+        ? entryNum + riskPerUnit * targetVal
+        : entryNum - riskPerUnit * targetVal;
+    }
+
+    return null;
+  }, [entryNum, targetPercent, targetVal, targetProfitType, form.direction, form.stopLoss, stopLossNum, stopLossType, isOption]);
 
   const allCategories = useMemo(() => {
     const fromTrades = trades.map((t) => t.category).filter(Boolean);
@@ -854,15 +886,22 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     <input value={form.exit} onChange={(e) => setForm({ ...form, exit: e.target.value })} placeholder="1.0920" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
                   </div>
                 </div>
-                <div>
-                  <label className={labelClass}>Target Profit (%)</label>
-                  <input type="number" value={targetPercent} onChange={(e) => setTargetPercent(e.target.value)} placeholder="25" disabled={!form.entry} className={`${inputClass} font-mono placeholder:text-muted-foreground disabled:opacity-40`} />
-                  {calculatedExit !== null && !isNaN(calculatedExit) && (
-                    <div className="flex items-center gap-2 mt-1.5">
-                      <span className="text-xs text-profit font-mono">Exit: {calculatedExit.toFixed(4)}</span>
-                      <button type="button" onClick={() => { setForm({ ...form, exit: calculatedExit.toFixed(4) }); setTargetPercent(""); }} className="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors font-medium">Use</button>
+                <div className="col-span-2 md:col-span-2">
+                  <label className={labelClass}>Target Profit</label>
+                  <div className="flex gap-0.5">
+                    <input type="number" value={targetPercent} onChange={(e) => setTargetPercent(e.target.value)} placeholder={targetProfitType === "percent" ? "25" : targetProfitType === "dollar" ? "0.0050" : "2"} disabled={!form.entry} className={`${inputClass} font-mono placeholder:text-muted-foreground disabled:opacity-40 flex-1`} />
+                    <div className="flex rounded-lg overflow-hidden border border-border">
+                      <button type="button" onClick={() => setTargetProfitType("percent")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${targetProfitType === "percent" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>%</button>
+                      <button type="button" onClick={() => setTargetProfitType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${targetProfitType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>$</button>
+                      <button type="button" onClick={() => setTargetProfitType("rr")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${targetProfitType === "rr" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>R:R</button>
                     </div>
-                  )}
+                  </div>
+                </div>
+                <div>
+                  <label className={labelClass}>Exit Price</label>
+                  <div className={cn(inputClass, "font-mono flex items-center", calculatedExitPrice !== null && !isNaN(calculatedExitPrice) ? "text-profit" : "text-muted-foreground")}>
+                    {calculatedExitPrice !== null && !isNaN(calculatedExitPrice) ? calculatedExitPrice.toFixed(4) : "—"}
+                  </div>
                 </div>
                 <div>
                   <label className={labelClass}>P&L ($)</label>
