@@ -73,17 +73,8 @@ export function useTradeData() {
         setAccounts(mapped);
         setActiveAccountId(mapped[0].id);
       } else {
-        // Create default account
-        const { data: newAcc } = await supabase
-          .from("trading_accounts")
-          .insert({ user_id: user.id, name: "Default Account", initial_capital: 10000, is_locked: false })
-          .select()
-          .single();
-        if (newAcc) {
-          const mapped = { id: newAcc.id, name: newAcc.name, initialCapital: Number(newAcc.initial_capital), isLocked: newAcc.is_locked };
-          setAccounts([mapped]);
-          setActiveAccountId(newAcc.id);
-        }
+        setAccounts([]);
+        setActiveAccountId(null);
       }
       setLoading(false);
     };
