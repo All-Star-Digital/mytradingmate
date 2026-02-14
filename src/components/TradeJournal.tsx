@@ -795,6 +795,12 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                       <textarea value={selfReflection} onChange={(e) => setSelfReflection(e.target.value)} placeholder="What triggered this emotion? How might it affect your trading decisions?" rows={2} className={`${inputClass} placeholder:text-muted-foreground resize-none border-warning/40`} />
                     </div>
                   )}
+                  {["Happy", "Confident", "Calm"].includes(emotionalState) && (
+                    <div className="mt-3">
+                      <label className={labelClass}>Self Reflection Notes</label>
+                      <textarea value={selfReflection} onChange={(e) => setSelfReflection(e.target.value)} placeholder={emotionalState === "Happy" ? "What made you happy today? What went right?" : emotionalState === "Confident" ? "What's driving your confidence? What preparation or analysis gave you this edge?" : "What helped you stay calm and focused? How can you replicate this mindset?"} rows={2} className={`${inputClass} placeholder:text-muted-foreground resize-none border-profit/40`} />
+                    </div>
+                  )}
                 </div>
               </>
             ) : (
@@ -938,6 +944,12 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     <div className="mt-3">
                       <label className={labelClass}>Self Reflection Notes</label>
                       <textarea value={selfReflection} onChange={(e) => setSelfReflection(e.target.value)} placeholder="What triggered this emotion? How might it affect your trading decisions?" rows={2} className={`${inputClass} placeholder:text-muted-foreground resize-none border-warning/40`} />
+                    </div>
+                  )}
+                  {["Happy", "Confident", "Calm"].includes(emotionalState) && (
+                    <div className="mt-3">
+                      <label className={labelClass}>Self Reflection Notes</label>
+                      <textarea value={selfReflection} onChange={(e) => setSelfReflection(e.target.value)} placeholder={emotionalState === "Happy" ? "What made you happy today? What went right?" : emotionalState === "Confident" ? "What's driving your confidence? What preparation or analysis gave you this edge?" : "What helped you stay calm and focused? How can you replicate this mindset?"} rows={2} className={`${inputClass} placeholder:text-muted-foreground resize-none border-profit/40`} />
                     </div>
                   )}
                 </div>
