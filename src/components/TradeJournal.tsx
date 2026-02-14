@@ -97,6 +97,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
   const [tradeStatus, setTradeStatus] = useState<"" | "Open" | "Closed">("");
   const [tradeOutcome, setTradeOutcome] = useState<"" | "Win" | "Loss" | "Rolled">("");
   const [emotionalState, setEmotionalState] = useState("");
+  const [selfReflection, setSelfReflection] = useState("");
   // Strategies
   const [strategies, setStrategies] = useState<OptionStrategy[]>([]);
   const [newStrategyInput, setNewStrategyInput] = useState("");
@@ -180,6 +181,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
     setTradeStatus("");
     setTradeOutcome("");
     setEmotionalState("");
+    setSelfReflection("");
   };
 
   const handleAddTrade = () => {
@@ -786,6 +788,12 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                       </button>
                     ))}
                   </div>
+                  {["Anxious", "Frustrated", "Sad", "Exhausted", "Fearful", "Greedy"].includes(emotionalState) && (
+                    <div className="mt-3">
+                      <label className={labelClass}>Self Reflection Notes</label>
+                      <textarea value={selfReflection} onChange={(e) => setSelfReflection(e.target.value)} placeholder="What triggered this emotion? How might it affect your trading decisions?" rows={2} className={`${inputClass} placeholder:text-muted-foreground resize-none border-warning/40`} />
+                    </div>
+                  )}
                 </div>
               </>
             ) : (
@@ -925,6 +933,12 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                       </button>
                     ))}
                   </div>
+                  {["Anxious", "Frustrated", "Sad", "Exhausted", "Fearful", "Greedy"].includes(emotionalState) && (
+                    <div className="mt-3">
+                      <label className={labelClass}>Self Reflection Notes</label>
+                      <textarea value={selfReflection} onChange={(e) => setSelfReflection(e.target.value)} placeholder="What triggered this emotion? How might it affect your trading decisions?" rows={2} className={`${inputClass} placeholder:text-muted-foreground resize-none border-warning/40`} />
+                    </div>
+                  )}
                 </div>
               </>
             )}
