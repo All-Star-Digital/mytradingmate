@@ -10,6 +10,31 @@ export interface TradingAccount {
   isLocked: boolean;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const mapTradeRow = (t: any): Trade => ({
+  id: Date.parse(t.created_at),
+  pair: t.pair,
+  direction: t.direction as "Long" | "Short",
+  entry: t.entry_price,
+  exit: t.exit_price,
+  pnl: t.pnl,
+  notes: t.notes,
+  date: t.trade_date,
+  time: t.trade_time,
+  category: t.category || "Forex",
+  dbId: t.id,
+  isOption: t.is_option || false,
+  optionStrategy: t.option_strategy || '',
+  tradeType: t.trade_type || '',
+  callPut: t.call_put || '',
+  expiryDate: t.expiry_date || '',
+  strike1: t.strike_1 || '',
+  strike2: t.strike_2 || '',
+  maxProfit: t.max_profit || '',
+  maxLoss: t.max_loss || '',
+  tradeStatus: t.trade_status || '',
+});
+
 export function useTradeData() {
   const { user } = useAuth();
   const [accounts, setAccounts] = useState<TradingAccount[]>([]);
@@ -70,19 +95,7 @@ export function useTradeData() {
       ]);
 
       if (tradeData) {
-        setTrades(tradeData.map((t) => ({
-          id: Date.parse(t.created_at),
-          pair: t.pair,
-          direction: t.direction as "Long" | "Short",
-          entry: t.entry_price,
-          exit: t.exit_price,
-          pnl: t.pnl,
-          notes: t.notes,
-          date: t.trade_date,
-          time: t.trade_time,
-          category: t.category || "Forex",
-          dbId: t.id,
-        })));
+        setTrades(tradeData.map(mapTradeRow));
       } else {
         setTrades([]);
       }
@@ -193,23 +206,21 @@ export function useTradeData() {
         trade_time: trade.time,
         category: trade.category,
         account_id: activeAccountId,
+        is_option: trade.isOption || false,
+        option_strategy: trade.optionStrategy || '',
+        trade_type: trade.tradeType || '',
+        call_put: trade.callPut || '',
+        expiry_date: trade.expiryDate || null,
+        strike_1: trade.strike1 || '',
+        strike_2: trade.strike2 || '',
+        max_profit: trade.maxProfit || '',
+        max_loss: trade.maxLoss || '',
+        trade_status: trade.tradeStatus || '',
       })
       .select()
       .single();
     if (data) {
-      setTrades((prev) => [{
-        id: Date.parse(data.created_at),
-        pair: data.pair,
-        direction: data.direction as "Long" | "Short",
-        entry: data.entry_price,
-        exit: data.exit_price,
-        pnl: data.pnl,
-        notes: data.notes,
-        date: data.trade_date,
-        time: data.trade_time,
-        category: data.category || "Forex",
-        dbId: data.id,
-      }, ...prev]);
+      setTrades((prev) => [mapTradeRow(data), ...prev]);
     }
   }, [user, activeAccountId]);
 
@@ -232,17 +243,7 @@ export function useTradeData() {
       .order("created_at", { ascending: false });
     if (!data) return [];
     return data.map((t) => ({
-      id: Date.parse(t.created_at),
-      pair: t.pair,
-      direction: t.direction as "Long" | "Short",
-      entry: t.entry_price,
-      exit: t.exit_price,
-      pnl: t.pnl,
-      notes: t.notes,
-      date: t.trade_date,
-      time: t.trade_time,
-      category: t.category || "Forex",
-      dbId: t.id,
+      ...mapTradeRow(t),
       accountId: t.account_id,
     }));
   }, [user]);
