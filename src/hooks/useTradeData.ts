@@ -37,6 +37,7 @@ const mapTradeRow = (t: any): Trade => ({
   maxLoss: t.max_loss || '',
   tradeStatus: t.trade_status || '',
   emotionalState: t.emotional_state || '',
+  selfReflection: t.self_reflection || '',
 });
 
 export function useTradeData() {
@@ -224,6 +225,7 @@ export function useTradeData() {
         max_loss: trade.maxLoss || '',
         trade_status: trade.tradeStatus || '',
         emotional_state: trade.emotionalState || '',
+        self_reflection: trade.selfReflection || '',
       })
       .select()
       .single();

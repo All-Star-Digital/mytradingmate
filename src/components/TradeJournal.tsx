@@ -214,6 +214,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
       commission,
       commissionType,
       emotionalState,
+      selfReflection,
     });
 
     // If option trade was rolled, re-open form pre-filled for the new rolled position
