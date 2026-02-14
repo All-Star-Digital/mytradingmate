@@ -137,7 +137,7 @@ const Index = () => {
 
   return (
     <div className="flex min-h-screen bg-background">
-      <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
+      <Sidebar activeTab={activeTab} onTabChange={setActiveTab} accounts={accounts} activeAccountId={activeAccountId} onSelectAccount={setActiveAccountId} />
       <main className="flex-1 p-4 pt-18 lg:p-8 overflow-auto">
         {dataLoading ? (
           <div className="flex items-center justify-center h-64">
