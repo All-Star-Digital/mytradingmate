@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Calculator } from "lucide-react";
+import { ChevronDown, ChevronRight, TrendingUp, Coins } from "lucide-react";
 import TokenPurchaseSection from "./risk-reward/TokenPurchaseSection";
 import ProfitRiskSetup from "./risk-reward/ProfitRiskSetup";
 import ProfitRiskResults from "./risk-reward/ProfitRiskResults";
@@ -18,57 +18,79 @@ const RiskRewardCalculator = ({ accountSize = 0 }: RiskRewardCalculatorProps) =>
   const [desiredRR, setDesiredRR] = useState("2");
   const [profitOption, setProfitOption] = useState<"A" | "B" | "C">("A");
 
+  const [showProfitRisk, setShowProfitRisk] = useState(false);
+  const [showTokenPurchase, setShowTokenPurchase] = useState(false);
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">Calculators</h2>
-        <p className="text-muted-foreground text-sm mt-1">Tools to calculate profit targets and risk/reward setups</p>
-      </div>
+    <div className="space-y-4">
+      {/* Profit & Risk Calculator - Collapsible */}
+      <button
+        onClick={() => setShowProfitRisk(!showProfitRisk)}
+        className="w-full flex items-center justify-between bg-card border border-border rounded-lg px-5 py-4 hover:border-primary/40 transition-colors group"
+      >
+        <div className="flex items-center gap-3">
+          <TrendingUp className="w-5 h-5 text-primary" />
+          <div className="text-left">
+            <h3 className="font-semibold text-foreground">Profit & Risk Calculator</h3>
+            <p className="text-muted-foreground text-xs mt-0.5">Calculate profit targets or evaluate risk/reward setups</p>
+          </div>
+        </div>
+        {showProfitRisk ? <ChevronDown className="w-5 h-5 text-muted-foreground" /> : <ChevronRight className="w-5 h-5 text-muted-foreground" />}
+      </button>
 
-      {/* Profit & Risk Calculator */}
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">Profit & Risk Calculator</h2>
-        <p className="text-muted-foreground text-sm mt-1">Calculate profit targets or evaluate risk/reward setups</p>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <ProfitRiskSetup
-          ptEntryPrice={ptEntryPrice}
-          setPtEntryPrice={setPtEntryPrice}
-          profitOption={profitOption}
-          setProfitOption={setProfitOption}
-          profitPercent={profitPercent}
-          setProfitPercent={setProfitPercent}
-          targetExitPrice={targetExitPrice}
-          setTargetExitPrice={setTargetExitPrice}
-          desiredRR={desiredRR}
-          setDesiredRR={setDesiredRR}
-        />
-
-        <div className="space-y-4">
-          <ProfitRiskResults
-            profitOption={profitOption}
+      {showProfitRisk && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pl-1">
+          <ProfitRiskSetup
             ptEntryPrice={ptEntryPrice}
+            setPtEntryPrice={setPtEntryPrice}
+            profitOption={profitOption}
+            setProfitOption={setProfitOption}
             profitPercent={profitPercent}
+            setProfitPercent={setProfitPercent}
             targetExitPrice={targetExitPrice}
+            setTargetExitPrice={setTargetExitPrice}
             desiredRR={desiredRR}
+            setDesiredRR={setDesiredRR}
+          />
+          <div className="space-y-4">
+            <ProfitRiskResults
+              profitOption={profitOption}
+              ptEntryPrice={ptEntryPrice}
+              profitPercent={profitPercent}
+              targetExitPrice={targetExitPrice}
+              desiredRR={desiredRR}
+              riskCapital={riskCapital}
+              tokenPrice={tokenPrice}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Crypto Token Purchase - Collapsible */}
+      <button
+        onClick={() => setShowTokenPurchase(!showTokenPurchase)}
+        className="w-full flex items-center justify-between bg-card border border-border rounded-lg px-5 py-4 hover:border-primary/40 transition-colors group"
+      >
+        <div className="flex items-center gap-3">
+          <Coins className="w-5 h-5 text-primary" />
+          <div className="text-left">
+            <h3 className="font-semibold text-foreground">Crypto Token Purchase</h3>
+            <p className="text-muted-foreground text-xs mt-0.5">Know exactly how many tokens to purchase with risked capital</p>
+          </div>
+        </div>
+        {showTokenPurchase ? <ChevronDown className="w-5 h-5 text-muted-foreground" /> : <ChevronRight className="w-5 h-5 text-muted-foreground" />}
+      </button>
+
+      {showTokenPurchase && (
+        <div className="pl-1">
+          <TokenPurchaseSection
             riskCapital={riskCapital}
+            setRiskCapital={setRiskCapital}
             tokenPrice={tokenPrice}
+            setTokenPrice={setTokenPrice}
           />
         </div>
-      </div>
-
-      <div className="mt-10">
-        <h2 className="text-2xl font-bold text-foreground">Crypto Token Purchase</h2>
-        <p className="text-muted-foreground text-sm mt-1">Know exactly how many tokens to purchase with risked capital</p>
-      </div>
-
-      <TokenPurchaseSection
-        riskCapital={riskCapital}
-        setRiskCapital={setRiskCapital}
-        tokenPrice={tokenPrice}
-        setTokenPrice={setTokenPrice}
-      />
+      )}
     </div>
   );
 };
