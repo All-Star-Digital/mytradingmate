@@ -1,11 +1,17 @@
 import { useState } from "react";
-import { Lock, Unlock } from "lucide-react";
+import { Lock, Unlock, CalendarClock } from "lucide-react";
+
+type Frequency = "weekly" | "fortnightly" | "monthly";
 
 const DCACalculator = () => {
   const [initialInput, setInitialInput] = useState("");
   const [initialBalance, setInitialBalance] = useState(0);
   const [hasSet, setHasSet] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
+
+  const [contributionAmount, setContributionAmount] = useState("");
+  const [frequency, setFrequency] = useState<Frequency>("weekly");
+  const [contributionLocked, setContributionLocked] = useState(false);
 
   const handleSetInitial = () => {
     const val = parseFloat(initialInput);
@@ -72,6 +78,87 @@ const DCACalculator = () => {
             {isLocked ? "🔒" : "🔓"} Initial balance set to ${initialBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </p>
         )}
+      </div>
+
+      {/* Step 2: Set Up Recurring Contributions */}
+      <div className={`bg-card border-2 rounded-lg p-6 ${contributionLocked ? "border-profit/30" : "border-border"}`}>
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">2</span>
+            <h3 className="font-semibold text-foreground">Set Up Recurring Contributions</h3>
+          </div>
+          {contributionLocked && (
+            <button
+              onClick={() => setContributionLocked(false)}
+              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded border border-border hover:border-primary/50"
+            >
+              <Unlock className="w-3 h-3" />
+              Unlock to Edit
+            </button>
+          )}
+        </div>
+
+        <div className="space-y-4">
+          {/* Frequency Selection */}
+          <div>
+            <label className="text-sm text-muted-foreground block mb-2">Frequency</label>
+            <div className="flex gap-2">
+              {(["weekly", "fortnightly", "monthly"] as Frequency[]).map((f) => (
+                <button
+                  key={f}
+                  onClick={() => !contributionLocked && setFrequency(f)}
+                  disabled={contributionLocked}
+                  className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all border ${
+                    frequency === f
+                      ? "bg-primary/10 text-primary border-primary/30"
+                      : "bg-muted text-muted-foreground border-border hover:border-primary/20 hover:text-foreground"
+                  } disabled:opacity-60 disabled:cursor-not-allowed capitalize`}
+                >
+                  <CalendarClock className="w-3.5 h-3.5" />
+                  {f}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Contribution Amount */}
+          <div className="flex gap-3 items-end">
+            <div className="flex-1">
+              <label className="text-sm text-muted-foreground block mb-1.5">Contribution Amount ($)</label>
+              <input
+                type="number"
+                value={contributionAmount}
+                onChange={(e) => setContributionAmount(e.target.value)}
+                placeholder="500"
+                disabled={contributionLocked}
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+              />
+            </div>
+            {!contributionLocked ? (
+              <button
+                onClick={() => {
+                  const val = parseFloat(contributionAmount);
+                  if (!isNaN(val) && val > 0) setContributionLocked(true);
+                }}
+                className="flex items-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                Set & Lock
+              </button>
+            ) : (
+              <div className="flex items-center gap-1.5 px-5 py-2.5 bg-profit/10 text-profit border border-profit/20 rounded-lg text-sm font-medium whitespace-nowrap">
+                <Lock className="w-3.5 h-3.5" />
+                Locked
+              </div>
+            )}
+          </div>
+
+          {contributionLocked && (
+            <p className="text-xs mt-1 font-mono text-profit">
+              🔒 Contributing ${parseFloat(contributionAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {frequency}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );
