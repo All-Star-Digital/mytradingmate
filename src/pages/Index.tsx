@@ -155,6 +155,8 @@ const Index = () => {
               currentBalance={currentAccountSize}
               onNavigateToAccountManagement={() => setActiveTab("position")}
               activeTab={activeTab}
+              onSetInitialCapital={setInitialCapital}
+              onSetIsLocked={setIsLocked}
             />
             {renderView()}
           </div>
