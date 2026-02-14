@@ -715,9 +715,9 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                 </div>
 
                 {/* Notes */}
-                <div>
-                  <label className={labelClass}>Notes</label>
-                  <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Trade notes..." className={`${inputClass} placeholder:text-muted-foreground`} />
+                <div className="col-span-2 md:col-span-3">
+                  <label className={labelClass}>Trade Notes</label>
+                  <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Add trade notes, observations, reasoning..." rows={3} className={`${inputClass} placeholder:text-muted-foreground resize-none`} />
                 </div>
               </>
             ) : (
@@ -752,9 +752,9 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   <label className={labelClass}>P&L ($)</label>
                   <input value={form.pnl} onChange={(e) => setForm({ ...form, pnl: e.target.value })} placeholder="+85.00" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
                 </div>
-                <div>
-                  <label className={labelClass}>Notes</label>
-                  <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Trade notes..." className={`${inputClass} placeholder:text-muted-foreground`} />
+                <div className="col-span-2 md:col-span-3">
+                  <label className={labelClass}>Trade Notes</label>
+                  <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Add trade notes, observations, reasoning..." rows={3} className={`${inputClass} placeholder:text-muted-foreground resize-none`} />
                 </div>
                 {/* Trade Status for regular trades */}
                 <div className="col-span-2 md:col-span-3">
