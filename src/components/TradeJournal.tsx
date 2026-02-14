@@ -1,7 +1,15 @@
-import { Plus, X, Clock, Settings, Trash2 } from "lucide-react";
-import { useState, useMemo } from "react";
+import { Plus, X, Clock, Settings, Trash2, CalendarIcon } from "lucide-react";
+import { useState, useMemo, useEffect } from "react";
+import { format, differenceInDays, addDays } from "date-fns";
 import type { Trade } from "@/pages/Index";
 import type { CategoryTicker } from "@/hooks/useCategoryTickers";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { Switch } from "@/components/ui/switch";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 type TimezoneOption = "America/New_York" | "UTC" | "America/Chicago";
 
@@ -52,7 +60,13 @@ interface TradeJournalProps {
   getTickersForCategory: (category: string) => CategoryTicker[];
 }
 
+interface OptionStrategy {
+  id: string;
+  name: string;
+}
+
 const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicker, removeTicker, getTickersForCategory }: TradeJournalProps) => {
+  const { user } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ pair: "", direction: "Long" as "Long" | "Short", entry: "", exit: "", pnl: "", notes: "", category: "Forex" });
   const [formDate, setFormDate] = useState(getNowDate());
@@ -64,6 +78,66 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
   const [showTickerManager, setShowTickerManager] = useState(false);
   const [manageCategory, setManageCategory] = useState("Forex");
   const [newTickerInput, setNewTickerInput] = useState("");
+
+  // Options state
+  const [isOption, setIsOption] = useState(false);
+  const [optionStrategy, setOptionStrategy] = useState("");
+  const [tradeType, setTradeType] = useState<"" | "CREDIT SPREAD" | "DEBIT SPREAD">("");
+  const [optionDirection, setOptionDirection] = useState<"Long" | "Short">("Long");
+  const [callPut, setCallPut] = useState<"CALL" | "PUT">("CALL");
+  const [expiryDate, setExpiryDate] = useState<Date | undefined>(undefined);
+  const [strike1, setStrike1] = useState("");
+  const [strike2, setStrike2] = useState("");
+  const [maxProfit, setMaxProfit] = useState("");
+  const [maxLoss, setMaxLoss] = useState("");
+  const [tradeStatus, setTradeStatus] = useState<"" | "Open" | "Closed" | "Win" | "Loss" | "Rolled">("");
+
+  // Strategies
+  const [strategies, setStrategies] = useState<OptionStrategy[]>([]);
+  const [newStrategyInput, setNewStrategyInput] = useState("");
+  const [showAddStrategy, setShowAddStrategy] = useState(false);
+
+  // Load strategies
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("option_strategies").select("*").eq("user_id", user.id).order("name").then(({ data }) => {
+      if (data) setStrategies(data.map(s => ({ id: s.id, name: s.name })));
+    });
+  }, [user]);
+
+  const addStrategy = async () => {
+    if (!user || !newStrategyInput.trim()) return;
+    const { data } = await supabase.from("option_strategies").insert({ user_id: user.id, name: newStrategyInput.trim() }).select().single();
+    if (data) {
+      setStrategies(prev => [...prev, { id: data.id, name: data.name }].sort((a, b) => a.name.localeCompare(b.name)));
+      setOptionStrategy(data.name);
+      setNewStrategyInput("");
+      setShowAddStrategy(false);
+    }
+  };
+
+  const deleteStrategy = async (id: string) => {
+    await supabase.from("option_strategies").delete().eq("id", id);
+    setStrategies(prev => prev.filter(s => s.id !== id));
+  };
+
+  // Expiry alerts
+  useEffect(() => {
+    const optionTrades = trades.filter(t => t.isOption && t.expiryDate && (t.tradeStatus === "Open" || t.tradeStatus === ""));
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    optionTrades.forEach(t => {
+      if (!t.expiryDate) return;
+      const expiry = new Date(t.expiryDate + "T00:00:00");
+      const daysLeft = differenceInDays(expiry, today);
+      if (daysLeft === 0) {
+        toast.warning(`⚠️ ${t.pair} option expires TODAY!`, { duration: 10000 });
+      } else if (daysLeft > 0 && daysLeft <= 3) {
+        toast.warning(`⚠️ ${t.pair} option expires in ${daysLeft} day${daysLeft > 1 ? "s" : ""}!`, { duration: 8000 });
+      }
+    });
+  }, [trades]);
 
   const entryNum = parseFloat(form.entry);
   const calculatedExit = !isNaN(entryNum) && targetPercent
@@ -83,19 +157,58 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
     return trades.filter((t) => t.category === activeCategory);
   }, [trades, activeCategory]);
 
-  // Get tickers for the currently selected form category
   const currentFormCategory = customCategory.trim() || form.category;
   const tickersForFormCategory = getTickersForCategory(currentFormCategory);
   const tickersForManageCategory = getTickersForCategory(manageCategory);
 
+  const resetOptionsForm = () => {
+    setIsOption(false);
+    setOptionStrategy("");
+    setTradeType("");
+    setOptionDirection("Long");
+    setCallPut("CALL");
+    setExpiryDate(undefined);
+    setStrike1("");
+    setStrike2("");
+    setMaxProfit("");
+    setMaxLoss("");
+    setTradeStatus("");
+  };
+
   const handleAddTrade = () => {
-    if (!form.pair || !form.entry) return;
+    if (!form.pair) return;
+    if (!isOption && !form.entry) return;
+    if (isOption && !strike1) return;
+
     const category = customCategory.trim() || form.category;
-    addTrade({ ...form, category, date: formDate, time: formTime });
+    addTrade({
+      ...form,
+      category,
+      date: formDate,
+      time: formTime,
+      // Options fields
+      isOption,
+      optionStrategy: isOption ? optionStrategy : undefined,
+      tradeType: isOption ? tradeType : undefined,
+      callPut: isOption ? callPut : undefined,
+      direction: isOption ? optionDirection : form.direction,
+      expiryDate: isOption && expiryDate ? format(expiryDate, "yyyy-MM-dd") : undefined,
+      strike1: isOption ? strike1 : undefined,
+      strike2: isOption ? strike2 : undefined,
+      maxProfit: isOption ? maxProfit : undefined,
+      maxLoss: isOption ? maxLoss : undefined,
+      tradeStatus: isOption ? tradeStatus : undefined,
+      // For options, use strike1 as entry
+      entry: isOption ? strike1 : form.entry,
+      exit: isOption ? "" : form.exit,
+      pnl: isOption ? "0" : form.pnl,
+    });
     setForm({ pair: "", direction: "Long", entry: "", exit: "", pnl: "", notes: "", category: form.category });
     setCustomCategory("");
     setFormDate(getNowDate());
     setFormTime(getNowTime());
+    setTargetPercent("");
+    resetOptionsForm();
     setShowForm(false);
   };
 
@@ -104,6 +217,17 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
     await addTicker(manageCategory, newTickerInput);
     setNewTickerInput("");
   };
+
+  const getDaysInTrade = (dateStr: string) => {
+    const tradeDate = new Date(dateStr + "T00:00:00");
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return Math.max(0, differenceInDays(today, tradeDate));
+  };
+
+  const inputClass = "w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all";
+  const selectClass = `${inputClass} [&>option]:bg-card [&>option]:text-foreground`;
+  const labelClass = "text-sm text-muted-foreground block mb-1.5";
 
   return (
     <div className="space-y-6">
@@ -157,7 +281,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
             <select
               value={manageCategory}
               onChange={(e) => setManageCategory(e.target.value)}
-              className="bg-muted border border-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 [&>option]:bg-card [&>option]:text-foreground"
+              className={selectClass}
             >
               {allCategories.filter((c) => c !== "All").map((cat) => (
                 <option key={cat} value={cat}>{cat}</option>
@@ -223,17 +347,13 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
           ))}
         </div>
 
-        {/* Ticker bubbles for active category */}
         {activeCategory !== "All" && (() => {
           const activeTickers = getTickersForCategory(activeCategory);
           return activeTickers.length > 0 ? (
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs text-muted-foreground">Tickers:</span>
               {activeTickers.map((t) => (
-                <span
-                  key={t.id}
-                  className="inline-flex items-center px-2.5 py-1 bg-muted border border-border rounded-full text-xs font-mono text-foreground"
-                >
+                <span key={t.id} className="inline-flex items-center px-2.5 py-1 bg-muted border border-border rounded-full text-xs font-mono text-foreground">
                   {t.ticker}
                 </span>
               ))}
@@ -242,13 +362,21 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
         })()}
       </div>
 
+      {/* New Trade Form */}
       {showForm && (
         <div className="bg-card border border-primary/20 rounded-lg p-6 animate-slide-up glow-primary">
-          <h3 className="font-semibold text-foreground mb-4">Log Trade</h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold text-foreground">Log Trade</h3>
+            <div className="flex items-center gap-3">
+              <label className="text-sm text-muted-foreground">Options Trade</label>
+              <Switch checked={isOption} onCheckedChange={(v) => { setIsOption(v); if (!v) resetOptionsForm(); }} />
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             {/* Category */}
             <div>
-              <label className="text-sm text-muted-foreground block mb-1.5">Category</label>
+              <label className={labelClass}>Category</label>
               <select
                 value={customCategory ? "__custom__" : form.category}
                 onChange={(e) => {
@@ -259,7 +387,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     setForm({ ...form, category: e.target.value, pair: "" });
                   }
                 }}
-                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all [&>option]:bg-card [&>option]:text-foreground"
+                className={selectClass}
               >
                 {DEFAULT_CATEGORIES.slice(1).map((cat) => (
                   <option key={cat} value={cat}>{cat}</option>
@@ -274,40 +402,26 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   value={customCategory}
                   onChange={(e) => setCustomCategory(e.target.value)}
                   placeholder="e.g. Commodities"
-                  className="w-full mt-2 bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                  className={`${inputClass} mt-2 placeholder:text-muted-foreground`}
                   autoFocus
                 />
               )}
             </div>
             {/* Date & Time */}
             <div>
-              <label className="text-sm text-muted-foreground block mb-1.5">Date</label>
-              <input
-                type="date"
-                value={formDate}
-                onChange={(e) => setFormDate(e.target.value)}
-                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-              />
+              <label className={labelClass}>Date</label>
+              <input type="date" value={formDate} onChange={(e) => setFormDate(e.target.value)} className={`${inputClass} font-mono`} />
             </div>
             <div>
-              <label className="text-sm text-muted-foreground block mb-1.5">Time ({TIMEZONE_LABELS[timezone]})</label>
-              <input
-                type="time"
-                value={formTime}
-                onChange={(e) => setFormTime(e.target.value)}
-                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-              />
+              <label className={labelClass}>Time ({TIMEZONE_LABELS[timezone]})</label>
+              <input type="time" value={formTime} onChange={(e) => setFormTime(e.target.value)} className={`${inputClass} font-mono`} />
             </div>
-            {/* Pair/Symbol - now with dropdown if tickers exist */}
+            {/* Pair/Symbol */}
             <div>
-              <label className="text-sm text-muted-foreground block mb-1.5">Pair/Symbol</label>
+              <label className={labelClass}>Pair/Symbol</label>
               {tickersForFormCategory.length > 0 ? (
                 <div className="space-y-2">
-                  <select
-                    value={form.pair}
-                    onChange={(e) => setForm({ ...form, pair: e.target.value })}
-                    className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all [&>option]:bg-card [&>option]:text-foreground"
-                  >
+                  <select value={form.pair} onChange={(e) => setForm({ ...form, pair: e.target.value })} className={`${selectClass} font-mono`}>
                     <option value="">Select ticker...</option>
                     {tickersForFormCategory.map((t) => (
                       <option key={t.id} value={t.ticker}>{t.ticker}</option>
@@ -319,7 +433,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                       value=""
                       onChange={(e) => setForm({ ...form, pair: e.target.value })}
                       placeholder="EUR/USD, BTC, SPY..."
-                      className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                      className={`${inputClass} font-mono placeholder:text-muted-foreground`}
                       autoFocus
                     />
                   )}
@@ -329,108 +443,292 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   value={form.pair}
                   onChange={(e) => setForm({ ...form, pair: e.target.value })}
                   placeholder="EUR/USD, BTC, SPY..."
-                  className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                  className={`${inputClass} font-mono placeholder:text-muted-foreground`}
                 />
               )}
             </div>
-            <div>
-              <label className="text-sm text-muted-foreground block mb-1.5">Direction</label>
-              <select
-                value={form.direction}
-                onChange={(e) => setForm({ ...form, direction: e.target.value as "Long" | "Short" })}
-                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all [&>option]:bg-card [&>option]:text-foreground"
-              >
-                <option value="Long">Long</option>
-                <option value="Short">Short</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-sm text-muted-foreground block mb-1.5">Entry</label>
-              <input
-                value={form.entry}
-                onChange={(e) => setForm({ ...form, entry: e.target.value })}
-                placeholder="1.0850"
-                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-              />
-            </div>
-            <div>
-              <label className="text-sm text-muted-foreground block mb-1.5">Target Profit (%)</label>
-              <input
-                type="number"
-                value={targetPercent}
-                onChange={(e) => setTargetPercent(e.target.value)}
-                placeholder="25"
-                disabled={!form.entry}
-                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all disabled:opacity-40"
-              />
-              {calculatedExit !== null && !isNaN(calculatedExit) && (
-                <div className="flex items-center gap-2 mt-1.5">
-                  <span className="text-xs text-profit font-mono">Exit: {calculatedExit.toFixed(4)}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setForm({ ...form, exit: calculatedExit.toFixed(4) });
-                      setTargetPercent("");
-                    }}
-                    className="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors font-medium"
-                  >
-                    Use
-                  </button>
+
+            {/* === OPTIONS-SPECIFIC FIELDS === */}
+            {isOption ? (
+              <>
+                {/* Strategy */}
+                <div>
+                  <label className={labelClass}>Strategy</label>
+                  <div className="space-y-2">
+                    <select value={optionStrategy} onChange={(e) => {
+                      if (e.target.value === "__add__") { setShowAddStrategy(true); return; }
+                      setOptionStrategy(e.target.value);
+                    }} className={selectClass}>
+                      <option value="">Select strategy...</option>
+                      {strategies.map(s => (
+                        <option key={s.id} value={s.name}>{s.name}</option>
+                      ))}
+                      <option value="__add__">+ Add strategy...</option>
+                    </select>
+                    {showAddStrategy && (
+                      <div className="flex gap-2">
+                        <input
+                          value={newStrategyInput}
+                          onChange={(e) => setNewStrategyInput(e.target.value)}
+                          onKeyDown={(e) => e.key === "Enter" && addStrategy()}
+                          placeholder="Strategy name"
+                          className={`flex-1 ${inputClass} placeholder:text-muted-foreground`}
+                          autoFocus
+                        />
+                        <button onClick={addStrategy} className="px-3 py-2 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:opacity-90">Add</button>
+                        <button onClick={() => setShowAddStrategy(false)} className="px-2 py-2 text-muted-foreground hover:text-foreground"><X className="w-4 h-4" /></button>
+                      </div>
+                    )}
+                    {strategies.length > 0 && !showAddStrategy && (
+                      <div className="flex flex-wrap gap-1">
+                        {strategies.map(s => (
+                          <span key={s.id} className="inline-flex items-center gap-1 px-2 py-0.5 bg-muted border border-border rounded text-xs text-muted-foreground">
+                            {s.name}
+                            <button onClick={() => deleteStrategy(s.id)} className="hover:text-loss"><X className="w-3 h-3" /></button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              )}
-            </div>
-            <div>
-              <label className="text-sm text-muted-foreground block mb-1.5">Exit</label>
-              <input
-                value={form.exit}
-                onChange={(e) => setForm({ ...form, exit: e.target.value })}
-                placeholder="1.0920"
-                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-              />
-            </div>
-            <div>
-              <label className="text-sm text-muted-foreground block mb-1.5">P&L ($)</label>
-              <input
-                value={form.pnl}
-                onChange={(e) => setForm({ ...form, pnl: e.target.value })}
-                placeholder="+85.00"
-                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-              />
-            </div>
-            <div>
-              <label className="text-sm text-muted-foreground block mb-1.5">Notes</label>
-              <input
-                value={form.notes}
-                onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                placeholder="Trade notes..."
-                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-              />
-            </div>
+
+                {/* Trade Type */}
+                <div>
+                  <label className={labelClass}>Trade Type</label>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setTradeType("CREDIT SPREAD")}
+                      className={cn(
+                        "flex-1 px-3 py-2.5 rounded-lg text-sm font-medium border transition-all",
+                        tradeType === "CREDIT SPREAD"
+                          ? "bg-profit/10 border-profit text-profit"
+                          : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      CREDIT SPREAD
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTradeType("DEBIT SPREAD")}
+                      className={cn(
+                        "flex-1 px-3 py-2.5 rounded-lg text-sm font-medium border transition-all",
+                        tradeType === "DEBIT SPREAD"
+                          ? "bg-loss/10 border-loss text-loss"
+                          : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      DEBIT SPREAD
+                    </button>
+                  </div>
+                </div>
+
+                {/* Trade Direction */}
+                <div>
+                  <label className={labelClass}>Direction</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setOptionDirection("Long")}
+                      className={cn(
+                        "px-3 py-2 rounded-lg text-xs font-medium border transition-all",
+                        optionDirection === "Long"
+                          ? "bg-profit/10 border-profit text-profit"
+                          : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      Long
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOptionDirection("Short")}
+                      className={cn(
+                        "px-3 py-2 rounded-lg text-xs font-medium border transition-all",
+                        optionDirection === "Short"
+                          ? "bg-loss/10 border-loss text-loss"
+                          : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      Short
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCallPut("CALL")}
+                      className={cn(
+                        "px-3 py-2 rounded-lg text-xs font-medium border transition-all",
+                        callPut === "CALL"
+                          ? "bg-profit/10 border-profit text-profit"
+                          : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      CALL
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCallPut("PUT")}
+                      className={cn(
+                        "px-3 py-2 rounded-lg text-xs font-medium border transition-all",
+                        callPut === "PUT"
+                          ? "bg-loss/10 border-loss text-loss"
+                          : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      PUT
+                    </button>
+                  </div>
+                </div>
+
+                {/* Date of Expiry */}
+                <div>
+                  <label className={labelClass}>Date of Expiry</label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <button className={cn(inputClass, "flex items-center justify-between", !expiryDate && "text-muted-foreground")}>
+                        {expiryDate ? format(expiryDate, "PPP") : "Pick expiry date"}
+                        <CalendarIcon className="w-4 h-4 opacity-50" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={expiryDate}
+                        onSelect={setExpiryDate}
+                        initialFocus
+                        className="p-3 pointer-events-auto"
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                {/* Days in Trade */}
+                <div>
+                  <label className={labelClass}>Days in Trade</label>
+                  <div className={cn(inputClass, "flex items-center font-mono bg-muted/50 cursor-default")}>
+                    {getDaysInTrade(formDate)} days
+                  </div>
+                </div>
+
+                {/* Strike 1 */}
+                <div>
+                  <label className={labelClass}>Strike 1 Price</label>
+                  <input value={strike1} onChange={(e) => setStrike1(e.target.value)} placeholder="100.00" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
+                </div>
+
+                {/* Strike 2 */}
+                <div>
+                  <label className={labelClass}>Strike 2 Price</label>
+                  <input value={strike2} onChange={(e) => setStrike2(e.target.value)} placeholder="105.00" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
+                </div>
+
+                {/* Target Profit */}
+                <div>
+                  <label className={labelClass}>Target Profit (%)</label>
+                  <input type="number" value={targetPercent} onChange={(e) => setTargetPercent(e.target.value)} placeholder="25" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
+                </div>
+
+                {/* Max Profit */}
+                <div>
+                  <label className={labelClass}>Max Profit ($)</label>
+                  <input value={maxProfit} onChange={(e) => setMaxProfit(e.target.value)} placeholder="500.00" className={`${inputClass} font-mono placeholder:text-muted-foreground text-profit`} />
+                </div>
+
+                {/* Max Loss */}
+                <div>
+                  <label className={labelClass}>Max Loss ($)</label>
+                  <input value={maxLoss} onChange={(e) => setMaxLoss(e.target.value)} placeholder="-200.00" className={`${inputClass} font-mono placeholder:text-muted-foreground text-loss`} />
+                </div>
+
+                {/* Trade Status */}
+                <div>
+                  <label className={labelClass}>Trade Status</label>
+                  <div className="flex flex-wrap gap-2">
+                    {(["Open", "Closed", "Win", "Loss", "Rolled"] as const).map(status => {
+                      const colorMap: Record<string, string> = {
+                        Open: "bg-profit/10 border-profit text-profit",
+                        Closed: "bg-loss/10 border-loss text-loss",
+                        Win: "bg-profit/10 border-profit text-profit",
+                        Loss: "bg-loss/10 border-loss text-loss",
+                        Rolled: "bg-[hsl(var(--warning))]/10 border-[hsl(var(--warning))] text-warning",
+                      };
+                      return (
+                        <button
+                          key={status}
+                          type="button"
+                          onClick={() => setTradeStatus(status)}
+                          className={cn(
+                            "px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
+                            tradeStatus === status
+                              ? colorMap[status]
+                              : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                          )}
+                        >
+                          {status}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Notes */}
+                <div>
+                  <label className={labelClass}>Notes</label>
+                  <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Trade notes..." className={`${inputClass} placeholder:text-muted-foreground`} />
+                </div>
+              </>
+            ) : (
+              <>
+                {/* Regular trade fields */}
+                <div>
+                  <label className={labelClass}>Direction</label>
+                  <select value={form.direction} onChange={(e) => setForm({ ...form, direction: e.target.value as "Long" | "Short" })} className={selectClass}>
+                    <option value="Long">Long</option>
+                    <option value="Short">Short</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass}>Entry</label>
+                  <input value={form.entry} onChange={(e) => setForm({ ...form, entry: e.target.value })} placeholder="1.0850" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
+                </div>
+                <div>
+                  <label className={labelClass}>Target Profit (%)</label>
+                  <input type="number" value={targetPercent} onChange={(e) => setTargetPercent(e.target.value)} placeholder="25" disabled={!form.entry} className={`${inputClass} font-mono placeholder:text-muted-foreground disabled:opacity-40`} />
+                  {calculatedExit !== null && !isNaN(calculatedExit) && (
+                    <div className="flex items-center gap-2 mt-1.5">
+                      <span className="text-xs text-profit font-mono">Exit: {calculatedExit.toFixed(4)}</span>
+                      <button type="button" onClick={() => { setForm({ ...form, exit: calculatedExit.toFixed(4) }); setTargetPercent(""); }} className="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors font-medium">Use</button>
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <label className={labelClass}>Exit</label>
+                  <input value={form.exit} onChange={(e) => setForm({ ...form, exit: e.target.value })} placeholder="1.0920" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
+                </div>
+                <div>
+                  <label className={labelClass}>P&L ($)</label>
+                  <input value={form.pnl} onChange={(e) => setForm({ ...form, pnl: e.target.value })} placeholder="+85.00" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
+                </div>
+                <div>
+                  <label className={labelClass}>Notes</label>
+                  <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Trade notes..." className={`${inputClass} placeholder:text-muted-foreground`} />
+                </div>
+              </>
+            )}
           </div>
           <div className="flex gap-3 mt-4">
-            <button
-              onClick={handleAddTrade}
-              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
-            >
-              Save Trade
-            </button>
-            <button
-              onClick={() => setShowForm(false)}
-              className="px-4 py-2 bg-muted text-muted-foreground rounded-lg text-sm font-medium hover:text-foreground transition-colors"
-            >
-              Cancel
-            </button>
+            <button onClick={handleAddTrade} className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity">Save Trade</button>
+            <button onClick={() => { setShowForm(false); resetOptionsForm(); }} className="px-4 py-2 bg-muted text-muted-foreground rounded-lg text-sm font-medium hover:text-foreground transition-colors">Cancel</button>
           </div>
         </div>
       )}
 
+      {/* Trade Table */}
       <div className="bg-card border border-border rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                {["Date & Time", "Category", "Pair", "Direction", "Entry", "Exit", "P&L", "Notes", ""].map((h) => (
-                  <th key={h} className="text-left text-xs text-muted-foreground uppercase tracking-wider font-medium px-4 py-3">
+                {["Date & Time", "Category", "Pair", "Direction", "Type", "Strategy", "Strike 1", "Strike 2", "Entry", "Exit", "P&L", "Max Profit", "Max Loss", "Expiry", "Days", "Status", "Notes", ""].map((h) => (
+                  <th key={h} className="text-left text-xs text-muted-foreground uppercase tracking-wider font-medium px-3 py-3 whitespace-nowrap">
                     {h}
                   </th>
                 ))}
@@ -439,7 +737,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
             <tbody>
               {filteredTrades.map((trade) => (
                 <tr key={trade.id} className="border-b border-border last:border-0 hover:bg-accent/50 transition-colors">
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-3">
                     <div className="text-sm text-foreground font-mono">{trade.date}</div>
                     <div className="text-xs text-muted-foreground font-mono">
                       {formatTimeForTz(trade.date, trade.time, timezone)}
@@ -448,28 +746,71 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                       </span>
                     </div>
                   </td>
-                  <td className="px-4 py-3">
-                    <span className="text-xs px-2 py-0.5 rounded bg-accent text-muted-foreground font-medium">
-                      {trade.category}
-                    </span>
+                  <td className="px-3 py-3">
+                    <span className="text-xs px-2 py-0.5 rounded bg-accent text-muted-foreground font-medium">{trade.category}</span>
                   </td>
-                  <td className="px-4 py-3 text-sm font-mono font-medium text-foreground">{trade.pair}</td>
-                  <td className="px-4 py-3">
-                    <span className={`text-xs px-2 py-0.5 rounded font-medium ${
-                      trade.direction === "Long" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"
-                    }`}>
-                      {trade.direction}
-                    </span>
+                  <td className="px-3 py-3 text-sm font-mono font-medium text-foreground">{trade.pair}</td>
+                  <td className="px-3 py-3">
+                    <div className="flex flex-col gap-1">
+                      <span className={`text-xs px-2 py-0.5 rounded font-medium ${
+                        trade.direction === "Long" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"
+                      }`}>
+                        {trade.direction}
+                      </span>
+                      {trade.isOption && trade.callPut && (
+                        <span className={`text-xs px-2 py-0.5 rounded font-medium ${
+                          trade.callPut === "CALL" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"
+                        }`}>
+                          {trade.callPut}
+                        </span>
+                      )}
+                    </div>
                   </td>
-                  <td className="px-4 py-3 text-sm font-mono text-muted-foreground">{trade.entry}</td>
-                  <td className="px-4 py-3 text-sm font-mono text-muted-foreground">{trade.exit}</td>
-                  <td className={`px-4 py-3 text-sm font-mono font-medium ${
-                    trade.pnl.startsWith("+") || trade.pnl.startsWith("-") ? (trade.pnl.startsWith("+") ? "text-profit" : "text-loss") : "text-foreground"
+                  <td className="px-3 py-3">
+                    {trade.isOption && trade.tradeType ? (
+                      <span className={`text-xs px-2 py-0.5 rounded font-medium whitespace-nowrap ${
+                        trade.tradeType === "CREDIT SPREAD" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"
+                      }`}>
+                        {trade.tradeType}
+                      </span>
+                    ) : <span className="text-xs text-muted-foreground">—</span>}
+                  </td>
+                  <td className="px-3 py-3 text-xs text-muted-foreground">{trade.isOption && trade.optionStrategy ? trade.optionStrategy : "—"}</td>
+                  <td className="px-3 py-3 text-sm font-mono text-muted-foreground">{trade.isOption && trade.strike1 ? trade.strike1 : "—"}</td>
+                  <td className="px-3 py-3 text-sm font-mono text-muted-foreground">{trade.isOption && trade.strike2 ? trade.strike2 : "—"}</td>
+                  <td className="px-3 py-3 text-sm font-mono text-muted-foreground">{!trade.isOption ? trade.entry : "—"}</td>
+                  <td className="px-3 py-3 text-sm font-mono text-muted-foreground">{!trade.isOption ? trade.exit : "—"}</td>
+                  <td className={`px-3 py-3 text-sm font-mono font-medium ${
+                    !trade.isOption && (trade.pnl.startsWith("+") || trade.pnl.startsWith("-"))
+                      ? (trade.pnl.startsWith("+") ? "text-profit" : "text-loss")
+                      : "text-foreground"
                   }`}>
-                    ${trade.pnl}
+                    {!trade.isOption ? `$${trade.pnl}` : "—"}
                   </td>
-                  <td className="px-4 py-3 text-sm text-muted-foreground max-w-[200px] truncate">{trade.notes}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-3 text-sm font-mono text-profit">{trade.isOption && trade.maxProfit ? `$${trade.maxProfit}` : "—"}</td>
+                  <td className="px-3 py-3 text-sm font-mono text-loss">{trade.isOption && trade.maxLoss ? `$${trade.maxLoss}` : "—"}</td>
+                  <td className="px-3 py-3 text-xs font-mono text-muted-foreground whitespace-nowrap">{trade.isOption && trade.expiryDate ? trade.expiryDate : "—"}</td>
+                  <td className="px-3 py-3 text-xs font-mono text-muted-foreground">
+                    {trade.isOption ? `${getDaysInTrade(trade.date)}d` : "—"}
+                  </td>
+                  <td className="px-3 py-3">
+                    {trade.isOption && trade.tradeStatus ? (() => {
+                      const colorMap: Record<string, string> = {
+                        Open: "bg-profit/10 text-profit",
+                        Closed: "bg-loss/10 text-loss",
+                        Win: "bg-profit/10 text-profit",
+                        Loss: "bg-loss/10 text-loss",
+                        Rolled: "bg-[hsl(var(--warning))]/10 text-warning",
+                      };
+                      return (
+                        <span className={`text-xs px-2 py-0.5 rounded font-medium ${colorMap[trade.tradeStatus] || ""}`}>
+                          {trade.tradeStatus}
+                        </span>
+                      );
+                    })() : <span className="text-xs text-muted-foreground">—</span>}
+                  </td>
+                  <td className="px-3 py-3 text-sm text-muted-foreground max-w-[150px] truncate">{trade.notes}</td>
+                  <td className="px-3 py-3">
                     <button onClick={() => deleteTrade(trade.id)} className="text-muted-foreground hover:text-loss transition-colors">
                       <X className="w-4 h-4" />
                     </button>
@@ -478,7 +819,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
               ))}
               {filteredTrades.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="px-4 py-12 text-center text-muted-foreground text-sm">
+                  <td colSpan={18} className="px-4 py-12 text-center text-muted-foreground text-sm">
                     {activeCategory === "All"
                       ? 'No trades logged yet. Click "New Trade" to get started.'
                       : `No ${activeCategory} trades yet.`}

@@ -114,6 +114,38 @@ export type Database = {
           },
         ]
       }
+      option_strategies: {
+        Row: {
+          account_id: string | null
+          created_at: string
+          id: string
+          name: string
+          user_id: string
+        }
+        Insert: {
+          account_id?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "option_strategies_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -135,47 +167,77 @@ export type Database = {
       trades: {
         Row: {
           account_id: string | null
+          call_put: string
           category: string
           created_at: string
           direction: string
           entry_price: string
           exit_price: string
+          expiry_date: string | null
           id: string
+          is_option: boolean
+          max_loss: string
+          max_profit: string
           notes: string
+          option_strategy: string
           pair: string
           pnl: string
+          strike_1: string
+          strike_2: string
           trade_date: string
+          trade_status: string
           trade_time: string
+          trade_type: string
           user_id: string
         }
         Insert: {
           account_id?: string | null
+          call_put?: string
           category?: string
           created_at?: string
           direction: string
           entry_price: string
           exit_price?: string
+          expiry_date?: string | null
           id?: string
+          is_option?: boolean
+          max_loss?: string
+          max_profit?: string
           notes?: string
+          option_strategy?: string
           pair: string
           pnl?: string
+          strike_1?: string
+          strike_2?: string
           trade_date?: string
+          trade_status?: string
           trade_time?: string
+          trade_type?: string
           user_id: string
         }
         Update: {
           account_id?: string | null
+          call_put?: string
           category?: string
           created_at?: string
           direction?: string
           entry_price?: string
           exit_price?: string
+          expiry_date?: string | null
           id?: string
+          is_option?: boolean
+          max_loss?: string
+          max_profit?: string
           notes?: string
+          option_strategy?: string
           pair?: string
           pnl?: string
+          strike_1?: string
+          strike_2?: string
           trade_date?: string
+          trade_status?: string
           trade_time?: string
+          trade_type?: string
           user_id?: string
         }
         Relationships: [

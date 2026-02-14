@@ -22,6 +22,17 @@ export interface Trade {
   time: string;
   category: string;
   dbId?: string;
+  // Options fields
+  isOption?: boolean;
+  optionStrategy?: string;
+  tradeType?: string;
+  callPut?: string;
+  expiryDate?: string;
+  strike1?: string;
+  strike2?: string;
+  maxProfit?: string;
+  maxLoss?: string;
+  tradeStatus?: string;
 }
 
 export interface CapitalAdjustment {
