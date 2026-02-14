@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 const navItems = [
   { id: "dashboard", label: "Dashboard", icon: BarChart3 },
-  { id: "position", label: "Position Sizer", icon: Calculator },
+  { id: "position", label: "Account Management", icon: Calculator },
   { id: "riskreward", label: "Calculators", icon: Target },
   { id: "journal", label: "Trade Journal", icon: BookOpen },
 ];
