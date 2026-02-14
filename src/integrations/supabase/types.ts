@@ -185,6 +185,7 @@ export type Database = {
           option_strategy: string
           pair: string
           pnl: string
+          self_reflection: string
           stop_loss: string
           strike_1: string
           strike_2: string
@@ -214,6 +215,7 @@ export type Database = {
           option_strategy?: string
           pair: string
           pnl?: string
+          self_reflection?: string
           stop_loss?: string
           strike_1?: string
           strike_2?: string
@@ -243,6 +245,7 @@ export type Database = {
           option_strategy?: string
           pair?: string
           pnl?: string
+          self_reflection?: string
           stop_loss?: string
           strike_1?: string
           strike_2?: string

@@ -1,0 +1,1 @@
+ALTER TABLE public.trades ADD COLUMN self_reflection text NOT NULL DEFAULT '';
