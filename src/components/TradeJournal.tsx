@@ -644,7 +644,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                           : "bg-muted border-border text-muted-foreground hover:text-foreground"
                       )}
                     >
-                      Long
+                      LONG
                     </button>
                     <button
                       type="button"
@@ -656,7 +656,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                           : "bg-muted border-border text-muted-foreground hover:text-foreground"
                       )}
                     >
-                      Short
+                      SHORT
                     </button>
                     <button
                       type="button"
