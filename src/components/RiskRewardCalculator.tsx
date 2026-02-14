@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Calculator } from "lucide-react";
 import TokenPurchaseSection from "./risk-reward/TokenPurchaseSection";
 import ProfitRiskSetup from "./risk-reward/ProfitRiskSetup";
 import ProfitRiskResults from "./risk-reward/ProfitRiskResults";
@@ -13,8 +14,43 @@ const RiskRewardCalculator = () => {
   const [desiredRR, setDesiredRR] = useState("2");
   const [profitOption, setProfitOption] = useState<"A" | "B" | "C">("A");
 
+  // Parameters state (moved from Position Sizer)
+  const [riskPercent, setRiskPercent] = useState("1");
+  const [entryPrice, setEntryPrice] = useState("");
+
   return (
     <div className="space-y-6">
+      {/* Parameters Section */}
+      <div>
+        <h2 className="text-2xl font-bold text-foreground">Calculators</h2>
+        <p className="text-muted-foreground text-sm mt-1">Tools to calculate position sizes, profit targets and risk/reward setups</p>
+      </div>
+
+      <div className="bg-card border border-border rounded-lg p-6 space-y-5">
+        <h3 className="font-semibold text-foreground flex items-center gap-2">
+          <Calculator className="w-4 h-4 text-primary" />
+          Parameters
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {[
+            { label: "Risk Per Trade (%)", value: riskPercent, setter: setRiskPercent, placeholder: "1" },
+            { label: "Entry Price", value: entryPrice, setter: setEntryPrice, placeholder: "1.0850" },
+          ].map((field) => (
+            <div key={field.label}>
+              <label className="text-sm text-muted-foreground block mb-1.5">{field.label}</label>
+              <input
+                type="number"
+                value={field.value}
+                onChange={(e) => field.setter(e.target.value)}
+                placeholder={field.placeholder}
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Profit & Risk Calculator */}
       <div>
         <h2 className="text-2xl font-bold text-foreground">Profit & Risk Calculator</h2>
         <p className="text-muted-foreground text-sm mt-1">Calculate profit targets or evaluate risk/reward setups</p>
