@@ -150,6 +150,7 @@ const Index = () => {
               onAddAccount={addAccount}
               onRenameAccount={renameAccount}
               onDeleteAccount={deleteAccount}
+              currentBalance={currentAccountSize}
             />
             {renderView()}
           </div>

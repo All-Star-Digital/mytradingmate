@@ -9,6 +9,7 @@ interface AccountSwitcherProps {
   onAddAccount: (name: string, capital: number) => Promise<void>;
   onRenameAccount: (id: string, name: string) => Promise<void>;
   onDeleteAccount: (id: string) => Promise<void>;
+  currentBalance?: number;
 }
 
 const AccountSwitcher = ({
@@ -18,6 +19,7 @@ const AccountSwitcher = ({
   onAddAccount,
   onRenameAccount,
   onDeleteAccount,
+  currentBalance,
 }: AccountSwitcherProps) => {
   const [showDropdown, setShowDropdown] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -44,7 +46,7 @@ const AccountSwitcher = ({
 
   return (
     <div className="relative">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 flex-wrap">
         <button
           onClick={() => setShowDropdown(!showDropdown)}
           className="flex items-center gap-2 px-4 py-2 bg-card border border-border rounded-lg text-sm font-medium text-foreground hover:bg-accent transition-colors"
@@ -53,6 +55,14 @@ const AccountSwitcher = ({
           {activeAccount?.name || "Select Account"}
           <ChevronDown className="w-4 h-4 text-muted-foreground" />
         </button>
+        {currentBalance !== undefined && (
+          <div className="flex items-center gap-2 px-4 py-2 bg-card border border-border rounded-lg">
+            <span className="text-xs text-muted-foreground">Current Capital:</span>
+            <span className={`text-sm font-bold font-mono ${currentBalance >= 0 ? "text-profit" : "text-loss"}`}>
+              ${currentBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+          </div>
+        )}
         <button
           onClick={() => { setShowAddForm(true); setShowDropdown(false); }}
           className="flex items-center gap-1.5 px-3 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
