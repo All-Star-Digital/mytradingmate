@@ -59,6 +59,7 @@ interface TradeJournalProps {
   addTicker: (category: string, ticker: string) => Promise<void>;
   removeTicker: (tickerId: string) => Promise<void>;
   getTickersForCategory: (category: string) => CategoryTicker[];
+  currentBalance?: number;
 }
 
 interface OptionStrategy {
@@ -66,7 +67,7 @@ interface OptionStrategy {
   name: string;
 }
 
-const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicker, removeTicker, getTickersForCategory }: TradeJournalProps) => {
+const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicker, removeTicker, getTickersForCategory, currentBalance = 0 }: TradeJournalProps) => {
   const { user } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ pair: "", direction: "Long" as "Long" | "Short", entry: "", exit: "", pnl: "", notes: "", category: "Forex", stopLoss: "" });
@@ -77,6 +78,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
   const [commission, setCommission] = useState("");
   const [commissionType, setCommissionType] = useState<"dollar" | "percent">("dollar");
   const [riskedCapital, setRiskedCapital] = useState("");
+  const [riskedCapitalType, setRiskedCapitalType] = useState<"dollar" | "percent">("dollar");
   const [stopLossType, setStopLossType] = useState<"dollar" | "percent">("dollar");
   const [timezone, setTimezone] = useState<TimezoneOption>("America/New_York");
   const [activeCategory, setActiveCategory] = useState("All");
@@ -301,6 +303,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
     setCommission("");
     setCommissionType("dollar");
     setRiskedCapital("");
+    setRiskedCapitalType("dollar");
     resetOptionsForm();
     setShowForm(false);
   };
@@ -870,8 +873,19 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   </select>
                 </div>
                 <div>
-                  <label className={labelClass}>Risked Capital ($)</label>
-                  <input value={riskedCapital} onChange={(e) => setRiskedCapital(e.target.value)} placeholder="100.00" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
+                  <label className={labelClass}>Risked Capital</label>
+                  <div className="flex gap-0.5">
+                    <input value={riskedCapital} onChange={(e) => setRiskedCapital(e.target.value)} placeholder={riskedCapitalType === "dollar" ? "100.00" : "2"} className={`${inputClass} font-mono placeholder:text-muted-foreground flex-1`} />
+                    <div className="flex rounded-lg overflow-hidden border border-border">
+                      <button type="button" onClick={() => setRiskedCapitalType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${riskedCapitalType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>$</button>
+                      <button type="button" onClick={() => setRiskedCapitalType("percent")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${riskedCapitalType === "percent" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>%</button>
+                    </div>
+                  </div>
+                  {riskedCapitalType === "percent" && riskedCapital && !isNaN(parseFloat(riskedCapital)) && (
+                    <p className="text-xs text-profit font-mono mt-1">
+                      = ${(currentBalance * parseFloat(riskedCapital) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </p>
+                  )}
                 </div>
                 {/* Entry, Stop Loss, Exit in one row */}
                 <div className="col-span-2 md:col-span-3 grid grid-cols-3 gap-3">
