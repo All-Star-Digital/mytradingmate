@@ -1,0 +1,1 @@
+ALTER TABLE public.trades ADD COLUMN emotional_state text NOT NULL DEFAULT '';

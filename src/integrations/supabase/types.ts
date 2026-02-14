@@ -173,6 +173,7 @@ export type Database = {
           commission_type: string
           created_at: string
           direction: string
+          emotional_state: string
           entry_price: string
           exit_price: string
           expiry_date: string | null
@@ -201,6 +202,7 @@ export type Database = {
           commission_type?: string
           created_at?: string
           direction: string
+          emotional_state?: string
           entry_price: string
           exit_price?: string
           expiry_date?: string | null
@@ -229,6 +231,7 @@ export type Database = {
           commission_type?: string
           created_at?: string
           direction?: string
+          emotional_state?: string
           entry_price?: string
           exit_price?: string
           expiry_date?: string | null

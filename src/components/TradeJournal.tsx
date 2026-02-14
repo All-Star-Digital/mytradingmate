@@ -96,7 +96,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
   const [maxLoss, setMaxLoss] = useState("");
   const [tradeStatus, setTradeStatus] = useState<"" | "Open" | "Closed">("");
   const [tradeOutcome, setTradeOutcome] = useState<"" | "Win" | "Loss" | "Rolled">("");
-
+  const [emotionalState, setEmotionalState] = useState("");
   // Strategies
   const [strategies, setStrategies] = useState<OptionStrategy[]>([]);
   const [newStrategyInput, setNewStrategyInput] = useState("");
@@ -179,6 +179,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
     setMaxLoss("");
     setTradeStatus("");
     setTradeOutcome("");
+    setEmotionalState("");
   };
 
   const handleAddTrade = () => {
@@ -210,6 +211,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
       pnl: isOption ? "0" : form.pnl,
       commission,
       commissionType,
+      emotionalState,
     });
 
     // If option trade was rolled, re-open form pre-filled for the new rolled position
@@ -751,6 +753,40 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   <label className={labelClass}>Trade Notes</label>
                   <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Add trade notes, observations, reasoning..." rows={3} className={`${inputClass} placeholder:text-muted-foreground resize-none`} />
                 </div>
+
+                {/* Emotional State */}
+                <div className="col-span-2 md:col-span-3">
+                  <label className={labelClass}>Emotional State When Executing</label>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { emoji: "😊", label: "Happy" },
+                      { emoji: "😎", label: "Confident" },
+                      { emoji: "😰", label: "Anxious" },
+                      { emoji: "😤", label: "Frustrated" },
+                      { emoji: "😢", label: "Sad" },
+                      { emoji: "🥱", label: "Exhausted" },
+                      { emoji: "😐", label: "Neutral" },
+                      { emoji: "🤑", label: "Greedy" },
+                      { emoji: "😨", label: "Fearful" },
+                      { emoji: "🧘", label: "Calm" },
+                    ].map(({ emoji, label }) => (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => setEmotionalState(emotionalState === label ? "" : label)}
+                        className={cn(
+                          "flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-all",
+                          emotionalState === label
+                            ? "bg-primary/10 border-primary text-primary ring-1 ring-primary/30"
+                            : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-foreground/30"
+                        )}
+                      >
+                        <span className="text-lg">{emoji}</span>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </>
             ) : (
               <>
@@ -855,6 +891,40 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                 <div className="col-span-2 md:col-span-3">
                   <label className={labelClass}>Trade Notes</label>
                   <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Add trade notes, observations, reasoning..." rows={3} className={`${inputClass} placeholder:text-muted-foreground resize-none`} />
+                </div>
+
+                {/* Emotional State */}
+                <div className="col-span-2 md:col-span-3">
+                  <label className={labelClass}>Emotional State When Executing</label>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { emoji: "😊", label: "Happy" },
+                      { emoji: "😎", label: "Confident" },
+                      { emoji: "😰", label: "Anxious" },
+                      { emoji: "😤", label: "Frustrated" },
+                      { emoji: "😢", label: "Sad" },
+                      { emoji: "🥱", label: "Exhausted" },
+                      { emoji: "😐", label: "Neutral" },
+                      { emoji: "🤑", label: "Greedy" },
+                      { emoji: "😨", label: "Fearful" },
+                      { emoji: "🧘", label: "Calm" },
+                    ].map(({ emoji, label }) => (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => setEmotionalState(emotionalState === label ? "" : label)}
+                        className={cn(
+                          "flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-all",
+                          emotionalState === label
+                            ? "bg-primary/10 border-primary text-primary ring-1 ring-primary/30"
+                            : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-foreground/30"
+                        )}
+                      >
+                        <span className="text-lg">{emoji}</span>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </>
             )}

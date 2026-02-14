@@ -36,6 +36,7 @@ export interface Trade {
   maxProfit?: string;
   maxLoss?: string;
   tradeStatus?: string;
+  emotionalState?: string;
 }
 
 export interface CapitalAdjustment {
