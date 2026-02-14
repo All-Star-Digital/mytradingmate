@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { TrendingUp, TrendingDown, Plus, Minus, Wallet, Lock, Unlock, Pencil, Trash2, Check, X, ChevronDown, ChevronRight } from "lucide-react";
 import type { CapitalAdjustment } from "@/pages/Index";
 
@@ -32,6 +32,12 @@ const PositionCalculator = ({
   const [capitalInput, setCapitalInput] = useState("");
   const [initialInput, setInitialInput] = useState(initialCapital.toString());
   const [hasSetInitial, setHasSetInitial] = useState(initialCapital > 0);
+
+  // Sync local state when active account changes
+  useEffect(() => {
+    setInitialInput(initialCapital.toString());
+    setHasSetInitial(initialCapital > 0);
+  }, [initialCapital]);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editType, setEditType] = useState<"deposit" | "withdrawal">("deposit");
   const [editAmount, setEditAmount] = useState("");
