@@ -1072,121 +1072,202 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
         </div>
       )}
 
-      {/* Trade Table */}
-      <div className="bg-card border border-border rounded-lg overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border">
-                {["Date & Time", "Category", "Pair", "Direction", "Type", "Strategy", "Strike 1", "Strike 2", "Entry", "Exit", "P&L", "Max Profit", "Max Loss", "Expiry", "Days", "Status", "Notes", ""].map((h) => (
-                  <th key={h} className="text-left text-xs text-muted-foreground uppercase tracking-wider font-medium px-3 py-3 whitespace-nowrap">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {filteredTrades.map((trade) => (
-                <tr key={trade.id} className="border-b border-border last:border-0 hover:bg-accent/50 transition-colors">
-                  <td className="px-3 py-3">
-                    <div className="text-sm text-foreground font-mono">{trade.date}</div>
-                    <div className="text-xs text-muted-foreground font-mono">
-                      {formatTimeForTz(trade.date, trade.time, timezone)}
-                      <span className="ml-1 text-muted-foreground/60">
-                        {timezone === "UTC" ? "UTC" : timezone === "America/New_York" ? "ET" : "CT"}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-3 py-3">
-                    <span className="text-xs px-2 py-0.5 rounded bg-accent text-muted-foreground font-medium">{trade.category}</span>
-                  </td>
-                  <td className="px-3 py-3 text-sm font-mono font-medium text-foreground">{trade.pair}</td>
-                  <td className="px-3 py-3">
-                    <div className="flex flex-col gap-1">
-                      <span className={`text-xs px-2 py-0.5 rounded font-medium ${
-                        trade.direction === "Long" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"
-                      }`}>
-                        {trade.direction}
-                      </span>
-                      {trade.isOption && trade.callPut && (
-                        <span className={`text-xs px-2 py-0.5 rounded font-medium ${
-                          trade.callPut === "CALL" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"
+      {/* Trade Tables - Split by type */}
+      {(() => {
+        const regularTrades = filteredTrades.filter(t => !t.isOption);
+        const optionTrades = filteredTrades.filter(t => t.isOption);
+
+        const regularHeaders = ["Date & Time", "Category", "Pair", "Direction", "Entry", "Exit", "Stop Loss", "P&L", "Commission", "Notes", ""];
+        const optionHeaders = ["Date & Time", "Category", "Pair", "Direction", "Type", "Strategy", "Strike 1", "Strike 2", "Max Profit", "Max Loss", "Expiry", "Days", "Status", "Notes", ""];
+
+        return (
+          <div className="space-y-6">
+            {/* Regular Trades Table */}
+            <div className="bg-card border border-border rounded-lg overflow-hidden">
+              <div className="px-4 py-3 border-b border-border">
+                <h3 className="text-sm font-semibold text-foreground">Trades</h3>
+                <p className="text-xs text-muted-foreground">{regularTrades.length} trade{regularTrades.length !== 1 ? "s" : ""}</p>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-border">
+                      {regularHeaders.map((h) => (
+                        <th key={h} className="text-left text-xs text-muted-foreground uppercase tracking-wider font-medium px-3 py-3 whitespace-nowrap">
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {regularTrades.map((trade) => (
+                      <tr key={trade.id} className="border-b border-border last:border-0 hover:bg-accent/50 transition-colors">
+                        <td className="px-3 py-3">
+                          <div className="text-sm text-foreground font-mono">{trade.date}</div>
+                          <div className="text-xs text-muted-foreground font-mono">
+                            {formatTimeForTz(trade.date, trade.time, timezone)}
+                            <span className="ml-1 text-muted-foreground/60">
+                              {timezone === "UTC" ? "UTC" : timezone === "America/New_York" ? "ET" : "CT"}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">
+                          <span className="text-xs px-2 py-0.5 rounded bg-accent text-muted-foreground font-medium">{trade.category}</span>
+                        </td>
+                        <td className="px-3 py-3 text-sm font-mono font-medium text-foreground">{trade.pair}</td>
+                        <td className="px-3 py-3">
+                          <span className={`text-xs px-2 py-0.5 rounded font-medium ${
+                            trade.direction === "Long" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"
+                          }`}>
+                            {trade.direction}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3 text-sm font-mono text-muted-foreground">{trade.entry}</td>
+                        <td className="px-3 py-3 text-sm font-mono text-muted-foreground">{trade.exit || "—"}</td>
+                        <td className="px-3 py-3 text-sm font-mono text-muted-foreground">{trade.stopLoss || "—"}</td>
+                        <td className={`px-3 py-3 text-sm font-mono font-medium ${
+                          trade.pnl.startsWith("+") ? "text-profit" : trade.pnl.startsWith("-") ? "text-loss" : "text-foreground"
                         }`}>
-                          {trade.callPut}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-3 py-3">
-                    {trade.isOption && trade.tradeType ? (
-                      <span className={`text-xs px-2 py-0.5 rounded font-medium whitespace-nowrap ${
-                        trade.tradeType === "CREDIT SPREAD" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"
-                      }`}>
-                        {trade.tradeType}
-                      </span>
-                    ) : <span className="text-xs text-muted-foreground">—</span>}
-                  </td>
-                  <td className="px-3 py-3 text-xs text-muted-foreground">{trade.isOption && trade.optionStrategy ? trade.optionStrategy : "—"}</td>
-                  <td className="px-3 py-3 text-sm font-mono text-muted-foreground">{trade.isOption && trade.strike1 ? trade.strike1 : "—"}</td>
-                  <td className="px-3 py-3 text-sm font-mono text-muted-foreground">{trade.isOption && trade.strike2 ? trade.strike2 : "—"}</td>
-                  <td className="px-3 py-3 text-sm font-mono text-muted-foreground">{!trade.isOption ? trade.entry : "—"}</td>
-                  <td className="px-3 py-3 text-sm font-mono text-muted-foreground">{!trade.isOption ? trade.exit : "—"}</td>
-                  <td className={`px-3 py-3 text-sm font-mono font-medium ${
-                    !trade.isOption && (trade.pnl.startsWith("+") || trade.pnl.startsWith("-"))
-                      ? (trade.pnl.startsWith("+") ? "text-profit" : "text-loss")
-                      : "text-foreground"
-                  }`}>
-                    {!trade.isOption ? `$${trade.pnl}` : "—"}
-                  </td>
-                  <td className="px-3 py-3 text-sm font-mono text-profit">{trade.isOption && trade.maxProfit ? `$${trade.maxProfit}` : "—"}</td>
-                  <td className="px-3 py-3 text-sm font-mono text-loss">{trade.isOption && trade.maxLoss ? `$${trade.maxLoss}` : "—"}</td>
-                  <td className="px-3 py-3 text-xs font-mono text-muted-foreground whitespace-nowrap">{trade.isOption && trade.expiryDate ? trade.expiryDate : "—"}</td>
-                  <td className="px-3 py-3 text-xs font-mono text-muted-foreground">
-                    {trade.isOption ? `${getDaysInTrade(trade.date)}d` : "—"}
-                  </td>
-                  <td className="px-3 py-3">
-                    {trade.tradeStatus ? (() => {
-                      const status = trade.tradeStatus || "";
-                      const parts = status.split(" - ");
-                      const mainStatus = parts[0];
-                      const outcome = parts[1];
-                      const mainColor = mainStatus === "Open" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss";
-                      const outcomeColorMap: Record<string, string> = {
-                        Win: "bg-profit/10 text-profit",
-                        Loss: "bg-loss/10 text-loss",
-                        Rolled: "bg-[hsl(var(--warning))]/10 text-warning",
-                      };
-                      return (
-                        <div className="flex flex-col gap-1">
-                          <span className={`text-xs px-2 py-0.5 rounded font-medium ${mainColor}`}>{mainStatus}</span>
-                          {outcome && (
-                            <span className={`text-xs px-2 py-0.5 rounded font-medium ${outcomeColorMap[outcome] || ""}`}>{outcome}</span>
-                          )}
-                        </div>
-                      );
-                    })() : <span className="text-xs text-muted-foreground">—</span>}
-                  </td>
-                  <td className="px-3 py-3 text-sm text-muted-foreground max-w-[150px] truncate">{trade.notes}</td>
-                  <td className="px-3 py-3">
-                    <button onClick={() => deleteTrade(trade.id)} className="text-muted-foreground hover:text-loss transition-colors">
-                      <X className="w-4 h-4" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {filteredTrades.length === 0 && (
-                <tr>
-                  <td colSpan={18} className="px-4 py-12 text-center text-muted-foreground text-sm">
-                    {activeCategory === "All"
-                      ? 'No trades logged yet. Click "New Trade" to get started.'
-                      : `No ${activeCategory} trades yet.`}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                          ${trade.pnl}
+                        </td>
+                        <td className="px-3 py-3 text-sm font-mono text-muted-foreground">
+                          {trade.commission && trade.commission !== "0"
+                            ? `${trade.commissionType === "percent" ? "" : "$"}${trade.commission}${trade.commissionType === "percent" ? "%" : ""}`
+                            : "—"}
+                        </td>
+                        <td className="px-3 py-3 text-sm text-muted-foreground max-w-[150px] truncate">{trade.notes || "—"}</td>
+                        <td className="px-3 py-3">
+                          <button onClick={() => deleteTrade(trade.id)} className="text-muted-foreground hover:text-loss transition-colors">
+                            <X className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {regularTrades.length === 0 && (
+                      <tr>
+                        <td colSpan={11} className="px-4 py-12 text-center text-muted-foreground text-sm">
+                          {activeCategory === "All"
+                            ? 'No regular trades logged yet. Click "New Trade" to get started.'
+                            : `No ${activeCategory} trades yet.`}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Options Trades Table */}
+            <div className="bg-card border border-border rounded-lg overflow-hidden">
+              <div className="px-4 py-3 border-b border-border">
+                <h3 className="text-sm font-semibold text-foreground">Options Trades</h3>
+                <p className="text-xs text-muted-foreground">{optionTrades.length} trade{optionTrades.length !== 1 ? "s" : ""}</p>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-border">
+                      {optionHeaders.map((h) => (
+                        <th key={h} className="text-left text-xs text-muted-foreground uppercase tracking-wider font-medium px-3 py-3 whitespace-nowrap">
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {optionTrades.map((trade) => (
+                      <tr key={trade.id} className="border-b border-border last:border-0 hover:bg-accent/50 transition-colors">
+                        <td className="px-3 py-3">
+                          <div className="text-sm text-foreground font-mono">{trade.date}</div>
+                          <div className="text-xs text-muted-foreground font-mono">
+                            {formatTimeForTz(trade.date, trade.time, timezone)}
+                            <span className="ml-1 text-muted-foreground/60">
+                              {timezone === "UTC" ? "UTC" : timezone === "America/New_York" ? "ET" : "CT"}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">
+                          <span className="text-xs px-2 py-0.5 rounded bg-accent text-muted-foreground font-medium">{trade.category}</span>
+                        </td>
+                        <td className="px-3 py-3 text-sm font-mono font-medium text-foreground">{trade.pair}</td>
+                        <td className="px-3 py-3">
+                          <div className="flex flex-col gap-1">
+                            <span className={`text-xs px-2 py-0.5 rounded font-medium ${
+                              trade.direction === "Long" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"
+                            }`}>
+                              {trade.direction}
+                            </span>
+                            {trade.callPut && (
+                              <span className={`text-xs px-2 py-0.5 rounded font-medium ${
+                                trade.callPut === "CALL" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"
+                              }`}>
+                                {trade.callPut}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">
+                          {trade.tradeType ? (
+                            <span className={`text-xs px-2 py-0.5 rounded font-medium whitespace-nowrap ${
+                              trade.tradeType === "CREDIT SPREAD" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"
+                            }`}>
+                              {trade.tradeType}
+                            </span>
+                          ) : <span className="text-xs text-muted-foreground">—</span>}
+                        </td>
+                        <td className="px-3 py-3 text-xs text-muted-foreground">{trade.optionStrategy || "—"}</td>
+                        <td className="px-3 py-3 text-sm font-mono text-muted-foreground">{trade.strike1 || "—"}</td>
+                        <td className="px-3 py-3 text-sm font-mono text-muted-foreground">{trade.strike2 || "—"}</td>
+                        <td className="px-3 py-3 text-sm font-mono text-profit">{trade.maxProfit ? `$${trade.maxProfit}` : "—"}</td>
+                        <td className="px-3 py-3 text-sm font-mono text-loss">{trade.maxLoss ? `$${trade.maxLoss}` : "—"}</td>
+                        <td className="px-3 py-3 text-xs font-mono text-muted-foreground whitespace-nowrap">{trade.expiryDate || "—"}</td>
+                        <td className="px-3 py-3 text-xs font-mono text-muted-foreground">
+                          {`${getDaysInTrade(trade.date)}d`}
+                        </td>
+                        <td className="px-3 py-3">
+                          {trade.tradeStatus ? (() => {
+                            const status = trade.tradeStatus || "";
+                            const parts = status.split(" - ");
+                            const mainStatus = parts[0];
+                            const outcome = parts[1];
+                            const mainColor = mainStatus === "Open" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss";
+                            const outcomeColorMap: Record<string, string> = {
+                              Win: "bg-profit/10 text-profit",
+                              Loss: "bg-loss/10 text-loss",
+                              Rolled: "bg-[hsl(var(--warning))]/10 text-warning",
+                            };
+                            return (
+                              <div className="flex flex-col gap-1">
+                                <span className={`text-xs px-2 py-0.5 rounded font-medium ${mainColor}`}>{mainStatus}</span>
+                                {outcome && (
+                                  <span className={`text-xs px-2 py-0.5 rounded font-medium ${outcomeColorMap[outcome] || ""}`}>{outcome}</span>
+                                )}
+                              </div>
+                            );
+                          })() : <span className="text-xs text-muted-foreground">—</span>}
+                        </td>
+                        <td className="px-3 py-3 text-sm text-muted-foreground max-w-[150px] truncate">{trade.notes || "—"}</td>
+                        <td className="px-3 py-3">
+                          <button onClick={() => deleteTrade(trade.id)} className="text-muted-foreground hover:text-loss transition-colors">
+                            <X className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {optionTrades.length === 0 && (
+                      <tr>
+                        <td colSpan={15} className="px-4 py-12 text-center text-muted-foreground text-sm">
+                          No options trades logged yet.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };
