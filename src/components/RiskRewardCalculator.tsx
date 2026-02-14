@@ -16,18 +16,6 @@ const RiskRewardCalculator = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-foreground">Risk/Reward Calculator</h2>
-        <p className="text-muted-foreground text-sm mt-1">Evaluate trade quality before you enter</p>
-      </div>
-
-      <TokenPurchaseSection
-        riskCapital={riskCapital}
-        setRiskCapital={setRiskCapital}
-        tokenPrice={tokenPrice}
-        setTokenPrice={setTokenPrice}
-      />
-
-      <div className="mt-10">
         <h2 className="text-2xl font-bold text-foreground">Profit & Risk Calculator</h2>
         <p className="text-muted-foreground text-sm mt-1">Calculate profit targets or evaluate risk/reward setups</p>
       </div>
@@ -58,6 +46,18 @@ const RiskRewardCalculator = () => {
           />
         </div>
       </div>
+
+      <div className="mt-10">
+        <h2 className="text-2xl font-bold text-foreground">Crypto Token Purchase</h2>
+        <p className="text-muted-foreground text-sm mt-1">Know exactly how many tokens to purchase with risked capital</p>
+      </div>
+
+      <TokenPurchaseSection
+        riskCapital={riskCapital}
+        setRiskCapital={setRiskCapital}
+        tokenPrice={tokenPrice}
+        setTokenPrice={setTokenPrice}
+      />
     </div>
   );
 };
