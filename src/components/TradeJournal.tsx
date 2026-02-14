@@ -146,24 +146,26 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
     });
   }, [trades]);
 
-  // Auto-calculate exit price from entry + stop loss
+  // Auto-calculate stop loss price from entry + stop loss input
   useEffect(() => {
     if (isOption) return;
     const entry = parseFloat(form.entry);
     const sl = parseFloat(form.stopLoss);
     if (isNaN(entry) || isNaN(sl) || !form.stopLoss) return;
 
-    let exitPrice: number;
+    let stopLossPrice: number;
     if (stopLossType === "dollar") {
-      // Stop loss is a price level — use it directly as exit
-      exitPrice = sl;
+      // $ = dollar amount risked, subtract/add from entry
+      stopLossPrice = form.direction === "Long"
+        ? entry - sl
+        : entry + sl;
     } else {
-      // Stop loss is a percentage
-      exitPrice = form.direction === "Long"
+      // % = percentage below/above entry
+      stopLossPrice = form.direction === "Long"
         ? entry * (1 - sl / 100)
         : entry * (1 + sl / 100);
     }
-    setForm((prev) => ({ ...prev, exit: exitPrice.toFixed(4) }));
+    setForm((prev) => ({ ...prev, exit: stopLossPrice.toFixed(4) }));
   }, [form.entry, form.stopLoss, form.direction, stopLossType, isOption]);
 
   const entryNum = parseFloat(form.entry);
@@ -191,9 +193,9 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
       if (isNaN(stopLossNum) || !form.stopLoss) return null;
 
       if (stopLossType === "dollar") {
-        riskPerUnit = Math.abs(entryNum - stopLossNum);
+        riskPerUnit = stopLossNum; // $ is dollar amount risked
       } else {
-        riskPerUnit = entryNum * (stopLossNum / 100);
+        riskPerUnit = entryNum * (stopLossNum / 100); // % of entry
       }
 
       return form.direction === "Long"
