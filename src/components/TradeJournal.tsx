@@ -82,6 +82,8 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
   const [stopLossType, setStopLossType] = useState<"dollar" | "percent">("dollar");
   const [timezone, setTimezone] = useState<TimezoneOption>("America/New_York");
   const [activeCategory, setActiveCategory] = useState("All");
+  const [tradesStatusFilter, setTradesStatusFilter] = useState<"all" | "Open" | "Closed">("all");
+  const [optionsStatusFilter, setOptionsStatusFilter] = useState<"all" | "Open" | "Closed">("all");
   const [customCategory, setCustomCategory] = useState("");
   const [showTickerManager, setShowTickerManager] = useState(false);
   const [manageCategory, setManageCategory] = useState("Forex");
@@ -1074,8 +1076,16 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
 
       {/* Trade Tables - Split by type */}
       {(() => {
-        const regularTrades = filteredTrades.filter(t => !t.isOption);
-        const optionTrades = filteredTrades.filter(t => t.isOption);
+        const allRegular = filteredTrades.filter(t => !t.isOption);
+        const allOptions = filteredTrades.filter(t => t.isOption);
+        const regularTrades = tradesStatusFilter === "all" ? allRegular : allRegular.filter(t => {
+          const status = (t.tradeStatus || "").split(" - ")[0];
+          return status === tradesStatusFilter || (!status && tradesStatusFilter === "Open");
+        });
+        const optionTrades = optionsStatusFilter === "all" ? allOptions : allOptions.filter(t => {
+          const status = (t.tradeStatus || "").split(" - ")[0];
+          return status === optionsStatusFilter || (!status && optionsStatusFilter === "Open");
+        });
 
         const regularHeaders = ["Date & Time", "Category", "Symbol", "Direction", "Entry", "Exit", "Stop Loss", "P&L", "Commission", "Days", "Notes", ""];
         const optionHeaders = ["Date & Time", "Category", "Symbol", "Direction", "Type", "Strategy", "Strike 1", "Strike 2", "Max Profit", "Max Loss", "Expiry", "Days", "Status", "Notes", ""];
@@ -1084,9 +1094,29 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
           <div className="space-y-6">
             {/* Regular Trades Table */}
             <div className="bg-card border border-border rounded-lg overflow-hidden">
-              <div className="px-4 py-3 border-b border-border">
-                <h3 className="text-sm font-semibold text-foreground">Trades</h3>
-                <p className="text-xs text-muted-foreground">{regularTrades.length} trade{regularTrades.length !== 1 ? "s" : ""}</p>
+              <div className="px-4 py-3 border-b border-border flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide">TRADES</h3>
+                  <p className="text-xs text-muted-foreground">{regularTrades.length} trade{regularTrades.length !== 1 ? "s" : ""}</p>
+                </div>
+                <div className="flex gap-1.5">
+                  {(["all", "Open", "Closed"] as const).map(status => (
+                    <button
+                      key={status}
+                      onClick={() => setTradesStatusFilter(status)}
+                      className={cn(
+                        "px-3 py-1 rounded-md text-xs font-medium border transition-all",
+                        tradesStatusFilter === status
+                          ? status === "Open" ? "bg-profit/10 border-profit text-profit"
+                            : status === "Closed" ? "bg-loss/10 border-loss text-loss"
+                            : "bg-primary/10 border-primary text-primary"
+                          : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {status === "all" ? "All" : status.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full">
@@ -1162,9 +1192,29 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
 
             {/* Options Trades Table */}
             <div className="bg-card border border-border rounded-lg overflow-hidden">
-              <div className="px-4 py-3 border-b border-border">
-                <h3 className="text-sm font-semibold text-foreground">Options Trades</h3>
-                <p className="text-xs text-muted-foreground">{optionTrades.length} trade{optionTrades.length !== 1 ? "s" : ""}</p>
+              <div className="px-4 py-3 border-b border-border flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide">OPTIONS TRADES</h3>
+                  <p className="text-xs text-muted-foreground">{optionTrades.length} trade{optionTrades.length !== 1 ? "s" : ""}</p>
+                </div>
+                <div className="flex gap-1.5">
+                  {(["all", "Open", "Closed"] as const).map(status => (
+                    <button
+                      key={status}
+                      onClick={() => setOptionsStatusFilter(status)}
+                      className={cn(
+                        "px-3 py-1 rounded-md text-xs font-medium border transition-all",
+                        optionsStatusFilter === status
+                          ? status === "Open" ? "bg-profit/10 border-profit text-profit"
+                            : status === "Closed" ? "bg-loss/10 border-loss text-loss"
+                            : "bg-primary/10 border-primary text-primary"
+                          : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {status === "all" ? "All" : status.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full">
