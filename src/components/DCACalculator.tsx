@@ -1,10 +1,14 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { format } from "date-fns";
-import { Lock, Unlock, CalendarClock, CalendarIcon, Bell } from "lucide-react";
+import { Lock, Unlock, CalendarClock, CalendarIcon, Bell, BellRing } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { subscribeToPush, isPushSubscribed } from "@/lib/pushNotifications";
+import { toast } from "sonner";
 
 type Frequency = "weekly" | "biweekly" | "monthly";
 
@@ -15,6 +19,7 @@ const frequencyLabels: Record<Frequency, string> = {
 };
 
 const DCACalculator = () => {
+  const { user } = useAuth();
   const [initialInput, setInitialInput] = useState("");
   const [initialBalance, setInitialBalance] = useState(0);
   const [hasSet, setHasSet] = useState(false);
@@ -26,20 +31,98 @@ const DCACalculator = () => {
   const [contributionLocked, setContributionLocked] = useState(false);
   const [alertDaysBefore, setAlertDaysBefore] = useState<number>(3);
   const [alertOnDay, setAlertOnDay] = useState(true);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [settingsId, setSettingsId] = useState<string | null>(null);
 
-  const handleSetInitial = () => {
+  // Load existing DCA settings
+  useEffect(() => {
+    if (!user) return;
+    const loadSettings = async () => {
+      const { data } = await supabase
+        .from("dca_settings")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .single();
+
+      if (data) {
+        setSettingsId(data.id);
+        setInitialBalance(Number(data.initial_balance));
+        setInitialInput(String(data.initial_balance));
+        setHasSet(Number(data.initial_balance) > 0);
+        setIsLocked(Number(data.initial_balance) > 0);
+        setContributionAmount(String(data.contribution_amount));
+        setFrequency(data.frequency as Frequency);
+        setStartDate(data.start_date ? new Date(data.start_date + "T00:00:00") : undefined);
+        setAlertDaysBefore(data.alert_days_before);
+        setAlertOnDay(data.alert_on_day);
+        setContributionLocked(data.is_locked);
+      }
+
+      const subscribed = await isPushSubscribed();
+      setPushEnabled(subscribed);
+    };
+    loadSettings();
+  }, [user]);
+
+  const saveSettings = async (overrides: Record<string, any> = {}) => {
+    if (!user) return;
+    const payload = {
+      user_id: user.id,
+      initial_balance: initialBalance,
+      contribution_amount: parseFloat(contributionAmount) || 0,
+      frequency,
+      start_date: startDate ? format(startDate, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd"),
+      alert_days_before: alertDaysBefore,
+      alert_on_day: alertOnDay,
+      is_locked: false,
+      ...overrides,
+    };
+
+    if (settingsId) {
+      await supabase.from("dca_settings").update(payload).eq("id", settingsId);
+    } else {
+      const { data } = await supabase.from("dca_settings").insert(payload).select().single();
+      if (data) setSettingsId(data.id);
+    }
+  };
+
+  const handleSetInitial = async () => {
     const val = parseFloat(initialInput);
     if (!isNaN(val) && val > 0) {
       setInitialBalance(val);
       setHasSet(true);
       setIsLocked(true);
+      await saveSettings({ initial_balance: val });
     }
   };
 
-  const handleLockContribution = () => {
+  const handleLockContribution = async () => {
     const val = parseFloat(contributionAmount);
-    if (!isNaN(val) && val > 0 && startDate) {
+    if (!isNaN(val) && val > 0 && startDate && user) {
       setContributionLocked(true);
+      await saveSettings({ contribution_amount: val, is_locked: true });
+
+      // Subscribe to push notifications
+      const success = await subscribeToPush(user.id);
+      if (success) {
+        setPushEnabled(true);
+        toast.success("Push notifications enabled! You'll receive DCA reminders.");
+      } else {
+        toast.error("Could not enable push notifications. Please allow notifications in your browser settings.");
+      }
+    }
+  };
+
+  const handleEnablePush = async () => {
+    if (!user) return;
+    const success = await subscribeToPush(user.id);
+    if (success) {
+      setPushEnabled(true);
+      toast.success("Push notifications enabled!");
+    } else {
+      toast.error("Could not enable notifications. Check your browser settings.");
     }
   };
 
@@ -248,9 +331,33 @@ const DCACalculator = () => {
           </div>
 
           {contributionLocked && startDate && (
-            <div className="text-xs mt-1 font-mono text-profit space-y-0.5">
-              <p>🔒 Contributing ${parseFloat(contributionAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {frequencyLabels[frequency].toLowerCase()} starting {format(startDate, "PPP")}</p>
-              <p>🔔 Alert {alertDaysBefore} day{alertDaysBefore > 1 ? "s" : ""} before{alertOnDay ? " + morning of due date" : ""}</p>
+            <div className="space-y-2">
+              <div className="text-xs font-mono text-profit space-y-0.5">
+                <p>🔒 Contributing ${parseFloat(contributionAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {frequencyLabels[frequency].toLowerCase()} starting {format(startDate, "PPP")}</p>
+                <p>🔔 Alert {alertDaysBefore} day{alertDaysBefore > 1 ? "s" : ""} before{alertOnDay ? " + morning of due date" : ""}</p>
+              </div>
+
+              {/* Push notification status */}
+              <div className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs border ${
+                pushEnabled
+                  ? "bg-profit/5 border-profit/20 text-profit"
+                  : "bg-muted border-border text-muted-foreground"
+              }`}>
+                <BellRing className="w-3.5 h-3.5" />
+                {pushEnabled ? (
+                  <span>Push notifications active</span>
+                ) : (
+                  <>
+                    <span>Push notifications not enabled</span>
+                    <button
+                      onClick={handleEnablePush}
+                      className="ml-auto text-primary hover:underline font-medium"
+                    >
+                      Enable
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           )}
         </div>
