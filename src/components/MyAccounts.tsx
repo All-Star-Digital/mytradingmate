@@ -1,6 +1,24 @@
 import { useState } from "react";
-import { TrendingUp, TrendingDown, Plus, Minus, Wallet, Pencil, Trash2, Check, X, ChevronDown, ChevronRight } from "lucide-react";
+import { TrendingUp, TrendingDown, Plus, Minus, Wallet, Pencil, Trash2, Check, X, ChevronDown, ChevronRight, CalendarClock, CalendarIcon, Bell, Lock, Unlock, BellRing } from "lucide-react";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useAuth } from "@/hooks/useAuth";
+import { subscribeToPush, isPushSubscribed } from "@/lib/pushNotifications";
+import { toast } from "sonner";
 import type { CapitalAdjustment } from "@/pages/Index";
+import type { TradingAccount } from "@/hooks/useTradeData";
+
+type Frequency = "weekly" | "biweekly" | "monthly";
+type PaymentMode = "one-off" | "recurring";
+
+const frequencyLabels: Record<Frequency, string> = {
+  weekly: "Weekly",
+  biweekly: "Bi-Weekly",
+  monthly: "Monthly",
+};
 
 interface MyAccountsProps {
   accountSize: number;
@@ -11,6 +29,9 @@ interface MyAccountsProps {
   deleteCapitalAdjustment: (adjId: number) => void;
   totalPnl: number;
   totalAdjustments: number;
+  accounts: TradingAccount[];
+  activeAccountId: string | null;
+  onSelectAccount: (id: string) => void;
 }
 
 const MyAccounts = ({
@@ -22,13 +43,28 @@ const MyAccounts = ({
   deleteCapitalAdjustment,
   totalPnl,
   totalAdjustments,
+  accounts,
+  activeAccountId,
+  onSelectAccount,
 }: MyAccountsProps) => {
+  const { user } = useAuth();
   const [showCapitalMgmt, setShowCapitalMgmt] = useState(false);
   const [capitalInput, setCapitalInput] = useState("");
   const [capitalAction, setCapitalAction] = useState<"deposit" | "withdrawal" | null>(null);
+  const [paymentMode, setPaymentMode] = useState<PaymentMode | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editType, setEditType] = useState<"deposit" | "withdrawal">("deposit");
   const [editAmount, setEditAmount] = useState("");
+
+  // Recurring payment state (DCA-style)
+  const [frequency, setFrequency] = useState<Frequency>("weekly");
+  const [startDate, setStartDate] = useState<Date>();
+  const [recurringAmount, setRecurringAmount] = useState("");
+  const [recurringLocked, setRecurringLocked] = useState(false);
+  const [recurringExpanded, setRecurringExpanded] = useState(true);
+  const [alertDaysBefore, setAlertDaysBefore] = useState<number>(3);
+  const [alertOnDay, setAlertOnDay] = useState(true);
+  const [pushEnabled, setPushEnabled] = useState(false);
 
   const isProfit = accountSize >= initialCapital;
 
@@ -39,6 +75,35 @@ const MyAccounts = ({
     addCapitalAdjustment(capitalAction, amount);
     setCapitalInput("");
     setCapitalAction(null);
+    setPaymentMode(null);
+    toast.success(`${capitalAction === "deposit" ? "Deposit" : "Withdrawal"} of $${amount.toLocaleString(undefined, { minimumFractionDigits: 2 })} confirmed.`);
+  };
+
+  const handleLockRecurring = async () => {
+    if (!capitalAction || !user) return;
+    const val = parseFloat(recurringAmount);
+    if (isNaN(val) || val <= 0 || !startDate) return;
+    setRecurringLocked(true);
+    setRecurringExpanded(false);
+
+    const success = await subscribeToPush(user.id);
+    if (success) {
+      setPushEnabled(true);
+      toast.success(`Recurring ${capitalAction === "deposit" ? "payment" : "withdrawal"} set! Push notifications enabled.`);
+    } else {
+      toast.info(`Recurring ${capitalAction === "deposit" ? "payment" : "withdrawal"} set. Enable push notifications for reminders.`);
+    }
+  };
+
+  const handleEnablePush = async () => {
+    if (!user) return;
+    const success = await subscribeToPush(user.id);
+    if (success) {
+      setPushEnabled(true);
+      toast.success("Push notifications enabled!");
+    } else {
+      toast.error("Could not enable notifications. Check your browser settings.");
+    }
   };
 
   const startEdit = (adj: CapitalAdjustment) => {
@@ -60,6 +125,16 @@ const MyAccounts = ({
   const formatDateTime = (dateStr: string) => {
     const d = new Date(dateStr);
     return `${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  };
+
+  const resetFlow = () => {
+    setCapitalAction(null);
+    setPaymentMode(null);
+    setRecurringLocked(false);
+    setRecurringExpanded(true);
+    setRecurringAmount("");
+    setStartDate(undefined);
+    setCapitalInput("");
   };
 
   return (
@@ -119,9 +194,46 @@ const MyAccounts = ({
 
         {showCapitalMgmt && (
           <div className="px-6 pb-6 space-y-4">
+
+            {/* Step 1: Choose Account (if multiple) */}
+            {accounts.length > 1 && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">1</span>
+                  <p className="text-sm font-medium text-foreground">Choose Account</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {accounts.map((acc) => (
+                    <button
+                      key={acc.id}
+                      onClick={() => onSelectAccount(acc.id)}
+                      className={cn(
+                        "flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all border",
+                        acc.id === activeAccountId
+                          ? "bg-primary/10 text-primary border-primary/30"
+                          : "bg-muted text-muted-foreground border-border hover:border-primary/20 hover:text-foreground"
+                      )}
+                    >
+                      <span className={cn(
+                        "w-2 h-2 rounded-full",
+                        acc.id === activeAccountId ? "bg-primary" : "bg-muted-foreground/40"
+                      )} />
+                      {acc.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Step 2 (or 1 if single account): Choose action */}
             {!capitalAction && (
               <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">What would you like to do?</p>
+                <div className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">
+                    {accounts.length > 1 ? "2" : "1"}
+                  </span>
+                  <p className="text-sm font-medium text-foreground">What would you like to do?</p>
+                </div>
                 <div className="flex gap-3">
                   <button
                     onClick={() => setCapitalAction("deposit")}
@@ -141,16 +253,55 @@ const MyAccounts = ({
               </div>
             )}
 
-            {capitalAction && (
+            {/* Step 3: Choose payment mode */}
+            {capitalAction && !paymentMode && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium text-foreground capitalize">
-                    {capitalAction === "deposit" ? "➕ Adding Capital" : "➖ Withdrawing Capital"}
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">
+                      {accounts.length > 1 ? "3" : "2"}
+                    </span>
+                    <p className="text-sm font-medium text-foreground">
+                      {capitalAction === "deposit" ? "➕ Adding Capital" : "➖ Withdrawing Capital"}
+                    </p>
+                  </div>
+                  <button onClick={resetFlow} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+                    ← Back
+                  </button>
+                </div>
+                <div className="flex gap-3">
                   <button
-                    onClick={() => setCapitalAction(null)}
-                    className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    onClick={() => setPaymentMode("one-off")}
+                    className={cn(
+                      "flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-medium transition-all border",
+                      "bg-muted text-foreground border-border hover:border-primary/30 hover:bg-primary/5"
+                    )}
                   >
+                    <Wallet className="w-4 h-4" />
+                    One-Off Payment
+                  </button>
+                  <button
+                    onClick={() => setPaymentMode("recurring")}
+                    className={cn(
+                      "flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-medium transition-all border",
+                      "bg-muted text-foreground border-border hover:border-primary/30 hover:bg-primary/5"
+                    )}
+                  >
+                    <CalendarClock className="w-4 h-4" />
+                    Recurring
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* One-Off Payment Flow */}
+            {capitalAction && paymentMode === "one-off" && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-medium text-foreground">
+                    {capitalAction === "deposit" ? "➕ One-Off Deposit" : "➖ One-Off Withdrawal"}
+                  </p>
+                  <button onClick={() => setPaymentMode(null)} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
                     ← Back
                   </button>
                 </div>
@@ -180,6 +331,238 @@ const MyAccounts = ({
               </div>
             )}
 
+            {/* Recurring Payment Flow */}
+            {capitalAction && paymentMode === "recurring" && (
+              <div className={`bg-card border-2 rounded-lg overflow-hidden ${recurringLocked ? "border-profit/30" : "border-border"}`}>
+                <button
+                  onClick={() => recurringLocked ? setRecurringExpanded(!recurringExpanded) : setRecurringExpanded(true)}
+                  className="w-full flex items-center justify-between px-5 py-3 hover:bg-muted/30 transition-colors"
+                >
+                  <div className="flex items-center gap-2">
+                    <CalendarClock className="w-4 h-4 text-primary" />
+                    <h4 className="font-semibold text-foreground text-sm">
+                      {capitalAction === "deposit" ? "Set Up Recurring Payments" : "Set Up Recurring Withdrawals"}
+                    </h4>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {recurringLocked && (
+                      <span className="flex items-center gap-1 text-xs text-profit bg-profit/10 border border-profit/20 px-2 py-0.5 rounded-full">
+                        <Lock className="w-3 h-3" />
+                        Active
+                      </span>
+                    )}
+                    {!recurringLocked && (
+                      <button onClick={(e) => { e.stopPropagation(); setPaymentMode(null); }} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+                        ← Back
+                      </button>
+                    )}
+                    {recurringLocked && (
+                      recurringExpanded
+                        ? <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                        : <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                    )}
+                  </div>
+                </button>
+
+                {/* Collapsed summary */}
+                {recurringLocked && !recurringExpanded && startDate && (
+                  <div className="px-5 pb-3 space-y-2">
+                    <div className="text-xs font-mono text-profit space-y-0.5">
+                      <p>🔒 {capitalAction === "deposit" ? "Depositing" : "Withdrawing"} ${parseFloat(recurringAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {frequencyLabels[frequency].toLowerCase()} starting {format(startDate, "PPP")}</p>
+                      <p>🔔 Alert {alertDaysBefore} day{alertDaysBefore > 1 ? "s" : ""} before{alertOnDay ? " + morning of due date" : ""}</p>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">
+                      ⚠️ All transactions require your manual confirmation before updating your balance.
+                    </p>
+                  </div>
+                )}
+
+                {/* Expanded form */}
+                {recurringExpanded && (
+                  <div className="px-5 pb-5 space-y-4">
+                    {recurringLocked && (
+                      <div className="flex justify-end">
+                        <button
+                          onClick={() => setRecurringLocked(false)}
+                          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded border border-border hover:border-primary/50"
+                        >
+                          <Unlock className="w-3 h-3" />
+                          Unlock to Edit
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Frequency */}
+                    <div>
+                      <label className="text-sm text-muted-foreground block mb-2">Frequency</label>
+                      <div className="flex gap-2">
+                        {(["weekly", "biweekly", "monthly"] as Frequency[]).map((f) => (
+                          <button
+                            key={f}
+                            onClick={() => !recurringLocked && setFrequency(f)}
+                            disabled={recurringLocked}
+                            className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all border ${
+                              frequency === f
+                                ? "bg-primary/10 text-primary border-primary/30"
+                                : "bg-muted text-muted-foreground border-border hover:border-primary/20 hover:text-foreground"
+                            } disabled:opacity-60 disabled:cursor-not-allowed`}
+                          >
+                            <CalendarClock className="w-3.5 h-3.5" />
+                            {frequencyLabels[f]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Start Date */}
+                    <div>
+                      <label className="text-sm text-muted-foreground block mb-1.5">Start Date</label>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            disabled={recurringLocked}
+                            className={cn(
+                              "w-full justify-start text-left font-normal bg-muted border-border",
+                              !startDate && "text-muted-foreground"
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {startDate ? format(startDate, "PPP") : <span>Pick a start date</span>}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={startDate}
+                            onSelect={setStartDate}
+                            initialFocus
+                            className={cn("p-3 pointer-events-auto")}
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+
+                    {/* Alerts */}
+                    <div>
+                      <label className="text-sm text-muted-foreground block mb-2">
+                        <Bell className="w-3.5 h-3.5 inline mr-1.5" />
+                        {capitalAction === "deposit" ? "Payment" : "Withdrawal"} Alerts
+                      </label>
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-3">
+                          <span className="text-sm text-foreground whitespace-nowrap">Remind me</span>
+                          <div className="flex gap-1.5">
+                            {[1, 2, 3, 5, 7].map((d) => (
+                              <button
+                                key={d}
+                                onClick={() => !recurringLocked && setAlertDaysBefore(d)}
+                                disabled={recurringLocked}
+                                className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-all border ${
+                                  alertDaysBefore === d
+                                    ? "bg-primary/10 text-primary border-primary/30"
+                                    : "bg-muted text-muted-foreground border-border hover:border-primary/20"
+                                } disabled:opacity-60 disabled:cursor-not-allowed`}
+                              >
+                                {d}d
+                              </button>
+                            ))}
+                          </div>
+                          <span className="text-sm text-foreground whitespace-nowrap">before</span>
+                        </div>
+
+                        <button
+                          onClick={() => !recurringLocked && setAlertOnDay(!alertOnDay)}
+                          disabled={recurringLocked}
+                          className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all border w-full ${
+                            alertOnDay
+                              ? "bg-primary/10 text-primary border-primary/30"
+                              : "bg-muted text-muted-foreground border-border hover:border-primary/20"
+                          } disabled:opacity-60 disabled:cursor-not-allowed`}
+                        >
+                          <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${alertOnDay ? "border-primary bg-primary" : "border-muted-foreground"}`}>
+                            {alertOnDay && <span className="text-primary-foreground text-[10px]">✓</span>}
+                          </div>
+                          Alert on the morning {capitalAction === "deposit" ? "payment" : "withdrawal"} is due
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Amount & Lock */}
+                    <div className="flex gap-3 items-end">
+                      <div className="flex-1">
+                        <label className="text-sm text-muted-foreground block mb-1.5">
+                          {capitalAction === "deposit" ? "Payment" : "Withdrawal"} Amount ($)
+                        </label>
+                        <input
+                          type="number"
+                          value={recurringAmount}
+                          onChange={(e) => setRecurringAmount(e.target.value)}
+                          placeholder="500"
+                          disabled={recurringLocked}
+                          className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                        />
+                      </div>
+                      {!recurringLocked ? (
+                        <button
+                          onClick={handleLockRecurring}
+                          className="flex items-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
+                        >
+                          <Lock className="w-3.5 h-3.5" />
+                          Set & Lock
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-1.5 px-5 py-2.5 bg-profit/10 text-profit border border-profit/20 rounded-lg text-sm font-medium whitespace-nowrap">
+                          <Lock className="w-3.5 h-3.5" />
+                          Locked
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Confirmation notice */}
+                    <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-muted/50 border border-border">
+                      <span className="text-sm">⚠️</span>
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        <span className="font-medium text-foreground">Manual confirmation required.</span>{" "}
+                        Recurring {capitalAction === "deposit" ? "payments" : "withdrawals"} will send you a reminder notification. You must manually confirm each transaction to ensure your capital balance stays accurate.
+                      </p>
+                    </div>
+
+                    {recurringLocked && startDate && (
+                      <div className="space-y-2">
+                        <div className="text-xs font-mono text-profit space-y-0.5">
+                          <p>🔒 {capitalAction === "deposit" ? "Depositing" : "Withdrawing"} ${parseFloat(recurringAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {frequencyLabels[frequency].toLowerCase()} starting {format(startDate, "PPP")}</p>
+                          <p>🔔 Alert {alertDaysBefore} day{alertDaysBefore > 1 ? "s" : ""} before{alertOnDay ? " + morning of due date" : ""}</p>
+                        </div>
+
+                        <div className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs border ${
+                          pushEnabled
+                            ? "bg-profit/5 border-profit/20 text-profit"
+                            : "bg-muted border-border text-muted-foreground"
+                        }`}>
+                          <BellRing className="w-3.5 h-3.5" />
+                          {pushEnabled ? (
+                            <span>Push notifications active</span>
+                          ) : (
+                            <>
+                              <span>Push notifications not enabled</span>
+                              <button
+                                onClick={handleEnablePush}
+                                className="ml-auto text-primary hover:underline font-medium"
+                              >
+                                Enable
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Adjustment History */}
             {capitalAdjustments.length > 0 && (
               <div className="mt-2 space-y-1.5 max-h-48 overflow-y-auto border-t border-border pt-3">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">History</p>

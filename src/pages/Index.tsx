@@ -125,6 +125,9 @@ const Index = () => {
             deleteCapitalAdjustment={deleteCapitalAdjustment}
             totalPnl={totalPnl}
             totalAdjustments={totalAdjustments}
+            accounts={accounts}
+            activeAccountId={activeAccountId}
+            onSelectAccount={setActiveAccountId}
           />
         );
       case "position":
