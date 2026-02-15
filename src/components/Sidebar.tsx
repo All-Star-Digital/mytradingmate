@@ -40,7 +40,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <h1 className="font-bold text-foreground text-lg leading-tight">Trade Mate</h1>
+              <h1 className="font-bold text-foreground text-lg leading-tight">My Trading Mate</h1>
               <p className="text-xs text-muted-foreground">Smart tools for traders</p>
             </div>
           )}
@@ -154,7 +154,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
           <LogOut className="w-4 h-4 shrink-0" />
           {!collapsed && "Sign Out"}
         </button>
-        {!collapsed && <p className="text-xs text-muted-foreground text-center mt-2">v1.0 • Trade Smarter</p>}
+        {!collapsed && <p className="text-xs text-muted-foreground text-center mt-2">v1.0 • My Trading Mate</p>}
       </div>
     </>
   );
@@ -168,7 +168,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
         </button>
         <div className="flex items-center gap-2">
           <TrendingUp className="w-5 h-5 text-primary" />
-          <span className="font-bold text-foreground">Trade Mate</span>
+          <span className="font-bold text-foreground">My Trading Mate</span>
         </div>
       </div>
 
