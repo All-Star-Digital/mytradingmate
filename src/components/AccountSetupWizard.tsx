@@ -181,7 +181,11 @@ const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) =
             </button>
           ) : (
             <button
-              onClick={onCancel}
+              onClick={() => {
+                setPlatformName("");
+                setCapitalInput("");
+                setCurrentStep(0);
+              }}
               className="flex-1 px-5 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
             >
               Done
