@@ -422,32 +422,38 @@ export type Database = {
       }
       trading_accounts: {
         Row: {
+          account_purpose: string
           bubble_color: string
           created_at: string
           id: string
           initial_capital: number
           is_locked: boolean
           name: string
+          trading_platform: string
           updated_at: string
           user_id: string
         }
         Insert: {
+          account_purpose?: string
           bubble_color?: string
           created_at?: string
           id?: string
           initial_capital?: number
           is_locked?: boolean
           name: string
+          trading_platform?: string
           updated_at?: string
           user_id: string
         }
         Update: {
+          account_purpose?: string
           bubble_color?: string
           created_at?: string
           id?: string
           initial_capital?: number
           is_locked?: boolean
           name?: string
+          trading_platform?: string
           updated_at?: string
           user_id?: string
         }

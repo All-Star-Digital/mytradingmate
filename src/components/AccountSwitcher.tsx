@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import type { TradingAccount } from "@/hooks/useTradeData";
 import AccountSetupWizard from "@/components/AccountSetupWizard";
+import type { AccountSetupData } from "@/components/AccountSetupWizard";
 
 interface AccountSwitcherProps {
   accounts: TradingAccount[];
   activeAccountId: string | null;
   onSelectAccount: (id: string) => void;
-  onAddAccount: (name: string, capital: number) => Promise<void>;
+  onAddAccount: (data: AccountSetupData) => Promise<void>;
   onSetInitialCapital?: (val: number) => void;
   onSetIsLocked?: (locked: boolean) => void;
   onRenameAccount: (id: string, name: string) => Promise<void>;
@@ -41,9 +42,9 @@ const AccountSwitcher = ({
     }
   }, [triggerNewAccount, onTriggerNewAccountHandled]);
 
-  const handleWizardComplete = async (name: string, capital: number) => {
-    await onAddAccount(name, capital);
-    onSetInitialCapital?.(capital);
+  const handleWizardComplete = async (data: AccountSetupData) => {
+    await onAddAccount(data);
+    onSetInitialCapital?.(data.initialCapital);
     onSetIsLocked?.(true);
     setShowAddForm(false);
     onNavigateToAccountManagement?.();
