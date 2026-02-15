@@ -108,15 +108,16 @@ const AssetValueCalculator = () => {
 
   const handleSave = async () => {
     if (!user) return;
-    if (!ticker || !purchasePrice || !quantity) {
-      toast.error("Please fill in ticker, purchase price, and quantity");
+    const effectiveTicker = ["Gold", "Silver"].includes(assetType) ? assetType : ticker;
+    if (!effectiveTicker || !purchasePrice || !quantity) {
+      toast.error("Please fill in required fields, purchase price, and quantity");
       return;
     }
     const { error } = await supabase.from("asset_records").insert({
       user_id: user.id,
       asset_type: assetType,
       custom_type_name: assetType === "Other" ? customTypeName : "",
-      ticker,
+      ticker: effectiveTicker,
       token_value: "",
       purchase_price: purchasePrice,
       purchase_date: format(purchaseDate, "yyyy-MM-dd"),
@@ -222,30 +223,32 @@ const AssetValueCalculator = () => {
             </div>
           )}
 
-          {/* Ticker */}
-          <div className="space-y-2">
-            <Label>{getTickerLabel()}</Label>
-            {assetType === "Crypto" && savedTickers.length > 0 && !isCustomTicker ? (
-              <div className="flex gap-2">
-                <Select value={ticker} onValueChange={setTicker}>
-                  <SelectTrigger><SelectValue placeholder="Select ticker" /></SelectTrigger>
-                  <SelectContent>
-                    {savedTickers.map((t) => (
-                      <SelectItem key={t} value={t}>{t}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button variant="outline" size="sm" onClick={() => { setIsCustomTicker(true); setTicker(""); }}>New</Button>
-              </div>
-            ) : (
-              <div className="flex gap-2">
-                <Input value={ticker} onChange={(e) => setTicker(e.target.value)} placeholder={assetType === "Crypto" ? "e.g. BTC" : assetType === "Shares" ? "e.g. AAPL" : "e.g. XAU"} />
-                {assetType === "Crypto" && savedTickers.length > 0 && (
-                  <Button variant="outline" size="sm" onClick={() => { setIsCustomTicker(false); setTicker(""); }}>List</Button>
-                )}
-              </div>
-            )}
-          </div>
+          {/* Ticker - hidden for Gold/Silver */}
+          {!["Gold", "Silver"].includes(assetType) && (
+            <div className="space-y-2">
+              <Label>{getTickerLabel()}</Label>
+              {assetType === "Crypto" && savedTickers.length > 0 && !isCustomTicker ? (
+                <div className="flex gap-2">
+                  <Select value={ticker} onValueChange={setTicker}>
+                    <SelectTrigger><SelectValue placeholder="Select ticker" /></SelectTrigger>
+                    <SelectContent>
+                      {savedTickers.map((t) => (
+                        <SelectItem key={t} value={t}>{t}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button variant="outline" size="sm" onClick={() => { setIsCustomTicker(true); setTicker(""); }}>New</Button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <Input value={ticker} onChange={(e) => setTicker(e.target.value)} placeholder={assetType === "Crypto" ? "e.g. BTC" : assetType === "Shares" ? "e.g. AAPL" : "e.g. Asset Name"} />
+                  {assetType === "Crypto" && savedTickers.length > 0 && (
+                    <Button variant="outline" size="sm" onClick={() => { setIsCustomTicker(false); setTicker(""); }}>List</Button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Gold/Silver unit */}
           {["Gold", "Silver"].includes(assetType) && (
