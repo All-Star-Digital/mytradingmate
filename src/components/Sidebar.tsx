@@ -87,6 +87,19 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
             {/* Account Management submenu */}
             {item.hasSubmenu && !collapsed && accountsOpen && (
               <div className="ml-5 mt-1 space-y-0.5 border-l-2 border-border pl-3">
+                {/* Account Settings */}
+                <button
+                  onClick={() => handleTabChange("settings")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "settings"
+                      ? "text-primary bg-primary/5"
+                      : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
+                  <Settings className="w-3.5 h-3.5 shrink-0" />
+                  <span>Account Settings</span>
+                </button>
                 {/* New Account Setup */}
                 <button
                   onClick={() => {
@@ -123,19 +136,6 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                 >
                   <Layers className="w-3.5 h-3.5 shrink-0" />
                   <span>DCA</span>
-                </button>
-                {/* Account Settings */}
-                <button
-                  onClick={() => handleTabChange("settings")}
-                  className={cn(
-                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-                    activeTab === "settings"
-                      ? "text-primary bg-primary/5"
-                      : "text-muted-foreground hover:text-foreground hover:bg-accent"
-                  )}
-                >
-                  <Settings className="w-3.5 h-3.5 shrink-0" />
-                  <span>Account Settings</span>
                 </button>
               </div>
             )}
