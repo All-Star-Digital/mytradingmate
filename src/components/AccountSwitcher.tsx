@@ -150,7 +150,7 @@ const AccountSwitcher = ({
         </div>
       )}
 
-      {showAddForm && (
+      {showAddForm && activeTab === "position" && (
         <div className="mt-3">
           <AccountSetupWizard
             onComplete={handleWizardComplete}
