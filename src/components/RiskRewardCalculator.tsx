@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, TrendingUp, Coins } from "lucide-react";
 import TokenPurchaseSection from "./risk-reward/TokenPurchaseSection";
 import ProfitRiskSetup from "./risk-reward/ProfitRiskSetup";
 import ProfitRiskResults from "./risk-reward/ProfitRiskResults";
+import AssetValueCalculator from "./AssetValueCalculator";
 
 interface RiskRewardCalculatorProps {
   accountSize?: number;
@@ -91,6 +92,9 @@ const RiskRewardCalculator = ({ accountSize = 0 }: RiskRewardCalculatorProps) =>
           />
         </div>
       )}
+
+      {/* Current Value of Assets */}
+      <AssetValueCalculator />
     </div>
   );
 };

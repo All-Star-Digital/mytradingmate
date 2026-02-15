@@ -35,6 +35,71 @@ export type Database = {
         }
         Relationships: []
       }
+      asset_records: {
+        Row: {
+          account_id: string | null
+          asset_type: string
+          created_at: string
+          current_price: string
+          current_value_dollar: number
+          custom_type_name: string
+          id: string
+          percent_change: number
+          purchase_date: string
+          purchase_price: string
+          quantity: string
+          ticker: string
+          token_value: string
+          unit: string
+          user_id: string
+          value_date: string
+        }
+        Insert: {
+          account_id?: string | null
+          asset_type?: string
+          created_at?: string
+          current_price?: string
+          current_value_dollar?: number
+          custom_type_name?: string
+          id?: string
+          percent_change?: number
+          purchase_date?: string
+          purchase_price?: string
+          quantity?: string
+          ticker?: string
+          token_value?: string
+          unit?: string
+          user_id: string
+          value_date?: string
+        }
+        Update: {
+          account_id?: string | null
+          asset_type?: string
+          created_at?: string
+          current_price?: string
+          current_value_dollar?: number
+          custom_type_name?: string
+          id?: string
+          percent_change?: number
+          purchase_date?: string
+          purchase_price?: string
+          quantity?: string
+          ticker?: string
+          token_value?: string
+          unit?: string
+          user_id?: string
+          value_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "asset_records_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       capital_adjustments: {
         Row: {
           account_id: string | null
