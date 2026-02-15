@@ -112,6 +112,7 @@ const Index = () => {
   const currentAccountSize = initialCapital + totalAdjustments + totalPnl - totalCommissions;
 
   const renderView = () => {
+    if (activeTab === "position") return null; // Wizard-only view, no content underneath
     switch (activeTab) {
       case "dashboard": return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} />;
       case "myaccounts":
@@ -130,22 +131,6 @@ const Index = () => {
             onSelectAccount={setActiveAccountId}
             fetchAllAccountsData={fetchAllAccountsData}
             fetchAllAdjustments={fetchAllAdjustments}
-          />
-        );
-      case "position":
-        return (
-          <PositionCalculator
-            accountSize={currentAccountSize}
-            initialCapital={initialCapital}
-            setInitialCapital={setInitialCapital}
-            capitalAdjustments={capitalAdjustments}
-            addCapitalAdjustment={addCapitalAdjustment}
-            updateCapitalAdjustment={updateCapitalAdjustment}
-            deleteCapitalAdjustment={deleteCapitalAdjustment}
-            totalPnl={totalPnl}
-            totalAdjustments={totalAdjustments}
-            isLocked={isLocked}
-            setIsLocked={setIsLocked}
           />
         );
       case "riskreward": return <RiskRewardCalculator accountSize={currentAccountSize} />;
