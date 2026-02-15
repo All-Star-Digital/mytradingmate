@@ -435,7 +435,16 @@ const DCACalculator = () => {
           <div className="px-6 pb-6 space-y-3">
             <p className="text-sm text-muted-foreground">Select Assets You Would Like to Add To Your DCA Portfolio</p>
             <div className="flex flex-wrap gap-2">
-              {["Crypto", "Shares", "ETFs", "Options", "Forex", "Commodities", "Bonds", "Other"].map((asset) => (
+              {[
+                { name: "Crypto", emoji: "🪙" },
+                { name: "Shares", emoji: "📈" },
+                { name: "ETFs", emoji: "📊" },
+                { name: "Options", emoji: "🎯" },
+                { name: "Forex", emoji: "💱" },
+                { name: "Commodities", emoji: "🛢️" },
+                { name: "Bonds", emoji: "🏦" },
+                { name: "Other", emoji: "📦" },
+              ].map(({ name: asset, emoji }) => (
                 <button
                   key={asset}
                   onClick={() =>
@@ -449,7 +458,7 @@ const DCACalculator = () => {
                       : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
                   }`}
                 >
-                  {asset}
+                  {emoji} {asset}
                 </button>
               ))}
             </div>
