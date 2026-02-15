@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Sun, Moon, User, Bell, BellOff, Target, Save, Check } from "lucide-react";
+import { Sun, Moon, User, Bell, BellOff, Target, Save, Check, KeyRound } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,6 +18,9 @@ const AccountSettings = () => {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -138,6 +141,61 @@ const AccountSettings = () => {
           />
           <p className="text-xs text-muted-foreground mt-1">Email cannot be changed</p>
         </div>
+      </div>
+
+      {/* Change Password */}
+      <div className="bg-card border border-border rounded-lg p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <KeyRound className="w-5 h-5 text-primary" />
+          <h3 className="font-semibold text-foreground">Change Password</h3>
+        </div>
+        <div>
+          <label className="text-sm text-muted-foreground block mb-1.5">New Password</label>
+          <input
+            type="password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder="Enter new password"
+            className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+          />
+        </div>
+        <div>
+          <label className="text-sm text-muted-foreground block mb-1.5">Confirm New Password</label>
+          <input
+            type="password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            placeholder="Confirm new password"
+            className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+          />
+        </div>
+        <button
+          onClick={async () => {
+            if (!newPassword || newPassword.length < 6) {
+              toast.error("Password must be at least 6 characters");
+              return;
+            }
+            if (newPassword !== confirmPassword) {
+              toast.error("Passwords do not match");
+              return;
+            }
+            setChangingPassword(true);
+            const { error } = await supabase.auth.updateUser({ password: newPassword });
+            setChangingPassword(false);
+            if (error) {
+              toast.error(error.message || "Failed to change password");
+            } else {
+              toast.success("Password changed successfully!");
+              setNewPassword("");
+              setConfirmPassword("");
+            }
+          }}
+          disabled={changingPassword || !newPassword || !confirmPassword}
+          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <KeyRound className="w-4 h-4" />
+          {changingPassword ? "Changing..." : "Change Password"}
+        </button>
       </div>
 
       {/* Trading Defaults */}
