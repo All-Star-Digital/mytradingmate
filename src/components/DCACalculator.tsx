@@ -9,6 +9,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { subscribeToPush, isPushSubscribed } from "@/lib/pushNotifications";
 import { toast } from "sonner";
+import DCATradeForm from "@/components/dca/DCATradeForm";
+import type { Trade } from "@/pages/Index";
+import type { CategoryTicker } from "@/hooks/useCategoryTickers";
 
 type Frequency = "weekly" | "biweekly" | "monthly";
 
@@ -18,7 +21,14 @@ const frequencyLabels: Record<Frequency, string> = {
   monthly: "Monthly",
 };
 
-const DCACalculator = () => {
+interface DCACalculatorProps {
+  addTrade?: (trade: Omit<Trade, "id">) => void;
+  categoryTickers?: CategoryTicker[];
+  getTickersForCategory?: (category: string) => CategoryTicker[];
+  currentBalance?: number;
+}
+
+const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory = () => [], currentBalance = 0 }: DCACalculatorProps) => {
   const { user } = useAuth();
   const [initialInput, setInitialInput] = useState("");
   const [initialBalance, setInitialBalance] = useState(0);
@@ -34,7 +44,7 @@ const DCACalculator = () => {
   const [alertOnDay, setAlertOnDay] = useState(true);
   const [pushEnabled, setPushEnabled] = useState(false);
   const [settingsId, setSettingsId] = useState<string | null>(null);
-  const [selectedAssets, setSelectedAssets] = useState<string[]>([]);
+  const [selectedAsset, setSelectedAsset] = useState<string | null>(null);
   const [assetsExpanded, setAssetsExpanded] = useState(true);
 
   // Load existing DCA settings
@@ -419,11 +429,11 @@ const DCACalculator = () => {
         >
           <div className="flex items-center gap-2">
             <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">3</span>
-            <h3 className="font-semibold text-foreground">Assets Purchased</h3>
+            <h3 className="font-semibold text-foreground">Select Asset Type You Would Like To Add To Your DCA Account Today</h3>
           </div>
           <div className="flex items-center gap-2">
-            {selectedAssets.length > 0 && (
-              <span className="text-xs text-muted-foreground">{selectedAssets.join(", ")}</span>
+            {selectedAsset && (
+              <span className="text-xs text-muted-foreground">{selectedAsset}</span>
             )}
             {assetsExpanded
               ? <ChevronDown className="w-4 h-4 text-muted-foreground" />
@@ -432,8 +442,8 @@ const DCACalculator = () => {
         </button>
 
         {assetsExpanded && (
-          <div className="px-6 pb-6 space-y-3">
-            <p className="text-sm text-muted-foreground">Select Assets You Would Like to Add To Your DCA Portfolio</p>
+          <div className="px-6 pb-6 space-y-4">
+            <p className="text-sm text-muted-foreground">Select an asset type to open the trade log</p>
             <div className="flex flex-wrap gap-2">
               {[
                 { name: "Crypto", emoji: "🪙" },
@@ -447,13 +457,9 @@ const DCACalculator = () => {
               ].map(({ name: asset, emoji }) => (
                 <button
                   key={asset}
-                  onClick={() =>
-                    setSelectedAssets((prev) =>
-                      prev.includes(asset) ? prev.filter((a) => a !== asset) : [...prev, asset]
-                    )
-                  }
+                  onClick={() => setSelectedAsset(selectedAsset === asset ? null : asset)}
                   className={`px-4 py-2 rounded-lg text-sm font-medium transition-all border ${
-                    selectedAssets.includes(asset)
+                    selectedAsset === asset
                       ? "bg-primary/10 border-primary/30 text-primary"
                       : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
                   }`}
@@ -462,6 +468,18 @@ const DCACalculator = () => {
                 </button>
               ))}
             </div>
+
+            {/* Inline Trade Form */}
+            {selectedAsset && addTrade && (
+              <DCATradeForm
+                category={selectedAsset}
+                addTrade={addTrade}
+                categoryTickers={categoryTickers}
+                getTickersForCategory={getTickersForCategory}
+                currentBalance={currentBalance}
+                onClose={() => setSelectedAsset(null)}
+              />
+            )}
           </div>
         )}
       </div>
