@@ -1,0 +1,1 @@
+ALTER TABLE public.trading_accounts ADD COLUMN bubble_color text NOT NULL DEFAULT '';

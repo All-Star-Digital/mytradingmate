@@ -8,6 +8,7 @@ export interface TradingAccount {
   name: string;
   initialCapital: number;
   isLocked: boolean;
+  bubbleColor: string;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -69,6 +70,7 @@ export function useTradeData() {
           name: a.name,
           initialCapital: Number(a.initial_capital),
           isLocked: a.is_locked,
+          bubbleColor: (a as any).bubble_color || '',
         }));
         setAccounts(mapped);
         setActiveAccountId(mapped[0].id);
@@ -120,7 +122,7 @@ export function useTradeData() {
       .select()
       .single();
     if (data) {
-      const mapped = { id: data.id, name: data.name, initialCapital: Number(data.initial_capital), isLocked: data.is_locked };
+      const mapped: TradingAccount = { id: data.id, name: data.name, initialCapital: Number(data.initial_capital), isLocked: data.is_locked, bubbleColor: (data as any).bubble_color || '' };
       setAccounts((prev) => [...prev, mapped]);
       setActiveAccountId(data.id);
     }

@@ -422,6 +422,7 @@ export type Database = {
       }
       trading_accounts: {
         Row: {
+          bubble_color: string
           created_at: string
           id: string
           initial_capital: number
@@ -431,6 +432,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          bubble_color?: string
           created_at?: string
           id?: string
           initial_capital?: number
@@ -440,6 +442,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          bubble_color?: string
           created_at?: string
           id?: string
           initial_capital?: number
