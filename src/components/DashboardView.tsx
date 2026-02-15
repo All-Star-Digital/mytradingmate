@@ -84,6 +84,7 @@ interface DashboardViewProps {
   fetchAllAccountsData: () => Promise<TradeWithAccount[]>;
   fetchAllAdjustments: () => Promise<AdjustmentWithAccount[]>;
   onSelectAccount?: (id: string) => void;
+  activeAccountId?: string | null;
 }
 
 // --- Shared stats computation ---
@@ -409,13 +410,12 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
   );
 };
 
-const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, fetchAllAccountsData, fetchAllAdjustments, onSelectAccount }: DashboardViewProps) => {
+const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, fetchAllAccountsData, fetchAllAdjustments, onSelectAccount, activeAccountId }: DashboardViewProps) => {
   const [showAllPlatforms, setShowAllPlatforms] = useState(false);
   const [allTrades, setAllTrades] = useState<TradeWithAccount[]>([]);
   const [allAdjustments, setAllAdjustments] = useState<AdjustmentWithAccount[]>([]);
   const [loadingAll, setLoadingAll] = useState(false);
 
-  // Refetch all-platforms data whenever toggled on, or when current-platform trades change while viewing all
   useEffect(() => {
     if (showAllPlatforms) {
       setLoadingAll(true);
@@ -429,36 +429,51 @@ const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, f
 
   const stats = useMemo(() => computeStats(trades), [trades]);
 
-  const fmtPnl = (v: number) => `${v >= 0 ? "+" : ""}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
   return (
     <div className="space-y-6">
+      {/* Account bubbles */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <button
+          onClick={() => setShowAllPlatforms(true)}
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all border ${
+            showAllPlatforms
+              ? "bg-primary/10 border-primary/30 text-primary"
+              : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+          }`}
+        >
+          <span className="text-base">📊</span>
+          All Accounts
+        </button>
+        {accounts.map((acc) => (
+          <button
+            key={acc.id}
+            onClick={() => { onSelectAccount?.(acc.id); setShowAllPlatforms(false); }}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all border ${
+              !showAllPlatforms && acc.id === activeAccountId
+                ? "bg-primary/10 border-primary/30 text-primary"
+                : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+            }`}
+          >
+            <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+            {acc.name}
+          </button>
+        ))}
+      </div>
+
+      {/* Header with balance */}
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-foreground">Dashboard</h2>
           <p className="text-muted-foreground text-sm mt-1">Your trading overview at a glance</p>
         </div>
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => setShowAllPlatforms(!showAllPlatforms)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
-              showAllPlatforms
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-card border-border text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Layers className="w-4 h-4" />
-            {showAllPlatforms ? "All Platforms" : "Current Platform"}
-          </button>
-          {!showAllPlatforms && (
-            <div className="bg-card border border-border rounded-lg px-6 py-4 animate-slide-up">
-              <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Account Balance</p>
-              <p className={`text-3xl font-bold font-mono mt-1 ${accountBalance >= 0 ? "text-profit" : "text-loss"}`}>
-                ${accountBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </p>
-            </div>
-          )}
-        </div>
+        {!showAllPlatforms && (
+          <div className="bg-card border border-border rounded-lg px-6 py-4 animate-slide-up">
+            <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Account Balance</p>
+            <p className={`text-3xl font-bold font-mono mt-1 ${accountBalance >= 0 ? "text-profit" : "text-loss"}`}>
+              ${accountBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </p>
+          </div>
+        )}
       </div>
 
       {showAllPlatforms ? (

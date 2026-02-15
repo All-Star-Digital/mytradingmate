@@ -114,7 +114,7 @@ const Index = () => {
   const renderView = () => {
     if (activeTab === "position") return null; // Wizard-only view, no content underneath
     switch (activeTab) {
-      case "dashboard": return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} />;
+      case "dashboard": return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} activeAccountId={activeAccountId} />;
       case "myaccounts":
         return (
           <MyAccounts
@@ -138,7 +138,7 @@ const Index = () => {
       case "riskreward": return <RiskRewardCalculator accountSize={currentAccountSize} />;
       case "journal": return <TradeJournal trades={trades} addTrade={addTrade} deleteTrade={deleteTrade} categoryTickers={categoryTickers} addTicker={addTicker} removeTicker={removeTicker} getTickersForCategory={getTickersForCategory} currentBalance={currentAccountSize} />;
       case "dca": return <DCACalculator />;
-      default: return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} />;
+      default: return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} activeAccountId={activeAccountId} />;
     }
   };
 
