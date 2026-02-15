@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet } from "lucide-react";
+import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import type { TradingAccount } from "@/hooks/useTradeData";
@@ -24,7 +24,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
   const { signOut } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [accountsOpen, setAccountsOpen] = useState(activeTab === "position" || activeTab === "dca" || activeTab === "myaccounts");
+  const [accountsOpen, setAccountsOpen] = useState(activeTab === "position" || activeTab === "dca" || activeTab === "myaccounts" || activeTab === "settings");
 
   const handleTabChange = (tab: string) => {
     onTabChange(tab);
@@ -63,7 +63,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
                 collapsed && "justify-center px-0",
-                activeTab === item.id || (item.id === "position" && (activeTab === "dca" || activeTab === "myaccounts"))
+                activeTab === item.id || (item.id === "position" && (activeTab === "dca" || activeTab === "myaccounts" || activeTab === "settings"))
                   ? "bg-primary/10 text-primary glow-primary"
                   : "text-muted-foreground hover:text-foreground hover:bg-accent"
               )}
@@ -123,6 +123,19 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                 >
                   <Layers className="w-3.5 h-3.5 shrink-0" />
                   <span>DCA</span>
+                </button>
+                {/* Account Settings */}
+                <button
+                  onClick={() => handleTabChange("settings")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "settings"
+                      ? "text-primary bg-primary/5"
+                      : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
+                  <Settings className="w-3.5 h-3.5 shrink-0" />
+                  <span>Account Settings</span>
                 </button>
               </div>
             )}

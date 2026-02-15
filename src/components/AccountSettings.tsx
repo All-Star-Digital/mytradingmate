@@ -1,0 +1,233 @@
+import { useState, useEffect } from "react";
+import { Sun, Moon, User, Bell, BellOff, Target, Save, Check } from "lucide-react";
+import { useTheme } from "next-themes";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+const ASSET_OPTIONS = ["Crypto", "Shares", "ETFs", "Options", "Forex", "Commodities", "Bonds", "Other"];
+
+const AccountSettings = () => {
+  const { user } = useAuth();
+  const { theme, setTheme } = useTheme();
+
+  const [displayName, setDisplayName] = useState("");
+  const [defaultRisk, setDefaultRisk] = useState("2");
+  const [preferredAssets, setPreferredAssets] = useState<string[]>([]);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    const load = async () => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("display_name, default_risk_percent, preferred_assets, notifications_enabled")
+        .eq("user_id", user.id)
+        .single();
+      if (data) {
+        setDisplayName((data as any).display_name || "");
+        setDefaultRisk(String((data as any).default_risk_percent ?? 2));
+        setPreferredAssets((data as any).preferred_assets || []);
+        setNotificationsEnabled((data as any).notifications_enabled ?? true);
+      }
+      setLoaded(true);
+    };
+    load();
+  }, [user]);
+
+  const handleSave = async () => {
+    if (!user) return;
+    setSaving(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        display_name: displayName,
+        default_risk_percent: parseFloat(defaultRisk) || 2,
+        preferred_assets: preferredAssets,
+        notifications_enabled: notificationsEnabled,
+      } as any)
+      .eq("user_id", user.id);
+
+    setSaving(false);
+    if (error) {
+      toast.error("Failed to save settings");
+    } else {
+      setSaved(true);
+      toast.success("Settings saved!");
+      setTimeout(() => setSaved(false), 2000);
+    }
+  };
+
+  const toggleAsset = (asset: string) => {
+    setPreferredAssets((prev) =>
+      prev.includes(asset) ? prev.filter((a) => a !== asset) : [...prev, asset]
+    );
+  };
+
+  if (!loaded) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <p className="text-muted-foreground">Loading settings...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 max-w-2xl">
+      <div>
+        <h2 className="text-2xl font-bold text-foreground">Account Settings</h2>
+        <p className="text-muted-foreground text-sm mt-1">Manage your profile, preferences, and app settings</p>
+      </div>
+
+      {/* Theme Selection */}
+      <div className="bg-card border border-border rounded-lg p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          {theme === "dark" ? <Moon className="w-5 h-5 text-primary" /> : <Sun className="w-5 h-5 text-primary" />}
+          <h3 className="font-semibold text-foreground">Appearance</h3>
+        </div>
+        <div className="flex gap-3">
+          <button
+            onClick={() => setTheme("light")}
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-medium transition-all border ${
+              theme === "light"
+                ? "bg-primary/10 border-primary/30 text-primary"
+                : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+            }`}
+          >
+            <Sun className="w-4 h-4" />
+            Light
+          </button>
+          <button
+            onClick={() => setTheme("dark")}
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-medium transition-all border ${
+              theme === "dark"
+                ? "bg-primary/10 border-primary/30 text-primary"
+                : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+            }`}
+          >
+            <Moon className="w-4 h-4" />
+            Dark
+          </button>
+        </div>
+      </div>
+
+      {/* Profile Info */}
+      <div className="bg-card border border-border rounded-lg p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <User className="w-5 h-5 text-primary" />
+          <h3 className="font-semibold text-foreground">Profile</h3>
+        </div>
+        <div>
+          <label className="text-sm text-muted-foreground block mb-1.5">Display Name</label>
+          <input
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            placeholder="Your display name"
+            className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+          />
+        </div>
+        <div>
+          <label className="text-sm text-muted-foreground block mb-1.5">Email</label>
+          <input
+            value={user?.email || ""}
+            disabled
+            className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground/60 text-sm disabled:cursor-not-allowed"
+          />
+          <p className="text-xs text-muted-foreground mt-1">Email cannot be changed</p>
+        </div>
+      </div>
+
+      {/* Trading Defaults */}
+      <div className="bg-card border border-border rounded-lg p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <Target className="w-5 h-5 text-primary" />
+          <h3 className="font-semibold text-foreground">Trading Defaults</h3>
+        </div>
+        <div>
+          <label className="text-sm text-muted-foreground block mb-1.5">Default Risk per Trade (%)</label>
+          <input
+            type="number"
+            value={defaultRisk}
+            onChange={(e) => setDefaultRisk(e.target.value)}
+            placeholder="2"
+            min="0.1"
+            max="100"
+            step="0.1"
+            className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+          />
+        </div>
+        <div>
+          <label className="text-sm text-muted-foreground block mb-2">Preferred Asset Types</label>
+          <div className="flex flex-wrap gap-2">
+            {ASSET_OPTIONS.map((asset) => (
+              <button
+                key={asset}
+                onClick={() => toggleAsset(asset)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
+                  preferredAssets.includes(asset)
+                    ? "bg-primary/10 border-primary/30 text-primary"
+                    : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+                }`}
+              >
+                {asset}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Notifications */}
+      <div className="bg-card border border-border rounded-lg p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <Bell className="w-5 h-5 text-primary" />
+          <h3 className="font-semibold text-foreground">Notifications</h3>
+        </div>
+        <button
+          onClick={() => setNotificationsEnabled(!notificationsEnabled)}
+          className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all border ${
+            notificationsEnabled
+              ? "bg-primary/10 border-primary/30 text-primary"
+              : "bg-muted border-border text-muted-foreground"
+          }`}
+        >
+          {notificationsEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
+          <span className="flex-1 text-left">
+            {notificationsEnabled ? "Notifications enabled" : "Notifications disabled"}
+          </span>
+          <div className={`w-10 h-5 rounded-full transition-all relative ${notificationsEnabled ? "bg-primary" : "bg-border"}`}>
+            <div className={`w-4 h-4 rounded-full bg-background absolute top-0.5 transition-all ${notificationsEnabled ? "left-5.5" : "left-0.5"}`} />
+          </div>
+        </button>
+        <p className="text-xs text-muted-foreground">
+          Receive DCA reminders and trade alerts via push notifications
+        </p>
+      </div>
+
+      {/* Save Button */}
+      <button
+        onClick={handleSave}
+        disabled={saving}
+        className="w-full flex items-center justify-center gap-2 px-5 py-3 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+      >
+        {saved ? (
+          <>
+            <Check className="w-4 h-4" />
+            Saved!
+          </>
+        ) : saving ? (
+          "Saving..."
+        ) : (
+          <>
+            <Save className="w-4 h-4" />
+            Save Settings
+          </>
+        )}
+      </button>
+    </div>
+  );
+};
+
+export default AccountSettings;
