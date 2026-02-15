@@ -276,6 +276,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_url: string
           created_at: string
           default_risk_percent: number
           display_name: string
@@ -286,6 +287,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          avatar_url?: string
           created_at?: string
           default_risk_percent?: number
           display_name?: string
@@ -296,6 +298,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          avatar_url?: string
           created_at?: string
           default_risk_percent?: number
           display_name?: string
