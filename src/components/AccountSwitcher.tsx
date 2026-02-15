@@ -51,9 +51,8 @@ const AccountSwitcher = ({
 
   return (
     <div>
-      {activeTab !== "position" && activeTab !== "myaccounts" && (
+      {(activeTab === "dashboard" || activeTab === "myaccounts") && (
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Individual account bubbles */}
           {accounts.map((acc) => (
             <button
               key={acc.id}
