@@ -35,15 +35,24 @@ const ResetPasswordPage = () => {
 
     setLoading(true);
     setError("");
-    const { error } = await supabase.auth.updateUser({ password });
-    setLoading(false);
-
+    const { error, data } = await supabase.auth.updateUser({ password });
     if (error) {
+      setLoading(false);
       setError(error.message);
-    } else {
-      setSuccess(true);
-      setTimeout(() => navigate("/"), 2000);
+      return;
     }
+
+    // Update last_password_changed_at in profiles
+    if (data.user) {
+      await supabase
+        .from("profiles")
+        .update({ last_password_changed_at: new Date().toISOString() })
+        .eq("user_id", data.user.id);
+    }
+
+    setLoading(false);
+    setSuccess(true);
+    setTimeout(() => navigate("/"), 2000);
   };
 
   // Password strength
