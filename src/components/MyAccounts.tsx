@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useAuth } from "@/hooks/useAuth";
 import { subscribeToPush, isPushSubscribed } from "@/lib/pushNotifications";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import type { CapitalAdjustment } from "@/pages/Index";
 import type { TradingAccount } from "@/hooks/useTradeData";
 
@@ -87,6 +88,7 @@ const MyAccounts = ({
   const [accountSummaries, setAccountSummaries] = useState<AccountSummary[]>([]);
   const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
   const [editAccountName, setEditAccountName] = useState("");
+  const [editAccountCapital, setEditAccountCapital] = useState("");
   const loadAccountSummaries = useCallback(async () => {
     if (accounts.length === 0) return;
     const [allTrades, allAdj] = await Promise.all([
@@ -226,35 +228,46 @@ const MyAccounts = ({
                     {isSummaryProfit ? <TrendingUp className="w-5 h-5 text-profit" /> : <TrendingDown className="w-5 h-5 text-loss" />}
                     <div>
                       {editingAccountId === summary.accountId ? (
-                        <div className="flex items-center gap-2">
-                          <input
-                            value={editAccountName}
-                            onChange={(e) => setEditAccountName(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" && editAccountName.trim()) {
-                                onRenameAccount(summary.accountId, editAccountName.trim());
-                                setEditingAccountId(null);
-                                loadAccountSummaries();
-                              }
-                            }}
-                            className="bg-muted border border-border rounded px-2 py-1 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
-                            autoFocus
-                          />
-                          <button
-                            onClick={async () => {
-                              if (editAccountName.trim()) {
-                                await onRenameAccount(summary.accountId, editAccountName.trim());
-                                setEditingAccountId(null);
-                                loadAccountSummaries();
-                              }
-                            }}
-                            className="p-1 text-profit hover:bg-profit/10 rounded"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                          </button>
-                          <button onClick={() => setEditingAccountId(null)} className="p-1 text-loss hover:bg-loss/10 rounded">
-                            <X className="w-3.5 h-3.5" />
-                          </button>
+                        <div className="space-y-2">
+                          <div>
+                            <label className="text-[10px] text-muted-foreground uppercase">Account Name</label>
+                            <input
+                              value={editAccountName}
+                              onChange={(e) => setEditAccountName(e.target.value)}
+                              className="w-full bg-muted border border-border rounded px-2 py-1 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
+                              autoFocus
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10px] text-muted-foreground uppercase">Initial Capital ($)</label>
+                            <input
+                              type="number"
+                              value={editAccountCapital}
+                              onChange={(e) => setEditAccountCapital(e.target.value)}
+                              className="w-full bg-muted border border-border rounded px-2 py-1 text-sm font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
+                            />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={async () => {
+                                if (editAccountName.trim()) {
+                                  await onRenameAccount(summary.accountId, editAccountName.trim());
+                                  const capVal = parseFloat(editAccountCapital);
+                                  if (!isNaN(capVal) && capVal >= 0) {
+                                    await supabase.from("trading_accounts").update({ initial_capital: capVal }).eq("id", summary.accountId);
+                                  }
+                                  setEditingAccountId(null);
+                                  loadAccountSummaries();
+                                }
+                              }}
+                              className="flex items-center gap-1 px-2 py-1 text-xs text-profit hover:bg-profit/10 rounded font-medium"
+                            >
+                              <Check className="w-3.5 h-3.5" /> Save
+                            </button>
+                            <button onClick={() => setEditingAccountId(null)} className="flex items-center gap-1 px-2 py-1 text-xs text-loss hover:bg-loss/10 rounded font-medium">
+                              <X className="w-3.5 h-3.5" /> Cancel
+                            </button>
+                          </div>
                         </div>
                       ) : (
                         <>
@@ -274,6 +287,7 @@ const MyAccounts = ({
                       onClick={() => {
                         setEditingAccountId(summary.accountId);
                         setEditAccountName(summary.name);
+                        setEditAccountCapital(summary.initialCapital.toString());
                       }}
                       className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
                       title="Rename account"
