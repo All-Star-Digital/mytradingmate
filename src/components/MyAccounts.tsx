@@ -237,6 +237,11 @@ const MyAccounts = ({
                 className={`border rounded-lg p-5 transition-all ${
                   isSummaryProfit ? "bg-profit/5 border-profit/20" : "bg-loss/5 border-loss/20"
                 } ${isActive ? "ring-2 ring-primary/40" : "opacity-80"}`}
+                style={summary.bubbleColor ? {
+                  borderColor: `hsl(${summary.bubbleColor} / 0.3)`,
+                  backgroundColor: `hsl(${summary.bubbleColor} / 0.05)`,
+                  ...(isActive ? { boxShadow: `0 0 0 2px hsl(${summary.bubbleColor} / 0.4)` } : {}),
+                } : undefined}
               >
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-3">
