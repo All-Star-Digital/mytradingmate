@@ -163,6 +163,8 @@ const AssetValueCalculator = () => {
       toast.success("Record saved");
       resetForm();
       fetchRecords();
+      fetchSavedOtherAssets();
+      fetchSavedTickers();
     }
   };
 
