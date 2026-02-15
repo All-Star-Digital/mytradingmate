@@ -37,6 +37,8 @@ const AssetValueCalculator = () => {
   const [customTypeName, setCustomTypeName] = useState("");
   const [ticker, setTicker] = useState("");
   const [tokenValue, setTokenValue] = useState("");
+  const [savedTickers, setSavedTickers] = useState<string[]>([]);
+  const [isCustomTicker, setIsCustomTicker] = useState(true);
   const [purchasePrice, setPurchasePrice] = useState("");
   const [purchaseDate, setPurchaseDate] = useState<Date>(new Date());
   const [quantity, setQuantity] = useState("");
@@ -46,8 +48,23 @@ const AssetValueCalculator = () => {
   const [savedRecords, setSavedRecords] = useState<AssetRecord[]>([]);
 
   useEffect(() => {
-    if (user) fetchRecords();
+    if (user) {
+      fetchRecords();
+      fetchSavedTickers();
+    }
   }, [user]);
+
+  const fetchSavedTickers = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("asset_records")
+      .select("ticker, asset_type")
+      .eq("user_id", user.id);
+    if (data) {
+      const unique = [...new Set(data.filter(d => d.asset_type === "Crypto").map(d => d.ticker))];
+      setSavedTickers(unique);
+    }
+  };
 
   const fetchRecords = async () => {
     if (!user) return;
@@ -100,7 +117,7 @@ const AssetValueCalculator = () => {
       asset_type: assetType,
       custom_type_name: assetType === "Other" ? customTypeName : "",
       ticker,
-      token_value: assetType === "Crypto" ? tokenValue : "",
+      token_value: "",
       purchase_price: purchasePrice,
       purchase_date: format(purchaseDate, "yyyy-MM-dd"),
       quantity,
@@ -205,18 +222,29 @@ const AssetValueCalculator = () => {
             </div>
           )}
 
-          {/* Crypto Token Value */}
-          {assetType === "Crypto" && (
-            <div className="space-y-2">
-              <Label>Token Value (Market Cap / Info)</Label>
-              <Input value={tokenValue} onChange={(e) => setTokenValue(e.target.value)} placeholder="e.g. $50B" />
-            </div>
-          )}
-
           {/* Ticker */}
           <div className="space-y-2">
             <Label>{getTickerLabel()}</Label>
-            <Input value={ticker} onChange={(e) => setTicker(e.target.value)} placeholder={assetType === "Crypto" ? "e.g. BTC" : assetType === "Shares" ? "e.g. AAPL" : "e.g. XAU"} />
+            {assetType === "Crypto" && savedTickers.length > 0 && !isCustomTicker ? (
+              <div className="flex gap-2">
+                <Select value={ticker} onValueChange={setTicker}>
+                  <SelectTrigger><SelectValue placeholder="Select ticker" /></SelectTrigger>
+                  <SelectContent>
+                    {savedTickers.map((t) => (
+                      <SelectItem key={t} value={t}>{t}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button variant="outline" size="sm" onClick={() => { setIsCustomTicker(true); setTicker(""); }}>New</Button>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <Input value={ticker} onChange={(e) => setTicker(e.target.value)} placeholder={assetType === "Crypto" ? "e.g. BTC" : assetType === "Shares" ? "e.g. AAPL" : "e.g. XAU"} />
+                {assetType === "Crypto" && savedTickers.length > 0 && (
+                  <Button variant="outline" size="sm" onClick={() => { setIsCustomTicker(false); setTicker(""); }}>List</Button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Gold/Silver unit */}
@@ -236,7 +264,7 @@ const AssetValueCalculator = () => {
           {/* Purchase Price */}
           <div className="space-y-2">
             <Label>{getPriceLabel()}</Label>
-            <Input type="number" value={purchasePrice} onChange={(e) => setPurchasePrice(e.target.value)} placeholder="0.00" />
+            <Input type="text" inputMode="decimal" value={purchasePrice} onChange={(e) => { const v = e.target.value; if (/^\d*\.?\d{0,20}$/.test(v) || v === "") setPurchasePrice(v); }} placeholder="0.00" />
           </div>
 
           {/* Purchase Date */}
