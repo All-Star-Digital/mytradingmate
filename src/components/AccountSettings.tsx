@@ -1,17 +1,25 @@
 import { useState, useEffect } from "react";
-import { Sun, Moon, User, Bell, BellOff, Target, Save, Check, KeyRound } from "lucide-react";
+import { Sun, Moon, User, Bell, BellOff, Target, Save, Check, KeyRound, Smile } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import AvatarUpload from "@/components/settings/AvatarUpload";
+import EmojiPicker from "@/components/settings/EmojiPicker";
 
 const ASSET_OPTIONS = ["Crypto", "Shares", "ETFs", "Options", "Forex", "Commodities", "Bonds", "Other"];
+
+const ASSET_EMOJIS: Record<string, string> = {
+  Crypto: "🪙", Shares: "📈", ETFs: "📊", Options: "🎯",
+  Forex: "💱", Commodities: "🛢️", Bonds: "📜", Other: "📦",
+};
 
 const AccountSettings = () => {
   const { user } = useAuth();
   const { theme, setTheme } = useTheme();
 
   const [displayName, setDisplayName] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState("");
   const [defaultRisk, setDefaultRisk] = useState("2");
   const [preferredAssets, setPreferredAssets] = useState<string[]>([]);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
@@ -21,17 +29,19 @@ const AccountSettings = () => {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
   useEffect(() => {
     if (!user) return;
     const load = async () => {
       const { data } = await supabase
         .from("profiles")
-        .select("display_name, default_risk_percent, preferred_assets, notifications_enabled")
+        .select("display_name, default_risk_percent, preferred_assets, notifications_enabled, avatar_url")
         .eq("user_id", user.id)
         .single();
       if (data) {
         setDisplayName((data as any).display_name || "");
+        setAvatarUrl((data as any).avatar_url || "");
         setDefaultRisk(String((data as any).default_risk_percent ?? 2));
         setPreferredAssets((data as any).preferred_assets || []);
         setNotificationsEnabled((data as any).notifications_enabled ?? true);
@@ -59,7 +69,7 @@ const AccountSettings = () => {
       toast.error("Failed to save settings");
     } else {
       setSaved(true);
-      toast.success("Settings saved!");
+      toast.success("✅ Settings saved!");
       setTimeout(() => setSaved(false), 2000);
     }
   };
@@ -70,10 +80,14 @@ const AccountSettings = () => {
     );
   };
 
+  const insertEmojiToName = (emoji: string) => {
+    setDisplayName((prev) => prev + emoji);
+  };
+
   if (!loaded) {
     return (
       <div className="flex items-center justify-center h-64">
-        <p className="text-muted-foreground">Loading settings...</p>
+        <p className="text-muted-foreground">⏳ Loading settings...</p>
       </div>
     );
   }
@@ -81,15 +95,30 @@ const AccountSettings = () => {
   return (
     <div className="space-y-6 max-w-2xl">
       <div>
-        <h2 className="text-2xl font-bold text-foreground">Account Settings</h2>
-        <p className="text-muted-foreground text-sm mt-1">Manage your profile, preferences, and app settings</p>
+        <h2 className="text-2xl font-bold text-foreground">⚙️ Account Settings</h2>
+        <p className="text-muted-foreground text-sm mt-1">✨ Manage your profile, preferences, and app settings</p>
+      </div>
+
+      {/* Profile Picture & Info */}
+      <div className="bg-card border border-border rounded-lg p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <h3 className="font-semibold text-foreground">🖼️ Profile Picture</h3>
+        </div>
+        {user && (
+          <AvatarUpload
+            userId={user.id}
+            avatarUrl={avatarUrl}
+            displayName={displayName}
+            onAvatarChange={setAvatarUrl}
+          />
+        )}
       </div>
 
       {/* Theme Selection */}
       <div className="bg-card border border-border rounded-lg p-6 space-y-4">
         <div className="flex items-center gap-2">
           {theme === "dark" ? <Moon className="w-5 h-5 text-primary" /> : <Sun className="w-5 h-5 text-primary" />}
-          <h3 className="font-semibold text-foreground">Appearance</h3>
+          <h3 className="font-semibold text-foreground">🎨 Appearance</h3>
         </div>
         <div className="flex gap-3">
           <button
@@ -100,8 +129,7 @@ const AccountSettings = () => {
                 : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
             }`}
           >
-            <Sun className="w-4 h-4" />
-            Light
+            ☀️ Light
           </button>
           <button
             onClick={() => setTheme("dark")}
@@ -111,8 +139,7 @@ const AccountSettings = () => {
                 : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
             }`}
           >
-            <Moon className="w-4 h-4" />
-            Dark
+            🌙 Dark
           </button>
         </div>
       </div>
@@ -121,25 +148,40 @@ const AccountSettings = () => {
       <div className="bg-card border border-border rounded-lg p-6 space-y-4">
         <div className="flex items-center gap-2">
           <User className="w-5 h-5 text-primary" />
-          <h3 className="font-semibold text-foreground">Profile</h3>
+          <h3 className="font-semibold text-foreground">👤 Profile</h3>
         </div>
         <div>
-          <label className="text-sm text-muted-foreground block mb-1.5">Display Name</label>
-          <input
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            placeholder="Your display name"
-            className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-          />
+          <label className="text-sm text-muted-foreground block mb-1.5">✏️ Display Name</label>
+          <div className="relative">
+            <input
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="Your display name (add emojis! 🚀)"
+              className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 pr-10 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+            />
+            <button
+              type="button"
+              onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md hover:bg-primary/10 transition-colors"
+            >
+              <Smile className="w-4 h-4 text-muted-foreground hover:text-primary" />
+            </button>
+            {showEmojiPicker && (
+              <EmojiPicker
+                onSelect={insertEmojiToName}
+                onClose={() => setShowEmojiPicker(false)}
+              />
+            )}
+          </div>
         </div>
         <div>
-          <label className="text-sm text-muted-foreground block mb-1.5">Email</label>
+          <label className="text-sm text-muted-foreground block mb-1.5">📧 Email</label>
           <input
             value={user?.email || ""}
             disabled
             className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground/60 text-sm disabled:cursor-not-allowed"
           />
-          <p className="text-xs text-muted-foreground mt-1">Email cannot be changed</p>
+          <p className="text-xs text-muted-foreground mt-1">🔒 Email cannot be changed</p>
         </div>
       </div>
 
@@ -147,10 +189,10 @@ const AccountSettings = () => {
       <div className="bg-card border border-border rounded-lg p-6 space-y-4">
         <div className="flex items-center gap-2">
           <KeyRound className="w-5 h-5 text-primary" />
-          <h3 className="font-semibold text-foreground">Change Password</h3>
+          <h3 className="font-semibold text-foreground">🔐 Change Password</h3>
         </div>
         <div>
-          <label className="text-sm text-muted-foreground block mb-1.5">New Password</label>
+          <label className="text-sm text-muted-foreground block mb-1.5">🔑 New Password</label>
           <input
             type="password"
             value={newPassword}
@@ -169,16 +211,17 @@ const AccountSettings = () => {
             const color = level === "Weak" ? "bg-destructive" : level === "Medium" ? "bg-yellow-500" : "bg-profit";
             const textColor = level === "Weak" ? "text-destructive" : level === "Medium" ? "text-yellow-500" : "text-profit";
             const width = level === "Weak" ? "w-1/3" : level === "Medium" ? "w-2/3" : "w-full";
+            const levelEmoji = level === "Weak" ? "😟" : level === "Medium" ? "😐" : "💪";
             return (
               <div className="mt-2 space-y-1.5">
                 <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
                   <div className={`h-full ${color} ${width} rounded-full transition-all duration-300`} />
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className={`text-xs font-medium ${textColor}`}>{level}</span>
+                  <span className={`text-xs font-medium ${textColor}`}>{levelEmoji} {level}</span>
                   <span className="text-xs text-muted-foreground">
                     {!hasLength && "8+ chars • "}{!hasUpper && "uppercase • "}{!hasNumber && "number • "}{!hasSpecial && "symbol"}
-                    {hasLength && hasUpper && hasNumber && hasSpecial && "Great password!"}
+                    {hasLength && hasUpper && hasNumber && hasSpecial && "🎉 Great password!"}
                   </span>
                 </div>
               </div>
@@ -186,7 +229,7 @@ const AccountSettings = () => {
           })()}
         </div>
         <div>
-          <label className="text-sm text-muted-foreground block mb-1.5">Confirm New Password</label>
+          <label className="text-sm text-muted-foreground block mb-1.5">🔁 Confirm New Password</label>
           <input
             type="password"
             value={confirmPassword}
@@ -211,10 +254,9 @@ const AccountSettings = () => {
             if (error) {
               toast.error(error.message || "Failed to change password");
             } else {
-              toast.success("Password changed successfully!");
+              toast.success("🔐 Password changed successfully!");
               setNewPassword("");
               setConfirmPassword("");
-              // Update last_password_changed_at
               await supabase
                 .from("profiles")
                 .update({ last_password_changed_at: new Date().toISOString() } as any)
@@ -225,7 +267,7 @@ const AccountSettings = () => {
           className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <KeyRound className="w-4 h-4" />
-          {changingPassword ? "Changing..." : "Change Password"}
+          {changingPassword ? "Changing..." : "🔐 Change Password"}
         </button>
       </div>
 
@@ -233,10 +275,10 @@ const AccountSettings = () => {
       <div className="bg-card border border-border rounded-lg p-6 space-y-4">
         <div className="flex items-center gap-2">
           <Target className="w-5 h-5 text-primary" />
-          <h3 className="font-semibold text-foreground">Trading Defaults</h3>
+          <h3 className="font-semibold text-foreground">📐 Trading Defaults</h3>
         </div>
         <div>
-          <label className="text-sm text-muted-foreground block mb-1.5">Default Risk per Trade (%)</label>
+          <label className="text-sm text-muted-foreground block mb-1.5">⚠️ Default Risk per Trade (%)</label>
           <input
             type="number"
             value={defaultRisk}
@@ -249,7 +291,7 @@ const AccountSettings = () => {
           />
         </div>
         <div>
-          <label className="text-sm text-muted-foreground block mb-2">Preferred Asset Types</label>
+          <label className="text-sm text-muted-foreground block mb-2">🏷️ Preferred Asset Types</label>
           <div className="flex flex-wrap gap-2">
             {ASSET_OPTIONS.map((asset) => (
               <button
@@ -261,7 +303,7 @@ const AccountSettings = () => {
                     : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
                 }`}
               >
-                {asset}
+                {ASSET_EMOJIS[asset] || "📦"} {asset}
               </button>
             ))}
           </div>
@@ -272,7 +314,7 @@ const AccountSettings = () => {
       <div className="bg-card border border-border rounded-lg p-6 space-y-4">
         <div className="flex items-center gap-2">
           <Bell className="w-5 h-5 text-primary" />
-          <h3 className="font-semibold text-foreground">Notifications</h3>
+          <h3 className="font-semibold text-foreground">🔔 Notifications</h3>
         </div>
         <button
           onClick={() => setNotificationsEnabled(!notificationsEnabled)}
@@ -284,14 +326,14 @@ const AccountSettings = () => {
         >
           {notificationsEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
           <span className="flex-1 text-left">
-            {notificationsEnabled ? "Notifications enabled" : "Notifications disabled"}
+            {notificationsEnabled ? "🔔 Notifications enabled" : "🔕 Notifications disabled"}
           </span>
           <div className={`w-10 h-5 rounded-full transition-all relative ${notificationsEnabled ? "bg-primary" : "bg-border"}`}>
             <div className={`w-4 h-4 rounded-full bg-background absolute top-0.5 transition-all ${notificationsEnabled ? "left-5.5" : "left-0.5"}`} />
           </div>
         </button>
         <p className="text-xs text-muted-foreground">
-          Receive DCA reminders and trade alerts via push notifications
+          📬 Receive DCA reminders and trade alerts via push notifications
         </p>
       </div>
 
@@ -304,14 +346,14 @@ const AccountSettings = () => {
         {saved ? (
           <>
             <Check className="w-4 h-4" />
-            Saved!
+            ✅ Saved!
           </>
         ) : saving ? (
-          "Saving..."
+          "⏳ Saving..."
         ) : (
           <>
             <Save className="w-4 h-4" />
-            Save Settings
+            💾 Save Settings
           </>
         )}
       </button>
