@@ -21,6 +21,19 @@ const TIMEZONE_LABELS: Record<TimezoneOption, string> = {
 
 const DEFAULT_CATEGORIES = ["All", "Forex", "Crypto", "ETFs", "Stocks", "Options", "Futures"];
 
+const CATEGORY_EMOJIS: Record<string, string> = {
+  All: "📋",
+  Forex: "💱",
+  Crypto: "🪙",
+  ETFs: "📊",
+  Stocks: "📈",
+  Options: "🎯",
+  Futures: "⏳",
+  Commodities: "🛢️",
+  Bonds: "🏦",
+  Other: "📦",
+};
+
 const formatTimeForTz = (isoDate: string, time: string, tz: TimezoneOption): string => {
   if (!isoDate || !time) return "";
   try {
@@ -331,7 +344,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-foreground">Trade Journal</h2>
+          <h2 className="text-2xl font-bold text-foreground">📓 Trade Journal</h2>
           <p className="text-muted-foreground text-sm mt-1">Log and review your trades</p>
         </div>
         <div className="flex items-center gap-3">
@@ -382,7 +395,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
               className={selectClass}
             >
               {allCategories.filter((c) => c !== "All").map((cat) => (
-                <option key={cat} value={cat}>{cat}</option>
+                <option key={cat} value={cat}>{CATEGORY_EMOJIS[cat] ? `${CATEGORY_EMOJIS[cat]} ` : ""}{cat}</option>
               ))}
             </select>
           </div>
@@ -431,7 +444,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   : "bg-muted text-muted-foreground hover:text-foreground hover:bg-accent"
               }`}
             >
-              {cat}
+              {CATEGORY_EMOJIS[cat] ? `${CATEGORY_EMOJIS[cat]} ` : ""}{cat}
               {cat !== "All" && (() => {
                 const tradeCount = trades.filter((t) => t.category === cat).length;
                 const tickerCount = getTickersForCategory(cat).length;
@@ -464,7 +477,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
       {showForm && (
         <div className="bg-card border border-primary/20 rounded-lg p-6 animate-slide-up glow-primary">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-foreground">Log Trade</h3>
+            <h3 className="font-semibold text-foreground">✏️ Log Trade</h3>
             <div className="flex items-center gap-3">
               <label className="text-sm text-muted-foreground">Options Trade</label>
               <Switch checked={isOption} onCheckedChange={(v) => { setIsOption(v); if (!v) resetOptionsForm(); }} />
@@ -499,10 +512,10 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                 className={selectClass}
               >
                 {DEFAULT_CATEGORIES.slice(1).map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
+                  <option key={cat} value={cat}>{CATEGORY_EMOJIS[cat] ? `${CATEGORY_EMOJIS[cat]} ` : ""}{cat}</option>
                 ))}
                 {allCategories.filter((c) => c !== "All" && !DEFAULT_CATEGORIES.includes(c)).map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
+                  <option key={cat} value={cat}>{CATEGORY_EMOJIS[cat] ? `${CATEGORY_EMOJIS[cat]} ` : ""}{cat}</option>
                 ))}
                 <option value="__custom__">+ Custom...</option>
               </select>
@@ -1096,7 +1109,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
             <div className="bg-card border border-border rounded-lg overflow-hidden">
               <div className="px-4 py-3 border-b border-border flex items-center justify-between flex-wrap gap-2">
                 <div>
-                  <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide">TRADES</h3>
+                  <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide">📊 TRADES</h3>
                   <p className="text-xs text-muted-foreground">{regularTrades.length} trade{regularTrades.length !== 1 ? "s" : ""}</p>
                 </div>
                 <div className="flex gap-1.5">
@@ -1142,7 +1155,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                           </div>
                         </td>
                         <td className="px-3 py-3">
-                          <span className="text-xs px-2 py-0.5 rounded bg-accent text-muted-foreground font-medium">{trade.category}</span>
+                          <span className="text-xs px-2 py-0.5 rounded bg-accent text-muted-foreground font-medium">{CATEGORY_EMOJIS[trade.category] ? `${CATEGORY_EMOJIS[trade.category]} ` : ""}{trade.category}</span>
                         </td>
                         <td className="px-3 py-3 text-sm font-mono font-medium text-foreground">{trade.pair}</td>
                         <td className="px-3 py-3">
@@ -1194,7 +1207,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
             <div className="bg-card border border-border rounded-lg overflow-hidden">
               <div className="px-4 py-3 border-b border-border flex items-center justify-between flex-wrap gap-2">
                 <div>
-                  <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide">OPTIONS TRADES</h3>
+                  <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide">🎯 OPTIONS TRADES</h3>
                   <p className="text-xs text-muted-foreground">{optionTrades.length} trade{optionTrades.length !== 1 ? "s" : ""}</p>
                 </div>
                 <div className="flex gap-1.5">
@@ -1240,7 +1253,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                           </div>
                         </td>
                         <td className="px-3 py-3">
-                          <span className="text-xs px-2 py-0.5 rounded bg-accent text-muted-foreground font-medium">{trade.category}</span>
+                          <span className="text-xs px-2 py-0.5 rounded bg-accent text-muted-foreground font-medium">{CATEGORY_EMOJIS[trade.category] ? `${CATEGORY_EMOJIS[trade.category]} ` : ""}{trade.category}</span>
                         </td>
                         <td className="px-3 py-3 text-sm font-mono font-medium text-foreground">{trade.pair}</td>
                         <td className="px-3 py-3">
