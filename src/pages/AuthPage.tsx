@@ -2,11 +2,11 @@ import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { LogIn, UserPlus, TrendingUp } from "lucide-react";
+import { LogIn, UserPlus, TrendingUp, KeyRound, ArrowLeft } from "lucide-react";
 
 const AuthPage = () => {
   const { user, loading: authLoading } = useAuth();
-  const [isLogin, setIsLogin] = useState(true);
+  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -22,7 +22,13 @@ const AuthPage = () => {
     setError("");
     setMessage("");
 
-    if (isLogin) {
+    if (mode === "forgot") {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin,
+      });
+      if (error) setError(error.message);
+      else setMessage("Check your email for a password reset link!");
+    } else if (mode === "login") {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setError(error.message);
     } else {
@@ -35,6 +41,12 @@ const AuthPage = () => {
       else setMessage("Check your email for a confirmation link!");
     }
     setLoading(false);
+  };
+
+  const switchMode = (newMode: "login" | "signup" | "forgot") => {
+    setMode(newMode);
+    setError("");
+    setMessage("");
   };
 
   return (
@@ -50,8 +62,13 @@ const AuthPage = () => {
 
         <div className="bg-card border border-border rounded-lg p-6">
           <h2 className="text-xl font-semibold text-foreground mb-6 flex items-center gap-2">
-            {isLogin ? <LogIn className="w-5 h-5 text-primary" /> : <UserPlus className="w-5 h-5 text-primary" />}
-            {isLogin ? "Sign In" : "Create Account"}
+            {mode === "forgot" ? (
+              <><KeyRound className="w-5 h-5 text-primary" />Reset Password</>
+            ) : mode === "login" ? (
+              <><LogIn className="w-5 h-5 text-primary" />Sign In</>
+            ) : (
+              <><UserPlus className="w-5 h-5 text-primary" />Create Account</>
+            )}
           </h2>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -66,18 +83,20 @@ const AuthPage = () => {
                 className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
               />
             </div>
-            <div>
-              <label className="text-sm text-muted-foreground block mb-1.5">Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-                minLength={6}
-                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-              />
-            </div>
+            {mode !== "forgot" && (
+              <div>
+                <label className="text-sm text-muted-foreground block mb-1.5">Password</label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  required
+                  minLength={6}
+                  className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                />
+              </div>
+            )}
 
             {error && <p className="text-sm text-loss">{error}</p>}
             {message && <p className="text-sm text-profit">{message}</p>}
@@ -87,19 +106,39 @@ const AuthPage = () => {
               disabled={loading}
               className="w-full py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
             >
-              {loading ? "Please wait..." : isLogin ? "Sign In" : "Create Account"}
+              {loading ? "Please wait..." : mode === "forgot" ? "Send Reset Link" : mode === "login" ? "Sign In" : "Create Account"}
             </button>
           </form>
 
-          <p className="text-sm text-muted-foreground text-center mt-4">
-            {isLogin ? "Don't have an account?" : "Already have an account?"}{" "}
+          {mode === "login" && (
             <button
-              onClick={() => { setIsLogin(!isLogin); setError(""); setMessage(""); }}
-              className="text-primary hover:underline font-medium"
+              onClick={() => switchMode("forgot")}
+              className="text-xs text-muted-foreground hover:text-primary hover:underline mt-3 block w-full text-center"
             >
-              {isLogin ? "Sign Up" : "Sign In"}
+              Forgot your password?
             </button>
-          </p>
+          )}
+
+          {mode === "forgot" ? (
+            <p className="text-sm text-muted-foreground text-center mt-4">
+              <button
+                onClick={() => switchMode("login")}
+                className="text-primary hover:underline font-medium inline-flex items-center gap-1"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Back to Sign In
+              </button>
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground text-center mt-4">
+              {mode === "login" ? "Don't have an account?" : "Already have an account?"}{" "}
+              <button
+                onClick={() => switchMode(mode === "login" ? "signup" : "login")}
+                className="text-primary hover:underline font-medium"
+              >
+                {mode === "login" ? "Sign Up" : "Sign In"}
+              </button>
+            </p>
+          )}
         </div>
       </div>
     </div>
