@@ -51,7 +51,7 @@ const AccountSwitcher = ({
 
   return (
     <div>
-      {(activeTab === "dashboard" || activeTab === "myaccounts") && (
+      {activeTab === "myaccounts" && (
         <div className="flex items-center gap-2 flex-wrap">
           {accounts.map((acc) => (
             <button
