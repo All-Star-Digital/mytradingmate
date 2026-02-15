@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle } from "lucide-react";
+import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import type { TradingAccount } from "@/hooks/useTradeData";
 
 const navItems = [
   { id: "dashboard", label: "Dashboard", icon: BarChart3 },
+  { id: "myaccounts", label: "My Accounts", icon: Wallet },
   { id: "position", label: "Account Management", icon: Calculator, hasSubmenu: true },
   { id: "riskreward", label: "Calculators", icon: Target },
   { id: "journal", label: "Trade Journal", icon: BookOpen },

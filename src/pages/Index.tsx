@@ -6,6 +6,7 @@ import { useCategoryTickers } from "@/hooks/useCategoryTickers";
 import Sidebar from "@/components/Sidebar";
 import DashboardView from "@/components/DashboardView";
 import PositionCalculator from "@/components/PositionCalculator";
+import MyAccounts from "@/components/MyAccounts";
 import RiskRewardCalculator from "@/components/RiskRewardCalculator";
 import TradeJournal from "@/components/TradeJournal";
 import DCACalculator from "@/components/DCACalculator";
@@ -113,6 +114,19 @@ const Index = () => {
   const renderView = () => {
     switch (activeTab) {
       case "dashboard": return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} />;
+      case "myaccounts":
+        return (
+          <MyAccounts
+            accountSize={currentAccountSize}
+            initialCapital={initialCapital}
+            capitalAdjustments={capitalAdjustments}
+            addCapitalAdjustment={addCapitalAdjustment}
+            updateCapitalAdjustment={updateCapitalAdjustment}
+            deleteCapitalAdjustment={deleteCapitalAdjustment}
+            totalPnl={totalPnl}
+            totalAdjustments={totalAdjustments}
+          />
+        );
       case "position":
         return (
           <PositionCalculator
