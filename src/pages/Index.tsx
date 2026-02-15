@@ -159,7 +159,6 @@ const Index = () => {
                onAddAccount={addAccount}
                onRenameAccount={renameAccount}
                onDeleteAccount={deleteAccount}
-               currentBalance={currentAccountSize}
                onNavigateToAccountManagement={() => setActiveTab("position")}
                activeTab={activeTab}
                onSetInitialCapital={setInitialCapital}
