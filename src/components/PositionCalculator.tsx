@@ -31,10 +31,6 @@ const PositionCalculator = ({
 }: PositionCalculatorProps) => {
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">Account Management</h2>
-        <p className="text-muted-foreground text-sm mt-1">Set up and manage your trading accounts</p>
-      </div>
     </div>
   );
 };
