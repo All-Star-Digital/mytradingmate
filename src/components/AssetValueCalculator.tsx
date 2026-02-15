@@ -30,6 +30,15 @@ interface AssetRecord {
 
 const ASSET_TYPES = ["Crypto", "Shares", "Gold", "Silver", "Real Estate", "Other"];
 
+const ASSET_EMOJIS: Record<string, string> = {
+  Crypto: "🪙",
+  Shares: "📈",
+  Gold: "🥇",
+  Silver: "🥈",
+  "Real Estate": "🏠",
+  Other: "📦",
+};
+
 const AssetValueCalculator = () => {
   const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
@@ -247,10 +256,10 @@ const AssetValueCalculator = () => {
           <div className="space-y-2">
             <Label>Asset Type</Label>
             <Select value={assetType} onValueChange={(v) => { setAssetType(v); resetForm(); }}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger><SelectValue>{ASSET_EMOJIS[assetType]} {assetType}</SelectValue></SelectTrigger>
               <SelectContent>
                 {ASSET_TYPES.map((t) => (
-                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                  <SelectItem key={t} value={t}>{ASSET_EMOJIS[t]} {t}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
