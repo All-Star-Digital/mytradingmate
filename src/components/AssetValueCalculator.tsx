@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { format } from "date-fns";
-import { CalendarIcon, Save, Trash2, ChevronDown, ChevronRight, Landmark } from "lucide-react";
+import { CalendarIcon, Save, Trash2, ChevronDown, ChevronRight, Landmark, Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -38,7 +38,10 @@ const AssetValueCalculator = () => {
   const [ticker, setTicker] = useState("");
   const [tokenValue, setTokenValue] = useState("");
   const [savedTickers, setSavedTickers] = useState<string[]>([]);
+  const [savedOtherAssets, setSavedOtherAssets] = useState<string[]>([]);
   const [isCustomTicker, setIsCustomTicker] = useState(true);
+  const [isCustomOtherAsset, setIsCustomOtherAsset] = useState(true);
+  const [newOtherAssetName, setNewOtherAssetName] = useState("");
   const [purchasePrice, setPurchasePrice] = useState("");
   const [purchaseDate, setPurchaseDate] = useState<Date>(new Date());
   const [quantity, setQuantity] = useState("");
@@ -51,6 +54,7 @@ const AssetValueCalculator = () => {
     if (user) {
       fetchRecords();
       fetchSavedTickers();
+      fetchSavedOtherAssets();
     }
   }, [user]);
 
@@ -64,6 +68,31 @@ const AssetValueCalculator = () => {
       const unique = [...new Set(data.filter(d => d.asset_type === "Crypto").map(d => d.ticker))];
       setSavedTickers(unique);
     }
+  };
+
+  const fetchSavedOtherAssets = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("asset_records")
+      .select("custom_type_name")
+      .eq("user_id", user.id)
+      .eq("asset_type", "Other");
+    if (data) {
+      const unique = [...new Set(data.map(d => d.custom_type_name).filter(Boolean))];
+      setSavedOtherAssets(unique);
+    }
+  };
+
+  const handleAddOtherAsset = () => {
+    if (!newOtherAssetName.trim()) return;
+    if (!savedOtherAssets.includes(newOtherAssetName.trim())) {
+      setSavedOtherAssets(prev => [...prev, newOtherAssetName.trim()]);
+    }
+    setCustomTypeName(newOtherAssetName.trim());
+    setTicker(newOtherAssetName.trim());
+    setNewOtherAssetName("");
+    setIsCustomOtherAsset(false);
+    toast.success(`"${newOtherAssetName.trim()}" added`);
   };
 
   const fetchRecords = async () => {
@@ -218,8 +247,28 @@ const AssetValueCalculator = () => {
 
           {assetType === "Other" && (
             <div className="space-y-2">
-              <Label>Custom Asset Name</Label>
-              <Input value={customTypeName} onChange={(e) => setCustomTypeName(e.target.value)} placeholder="e.g. Real Estate" />
+              <Label>Asset Name</Label>
+              {savedOtherAssets.length > 0 && !isCustomOtherAsset ? (
+                <div className="flex gap-2">
+                  <Select value={customTypeName} onValueChange={(v) => { setCustomTypeName(v); setTicker(v); }}>
+                    <SelectTrigger><SelectValue placeholder="Select asset" /></SelectTrigger>
+                    <SelectContent>
+                      {savedOtherAssets.map((a) => (
+                        <SelectItem key={a} value={a}>{a}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button variant="outline" size="sm" onClick={() => { setIsCustomOtherAsset(true); setCustomTypeName(""); setTicker(""); }}>New</Button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <Input value={newOtherAssetName} onChange={(e) => setNewOtherAssetName(e.target.value)} placeholder="e.g. Real Estate" />
+                  <Button variant="outline" size="icon" className="shrink-0" onClick={handleAddOtherAsset}><Plus className="w-4 h-4" /></Button>
+                  {savedOtherAssets.length > 0 && (
+                    <Button variant="outline" size="sm" onClick={() => { setIsCustomOtherAsset(false); setNewOtherAssetName(""); }}>List</Button>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
