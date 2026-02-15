@@ -6,7 +6,6 @@ import type { TradingAccount } from "@/hooks/useTradeData";
 
 const navItems = [
   { id: "dashboard", label: "Dashboard", icon: BarChart3 },
-  { id: "myaccounts", label: "My Accounts", icon: Wallet },
   { id: "position", label: "Account Management", icon: Calculator, hasSubmenu: true },
   { id: "riskreward", label: "Calculators", icon: Target },
   { id: "journal", label: "Trade Journal", icon: BookOpen },
@@ -25,7 +24,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
   const { signOut } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [accountsOpen, setAccountsOpen] = useState(activeTab === "position" || activeTab === "dca");
+  const [accountsOpen, setAccountsOpen] = useState(activeTab === "position" || activeTab === "dca" || activeTab === "myaccounts");
 
   const handleTabChange = (tab: string) => {
     onTabChange(tab);
@@ -61,7 +60,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
                 collapsed && "justify-center px-0",
-                activeTab === item.id || (item.id === "position" && activeTab === "dca")
+                activeTab === item.id || (item.id === "position" && (activeTab === "dca" || activeTab === "myaccounts"))
                   ? "bg-primary/10 text-primary glow-primary"
                   : "text-muted-foreground hover:text-foreground hover:bg-accent"
               )}
@@ -95,6 +94,19 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                 >
                   <PlusCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>New Account Setup</span>
+                </button>
+                {/* My Accounts */}
+                <button
+                  onClick={() => handleTabChange("myaccounts")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "myaccounts"
+                      ? "text-primary bg-primary/5"
+                      : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
+                  <Wallet className="w-3.5 h-3.5 shrink-0" />
+                  <span>My Accounts</span>
                 </button>
                 {/* Platform list */}
                 {accounts.length > 0 && accounts.map((acc) => (
