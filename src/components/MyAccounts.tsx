@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { TrendingUp, TrendingDown, Plus, Minus, Wallet, Pencil, Trash2, Check, X, ChevronDown, ChevronRight, CalendarClock, CalendarIcon, Bell, Lock, Unlock, BellRing } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,15 @@ const frequencyLabels: Record<Frequency, string> = {
   monthly: "Monthly",
 };
 
+interface AccountSummary {
+  accountId: string;
+  name: string;
+  initialCapital: number;
+  totalAdjustments: number;
+  totalPnl: number;
+  accountSize: number;
+}
+
 interface MyAccountsProps {
   accountSize: number;
   initialCapital: number;
@@ -32,6 +41,8 @@ interface MyAccountsProps {
   accounts: TradingAccount[];
   activeAccountId: string | null;
   onSelectAccount: (id: string) => void;
+  fetchAllAccountsData: () => Promise<any[]>;
+  fetchAllAdjustments: () => Promise<any[]>;
 }
 
 const MyAccounts = ({
@@ -46,6 +57,8 @@ const MyAccounts = ({
   accounts,
   activeAccountId,
   onSelectAccount,
+  fetchAllAccountsData,
+  fetchAllAdjustments,
 }: MyAccountsProps) => {
   const { user } = useAuth();
   const [showCapitalMgmt, setShowCapitalMgmt] = useState(false);
@@ -65,6 +78,42 @@ const MyAccounts = ({
   const [alertDaysBefore, setAlertDaysBefore] = useState<number>(3);
   const [alertOnDay, setAlertOnDay] = useState(true);
   const [pushEnabled, setPushEnabled] = useState(false);
+
+  // All accounts summaries
+  const [accountSummaries, setAccountSummaries] = useState<AccountSummary[]>([]);
+
+  const loadAccountSummaries = useCallback(async () => {
+    if (accounts.length === 0) return;
+    const [allTrades, allAdj] = await Promise.all([
+      fetchAllAccountsData(),
+      fetchAllAdjustments(),
+    ]);
+    const summaries: AccountSummary[] = accounts.map((acc) => {
+      const accTrades = allTrades.filter((t: any) => t.accountId === acc.id);
+      const accAdj = allAdj.filter((a: any) => a.accountId === acc.id);
+      const pnl = accTrades.reduce((sum: number, t: any) => {
+        const val = parseFloat(String(t.pnl).replace("+", "")) || 0;
+        return sum + val;
+      }, 0);
+      const adj = accAdj.reduce((sum: number, a: any) => {
+        return sum + (a.type === "deposit" ? a.amount : -a.amount);
+      }, 0);
+      const size = acc.initialCapital + adj + pnl;
+      return {
+        accountId: acc.id,
+        name: acc.name,
+        initialCapital: acc.initialCapital,
+        totalAdjustments: adj,
+        totalPnl: pnl,
+        accountSize: size,
+      };
+    });
+    setAccountSummaries(summaries);
+  }, [accounts, fetchAllAccountsData, fetchAllAdjustments]);
+
+  useEffect(() => {
+    loadAccountSummaries();
+  }, [loadAccountSummaries]);
 
   const isProfit = accountSize >= initialCapital;
 
@@ -144,40 +193,92 @@ const MyAccounts = ({
         <p className="text-muted-foreground text-sm mt-1">View your account balance and manage capital</p>
       </div>
 
-      {/* Live Account Size Banner */}
-      <div className={`border rounded-lg p-5 ${
-        isProfit ? "bg-profit/5 border-profit/20" : "bg-loss/5 border-loss/20"
-      }`}>
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-3">
-            {isProfit ? <TrendingUp className="w-5 h-5 text-profit" /> : <TrendingDown className="w-5 h-5 text-loss" />}
-            <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Live Account Size</p>
-              <p className={`text-2xl font-bold font-mono ${isProfit ? "text-profit" : "text-loss"}`}>
-                ${accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+      {/* All Accounts - Live Account Size Banners */}
+      {accountSummaries.length > 0 ? (
+        <div className="space-y-3">
+          {accountSummaries.map((summary) => {
+            const isSummaryProfit = summary.accountSize >= summary.initialCapital;
+            const isActive = summary.accountId === activeAccountId;
+            return (
+              <div
+                key={summary.accountId}
+                className={`border rounded-lg p-5 cursor-pointer transition-all ${
+                  isSummaryProfit ? "bg-profit/5 border-profit/20" : "bg-loss/5 border-loss/20"
+                } ${isActive ? "ring-2 ring-primary/40" : "opacity-80 hover:opacity-100"}`}
+                onClick={() => onSelectAccount(summary.accountId)}
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-3">
+                    {isSummaryProfit ? <TrendingUp className="w-5 h-5 text-profit" /> : <TrendingDown className="w-5 h-5 text-loss" />}
+                    <div>
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{summary.name}</p>
+                      <p className={`text-2xl font-bold font-mono ${isSummaryProfit ? "text-profit" : "text-loss"}`}>
+                        ${summary.accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                    </div>
+                  </div>
+                  {isActive && (
+                    <span className="text-[10px] text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full font-medium">Active</span>
+                  )}
+                </div>
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div className="bg-background/50 rounded-lg p-2">
+                    <p className="text-[10px] text-muted-foreground uppercase">Initial</p>
+                    <p className="font-mono text-sm font-medium text-foreground">${summary.initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                  </div>
+                  <div className="bg-background/50 rounded-lg p-2">
+                    <p className="text-[10px] text-muted-foreground uppercase">Deposits/Withdrawals</p>
+                    <p className={`font-mono text-sm font-medium ${summary.totalAdjustments >= 0 ? "text-profit" : "text-loss"}`}>
+                      {summary.totalAdjustments >= 0 ? "+" : ""}${summary.totalAdjustments.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    </p>
+                  </div>
+                  <div className="bg-background/50 rounded-lg p-2">
+                    <p className="text-[10px] text-muted-foreground uppercase">Trade P&L</p>
+                    <p className={`font-mono text-sm font-medium ${summary.totalPnl >= 0 ? "text-profit" : "text-loss"}`}>
+                      {summary.totalPnl >= 0 ? "+" : ""}${summary.totalPnl.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        /* Fallback: single active account banner */
+        <div className={`border rounded-lg p-5 ${
+          isProfit ? "bg-profit/5 border-profit/20" : "bg-loss/5 border-loss/20"
+        }`}>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-3">
+              {isProfit ? <TrendingUp className="w-5 h-5 text-profit" /> : <TrendingDown className="w-5 h-5 text-loss" />}
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Live Account Size</p>
+                <p className={`text-2xl font-bold font-mono ${isProfit ? "text-profit" : "text-loss"}`}>
+                  ${accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="bg-background/50 rounded-lg p-2">
+              <p className="text-[10px] text-muted-foreground uppercase">Initial</p>
+              <p className="font-mono text-sm font-medium text-foreground">${initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+            </div>
+            <div className="bg-background/50 rounded-lg p-2">
+              <p className="text-[10px] text-muted-foreground uppercase">Deposits/Withdrawals</p>
+              <p className={`font-mono text-sm font-medium ${totalAdjustments >= 0 ? "text-profit" : "text-loss"}`}>
+                {totalAdjustments >= 0 ? "+" : ""}${totalAdjustments.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              </p>
+            </div>
+            <div className="bg-background/50 rounded-lg p-2">
+              <p className="text-[10px] text-muted-foreground uppercase">Trade P&L</p>
+              <p className={`font-mono text-sm font-medium ${totalPnl >= 0 ? "text-profit" : "text-loss"}`}>
+                {totalPnl >= 0 ? "+" : ""}${totalPnl.toLocaleString(undefined, { minimumFractionDigits: 2 })}
               </p>
             </div>
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-3 text-center">
-          <div className="bg-background/50 rounded-lg p-2">
-            <p className="text-[10px] text-muted-foreground uppercase">Initial</p>
-            <p className="font-mono text-sm font-medium text-foreground">${initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
-          </div>
-          <div className="bg-background/50 rounded-lg p-2">
-            <p className="text-[10px] text-muted-foreground uppercase">Deposits/Withdrawals</p>
-            <p className={`font-mono text-sm font-medium ${totalAdjustments >= 0 ? "text-profit" : "text-loss"}`}>
-              {totalAdjustments >= 0 ? "+" : ""}${totalAdjustments.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-            </p>
-          </div>
-          <div className="bg-background/50 rounded-lg p-2">
-            <p className="text-[10px] text-muted-foreground uppercase">Trade P&L</p>
-            <p className={`font-mono text-sm font-medium ${totalPnl >= 0 ? "text-profit" : "text-loss"}`}>
-              {totalPnl >= 0 ? "+" : ""}${totalPnl.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-            </p>
-          </div>
-        </div>
-      </div>
+      )}
 
       {/* Capital Management */}
       <div className="bg-card border border-border rounded-lg overflow-hidden">
@@ -195,12 +296,12 @@ const MyAccounts = ({
         {showCapitalMgmt && (
           <div className="px-6 pb-6 space-y-4">
 
-            {/* Step 1: Choose Account (if multiple) */}
-            {accounts.length > 1 && (
+            {/* Step 1: Choose Account */}
+            {accounts.length > 0 && (
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">1</span>
-                  <p className="text-sm font-medium text-foreground">Choose Account</p>
+                  <p className="text-sm font-medium text-foreground">Which account would you like to add or withdraw from?</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {accounts.map((acc) => (
@@ -225,13 +326,11 @@ const MyAccounts = ({
               </div>
             )}
 
-            {/* Step 2 (or 1 if single account): Choose action */}
+            {/* Step 2: Choose action */}
             {!capitalAction && (
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">
-                    {accounts.length > 1 ? "2" : "1"}
-                  </span>
+                  <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">2</span>
                   <p className="text-sm font-medium text-foreground">What would you like to do?</p>
                 </div>
                 <div className="flex gap-3">
@@ -258,9 +357,7 @@ const MyAccounts = ({
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">
-                      {accounts.length > 1 ? "3" : "2"}
-                    </span>
+                    <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">3</span>
                     <p className="text-sm font-medium text-foreground">
                       {capitalAction === "deposit" ? "➕ Adding Capital" : "➖ Withdrawing Capital"}
                     </p>

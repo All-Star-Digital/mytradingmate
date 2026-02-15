@@ -128,6 +128,8 @@ const Index = () => {
             accounts={accounts}
             activeAccountId={activeAccountId}
             onSelectAccount={setActiveAccountId}
+            fetchAllAccountsData={fetchAllAccountsData}
+            fetchAllAdjustments={fetchAllAdjustments}
           />
         );
       case "position":
