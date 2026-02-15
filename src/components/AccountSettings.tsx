@@ -158,6 +158,32 @@ const AccountSettings = () => {
             placeholder="Enter new password"
             className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
           />
+          {newPassword && (() => {
+            const hasLength = newPassword.length >= 8;
+            const hasUpper = /[A-Z]/.test(newPassword);
+            const hasLower = /[a-z]/.test(newPassword);
+            const hasNumber = /[0-9]/.test(newPassword);
+            const hasSpecial = /[^A-Za-z0-9]/.test(newPassword);
+            const score = [hasLength, hasUpper, hasLower, hasNumber, hasSpecial].filter(Boolean).length;
+            const level = score <= 2 ? "Weak" : score <= 3 ? "Medium" : "Strong";
+            const color = level === "Weak" ? "bg-destructive" : level === "Medium" ? "bg-yellow-500" : "bg-profit";
+            const textColor = level === "Weak" ? "text-destructive" : level === "Medium" ? "text-yellow-500" : "text-profit";
+            const width = level === "Weak" ? "w-1/3" : level === "Medium" ? "w-2/3" : "w-full";
+            return (
+              <div className="mt-2 space-y-1.5">
+                <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+                  <div className={`h-full ${color} ${width} rounded-full transition-all duration-300`} />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className={`text-xs font-medium ${textColor}`}>{level}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {!hasLength && "8+ chars • "}{!hasUpper && "uppercase • "}{!hasNumber && "number • "}{!hasSpecial && "symbol"}
+                    {hasLength && hasUpper && hasNumber && hasSpecial && "Great password!"}
+                  </span>
+                </div>
+              </div>
+            );
+          })()}
         </div>
         <div>
           <label className="text-sm text-muted-foreground block mb-1.5">Confirm New Password</label>
