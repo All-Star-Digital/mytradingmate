@@ -127,56 +127,8 @@ const PositionCalculator = ({
         </div>
       </div>
 
-      {/* Set Initial Capital */}
-      <div className={`bg-card border-2 rounded-lg p-6 ${isLocked ? "border-profit/30" : "border-primary/30 glow-primary"}`}>
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">1</span>
-            <h3 className="font-semibold text-foreground">Set Initial Capital</h3>
-          </div>
-          {isLocked && (
-            <button
-              onClick={() => setIsLocked(false)}
-              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded border border-border hover:border-primary/50"
-            >
-              <Unlock className="w-3 h-3" />
-              Unlock to Edit
-            </button>
-          )}
-        </div>
-        <div className="flex gap-3 items-end">
-          <div className="flex-1">
-            <label className="text-sm text-muted-foreground block mb-1.5">Starting Account Balance ($)</label>
-            <input
-              type="number"
-              value={initialInput}
-              onChange={(e) => setInitialInput(e.target.value)}
-              placeholder="10000"
-              disabled={isLocked}
-              className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-            />
-          </div>
-          {!isLocked ? (
-            <button
-              onClick={handleSetInitial}
-              className="flex items-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              {hasSetInitial ? "Update & Lock" : "Set & Lock"}
-            </button>
-          ) : (
-            <div className="flex items-center gap-1.5 px-5 py-2.5 bg-profit/10 text-profit border border-profit/20 rounded-lg text-sm font-medium whitespace-nowrap">
-              <Lock className="w-3.5 h-3.5" />
-              Locked
-            </div>
-          )}
-        </div>
-        {hasSetInitial && (
-          <p className={`text-xs mt-2 font-mono ${isLocked ? "text-profit" : "text-muted-foreground"}`}>
-            {isLocked ? "🔒" : "🔓"} Initial capital set to ${initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-          </p>
-        )}
-      </div>
+
+
 
       {/* Capital Management - Collapsible Dropdown */}
       <div className="bg-card border border-border rounded-lg overflow-hidden">
