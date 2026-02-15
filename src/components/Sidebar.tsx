@@ -51,9 +51,12 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
           <div key={item.id}>
             <button
               onClick={() => {
-                handleTabChange(item.id);
                 if (item.hasSubmenu && !collapsed) {
                   setAccountsOpen((prev) => !prev);
+                } else if (!item.hasSubmenu) {
+                  handleTabChange(item.id);
+                } else {
+                  handleTabChange(item.id);
                 }
               }}
               title={collapsed ? item.label : undefined}
@@ -69,11 +72,11 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
               {!collapsed && (
                 <>
                   <span className="flex-1 text-left">{item.label}</span>
-                  {item.hasSubmenu && accounts.length > 0 && (
+                  {item.hasSubmenu && (
                     <ChevronDown
                       className={cn(
                         "w-3.5 h-3.5 transition-transform duration-200",
-                        accountsOpen && activeTab === "position" ? "rotate-180" : ""
+                        accountsOpen ? "rotate-180" : ""
                       )}
                     />
                   )}
@@ -108,28 +111,6 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   <Wallet className="w-3.5 h-3.5 shrink-0" />
                   <span>My Accounts</span>
                 </button>
-                {/* Platform list */}
-                {accounts.length > 0 && accounts.map((acc) => (
-                  <button
-                    key={acc.id}
-                    onClick={() => {
-                      onSelectAccount?.(acc.id);
-                      handleTabChange("position");
-                    }}
-                    className={cn(
-                      "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-                      acc.id === activeAccountId && activeTab === "position"
-                        ? "text-primary bg-primary/5"
-                        : "text-muted-foreground hover:text-foreground hover:bg-accent"
-                    )}
-                  >
-                    <span className={cn(
-                      "w-1.5 h-1.5 rounded-full shrink-0",
-                      acc.id === activeAccountId ? "bg-primary" : "bg-muted-foreground/40"
-                    )} />
-                    <span className="truncate">{acc.name}</span>
-                  </button>
-                ))}
                 {/* DCA sub-item */}
                 <button
                   onClick={() => handleTabChange("dca")}
