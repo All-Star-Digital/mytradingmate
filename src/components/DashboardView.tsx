@@ -454,9 +454,9 @@ const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, f
                 : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
             }`}
             style={!showAllPlatforms && acc.id === activeAccountId && acc.bubbleColor
-              ? { backgroundColor: `hsl(${acc.bubbleColor} / 0.1)`, borderColor: `hsl(${acc.bubbleColor} / 0.3)` }
+              ? { backgroundColor: `hsl(${acc.bubbleColor} / 0.15)`, borderColor: `hsl(${acc.bubbleColor} / 0.5)` }
               : acc.bubbleColor
-              ? { borderColor: `hsl(${acc.bubbleColor} / 0.2)` }
+              ? { borderColor: `hsl(${acc.bubbleColor} / 0.4)`, backgroundColor: `hsl(${acc.bubbleColor} / 0.08)` }
               : undefined
             }
           >
