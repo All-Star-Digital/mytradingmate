@@ -51,7 +51,7 @@ const AccountSwitcher = ({
 
   return (
     <div>
-      {activeTab === "myaccounts" && (
+      {false && (
         <div className="flex items-center gap-2 flex-wrap">
           {accounts.map((acc) => (
             <button
