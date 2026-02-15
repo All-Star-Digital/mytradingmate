@@ -202,10 +202,9 @@ const MyAccounts = ({
             return (
               <div
                 key={summary.accountId}
-                className={`border rounded-lg p-5 cursor-pointer transition-all ${
+                className={`border rounded-lg p-5 transition-all ${
                   isSummaryProfit ? "bg-profit/5 border-profit/20" : "bg-loss/5 border-loss/20"
-                } ${isActive ? "ring-2 ring-primary/40" : "opacity-80 hover:opacity-100"}`}
-                onClick={() => onSelectAccount(summary.accountId)}
+                } ${isActive ? "ring-2 ring-primary/40" : "opacity-80"}`}
               >
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-3">
@@ -217,9 +216,18 @@ const MyAccounts = ({
                       </p>
                     </div>
                   </div>
-                  {isActive && (
-                    <span className="text-[10px] text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full font-medium">Active</span>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {isActive && (
+                      <span className="text-[10px] text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full font-medium">Active</span>
+                    )}
+                    <button
+                      onClick={() => onSelectAccount(summary.accountId)}
+                      className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                      title="Edit / Select account"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
                 <div className="grid grid-cols-3 gap-3 text-center">
                   <div className="bg-background/50 rounded-lg p-2">

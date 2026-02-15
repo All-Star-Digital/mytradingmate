@@ -65,7 +65,7 @@ const AccountSwitcher = ({
 
   return (
     <div className="relative">
-      {activeTab !== "position" && (
+      {activeTab !== "position" && activeTab !== "myaccounts" && (
         <div className="flex items-center gap-3 flex-wrap">
           <button
             onClick={() => setShowDropdown(!showDropdown)}
