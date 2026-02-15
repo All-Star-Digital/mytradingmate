@@ -34,6 +34,8 @@ const DCACalculator = () => {
   const [alertOnDay, setAlertOnDay] = useState(true);
   const [pushEnabled, setPushEnabled] = useState(false);
   const [settingsId, setSettingsId] = useState<string | null>(null);
+  const [selectedAssets, setSelectedAssets] = useState<string[]>([]);
+  const [assetsExpanded, setAssetsExpanded] = useState(true);
 
   // Load existing DCA settings
   useEffect(() => {
@@ -406,6 +408,51 @@ const DCACalculator = () => {
                 </div>
               </div>
             )}
+          </div>
+        )}
+      </div>
+      {/* Step 3: Assets Purchased */}
+      <div className="bg-card border-2 rounded-lg overflow-hidden border-border">
+        <button
+          onClick={() => setAssetsExpanded(!assetsExpanded)}
+          className="w-full flex items-center justify-between px-6 py-4 hover:bg-muted/30 transition-colors"
+        >
+          <div className="flex items-center gap-2">
+            <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">3</span>
+            <h3 className="font-semibold text-foreground">Assets Purchased</h3>
+          </div>
+          <div className="flex items-center gap-2">
+            {selectedAssets.length > 0 && (
+              <span className="text-xs text-muted-foreground">{selectedAssets.join(", ")}</span>
+            )}
+            {assetsExpanded
+              ? <ChevronDown className="w-4 h-4 text-muted-foreground" />
+              : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+          </div>
+        </button>
+
+        {assetsExpanded && (
+          <div className="px-6 pb-6 space-y-3">
+            <p className="text-sm text-muted-foreground">Select the types of assets you're DCA'ing into</p>
+            <div className="flex flex-wrap gap-2">
+              {["Crypto", "Shares", "ETFs", "Options", "Forex", "Commodities", "Bonds", "Other"].map((asset) => (
+                <button
+                  key={asset}
+                  onClick={() =>
+                    setSelectedAssets((prev) =>
+                      prev.includes(asset) ? prev.filter((a) => a !== asset) : [...prev, asset]
+                    )
+                  }
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all border ${
+                    selectedAssets.includes(asset)
+                      ? "bg-primary/10 border-primary/30 text-primary"
+                      : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+                  }`}
+                >
+                  {asset}
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>
