@@ -21,6 +21,18 @@ const frequencyLabels: Record<Frequency, string> = {
   monthly: "Monthly",
 };
 
+const BUBBLE_COLORS = [
+  { name: "Default", value: "" },
+  { name: "Blue", value: "210 100% 50%" },
+  { name: "Purple", value: "270 70% 55%" },
+  { name: "Green", value: "142 70% 45%" },
+  { name: "Orange", value: "25 95% 55%" },
+  { name: "Pink", value: "330 80% 60%" },
+  { name: "Red", value: "0 80% 55%" },
+  { name: "Teal", value: "180 70% 45%" },
+  { name: "Gold", value: "45 90% 50%" },
+];
+
 interface AccountSummary {
   accountId: string;
   name: string;
@@ -28,6 +40,7 @@ interface AccountSummary {
   totalAdjustments: number;
   totalPnl: number;
   accountSize: number;
+  bubbleColor: string;
 }
 
 interface MyAccountsProps {
@@ -89,6 +102,7 @@ const MyAccounts = ({
   const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
   const [editAccountName, setEditAccountName] = useState("");
   const [editAccountCapital, setEditAccountCapital] = useState("");
+  const [editAccountColor, setEditAccountColor] = useState("");
   const loadAccountSummaries = useCallback(async () => {
     if (accounts.length === 0) return;
     const [allTrades, allAdj] = await Promise.all([
@@ -113,6 +127,7 @@ const MyAccounts = ({
         totalAdjustments: adj,
         totalPnl: pnl,
         accountSize: size,
+        bubbleColor: acc.bubbleColor || '',
       };
     });
     setAccountSummaries(summaries);
@@ -247,15 +262,33 @@ const MyAccounts = ({
                               className="w-full bg-muted border border-border rounded px-2 py-1 text-sm font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
                             />
                           </div>
+                          <div>
+                            <label className="text-[10px] text-muted-foreground uppercase">Bubble Colour</label>
+                            <div className="flex flex-wrap gap-2 mt-1">
+                              {BUBBLE_COLORS.map((c) => (
+                                <button
+                                  key={c.name}
+                                  type="button"
+                                  onClick={() => setEditAccountColor(c.value)}
+                                  className={`w-7 h-7 rounded-full border-2 transition-all ${
+                                    editAccountColor === c.value ? "border-foreground scale-110" : "border-border hover:border-muted-foreground"
+                                  }`}
+                                  style={{ backgroundColor: c.value ? `hsl(${c.value})` : 'hsl(var(--primary))' }}
+                                  title={c.name}
+                                />
+                              ))}
+                            </div>
+                          </div>
                           <div className="flex items-center gap-2">
                             <button
                               onClick={async () => {
                                 if (editAccountName.trim()) {
                                   await onRenameAccount(summary.accountId, editAccountName.trim());
                                   const capVal = parseFloat(editAccountCapital);
-                                  if (!isNaN(capVal) && capVal >= 0) {
-                                    await supabase.from("trading_accounts").update({ initial_capital: capVal }).eq("id", summary.accountId);
-                                  }
+                                  const updates: Record<string, any> = {};
+                                  if (!isNaN(capVal) && capVal >= 0) updates.initial_capital = capVal;
+                                  updates.bubble_color = editAccountColor;
+                                  await supabase.from("trading_accounts").update(updates).eq("id", summary.accountId);
                                   setEditingAccountId(null);
                                   loadAccountSummaries();
                                 }
@@ -271,7 +304,7 @@ const MyAccounts = ({
                         </div>
                       ) : (
                         <>
-                          <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{summary.name}</p>
+                          <p className="text-sm font-semibold text-foreground">{summary.name}</p>
                           <p className={`text-2xl font-bold font-mono ${isSummaryProfit ? "text-profit" : "text-loss"}`}>
                             ${summary.accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </p>
@@ -288,6 +321,7 @@ const MyAccounts = ({
                         setEditingAccountId(summary.accountId);
                         setEditAccountName(summary.name);
                         setEditAccountCapital(summary.initialCapital.toString());
+                        setEditAccountColor(summary.bubbleColor);
                       }}
                       className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
                       title="Rename account"

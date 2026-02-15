@@ -450,11 +450,20 @@ const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, f
             onClick={() => { onSelectAccount?.(acc.id); setShowAllPlatforms(false); }}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all border ${
               !showAllPlatforms && acc.id === activeAccountId
-                ? "bg-primary/10 border-primary/30 text-primary"
+                ? "border-primary/30 text-primary"
                 : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
             }`}
+            style={!showAllPlatforms && acc.id === activeAccountId && acc.bubbleColor
+              ? { backgroundColor: `hsl(${acc.bubbleColor} / 0.1)`, borderColor: `hsl(${acc.bubbleColor} / 0.3)` }
+              : acc.bubbleColor
+              ? { borderColor: `hsl(${acc.bubbleColor} / 0.2)` }
+              : undefined
+            }
           >
-            <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+            <span
+              className="w-2.5 h-2.5 rounded-full shrink-0"
+              style={{ backgroundColor: acc.bubbleColor ? `hsl(${acc.bubbleColor})` : 'hsl(var(--primary))' }}
+            />
             {acc.name}
           </button>
         ))}
