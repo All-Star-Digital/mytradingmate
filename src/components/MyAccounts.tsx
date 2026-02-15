@@ -96,6 +96,8 @@ const MyAccounts = ({
   const [alertDaysBefore, setAlertDaysBefore] = useState<number>(3);
   const [alertOnDay, setAlertOnDay] = useState(true);
   const [pushEnabled, setPushEnabled] = useState(false);
+  const [withdrawMode, setWithdrawMode] = useState<"fixed" | "percent">("fixed");
+  const [withdrawPercent, setWithdrawPercent] = useState("");
 
   // All accounts summaries
   const [accountSummaries, setAccountSummaries] = useState<AccountSummary[]>([]);
@@ -206,6 +208,8 @@ const MyAccounts = ({
     setRecurringAmount("");
     setStartDate(undefined);
     setCapitalInput("");
+    setWithdrawMode("fixed");
+    setWithdrawPercent("");
   };
 
   return (
@@ -591,7 +595,7 @@ const MyAccounts = ({
                 {recurringLocked && !recurringExpanded && startDate && (
                   <div className="px-5 pb-3 space-y-2">
                     <div className="text-xs font-mono text-profit space-y-0.5">
-                      <p>🔒 {capitalAction === "deposit" ? "Depositing" : "Withdrawing"} ${parseFloat(recurringAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {frequencyLabels[frequency].toLowerCase()} starting {format(startDate, "PPP")}</p>
+                      <p>🔒 {capitalAction === "deposit" ? "Depositing" : "Withdrawing"} {capitalAction === "withdrawal" && withdrawMode === "percent" ? `${withdrawPercent}% of profit` : `$${parseFloat(recurringAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })}`} {frequencyLabels[frequency].toLowerCase()} starting {format(startDate, "PPP")}</p>
                       <p>🔔 Alert {alertDaysBefore} day{alertDaysBefore > 1 ? "s" : ""} before{alertOnDay ? " + morning of due date" : ""}</p>
                     </div>
                     <p className="text-[10px] text-muted-foreground">
@@ -712,34 +716,115 @@ const MyAccounts = ({
                     </div>
 
                     {/* Amount & Lock */}
-                    <div className="flex gap-3 items-end">
-                      <div className="flex-1">
-                        <label className="text-sm text-muted-foreground block mb-1.5">
-                          {capitalAction === "deposit" ? "Payment" : "Withdrawal"} Amount ($)
-                        </label>
-                        <input
-                          type="number"
-                          value={recurringAmount}
-                          onChange={(e) => setRecurringAmount(e.target.value)}
-                          placeholder="500"
-                          disabled={recurringLocked}
-                          className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-                        />
-                      </div>
-                      {!recurringLocked ? (
-                        <button
-                          onClick={handleLockRecurring}
-                          className="flex items-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
-                        >
-                          <Lock className="w-3.5 h-3.5" />
-                          Set & Lock
-                        </button>
-                      ) : (
-                        <div className="flex items-center gap-1.5 px-5 py-2.5 bg-profit/10 text-profit border border-profit/20 rounded-lg text-sm font-medium whitespace-nowrap">
-                          <Lock className="w-3.5 h-3.5" />
-                          Locked
+                    <div className="space-y-3">
+                      {/* Withdraw mode toggle - only for withdrawals */}
+                      {capitalAction === "withdrawal" && (
+                        <div>
+                          <label className="text-sm text-muted-foreground block mb-2">Withdrawal Method</label>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => !recurringLocked && setWithdrawMode("fixed")}
+                              disabled={recurringLocked}
+                              className={`flex-1 px-3 py-2 rounded-lg text-xs font-medium transition-all border ${
+                                withdrawMode === "fixed"
+                                  ? "bg-primary/10 text-primary border-primary/30"
+                                  : "bg-muted text-muted-foreground border-border hover:border-primary/20"
+                              } disabled:opacity-60 disabled:cursor-not-allowed`}
+                            >
+                              Fixed Amount ($)
+                            </button>
+                            <button
+                              onClick={() => !recurringLocked && setWithdrawMode("percent")}
+                              disabled={recurringLocked}
+                              className={`flex-1 px-3 py-2 rounded-lg text-xs font-medium transition-all border ${
+                                withdrawMode === "percent"
+                                  ? "bg-primary/10 text-primary border-primary/30"
+                                  : "bg-muted text-muted-foreground border-border hover:border-primary/20"
+                              } disabled:opacity-60 disabled:cursor-not-allowed`}
+                            >
+                              % of Profit
+                            </button>
+                          </div>
                         </div>
                       )}
+
+                      {/* Amount input */}
+                      <div className="flex gap-3 items-end">
+                        <div className="flex-1">
+                          {capitalAction === "withdrawal" && withdrawMode === "percent" ? (
+                            <>
+                              <label className="text-sm text-muted-foreground block mb-1.5">
+                                Percentage of Profit to Withdraw
+                              </label>
+                              <div className="flex gap-2 mb-2">
+                                {[10, 25, 50, 75].map((p) => (
+                                  <button
+                                    key={p}
+                                    onClick={() => !recurringLocked && setWithdrawPercent(String(p))}
+                                    disabled={recurringLocked}
+                                    className={`flex-1 px-2 py-1.5 rounded-md text-xs font-medium transition-all border ${
+                                      withdrawPercent === String(p)
+                                        ? "bg-loss/10 text-loss border-loss/30"
+                                        : "bg-muted text-muted-foreground border-border hover:border-loss/20"
+                                    } disabled:opacity-60 disabled:cursor-not-allowed`}
+                                  >
+                                    {p}%
+                                  </button>
+                                ))}
+                              </div>
+                              <input
+                                type="number"
+                                value={withdrawPercent}
+                                onChange={(e) => setWithdrawPercent(e.target.value)}
+                                placeholder="25"
+                                min="1"
+                                max="100"
+                                disabled={recurringLocked}
+                                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                              />
+                              {withdrawPercent && totalPnl > 0 && (
+                                <p className="text-xs text-muted-foreground mt-1.5">
+                                  Current profit: <span className="text-profit font-mono">${totalPnl.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                                  {" → "}Withdrawal: <span className="text-loss font-mono font-medium">
+                                    ${(totalPnl * (parseFloat(withdrawPercent) || 0) / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                  </span>
+                                </p>
+                              )}
+                              {totalPnl <= 0 && (
+                                <p className="text-xs text-loss mt-1.5">No profit available to withdraw from.</p>
+                              )}
+                            </>
+                          ) : (
+                            <>
+                              <label className="text-sm text-muted-foreground block mb-1.5">
+                                {capitalAction === "deposit" ? "Payment" : "Withdrawal"} Amount ($)
+                              </label>
+                              <input
+                                type="number"
+                                value={recurringAmount}
+                                onChange={(e) => setRecurringAmount(e.target.value)}
+                                placeholder="500"
+                                disabled={recurringLocked}
+                                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                              />
+                            </>
+                          )}
+                        </div>
+                        {!recurringLocked ? (
+                          <button
+                            onClick={handleLockRecurring}
+                            className="flex items-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
+                          >
+                            <Lock className="w-3.5 h-3.5" />
+                            Set & Lock
+                          </button>
+                        ) : (
+                          <div className="flex items-center gap-1.5 px-5 py-2.5 bg-profit/10 text-profit border border-profit/20 rounded-lg text-sm font-medium whitespace-nowrap">
+                            <Lock className="w-3.5 h-3.5" />
+                            Locked
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     {/* Confirmation notice */}
