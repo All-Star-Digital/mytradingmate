@@ -277,17 +277,29 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
+          default_risk_percent: number
+          display_name: string
           id: string
+          notifications_enabled: boolean
+          preferred_assets: string[]
           user_id: string
         }
         Insert: {
           created_at?: string
+          default_risk_percent?: number
+          display_name?: string
           id?: string
+          notifications_enabled?: boolean
+          preferred_assets?: string[]
           user_id: string
         }
         Update: {
           created_at?: string
+          default_risk_percent?: number
+          display_name?: string
           id?: string
+          notifications_enabled?: boolean
+          preferred_assets?: string[]
           user_id?: string
         }
         Relationships: []
