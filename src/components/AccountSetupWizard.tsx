@@ -8,10 +8,12 @@ interface AccountSetupWizardProps {
 }
 
 const STEPS = [
-  { label: "Name Platform", description: "Give your trading platform a name" },
+  { label: "Name Account", description: "Name your account" },
   { label: "Set Capital", description: "Set your starting account balance" },
-  { label: "All Set!", description: "Your platform is ready to go" },
+  { label: "All Set!", description: "Your account is ready to go" },
 ];
+
+const EMOJI_OPTIONS = ["📈", "💰", "🪙", "💹", "📊", "💎", "🚀", "🏦", "💵", "🔥"];
 
 const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) => {
   const [currentStep, setCurrentStep] = useState(0);
@@ -88,7 +90,7 @@ const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) =
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">{STEPS[0].description}</p>
             <div>
-              <label className="text-xs text-muted-foreground block mb-1">Platform Name</label>
+              <label className="text-xs text-muted-foreground block mb-1">Account Name</label>
               <input
                 value={platformName}
                 onChange={(e) => setPlatformName(e.target.value)}
@@ -97,6 +99,25 @@ const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) =
                 className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
                 autoFocus
               />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground block mb-1">Add an emoji (optional)</label>
+              <div className="flex flex-wrap gap-2">
+                {EMOJI_OPTIONS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => {
+                      if (!platformName.includes(emoji)) {
+                        setPlatformName((prev) => `${emoji} ${prev}`.trim());
+                      }
+                    }}
+                    className="w-9 h-9 rounded-lg bg-muted border border-border hover:border-primary/50 hover:bg-accent flex items-center justify-center text-lg transition-all"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -129,7 +150,7 @@ const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) =
               <Check className="w-6 h-6 text-profit" />
             </div>
             <div>
-              <p className="text-foreground font-semibold">Platform Created!</p>
+              <p className="text-foreground font-semibold">Account Created!</p>
               <p className="text-sm text-muted-foreground mt-1">
                 <span className="font-medium text-foreground">{platformName}</span> is ready with{" "}
                 <span className="font-mono text-foreground">
