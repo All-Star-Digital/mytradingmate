@@ -65,33 +65,26 @@ const AccountSwitcher = ({
 
   return (
     <div className="relative">
-      <div className="flex items-center gap-3 flex-wrap">
-        <button
-          onClick={() => setShowDropdown(!showDropdown)}
-          className="flex items-center gap-2 px-4 py-2 bg-card border border-border rounded-lg text-sm font-medium text-foreground hover:bg-accent transition-colors"
-        >
-          <span className="w-2 h-2 rounded-full bg-primary" />
-          {activeAccount?.name || "Select Account"}
-          <ChevronDown className="w-4 h-4 text-muted-foreground" />
-        </button>
-        {currentBalance !== undefined && (
-          <div className="flex items-center gap-2 px-4 py-2 bg-card border border-border rounded-lg">
-            <span className="text-xs text-muted-foreground">Current Capital:</span>
-            <span className={`text-sm font-bold font-mono ${currentBalance >= 0 ? "text-profit" : "text-loss"}`}>
-              ${currentBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </span>
-          </div>
-        )}
-        {activeTab === "position" && (
+      {activeTab !== "position" && (
+        <div className="flex items-center gap-3 flex-wrap">
           <button
-            onClick={() => { setShowAddForm(true); setShowDropdown(false); }}
-            className="flex items-center gap-1.5 px-3 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
+            onClick={() => setShowDropdown(!showDropdown)}
+            className="flex items-center gap-2 px-4 py-2 bg-card border border-border rounded-lg text-sm font-medium text-foreground hover:bg-accent transition-colors"
           >
-            <Plus className="w-4 h-4" />
-            Add Platform
+            <span className="w-2 h-2 rounded-full bg-primary" />
+            {activeAccount?.name || "Select Account"}
+            <ChevronDown className="w-4 h-4 text-muted-foreground" />
           </button>
-        )}
-      </div>
+          {currentBalance !== undefined && (
+            <div className="flex items-center gap-2 px-4 py-2 bg-card border border-border rounded-lg">
+              <span className="text-xs text-muted-foreground">Current Capital:</span>
+              <span className={`text-sm font-bold font-mono ${currentBalance >= 0 ? "text-profit" : "text-loss"}`}>
+                ${currentBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Dropdown */}
       {showDropdown && (
@@ -150,7 +143,7 @@ const AccountSwitcher = ({
         </div>
       )}
 
-      {showAddForm && activeTab === "position" && (
+      {activeTab === "position" && (
         <div className="mt-3">
           <AccountSetupWizard
             onComplete={handleWizardComplete}

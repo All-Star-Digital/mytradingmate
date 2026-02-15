@@ -45,7 +45,7 @@ const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) =
       {/* Progress bar */}
       <div className="px-6 pt-5 pb-3">
         <div className="flex items-center justify-between mb-2">
-          <h3 className="font-semibold text-foreground text-sm">Set Up Trading Platform</h3>
+          <h3 className="font-semibold text-foreground text-sm">Set Up Trading Account</h3>
           <span className="text-xs text-muted-foreground">
             Step {currentStep + 1} of {STEPS.length}
           </span>
