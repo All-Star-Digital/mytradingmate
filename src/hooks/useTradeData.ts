@@ -114,11 +114,22 @@ export function useTradeData() {
   }, [user, activeAccountId]);
 
   // Account CRUD
-  const addAccount = useCallback(async (name: string, capital: number) => {
+  const addAccount = useCallback(async (nameOrData: string | { name: string; initialCapital: number; tradingPlatform?: string; accountPurpose?: string; bubbleColor?: string }, capital?: number) => {
     if (!user) return;
+    let name: string, cap: number, platform = '', purpose = '', color = '';
+    if (typeof nameOrData === 'string') {
+      name = nameOrData;
+      cap = capital ?? 0;
+    } else {
+      name = nameOrData.name;
+      cap = nameOrData.initialCapital;
+      platform = nameOrData.tradingPlatform || '';
+      purpose = nameOrData.accountPurpose || '';
+      color = nameOrData.bubbleColor || '';
+    }
     const { data } = await supabase
       .from("trading_accounts")
-      .insert({ user_id: user.id, name, initial_capital: capital, is_locked: false })
+      .insert({ user_id: user.id, name, initial_capital: cap, is_locked: false, trading_platform: platform, account_purpose: purpose, bubble_color: color } as any)
       .select()
       .single();
     if (data) {

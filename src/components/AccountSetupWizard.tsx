@@ -1,9 +1,18 @@
 import { useState } from "react";
-import { Check, ChevronRight, Lock, ArrowLeft } from "lucide-react";
+import { Check, ChevronRight, Lock, ArrowLeft, Sun, Moon } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { useTheme } from "next-themes";
+
+export interface AccountSetupData {
+  name: string;
+  initialCapital: number;
+  tradingPlatform: string;
+  accountPurpose: string;
+  bubbleColor: string;
+}
 
 interface AccountSetupWizardProps {
-  onComplete: (name: string, initialCapital: number) => Promise<void>;
+  onComplete: (data: AccountSetupData) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -15,11 +24,29 @@ const STEPS = [
 
 const EMOJI_OPTIONS = ["📈", "💰", "🪙", "💹", "📊", "💎", "🚀", "🏦", "💵", "🔥"];
 
+const BUBBLE_COLORS = [
+  { name: "Default", value: "" },
+  { name: "Blue", value: "210 100% 50%" },
+  { name: "Purple", value: "270 70% 55%" },
+  { name: "Green", value: "142 70% 45%" },
+  { name: "Orange", value: "25 95% 55%" },
+  { name: "Pink", value: "330 80% 60%" },
+  { name: "Red", value: "0 80% 55%" },
+  { name: "Teal", value: "180 70% 45%" },
+  { name: "Gold", value: "45 90% 50%" },
+];
+
+const PURPOSE_OPTIONS = ["Day Trading", "Swing Trading", "Options", "Crypto", "Long-Term Investing", "Paper Trading", "Other"];
+
 const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) => {
   const [currentStep, setCurrentStep] = useState(0);
   const [platformName, setPlatformName] = useState("");
+  const [tradingPlatform, setTradingPlatform] = useState("");
+  const [accountPurpose, setAccountPurpose] = useState("");
+  const [bubbleColor, setBubbleColor] = useState("");
   const [capitalInput, setCapitalInput] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { theme, setTheme } = useTheme();
 
   const progress = ((currentStep + 1) / STEPS.length) * 100;
 
@@ -31,7 +58,13 @@ const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) =
       const val = parseFloat(capitalInput);
       if (isNaN(val) || val <= 0) return;
       setIsSubmitting(true);
-      await onComplete(platformName.trim(), val);
+      await onComplete({
+        name: platformName.trim(),
+        initialCapital: val,
+        tradingPlatform: tradingPlatform.trim(),
+        accountPurpose,
+        bubbleColor,
+      });
       setIsSubmitting(false);
       setCurrentStep(2);
     }
@@ -48,9 +81,19 @@ const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) =
       <div className="px-6 pt-5 pb-3">
         <div className="flex items-center justify-between mb-2">
           <h3 className="font-semibold text-foreground text-sm">Set Up Trading Account</h3>
-          <span className="text-xs text-muted-foreground">
-            Step {currentStep + 1} of {STEPS.length}
-          </span>
+          <div className="flex items-center gap-3">
+            {/* Theme toggle */}
+            <button
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              className="p-1.5 rounded-lg bg-muted border border-border hover:bg-accent transition-colors"
+              title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            >
+              {theme === "dark" ? <Sun className="w-3.5 h-3.5 text-muted-foreground" /> : <Moon className="w-3.5 h-3.5 text-muted-foreground" />}
+            </button>
+            <span className="text-xs text-muted-foreground">
+              Step {currentStep + 1} of {STEPS.length}
+            </span>
+          </div>
         </div>
         <Progress value={progress} className="h-1.5" />
       </div>
@@ -89,17 +132,21 @@ const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) =
         {currentStep === 0 && (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">{STEPS[0].description}</p>
+
+            {/* Account Name */}
             <div>
               <label className="text-xs text-muted-foreground block mb-1">Account Name</label>
               <input
                 value={platformName}
                 onChange={(e) => setPlatformName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleNext()}
-                placeholder="e.g. Tasty Trade, Kraken, Interactive Brokers..."
+                placeholder="e.g. Nikkii's Crypto, Main Portfolio..."
                 className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
                 autoFocus
               />
             </div>
+
+            {/* Emojis */}
             <div>
               <label className="text-xs text-muted-foreground block mb-1">Add an emoji (optional)</label>
               <div className="flex flex-wrap gap-2">
@@ -119,15 +166,76 @@ const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) =
                 ))}
               </div>
             </div>
+
+            {/* Trading Platform (optional) */}
+            <div>
+              <label className="text-xs text-muted-foreground block mb-1">Trading Platform <span className="text-muted-foreground/60">(optional)</span></label>
+              <input
+                value={tradingPlatform}
+                onChange={(e) => setTradingPlatform(e.target.value)}
+                placeholder="e.g. Binance, Interactive Brokers, TD Ameritrade..."
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              />
+            </div>
+
+            {/* Account Purpose (optional) */}
+            <div>
+              <label className="text-xs text-muted-foreground block mb-1">Account Purpose <span className="text-muted-foreground/60">(optional)</span></label>
+              <div className="flex flex-wrap gap-2">
+                {PURPOSE_OPTIONS.map((purpose) => (
+                  <button
+                    key={purpose}
+                    type="button"
+                    onClick={() => setAccountPurpose(accountPurpose === purpose ? "" : purpose)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
+                      accountPurpose === purpose
+                        ? "bg-primary/10 border-primary/30 text-primary"
+                        : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+                    }`}
+                  >
+                    {purpose}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Bubble Colour */}
+            <div>
+              <label className="text-xs text-muted-foreground block mb-1">Bubble Colour</label>
+              <div className="flex flex-wrap gap-2">
+                {BUBBLE_COLORS.map((c) => (
+                  <button
+                    key={c.name}
+                    type="button"
+                    onClick={() => setBubbleColor(c.value)}
+                    className={`w-7 h-7 rounded-full border-2 transition-all ${
+                      bubbleColor === c.value ? "border-foreground scale-110" : "border-border hover:border-muted-foreground"
+                    }`}
+                    style={{ backgroundColor: c.value ? `hsl(${c.value})` : 'hsl(var(--primary))' }}
+                    title={c.name}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
         )}
 
         {currentStep === 1 && (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">{STEPS[1].description}</p>
-            <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-lg border border-border mb-1">
-              <span className="w-2 h-2 rounded-full bg-primary" />
+            <div
+              className="flex items-center gap-2 px-3 py-2 rounded-lg border mb-1"
+              style={bubbleColor ? {
+                backgroundColor: `hsl(${bubbleColor} / 0.1)`,
+                borderColor: `hsl(${bubbleColor} / 0.3)`,
+              } : undefined}
+            >
+              <span
+                className="w-2.5 h-2.5 rounded-full shrink-0"
+                style={{ backgroundColor: bubbleColor ? `hsl(${bubbleColor})` : 'hsl(var(--primary))' }}
+              />
               <span className="text-sm font-medium text-foreground">{platformName}</span>
+              {tradingPlatform && <span className="text-xs text-muted-foreground ml-auto">{tradingPlatform}</span>}
             </div>
             <div>
               <label className="text-xs text-muted-foreground block mb-1">Starting Balance ($)</label>
@@ -205,6 +313,9 @@ const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) =
               onClick={() => {
                 setPlatformName("");
                 setCapitalInput("");
+                setTradingPlatform("");
+                setAccountPurpose("");
+                setBubbleColor("");
                 setCurrentStep(0);
               }}
               className="flex-1 px-5 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
