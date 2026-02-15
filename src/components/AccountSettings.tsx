@@ -188,6 +188,11 @@ const AccountSettings = () => {
               toast.success("Password changed successfully!");
               setNewPassword("");
               setConfirmPassword("");
+              // Update last_password_changed_at
+              await supabase
+                .from("profiles")
+                .update({ last_password_changed_at: new Date().toISOString() } as any)
+                .eq("user_id", user!.id);
             }
           }}
           disabled={changingPassword || !newPassword || !confirmPassword}

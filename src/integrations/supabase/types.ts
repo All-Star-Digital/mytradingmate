@@ -280,6 +280,7 @@ export type Database = {
           default_risk_percent: number
           display_name: string
           id: string
+          last_password_changed_at: string
           notifications_enabled: boolean
           preferred_assets: string[]
           user_id: string
@@ -289,6 +290,7 @@ export type Database = {
           default_risk_percent?: number
           display_name?: string
           id?: string
+          last_password_changed_at?: string
           notifications_enabled?: boolean
           preferred_assets?: string[]
           user_id: string
@@ -298,6 +300,7 @@ export type Database = {
           default_risk_percent?: number
           display_name?: string
           id?: string
+          last_password_changed_at?: string
           notifications_enabled?: boolean
           preferred_assets?: string[]
           user_id?: string

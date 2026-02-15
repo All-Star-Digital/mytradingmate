@@ -12,6 +12,7 @@ import TradeJournal from "@/components/TradeJournal";
 import DCACalculator from "@/components/DCACalculator";
 import AccountSettings from "@/components/AccountSettings";
 import AccountSwitcher from "@/components/AccountSwitcher";
+import PasswordChangeReminder from "@/components/PasswordChangeReminder";
 
 export interface Trade {
   id: number;
@@ -154,6 +155,7 @@ const Index = () => {
           </div>
         ) : (
           <div className="space-y-6">
+             <PasswordChangeReminder onGoToSettings={() => setActiveTab("settings")} />
              <AccountSwitcher
                accounts={accounts}
                activeAccountId={activeAccountId}
