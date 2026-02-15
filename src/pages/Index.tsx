@@ -129,6 +129,8 @@ const Index = () => {
             accounts={accounts}
             activeAccountId={activeAccountId}
             onSelectAccount={setActiveAccountId}
+            onRenameAccount={renameAccount}
+            onDeleteAccount={deleteAccount}
             fetchAllAccountsData={fetchAllAccountsData}
             fetchAllAdjustments={fetchAllAdjustments}
           />

@@ -41,6 +41,8 @@ interface MyAccountsProps {
   accounts: TradingAccount[];
   activeAccountId: string | null;
   onSelectAccount: (id: string) => void;
+  onRenameAccount: (id: string, name: string) => Promise<void>;
+  onDeleteAccount: (id: string) => Promise<void>;
   fetchAllAccountsData: () => Promise<any[]>;
   fetchAllAdjustments: () => Promise<any[]>;
 }
@@ -57,6 +59,8 @@ const MyAccounts = ({
   accounts,
   activeAccountId,
   onSelectAccount,
+  onRenameAccount,
+  onDeleteAccount,
   fetchAllAccountsData,
   fetchAllAdjustments,
 }: MyAccountsProps) => {
@@ -81,7 +85,8 @@ const MyAccounts = ({
 
   // All accounts summaries
   const [accountSummaries, setAccountSummaries] = useState<AccountSummary[]>([]);
-
+  const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
+  const [editAccountName, setEditAccountName] = useState("");
   const loadAccountSummaries = useCallback(async () => {
     if (accounts.length === 0) return;
     const [allTrades, allAdj] = await Promise.all([
@@ -210,10 +215,45 @@ const MyAccounts = ({
                   <div className="flex items-center gap-3">
                     {isSummaryProfit ? <TrendingUp className="w-5 h-5 text-profit" /> : <TrendingDown className="w-5 h-5 text-loss" />}
                     <div>
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{summary.name}</p>
-                      <p className={`text-2xl font-bold font-mono ${isSummaryProfit ? "text-profit" : "text-loss"}`}>
-                        ${summary.accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </p>
+                      {editingAccountId === summary.accountId ? (
+                        <div className="flex items-center gap-2">
+                          <input
+                            value={editAccountName}
+                            onChange={(e) => setEditAccountName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && editAccountName.trim()) {
+                                onRenameAccount(summary.accountId, editAccountName.trim());
+                                setEditingAccountId(null);
+                                loadAccountSummaries();
+                              }
+                            }}
+                            className="bg-muted border border-border rounded px-2 py-1 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
+                            autoFocus
+                          />
+                          <button
+                            onClick={async () => {
+                              if (editAccountName.trim()) {
+                                await onRenameAccount(summary.accountId, editAccountName.trim());
+                                setEditingAccountId(null);
+                                loadAccountSummaries();
+                              }
+                            }}
+                            className="p-1 text-profit hover:bg-profit/10 rounded"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                          </button>
+                          <button onClick={() => setEditingAccountId(null)} className="p-1 text-loss hover:bg-loss/10 rounded">
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{summary.name}</p>
+                          <p className={`text-2xl font-bold font-mono ${isSummaryProfit ? "text-profit" : "text-loss"}`}>
+                            ${summary.accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </p>
+                        </>
+                      )}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -221,12 +261,27 @@ const MyAccounts = ({
                       <span className="text-[10px] text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full font-medium">Active</span>
                     )}
                     <button
-                      onClick={() => onSelectAccount(summary.accountId)}
+                      onClick={() => {
+                        setEditingAccountId(summary.accountId);
+                        setEditAccountName(summary.name);
+                      }}
                       className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
-                      title="Edit / Select account"
+                      title="Rename account"
                     >
                       <Pencil className="w-4 h-4" />
                     </button>
+                    {accounts.length > 1 && (
+                      <button
+                        onClick={async () => {
+                          await onDeleteAccount(summary.accountId);
+                          loadAccountSummaries();
+                        }}
+                        className="p-1.5 text-muted-foreground hover:text-loss hover:bg-loss/10 rounded-lg transition-colors"
+                        title="Delete account"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-3 text-center">
