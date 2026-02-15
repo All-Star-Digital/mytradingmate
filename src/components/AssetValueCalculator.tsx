@@ -28,7 +28,7 @@ interface AssetRecord {
   percent_change: number;
 }
 
-const ASSET_TYPES = ["Crypto", "Shares", "Gold", "Silver", "Other"];
+const ASSET_TYPES = ["Crypto", "Shares", "Gold", "Silver", "Real Estate", "Other"];
 
 const AssetValueCalculator = () => {
   const { user } = useAuth();
@@ -42,6 +42,7 @@ const AssetValueCalculator = () => {
   const [isCustomTicker, setIsCustomTicker] = useState(true);
   const [isCustomOtherAsset, setIsCustomOtherAsset] = useState(true);
   const [newOtherAssetName, setNewOtherAssetName] = useState("");
+  const [address, setAddress] = useState("");
   const [purchasePrice, setPurchasePrice] = useState("");
   const [purchaseDate, setPurchaseDate] = useState<Date>(new Date());
   const [quantity, setQuantity] = useState("");
@@ -133,19 +134,24 @@ const AssetValueCalculator = () => {
     setCurrentPrice("");
     setValueDate(new Date());
     setCustomTypeName("");
+    setAddress("");
   };
 
   const handleSave = async () => {
     if (!user) return;
-    const effectiveTicker = ["Gold", "Silver"].includes(assetType) ? assetType : ticker;
+    const effectiveTicker = ["Gold", "Silver"].includes(assetType) ? assetType : assetType === "Real Estate" ? (address || "Real Estate") : ticker;
     if (!effectiveTicker || !purchasePrice || !quantity) {
       toast.error("Please fill in required fields, purchase price, and quantity");
+      return;
+    }
+    if (assetType === "Real Estate" && !address.trim()) {
+      toast.error("Please enter the property address");
       return;
     }
     const { error } = await supabase.from("asset_records").insert({
       user_id: user.id,
       asset_type: assetType,
-      custom_type_name: assetType === "Other" ? customTypeName : "",
+      custom_type_name: assetType === "Other" ? customTypeName : assetType === "Real Estate" ? address : "",
       ticker: effectiveTicker,
       token_value: "",
       purchase_price: purchasePrice,
@@ -184,6 +190,7 @@ const AssetValueCalculator = () => {
       case "Shares": return "Amount of Shares Purchased";
       case "Gold": return `Amount of Gold (${unit})`;
       case "Silver": return `Amount of Silver (${unit})`;
+      case "Real Estate": return "Number of Properties";
       default: return "Quantity Purchased";
     }
   };
@@ -194,6 +201,7 @@ const AssetValueCalculator = () => {
       case "Shares": return "Purchase Price Per Share";
       case "Gold": return `Purchase Price Per ${unit === "oz" ? "Ounce" : "Gram"}`;
       case "Silver": return `Purchase Price Per ${unit === "oz" ? "Ounce" : "Gram"}`;
+      case "Real Estate": return "Purchase Price";
       default: return "Purchase Price";
     }
   };
@@ -204,6 +212,7 @@ const AssetValueCalculator = () => {
       case "Shares": return "Current Share Price";
       case "Gold": return `Current Gold Price Per ${unit === "oz" ? "Ounce" : "Gram"}`;
       case "Silver": return `Current Silver Price Per ${unit === "oz" ? "Ounce" : "Gram"}`;
+      case "Real Estate": return "Current Property Value";
       default: return "Current Price";
     }
   };
@@ -247,6 +256,13 @@ const AssetValueCalculator = () => {
             </Select>
           </div>
 
+          {assetType === "Real Estate" && (
+            <div className="space-y-2">
+              <Label>Property Address</Label>
+              <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="e.g. 123 Main St, City, State" />
+            </div>
+          )}
+
           {assetType === "Other" && (
             <div className="space-y-2">
               <Label>Asset Name</Label>
@@ -264,7 +280,7 @@ const AssetValueCalculator = () => {
                 </div>
               ) : (
                 <div className="flex gap-2">
-                  <Input value={newOtherAssetName} onChange={(e) => setNewOtherAssetName(e.target.value)} placeholder="e.g. Real Estate" />
+                  <Input value={newOtherAssetName} onChange={(e) => setNewOtherAssetName(e.target.value)} placeholder="e.g. Collectibles" />
                   <Button variant="outline" size="icon" className="shrink-0" onClick={handleAddOtherAsset}><Plus className="w-4 h-4" /></Button>
                   {savedOtherAssets.length > 0 && (
                     <Button variant="outline" size="sm" onClick={() => { setIsCustomOtherAsset(false); setNewOtherAssetName(""); }}>List</Button>
@@ -274,8 +290,8 @@ const AssetValueCalculator = () => {
             </div>
           )}
 
-          {/* Ticker - hidden for Gold/Silver */}
-          {!["Gold", "Silver"].includes(assetType) && (
+          {/* Ticker - hidden for Gold/Silver/Real Estate */}
+          {!["Gold", "Silver", "Real Estate"].includes(assetType) && (
             <div className="space-y-2">
               <Label>{getTickerLabel()}</Label>
               {assetType === "Crypto" && savedTickers.length > 0 && !isCustomTicker ? (
@@ -410,7 +426,7 @@ const AssetValueCalculator = () => {
               <h4 className="font-semibold text-foreground text-sm">Saved Records</h4>
               <div className="space-y-2 max-h-64 overflow-y-auto">
                 {savedRecords.map((r) => {
-                  const displayType = r.asset_type === "Other" && r.custom_type_name ? r.custom_type_name : r.asset_type;
+                  const displayType = r.asset_type === "Other" && r.custom_type_name ? r.custom_type_name : r.asset_type === "Real Estate" && r.custom_type_name ? `Real Estate - ${r.custom_type_name}` : r.asset_type;
                   return (
                     <div key={r.id} className="flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2 text-sm">
                       <div className="flex-1 min-w-0">
