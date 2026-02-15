@@ -433,7 +433,7 @@ const DCACalculator = () => {
 
         {assetsExpanded && (
           <div className="px-6 pb-6 space-y-3">
-            <p className="text-sm text-muted-foreground">Select the types of assets you're DCA'ing into</p>
+            <p className="text-sm text-muted-foreground">Select Assets You Would Like to Add To Your DCA Portfolio</p>
             <div className="flex flex-wrap gap-2">
               {["Crypto", "Shares", "ETFs", "Options", "Forex", "Commodities", "Bonds", "Other"].map((asset) => (
                 <button
