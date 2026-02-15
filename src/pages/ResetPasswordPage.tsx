@@ -73,7 +73,7 @@ const ResetPasswordPage = () => {
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-2 mb-2">
             <TrendingUp className="w-8 h-8 text-primary" />
-            <h1 className="text-3xl font-bold text-foreground">Trading Buddy</h1>
+            <h1 className="text-3xl font-bold text-foreground">My Trading Mate</h1>
           </div>
           <p className="text-muted-foreground text-sm">Set your new password</p>
         </div>
