@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
+import { Eye } from "lucide-react";
 import { TrendingUp, TrendingDown, DollarSign, Activity, BarChart2, CheckCircle, XCircle, Layers } from "lucide-react";
 import {
   LineChart, Line, AreaChart, Area, BarChart, Bar,
@@ -304,6 +305,67 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
         <StatCard title="Avg Profit" value={stats.avgWinAmount > 0 ? `+${currencySymbol}${stats.avgWinAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Per winning trade${sub}`} icon={TrendingUp} trend={stats.avgWinAmount > 0 ? "up" : "neutral"} />
         <StatCard title="Avg Loss" value={stats.avgLossAmount > 0 ? `-${currencySymbol}${stats.avgLossAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Per losing trade${sub}`} icon={TrendingDown} trend={stats.avgLossAmount > 0 ? "down" : "neutral"} />
       </div>
+
+      {/* Open Positions */}
+      {(() => {
+        const openTrades = trades.filter(t => t.tradeStatus && t.tradeStatus !== "Closed - Win" && t.tradeStatus !== "Closed - Loss");
+        if (openTrades.length === 0) return null;
+
+        const totalUnrealizedPnl = openTrades.reduce((s, t) => s + parsePnl(t.pnl), 0);
+
+        return (
+          <div className="bg-card border border-border rounded-lg p-6 animate-slide-up">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Eye className="w-4 h-4 text-primary" />
+                <h3 className="font-semibold text-foreground">Open Positions</h3>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">{openTrades.length}</span>
+              </div>
+              <div className="text-right">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Unrealized P&L</p>
+                <p className={`font-mono font-bold text-sm ${totalUnrealizedPnl >= 0 ? "text-profit" : "text-loss"}`}>
+                  {totalUnrealizedPnl >= 0 ? "+" : ""}{currencySymbol}{Math.abs(totalUnrealizedPnl).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </div>
+            </div>
+            <div className="space-y-2">
+              {openTrades.map((trade) => {
+                const pnlVal = parsePnl(trade.pnl);
+                const isHolding = trade.tradeStatus === "Holding";
+                return (
+                  <div key={trade.id} className="flex items-center justify-between py-2.5 px-3 rounded-lg bg-muted/40 border border-border/50 hover:border-border transition-colors">
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono text-sm font-medium text-foreground">{trade.pair}</span>
+                      <span className={`text-xs px-2 py-0.5 rounded font-medium uppercase ${trade.direction === "Long" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"}`}>{trade.direction}</span>
+                      {isHolding ? (
+                        <span className="text-xs px-2 py-0.5 rounded bg-amber-500/10 text-amber-500 font-medium animate-pulse">💰 Holding</span>
+                      ) : (
+                        <span className="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary font-medium">Open</span>
+                      )}
+                      {trade.category && <span className="text-[10px] text-muted-foreground">{trade.category}</span>}
+                    </div>
+                    <div className="flex items-center gap-4 text-right">
+                      {trade.entry && (
+                        <div>
+                          <p className="text-[10px] text-muted-foreground">Entry</p>
+                          <p className="font-mono text-xs text-foreground">{trade.entry}</p>
+                        </div>
+                      )}
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">P&L</p>
+                        <p className={`font-mono text-sm font-medium ${pnlVal >= 0 ? "text-profit" : "text-loss"}`}>
+                          {pnlVal >= 0 ? "+" : ""}{currencySymbol}{Math.abs(pnlVal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </p>
+                      </div>
+                      <span className="text-xs text-muted-foreground">{trade.date}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Staking Summary */}
       {(() => {
