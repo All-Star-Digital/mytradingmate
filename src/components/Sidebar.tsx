@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings } from "lucide-react";
+import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, ArrowRightLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import type { TradingAccount } from "@/hooks/useTradeData";
@@ -9,6 +9,7 @@ const navItems = [
   { id: "position", label: "Account Management", icon: Calculator, hasSubmenu: true },
   { id: "riskreward", label: "Calculators", icon: Target },
   { id: "journal", label: "Trade Journal", icon: BookOpen },
+  { id: "converter", label: "Currency Converter", icon: ArrowRightLeft },
 ];
 
 interface SidebarProps {

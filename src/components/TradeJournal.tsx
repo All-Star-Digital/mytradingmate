@@ -1,4 +1,5 @@
 import { Plus, X, Clock, Settings, Trash2, CalendarIcon } from "lucide-react";
+import { MiniCurrencyConverter } from "@/components/CurrencyConverter";
 import { useState, useMemo, useEffect } from "react";
 import { format, differenceInDays, addDays } from "date-fns";
 import type { Trade } from "@/pages/Index";
@@ -1070,7 +1071,11 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Add trade notes, observations, reasoning..." rows={3} className={`${inputClass} placeholder:text-muted-foreground resize-none`} />
                 </div>
 
-                {/* Emotional State */}
+                {/* Mini Currency Converter */}
+                <div className="col-span-2 md:col-span-3">
+                  <MiniCurrencyConverter fromCurrency={selectedAccount?.currency || "USD"} toCurrency={selectedAccount?.currency === "USD" ? "AUD" : "USD"} />
+                </div>
+
                 <div className="col-span-2 md:col-span-3">
                   <label className={labelClass}>Emotional State When Executing</label>
                   <div className="flex flex-wrap gap-2">

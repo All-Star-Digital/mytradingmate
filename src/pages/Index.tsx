@@ -12,6 +12,7 @@ import TradeJournal from "@/components/TradeJournal";
 import DCACalculator from "@/components/DCACalculator";
 import AccountSettings from "@/components/AccountSettings";
 import AccountSwitcher from "@/components/AccountSwitcher";
+import CurrencyConverter from "@/components/CurrencyConverter";
 import PasswordChangeReminder from "@/components/PasswordChangeReminder";
 
 export interface Trade {
@@ -140,6 +141,7 @@ const Index = () => {
       case "riskreward": return <RiskRewardCalculator accountSize={currentAccountSize} />;
       case "journal": return <TradeJournal trades={trades} addTrade={addTrade} deleteTrade={deleteTrade} categoryTickers={categoryTickers} addTicker={addTicker} removeTicker={removeTicker} getTickersForCategory={getTickersForCategory} currentBalance={currentAccountSize} accounts={accounts} activeAccountId={activeAccountId} />;
       case "dca": return <DCACalculator addTrade={addTrade} categoryTickers={categoryTickers} getTickersForCategory={getTickersForCategory} currentBalance={currentAccountSize} />;
+      case "converter": return <CurrencyConverter defaultFrom={activeAccount?.currency || "USD"} defaultTo={activeAccount?.currency === "USD" ? "AUD" : "USD"} />;
       case "settings": return <AccountSettings />;
       default: return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} activeAccountId={activeAccountId} />;
     }
