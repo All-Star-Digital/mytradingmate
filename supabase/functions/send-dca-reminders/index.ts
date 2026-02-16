@@ -51,14 +51,18 @@ Deno.serve(async (req) => {
       .eq("key", "vapid_public_key")
       .single();
 
-    // Get VAPID private key from app_settings (service role bypasses RLS)
-    const { data: vapidPrivateRow } = await supabase
-      .from("app_settings")
-      .select("value")
-      .eq("key", "vapid_private_key")
-      .single();
+    // Get VAPID private key from environment secret (preferred) or fallback to app_settings
+    let vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY");
+    if (!vapidPrivateKey) {
+      const { data: vapidPrivateRow } = await supabase
+        .from("app_settings")
+        .select("value")
+        .eq("key", "vapid_private_key")
+        .single();
+      vapidPrivateKey = vapidPrivateRow?.value || null;
+    }
 
-    if (!vapidPublicRow || !vapidPrivateRow) {
+    if (!vapidPublicRow || !vapidPrivateKey) {
       return new Response(
         JSON.stringify({ error: "VAPID keys not configured" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -68,7 +72,7 @@ Deno.serve(async (req) => {
     const vapid = {
       subject: "mailto:noreply@trademate.app",
       publicKey: vapidPublicRow.value,
-      privateKey: vapidPrivateRow.value,
+      privateKey: vapidPrivateKey,
     };
 
     // Get all DCA settings where alerts are configured

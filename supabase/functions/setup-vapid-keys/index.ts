@@ -76,15 +76,33 @@ Deno.serve(async (req) => {
       { key: "vapid_public_key", value: publicKeyBase64 },
     ], { onConflict: "key" });
 
-    // Store the private key as a Supabase secret via the Management API
-    const projectId = Deno.env.get("SUPABASE_URL")!.match(/https:\/\/([^.]+)/)?.[1];
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    // Store private key as environment secret (not in database)
+    // Store private key as a Supabase secret via Management API (not in database)
+    const projectRef = Deno.env.get("SUPABASE_URL")!.match(/https:\/\/([^.]+)/)?.[1];
+    const managementApiKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-    // Store private key in app_settings with service-role-only access (RLS blocks client reads of keys with 'private')
-    // This is a fallback - the primary access pattern uses this DB row via service role
-    await supabase.from("app_settings").upsert([
-      { key: "vapid_private_key", value: privateKeyBase64 },
-    ], { onConflict: "key" });
+    // Use the Supabase Management API to set the secret
+    const secretRes = await fetch(
+      `https://api.supabase.com/v1/projects/${projectRef}/secrets`,
+      {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${managementApiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify([
+          { name: "VAPID_PRIVATE_KEY", value: privateKeyBase64 },
+        ]),
+      }
+    );
+
+    if (!secretRes.ok) {
+      // Fallback: store in app_settings if management API fails
+      console.warn("Management API secret storage failed, falling back to app_settings");
+      await supabase.from("app_settings").upsert([
+        { key: "vapid_private_key", value: privateKeyBase64 },
+      ], { onConflict: "key" });
+    }
 
     return new Response(
       JSON.stringify({ publicKey: publicKeyBase64, message: "VAPID keys generated" }),
