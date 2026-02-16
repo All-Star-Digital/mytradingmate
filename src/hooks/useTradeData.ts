@@ -40,6 +40,13 @@ const mapTradeRow = (t: any): Trade => ({
   tradeStatus: t.trade_status || '',
   emotionalState: t.emotional_state || '',
   selfReflection: t.self_reflection || '',
+  isStaking: t.is_staking || false,
+  stakingDate: t.staking_date || '',
+  stakingType: t.staking_type || '',
+  stakingAmount: t.staking_amount || '',
+  stakingApr: t.staking_apr || '',
+  stakingReturns: t.staking_returns || '',
+  stakingReturnsType: t.staking_returns_type || 'dollar',
 });
 
 export function useTradeData() {
@@ -235,6 +242,13 @@ export function useTradeData() {
         trade_status: trade.tradeStatus || '',
         emotional_state: trade.emotionalState || '',
         self_reflection: trade.selfReflection || '',
+        is_staking: trade.isStaking || false,
+        staking_date: trade.stakingDate || null,
+        staking_type: trade.stakingType || '',
+        staking_amount: trade.stakingAmount || '',
+        staking_apr: trade.stakingApr || '',
+        staking_returns: trade.stakingReturns || '',
+        staking_returns_type: trade.stakingReturnsType || 'dollar',
       })
       .select()
       .single();

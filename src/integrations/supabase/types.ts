@@ -355,6 +355,7 @@ export type Database = {
           expiry_date: string | null
           id: string
           is_option: boolean
+          is_staking: boolean
           max_loss: string
           max_profit: string
           notes: string
@@ -362,6 +363,12 @@ export type Database = {
           pair: string
           pnl: string
           self_reflection: string
+          staking_amount: string
+          staking_apr: string
+          staking_date: string | null
+          staking_returns: string
+          staking_returns_type: string
+          staking_type: string
           stop_loss: string
           strike_1: string
           strike_2: string
@@ -385,6 +392,7 @@ export type Database = {
           expiry_date?: string | null
           id?: string
           is_option?: boolean
+          is_staking?: boolean
           max_loss?: string
           max_profit?: string
           notes?: string
@@ -392,6 +400,12 @@ export type Database = {
           pair: string
           pnl?: string
           self_reflection?: string
+          staking_amount?: string
+          staking_apr?: string
+          staking_date?: string | null
+          staking_returns?: string
+          staking_returns_type?: string
+          staking_type?: string
           stop_loss?: string
           strike_1?: string
           strike_2?: string
@@ -415,6 +429,7 @@ export type Database = {
           expiry_date?: string | null
           id?: string
           is_option?: boolean
+          is_staking?: boolean
           max_loss?: string
           max_profit?: string
           notes?: string
@@ -422,6 +437,12 @@ export type Database = {
           pair?: string
           pnl?: string
           self_reflection?: string
+          staking_amount?: string
+          staking_apr?: string
+          staking_date?: string | null
+          staking_returns?: string
+          staking_returns_type?: string
+          staking_type?: string
           stop_loss?: string
           strike_1?: string
           strike_2?: string
