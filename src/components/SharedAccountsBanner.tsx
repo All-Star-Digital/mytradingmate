@@ -7,12 +7,8 @@ import { toast } from "sonner";
 interface PendingShare {
   id: string;
   account_id: string;
-  owner_id: string;
-  shared_with_email: string;
+  account_name: string;
   permission: "view" | "edit";
-  status: string;
-  account_name?: string;
-  owner_email?: string;
 }
 
 interface SharedAccountsBannerProps {
@@ -37,23 +33,17 @@ const SharedAccountsBanner = ({ onAccepted }: SharedAccountsBannerProps) => {
       .eq("status", "pending");
 
     if (data && data.length > 0) {
-      // Fetch account names
-      const accountIds = [...new Set((data as any[]).map(d => d.account_id))];
-      const { data: accounts } = await supabase
-        .from("trading_accounts")
-        .select("id, name")
-        .in("id", accountIds);
-
-      const mapped = (data as any[]).map(s => ({
-        ...s,
-        account_name: accounts?.find((a: any) => a.id === s.account_id)?.name || "Unknown",
-      }));
-      setPendingShares(mapped);
+      setPendingShares((data as any[]).map(s => ({
+        id: s.id,
+        account_id: s.account_id,
+        account_name: s.account_name || "Trading Account",
+        permission: s.permission,
+      })));
     }
   };
 
   const handleRespond = async (shareId: string, accept: boolean) => {
-    await supabase.from("account_shares").update({ status: accept ? "accepted" : "declined" } as any).eq("id", shareId);
+    await supabase.from("account_shares").update({ status: accept ? "accepted" : "declined" } as never).eq("id", shareId);
     setPendingShares(prev => prev.filter(s => s.id !== shareId));
     toast.success(accept ? "Account share accepted! You can now see this account." : "Share declined.");
     if (accept) onAccepted?.();
@@ -64,7 +54,7 @@ const SharedAccountsBanner = ({ onAccepted }: SharedAccountsBannerProps) => {
   return (
     <div className="space-y-2">
       {pendingShares.map(share => (
-        <div key={share.id} className="bg-primary/5 border border-primary/20 rounded-lg px-4 py-3 flex items-center justify-between gap-3">
+        <div key={share.id} className="bg-primary/5 border border-primary/20 rounded-lg px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2 min-w-0">
             <Users className="w-4 h-4 text-primary shrink-0" />
             <div className="min-w-0">

@@ -17,6 +17,7 @@ export type Database = {
       account_shares: {
         Row: {
           account_id: string
+          account_name: string
           created_at: string
           id: string
           owner_id: string
@@ -27,6 +28,7 @@ export type Database = {
         }
         Insert: {
           account_id: string
+          account_name?: string
           created_at?: string
           id?: string
           owner_id: string
@@ -37,6 +39,7 @@ export type Database = {
         }
         Update: {
           account_id?: string
+          account_name?: string
           created_at?: string
           id?: string
           owner_id?: string
