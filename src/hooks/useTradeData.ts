@@ -389,6 +389,48 @@ export function useTradeData() {
     }
   }, [user, activeAccountId, accounts]);
 
+  const updateTrade = useCallback(async (tradeId: number, updatedFields: Partial<Trade>) => {
+    if (!user) return;
+    const trade = trades.find((t) => t.id === tradeId);
+    if (!trade?.dbId) return;
+
+    const dbUpdate: Record<string, unknown> = {};
+    if (updatedFields.pair !== undefined) dbUpdate.pair = updatedFields.pair;
+    if (updatedFields.direction !== undefined) dbUpdate.direction = updatedFields.direction;
+    if (updatedFields.entry !== undefined) dbUpdate.entry_price = updatedFields.entry;
+    if (updatedFields.exit !== undefined) dbUpdate.exit_price = updatedFields.exit;
+    if (updatedFields.pnl !== undefined) dbUpdate.pnl = updatedFields.pnl;
+    if (updatedFields.notes !== undefined) dbUpdate.notes = updatedFields.notes;
+    if (updatedFields.date !== undefined) dbUpdate.trade_date = updatedFields.date;
+    if (updatedFields.time !== undefined) dbUpdate.trade_time = updatedFields.time;
+    if (updatedFields.category !== undefined) dbUpdate.category = updatedFields.category;
+    if (updatedFields.stopLoss !== undefined) dbUpdate.stop_loss = updatedFields.stopLoss;
+    if (updatedFields.commission !== undefined) dbUpdate.commission = updatedFields.commission;
+    if (updatedFields.commissionType !== undefined) dbUpdate.commission_type = updatedFields.commissionType;
+    if (updatedFields.isOption !== undefined) dbUpdate.is_option = updatedFields.isOption;
+    if (updatedFields.optionStrategy !== undefined) dbUpdate.option_strategy = updatedFields.optionStrategy;
+    if (updatedFields.tradeType !== undefined) dbUpdate.trade_type = updatedFields.tradeType;
+    if (updatedFields.callPut !== undefined) dbUpdate.call_put = updatedFields.callPut;
+    if (updatedFields.expiryDate !== undefined) dbUpdate.expiry_date = updatedFields.expiryDate || null;
+    if (updatedFields.strike1 !== undefined) dbUpdate.strike_1 = updatedFields.strike1;
+    if (updatedFields.strike2 !== undefined) dbUpdate.strike_2 = updatedFields.strike2;
+    if (updatedFields.maxProfit !== undefined) dbUpdate.max_profit = updatedFields.maxProfit;
+    if (updatedFields.maxLoss !== undefined) dbUpdate.max_loss = updatedFields.maxLoss;
+    if (updatedFields.tradeStatus !== undefined) dbUpdate.trade_status = updatedFields.tradeStatus;
+    if (updatedFields.emotionalState !== undefined) dbUpdate.emotional_state = updatedFields.emotionalState;
+    if (updatedFields.selfReflection !== undefined) dbUpdate.self_reflection = updatedFields.selfReflection;
+    if (updatedFields.isStaking !== undefined) dbUpdate.is_staking = updatedFields.isStaking;
+    if (updatedFields.stakingDate !== undefined) dbUpdate.staking_date = updatedFields.stakingDate || null;
+    if (updatedFields.stakingType !== undefined) dbUpdate.staking_type = updatedFields.stakingType;
+    if (updatedFields.stakingAmount !== undefined) dbUpdate.staking_amount = updatedFields.stakingAmount;
+    if (updatedFields.stakingApr !== undefined) dbUpdate.staking_apr = updatedFields.stakingApr;
+    if (updatedFields.stakingReturns !== undefined) dbUpdate.staking_returns = updatedFields.stakingReturns;
+    if (updatedFields.stakingReturnsType !== undefined) dbUpdate.staking_returns_type = updatedFields.stakingReturnsType;
+
+    await supabase.from("trades").update(dbUpdate).eq("id", trade.dbId);
+    setTrades((prev) => prev.map((t) => t.id === tradeId ? { ...t, ...updatedFields } : t));
+  }, [user, trades]);
+
   const deleteTrade = useCallback(async (tradeId: number) => {
     if (!user) return;
     const trade = trades.find((t) => t.id === tradeId);
@@ -451,6 +493,7 @@ export function useTradeData() {
     updateCapitalAdjustment,
     deleteCapitalAdjustment,
     addTrade,
+    updateTrade,
     deleteTrade,
     setTrades,
     setCapitalAdjustments,
