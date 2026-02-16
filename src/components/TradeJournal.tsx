@@ -1,4 +1,4 @@
-import { Plus, X, Clock, Settings, Trash2, CalendarIcon } from "lucide-react";
+import { Plus, X, Clock, Settings, Trash2, CalendarIcon, ArrowRightLeft } from "lucide-react";
 import { MiniCurrencyConverter } from "@/components/CurrencyConverter";
 import { useState, useMemo, useEffect } from "react";
 import { format, differenceInDays, addDays } from "date-fns";
@@ -132,6 +132,14 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
   const [strategies, setStrategies] = useState<OptionStrategy[]>([]);
   const [newStrategyInput, setNewStrategyInput] = useState("");
   const [showAddStrategy, setShowAddStrategy] = useState(false);
+
+  // Crypto swap state
+  const [isSwap, setIsSwap] = useState(false);
+  const [swapFromToken, setSwapFromToken] = useState("USDT");
+  const [swapFromAmount, setSwapFromAmount] = useState("");
+  const [swapToToken, setSwapToToken] = useState("BTC");
+  const [swapToAmount, setSwapToAmount] = useState("");
+  const [swapRate, setSwapRate] = useState("");
 
   // Sync selected account when active account changes
   useEffect(() => {
@@ -273,6 +281,46 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
   };
 
   const handleAddTrade = () => {
+    // Swap trade validation
+    if (isSwap) {
+      if (!swapFromToken || !swapToToken || !swapFromAmount) return;
+      const category = customCategory.trim() || form.category;
+      const rate = swapRate || (swapToAmount && swapFromAmount ? (parseFloat(swapFromAmount) / parseFloat(swapToAmount)).toFixed(8) : "");
+      const swapNotes = `🔄 Swap: ${swapFromAmount} ${swapFromToken} → ${swapToAmount || "?"} ${swapToToken}${rate ? ` @ ${rate} ${swapFromToken}/${swapToToken}` : ""}${form.notes ? `\n${form.notes}` : ""}`;
+
+      addTrade({
+        ...form,
+        pair: `${swapFromToken}→${swapToToken}`,
+        category,
+        date: formDate,
+        time: formTime,
+        direction: "Long",
+        entry: swapRate || (swapToAmount && swapFromAmount ? (parseFloat(swapFromAmount) / parseFloat(swapToAmount)).toFixed(8) : "0"),
+        exit: "",
+        pnl: "0",
+        notes: swapNotes,
+        isOption: false,
+        tradeStatus: "Closed - Win",
+        commission,
+        commissionType,
+        emotionalState,
+        selfReflection,
+        accountId: selectedAccountId || undefined,
+      });
+
+      // Reset swap fields
+      setSwapFromAmount("");
+      setSwapToAmount("");
+      setSwapRate("");
+      setForm({ ...form, pair: "", notes: "" });
+      setCommission("");
+      setEmotionalState("");
+      setSelfReflection("");
+      setShowForm(false);
+      setIsSwap(false);
+      return;
+    }
+
     if (!form.pair) return;
     if (!isOption && !form.entry) return;
     if (isOption && !strike1) return;
@@ -344,6 +392,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
     setRiskedCapital("");
     setRiskedCapitalType("dollar");
     resetOptionsForm();
+    setIsSwap(false);
     setShowForm(false);
   };
 
@@ -500,11 +549,23 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
       {/* New Trade Form */}
       {showForm && (
         <div className="bg-card border border-primary/20 rounded-lg p-6 animate-slide-up glow-primary">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
             <h3 className="font-semibold text-foreground">✏️ Log Trade</h3>
-            <div className="flex items-center gap-3">
-              <label className="text-sm text-muted-foreground">Options Trade</label>
-              <Switch checked={isOption} onCheckedChange={(v) => { setIsOption(v); if (!v) resetOptionsForm(); }} />
+            <div className="flex items-center gap-4">
+              {(currentFormCategory === "Crypto") && (
+                <div className="flex items-center gap-2">
+                  <label className="text-sm text-muted-foreground flex items-center gap-1">
+                    <ArrowRightLeft className="w-3.5 h-3.5" /> Swap
+                  </label>
+                  <Switch checked={isSwap} onCheckedChange={(v) => { setIsSwap(v); if (v) { setIsOption(false); resetOptionsForm(); } }} />
+                </div>
+              )}
+              {!isSwap && (
+                <div className="flex items-center gap-2">
+                  <label className="text-sm text-muted-foreground">Options Trade</label>
+                  <Switch checked={isOption} onCheckedChange={(v) => { setIsOption(v); if (!v) resetOptionsForm(); if (v) setIsSwap(false); }} />
+                </div>
+              )}
             </div>
           </div>
 
@@ -577,7 +638,8 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
               <label className={labelClass}>Time ({TIMEZONE_LABELS[timezone]})</label>
               <input type="time" value={formTime} onChange={(e) => setFormTime(e.target.value)} className={`${inputClass} font-mono`} />
             </div>
-            {/* Pair/Symbol */}
+            {/* Pair/Symbol - hidden for swap trades */}
+            {!isSwap && (
             <div>
               <label className={labelClass}>Symbol</label>
               {tickersForFormCategory.length > 0 ? (
@@ -608,9 +670,157 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                 />
               )}
             </div>
+            )}
 
-            {/* === OPTIONS-SPECIFIC FIELDS === */}
-            {isOption ? (
+            {/* === SWAP-SPECIFIC FIELDS === */}
+            {isSwap ? (
+              <>
+                {/* Source Token */}
+                <div>
+                  <label className={labelClass}>From Token (Stablecoin)</label>
+                  <div className="space-y-2">
+                    <select value={swapFromToken} onChange={(e) => setSwapFromToken(e.target.value)} className={`${selectClass} font-mono`}>
+                      <option value="USDT">USDT (Tether)</option>
+                      <option value="USDC">USDC (Circle)</option>
+                      <option value="BUSD">BUSD (Binance)</option>
+                      <option value="DAI">DAI (MakerDAO)</option>
+                      <option value="FDUSD">FDUSD (First Digital)</option>
+                      <option value="__custom__">Other...</option>
+                    </select>
+                    {swapFromToken === "__custom__" && (
+                      <input
+                        value=""
+                        onChange={(e) => setSwapFromToken(e.target.value)}
+                        placeholder="Token symbol..."
+                        className={`${inputClass} font-mono placeholder:text-muted-foreground`}
+                        autoFocus
+                      />
+                    )}
+                  </div>
+                </div>
+
+                {/* Source Amount */}
+                <div>
+                  <label className={labelClass}>Amount ({swapFromToken})</label>
+                  <input
+                    type="number"
+                    value={swapFromAmount}
+                    onChange={(e) => setSwapFromAmount(e.target.value)}
+                    placeholder="1000.00"
+                    className={`${inputClass} font-mono placeholder:text-muted-foreground`}
+                  />
+                </div>
+
+                {/* Swap Arrow */}
+                <div className="flex items-end pb-2 justify-center">
+                  <div className="flex items-center gap-2 px-3 py-2 bg-primary/10 border border-primary/20 rounded-lg">
+                    <ArrowRightLeft className="w-4 h-4 text-primary" />
+                    <span className="text-sm font-medium text-primary">Swap</span>
+                  </div>
+                </div>
+
+                {/* Destination Token */}
+                <div>
+                  <label className={labelClass}>To Token</label>
+                  <div className="space-y-2">
+                    {tickersForFormCategory.length > 0 ? (
+                      <>
+                        <select value={swapToToken} onChange={(e) => setSwapToToken(e.target.value)} className={`${selectClass} font-mono`}>
+                          <option value="">Select token...</option>
+                          {tickersForFormCategory.map((t) => (
+                            <option key={t.id} value={t.ticker}>{t.ticker}</option>
+                          ))}
+                          <option value="BTC">BTC</option>
+                          <option value="ETH">ETH</option>
+                          <option value="SOL">SOL</option>
+                          <option value="__manual__">Type manually...</option>
+                        </select>
+                        {swapToToken === "__manual__" && (
+                          <input
+                            value=""
+                            onChange={(e) => setSwapToToken(e.target.value)}
+                            placeholder="Token symbol..."
+                            className={`${inputClass} font-mono placeholder:text-muted-foreground`}
+                            autoFocus
+                          />
+                        )}
+                      </>
+                    ) : (
+                      <input
+                        value={swapToToken}
+                        onChange={(e) => setSwapToToken(e.target.value)}
+                        placeholder="BTC, ETH, SOL..."
+                        className={`${inputClass} font-mono placeholder:text-muted-foreground`}
+                      />
+                    )}
+                  </div>
+                </div>
+
+                {/* Destination Amount */}
+                <div>
+                  <label className={labelClass}>Amount ({swapToToken})</label>
+                  <input
+                    type="number"
+                    value={swapToAmount}
+                    onChange={(e) => setSwapToAmount(e.target.value)}
+                    placeholder="0.01234"
+                    className={`${inputClass} font-mono placeholder:text-muted-foreground`}
+                  />
+                </div>
+
+                {/* Swap Rate */}
+                <div>
+                  <label className={labelClass}>Rate ({swapFromToken}/{swapToToken})</label>
+                  {swapFromAmount && swapToAmount && parseFloat(swapToAmount) > 0 ? (
+                    <div className={cn(inputClass, "font-mono text-profit bg-muted/50 cursor-default")}>
+                      {(parseFloat(swapFromAmount) / parseFloat(swapToAmount)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 8 })} {swapFromToken}/{swapToToken}
+                    </div>
+                  ) : (
+                    <input
+                      type="number"
+                      value={swapRate}
+                      onChange={(e) => setSwapRate(e.target.value)}
+                      placeholder="Enter rate manually..."
+                      className={`${inputClass} font-mono placeholder:text-muted-foreground`}
+                    />
+                  )}
+                </div>
+
+                {/* Commission */}
+                <div>
+                  <label className={labelClass}>Fee / Commission</label>
+                  <div className="flex gap-0.5">
+                    <input value={commission} onChange={(e) => setCommission(e.target.value)} placeholder="0.00" className={`${inputClass} font-mono placeholder:text-muted-foreground flex-1`} />
+                    <div className="flex rounded-lg overflow-hidden border border-border">
+                      <button type="button" onClick={() => setCommissionType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${commissionType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>{currencySymbol}</button>
+                      <button type="button" onClick={() => setCommissionType("percent")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${commissionType === "percent" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>%</button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Swap Summary */}
+                {swapFromAmount && swapToAmount && (
+                  <div className="col-span-2 md:col-span-3">
+                    <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
+                      <div className="flex items-center justify-center gap-3 text-sm">
+                        <span className="font-mono font-bold text-foreground">{parseFloat(swapFromAmount).toLocaleString()} {swapFromToken}</span>
+                        <ArrowRightLeft className="w-4 h-4 text-primary" />
+                        <span className="font-mono font-bold text-foreground">{parseFloat(swapToAmount).toLocaleString(undefined, { maximumFractionDigits: 8 })} {swapToToken}</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground text-center mt-1">
+                        Rate: 1 {swapToToken} = {(parseFloat(swapFromAmount) / parseFloat(swapToAmount)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 8 })} {swapFromToken}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Notes */}
+                <div className="col-span-2 md:col-span-3">
+                  <label className={labelClass}>Trade Notes</label>
+                  <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Reason for swap, exchange used, slippage notes..." rows={3} className={`${inputClass} placeholder:text-muted-foreground resize-none`} />
+                </div>
+              </>
+            ) : isOption ? (
               <>
                 {/* Strategy */}
                 <div>
