@@ -1,4 +1,5 @@
-import { Plus, X, Clock, Settings, Trash2, CalendarIcon, ArrowRightLeft } from "lucide-react";
+import { Plus, X, Clock, Settings, Trash2, CalendarIcon, ArrowRightLeft, Pencil } from "lucide-react";
+import TradeEditDialog from "@/components/TradeEditDialog";
 import { MiniCurrencyConverter } from "@/components/CurrencyConverter";
 import React, { useState, useMemo, useEffect } from "react";
 import { format, differenceInDays, addDays } from "date-fns";
@@ -68,6 +69,7 @@ const getNowDate = (tz: string = "America/New_York"): string => {
 interface TradeJournalProps {
   trades: Trade[];
   addTrade: (trade: Omit<Trade, "id"> & { accountId?: string }) => void;
+  updateTrade: (tradeId: number, fields: Partial<Trade>) => void;
   deleteTrade: (tradeId: number) => void;
   categoryTickers: CategoryTicker[];
   addTicker: (category: string, ticker: string) => Promise<void>;
@@ -87,9 +89,10 @@ const CURRENCY_SYMBOL_MAP: Record<string, string> = {
   USD: "$", EUR: "€", GBP: "£", AUD: "A$", CAD: "C$", JPY: "¥", CHF: "Fr", NZD: "NZ$", SGD: "S$", HKD: "HK$", INR: "₹", BRL: "R$", ZAR: "R", KRW: "₩", MXN: "Mex$",
 };
 
-const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicker, removeTicker, getTickersForCategory, currentBalance = 0, accounts = [], activeAccountId = null }: TradeJournalProps) => {
+const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTickers, addTicker, removeTicker, getTickersForCategory, currentBalance = 0, accounts = [], activeAccountId = null }: TradeJournalProps) => {
   const { user } = useAuth();
   const [showForm, setShowForm] = useState(false);
+  const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
   const [selectedAccountId, setSelectedAccountId] = useState<string>(activeAccountId || "");
 
   const selectedAccount = accounts.find((a) => a.id === selectedAccountId);
@@ -1604,7 +1607,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   </thead>
                   <tbody>
                     {regularTrades.map((trade) => (
-                      <tr key={trade.id} className="border-b border-border last:border-0 hover:bg-accent/50 transition-colors">
+                      <tr key={trade.id} className="border-b border-border last:border-0 hover:bg-accent/50 transition-colors cursor-pointer" onClick={() => setEditingTrade(trade)}>
                         <td className="px-3 py-3">
                           <div className="text-sm text-foreground font-mono">{trade.date}</div>
                           <div className="text-xs text-muted-foreground font-mono">
@@ -1663,8 +1666,11 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                           )}
                         </td>
                         <td className="px-3 py-3 text-sm text-muted-foreground max-w-[150px] truncate">{trade.notes || "—"}</td>
-                        <td className="px-3 py-3">
+                        <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center gap-1.5">
+                            <button onClick={() => setEditingTrade(trade)} className="text-muted-foreground hover:text-primary transition-colors" title="Edit trade">
+                              <Pencil className="w-4 h-4" />
+                            </button>
                             {/* Show swap button for open stablecoin purchases */}
                             {trade.category === "Crypto" && trade.tradeStatus === "Open" && ["USDT", "USDC", "BUSD", "DAI", "FDUSD"].includes(trade.pair) && (
                               <button
@@ -1735,7 +1741,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   </thead>
                   <tbody>
                     {optionTrades.map((trade) => (
-                      <tr key={trade.id} className="border-b border-border last:border-0 hover:bg-accent/50 transition-colors">
+                      <tr key={trade.id} className="border-b border-border last:border-0 hover:bg-accent/50 transition-colors cursor-pointer" onClick={() => setEditingTrade(trade)}>
                         <td className="px-3 py-3">
                           <div className="text-sm text-foreground font-mono">{trade.date}</div>
                           <div className="text-xs text-muted-foreground font-mono">
@@ -1806,10 +1812,15 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                           })() : <span className="text-xs text-muted-foreground">—</span>}
                         </td>
                         <td className="px-3 py-3 text-sm text-muted-foreground max-w-[150px] truncate">{trade.notes || "—"}</td>
-                        <td className="px-3 py-3">
-                          <button onClick={() => deleteTrade(trade.id)} className="text-muted-foreground hover:text-loss transition-colors">
-                            <X className="w-4 h-4" />
-                          </button>
+                        <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center gap-1.5">
+                            <button onClick={() => setEditingTrade(trade)} className="text-muted-foreground hover:text-primary transition-colors" title="Edit trade">
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                            <button onClick={() => deleteTrade(trade.id)} className="text-muted-foreground hover:text-loss transition-colors">
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1827,6 +1838,16 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
           </div>
         );
       })()}
+
+      {/* Edit Trade Dialog */}
+      {editingTrade && (
+        <TradeEditDialog
+          trade={editingTrade}
+          onSave={(tradeId, fields) => updateTrade(tradeId, fields)}
+          onClose={() => setEditingTrade(null)}
+          currencySymbol={currencySymbol}
+        />
+      )}
     </div>
   );
 };
