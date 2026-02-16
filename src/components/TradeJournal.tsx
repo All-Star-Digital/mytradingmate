@@ -73,7 +73,7 @@ interface TradeJournalProps {
   removeTicker: (tickerId: string) => Promise<void>;
   getTickersForCategory: (category: string) => CategoryTicker[];
   currentBalance?: number;
-  accounts?: { id: string; name: string }[];
+  accounts?: { id: string; name: string; currency?: string }[];
   activeAccountId?: string | null;
 }
 
@@ -82,10 +82,17 @@ interface OptionStrategy {
   name: string;
 }
 
+const CURRENCY_SYMBOL_MAP: Record<string, string> = {
+  USD: "$", EUR: "€", GBP: "£", AUD: "A$", CAD: "C$", JPY: "¥", CHF: "Fr", NZD: "NZ$", SGD: "S$", HKD: "HK$", INR: "₹", BRL: "R$", ZAR: "R", KRW: "₩", MXN: "Mex$",
+};
+
 const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicker, removeTicker, getTickersForCategory, currentBalance = 0, accounts = [], activeAccountId = null }: TradeJournalProps) => {
   const { user } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [selectedAccountId, setSelectedAccountId] = useState<string>(activeAccountId || "");
+
+  const selectedAccount = accounts.find((a) => a.id === selectedAccountId);
+  const currencySymbol = selectedAccount?.currency ? (CURRENCY_SYMBOL_MAP[selectedAccount.currency] || selectedAccount.currency) : "$";
   const [form, setForm] = useState({ pair: "", direction: "Long" as "Long" | "Short", entry: "", exit: "", pnl: "", notes: "", category: "Forex", stopLoss: "" });
   const [formDate, setFormDate] = useState(getNowDate());
   const [formTime, setFormTime] = useState(getNowTime());
@@ -781,19 +788,19 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
 
                 {/* Max Profit */}
                 <div>
-                  <label className={labelClass}>Max Profit ($)</label>
+                  <label className={labelClass}>Max Profit ({currencySymbol})</label>
                   <input value={maxProfit} onChange={(e) => setMaxProfit(e.target.value)} placeholder="500.00" className={`${inputClass} font-mono placeholder:text-muted-foreground text-profit`} />
                 </div>
 
                 {/* Max Loss */}
                 <div>
-                  <label className={labelClass}>Max Loss ($)</label>
+                  <label className={labelClass}>Max Loss ({currencySymbol})</label>
                   <input value={maxLoss} onChange={(e) => setMaxLoss(e.target.value)} placeholder="-200.00" className={`${inputClass} font-mono placeholder:text-muted-foreground text-loss`} />
                 </div>
 
                 {/* Actual Profit / Loss */}
                 <div>
-                  <label className={labelClass}>Actual Profit / Loss ($)</label>
+                  <label className={labelClass}>Actual Profit / Loss ({currencySymbol})</label>
                   {(() => {
                     const maxProfitNum = parseFloat(maxProfit);
                     const targetPct = parseFloat(targetPercent);
@@ -882,7 +889,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   <div className="flex gap-0.5">
                     <input value={commission} onChange={(e) => setCommission(e.target.value)} placeholder="0.00" className={`${inputClass} font-mono placeholder:text-muted-foreground flex-1`} />
                     <div className="flex rounded-lg overflow-hidden border border-border">
-                      <button type="button" onClick={() => setCommissionType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${commissionType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>$</button>
+                      <button type="button" onClick={() => setCommissionType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${commissionType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>{currencySymbol}</button>
                       <button type="button" onClick={() => setCommissionType("percent")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${commissionType === "percent" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>%</button>
                     </div>
                   </div>
@@ -955,7 +962,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   <div className="flex gap-0.5">
                     <input value={riskedCapital} onChange={(e) => setRiskedCapital(e.target.value)} placeholder={riskedCapitalType === "dollar" ? "100.00" : "2"} className={`${inputClass} font-mono placeholder:text-muted-foreground flex-1`} />
                     <div className="flex rounded-lg overflow-hidden border border-border">
-                      <button type="button" onClick={() => setRiskedCapitalType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${riskedCapitalType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>$</button>
+                      <button type="button" onClick={() => setRiskedCapitalType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${riskedCapitalType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>{currencySymbol}</button>
                       <button type="button" onClick={() => setRiskedCapitalType("percent")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${riskedCapitalType === "percent" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>%</button>
                     </div>
                   </div>
@@ -976,7 +983,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     <div className="flex gap-0.5">
                       <input value={form.stopLoss} onChange={(e) => setForm({ ...form, stopLoss: e.target.value })} placeholder={stopLossType === "dollar" ? "1.0800" : "2"} className={`${inputClass} font-mono placeholder:text-muted-foreground flex-1`} />
                       <div className="flex rounded-lg overflow-hidden border border-border">
-                        <button type="button" onClick={() => setStopLossType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${stopLossType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>$</button>
+                        <button type="button" onClick={() => setStopLossType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${stopLossType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>{currencySymbol}</button>
                         <button type="button" onClick={() => setStopLossType("percent")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${stopLossType === "percent" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>%</button>
                       </div>
                     </div>
@@ -992,7 +999,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     <input type="number" value={targetPercent} onChange={(e) => setTargetPercent(e.target.value)} placeholder={targetProfitType === "percent" ? "25" : targetProfitType === "dollar" ? "0.0050" : "2"} disabled={!form.entry} className={`${inputClass} font-mono placeholder:text-muted-foreground disabled:opacity-40 flex-1`} />
                     <div className="flex rounded-lg overflow-hidden border border-border">
                       <button type="button" onClick={() => setTargetProfitType("percent")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${targetProfitType === "percent" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>%</button>
-                      <button type="button" onClick={() => setTargetProfitType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${targetProfitType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>$</button>
+                      <button type="button" onClick={() => setTargetProfitType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${targetProfitType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>{currencySymbol}</button>
                       <button type="button" onClick={() => setTargetProfitType("rr")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${targetProfitType === "rr" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>R:R</button>
                     </div>
                   </div>
@@ -1053,7 +1060,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   <div className="flex gap-0.5">
                     <input value={commission} onChange={(e) => setCommission(e.target.value)} placeholder="0.00" className={`${inputClass} font-mono placeholder:text-muted-foreground flex-1`} />
                     <div className="flex rounded-lg overflow-hidden border border-border">
-                      <button type="button" onClick={() => setCommissionType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${commissionType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>$</button>
+                      <button type="button" onClick={() => setCommissionType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${commissionType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>{currencySymbol}</button>
                       <button type="button" onClick={() => setCommissionType("percent")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${commissionType === "percent" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>%</button>
                     </div>
                   </div>
