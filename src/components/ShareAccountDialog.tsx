@@ -76,6 +76,7 @@ const ShareAccountDialog = ({ accountId, accountName, open, onClose }: ShareAcco
         shared_with_user_id: sharedUserId,
         permission,
         status: "pending",
+        account_name: accountName,
       } as never);
 
     if (error) {
@@ -96,7 +97,7 @@ const ShareAccountDialog = ({ accountId, accountName, open, onClose }: ShareAcco
   };
 
   const handleUpdatePermission = async (shareId: string, newPerm: "view" | "edit") => {
-    await supabase.from("account_shares").update({ permission: newPerm } as any).eq("id", shareId);
+    await supabase.from("account_shares").update({ permission: newPerm } as never).eq("id", shareId);
     setShares(prev => prev.map(s => s.id === shareId ? { ...s, permission: newPerm } : s));
     toast.success(`Permission updated to ${newPerm}`);
   };
