@@ -12,6 +12,31 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Authenticate the caller
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const authClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY")!,
+      { global: { headers: { Authorization: authHeader } } }
+    );
+
+    const token = authHeader.replace("Bearer ", "");
+    const { data: claimsData, error: claimsError } = await authClient.auth.getClaims(token);
+    if (claimsError || !claimsData?.claims) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Use service role for DB operations
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
@@ -43,7 +68,6 @@ Deno.serve(async (req) => {
     const privateJwk = await crypto.subtle.exportKey("jwk", keyPair.privateKey);
 
     // Convert to URL-safe base64 format used by web push
-    // Public key: uncompressed point (x + y coordinates)
     const publicKeyBase64 = urlBase64FromJwk(publicJwk);
     const privateKeyBase64 = publicJwk.d ? privateJwk.d! : "";
 
@@ -67,21 +91,14 @@ Deno.serve(async (req) => {
 });
 
 function urlBase64FromJwk(jwk: JsonWebKey): string {
-  // Concatenate x and y to form the uncompressed public key point (without 0x04 prefix)
-  // The web push standard expects the raw key bytes as URL-safe base64
   const x = jwk.x!;
   const y = jwk.y!;
-
-  // Decode x and y from base64url
   const xBytes = base64urlToBytes(x);
   const yBytes = base64urlToBytes(y);
-
-  // Create uncompressed point: 0x04 || x || y
   const uncompressed = new Uint8Array(1 + xBytes.length + yBytes.length);
   uncompressed[0] = 0x04;
   uncompressed.set(xBytes, 1);
   uncompressed.set(yBytes, 1 + xBytes.length);
-
   return bytesToBase64url(uncompressed);
 }
 

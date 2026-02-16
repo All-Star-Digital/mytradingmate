@@ -14,6 +14,31 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Authenticate the caller
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const authClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY")!,
+      { global: { headers: { Authorization: authHeader } } }
+    );
+
+    const token = authHeader.replace("Bearer ", "");
+    const { data: claimsData, error: claimsError } = await authClient.auth.getClaims(token);
+    if (claimsError || !claimsData?.claims) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Use service role for DB operations
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
@@ -71,7 +96,6 @@ Deno.serve(async (req) => {
       const startDate = new Date(setting.start_date);
       startDate.setHours(0, 0, 0, 0);
 
-      // Calculate next contribution date
       const nextDate = getNextContributionDate(startDate, setting.frequency, today);
       if (!nextDate) continue;
 
@@ -83,14 +107,12 @@ Deno.serve(async (req) => {
       let notificationTitle = "";
       let notificationBody = "";
 
-      // Check if we should send a reminder (X days before)
       if (setting.alert_days_before > 0 && daysUntil === setting.alert_days_before) {
         shouldNotify = true;
         notificationTitle = "DCA Reminder";
         notificationBody = `Your $${setting.contribution_amount} ${setting.frequency} contribution is due in ${daysUntil} day${daysUntil > 1 ? "s" : ""}`;
       }
 
-      // Check if contribution is due today
       if (setting.alert_on_day && daysUntil === 0) {
         shouldNotify = true;
         notificationTitle = "DCA Contribution Due Today";
@@ -99,7 +121,6 @@ Deno.serve(async (req) => {
 
       if (!shouldNotify) continue;
 
-      // Get push subscriptions for this user
       const { data: subscriptions } = await supabase
         .from("push_subscriptions")
         .select("*")
@@ -128,11 +149,9 @@ Deno.serve(async (req) => {
           };
 
           const payload = await buildPushPayload(message, pushSubscription, vapid);
-
           const pushRes = await fetch(sub.endpoint, payload);
 
           if (pushRes.status === 410 || pushRes.status === 404) {
-            // Subscription expired, remove it
             await supabase
               .from("push_subscriptions")
               .delete()
@@ -177,7 +196,6 @@ function getNextContributionDate(
       intervalDays = 14;
       break;
     case "monthly": {
-      // For monthly, iterate month by month
       const d = new Date(startDate);
       while (d < today) {
         d.setMonth(d.getMonth() + 1);
