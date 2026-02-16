@@ -59,6 +59,7 @@ export interface CapitalAdjustment {
   amount: number;
   date: string;
   dbId?: string;
+  userEmail?: string;
 }
 
 const Index = () => {

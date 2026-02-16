@@ -135,6 +135,7 @@ export function useTradeData() {
           amount: Number(a.amount),
           date: a.date,
           dbId: a.id,
+          userEmail: (a as any).user_email || '',
         })));
       } else {
         setCapitalAdjustments([]);
@@ -237,15 +238,51 @@ export function useTradeData() {
   const addCapitalAdjustment = useCallback(async (type: "deposit" | "withdrawal", amount: number) => {
     if (!user || !activeAccountId) return;
     const date = new Date().toISOString().split("T")[0];
+    const userEmail = user.email || '';
     const { data } = await supabase
       .from("capital_adjustments")
-      .insert({ user_id: user.id, type, amount, date, account_id: activeAccountId })
+      .insert({ user_id: user.id, type, amount, date, account_id: activeAccountId, user_email: userEmail } as never)
       .select()
       .single();
     if (data) {
-      setCapitalAdjustments((prev) => [...prev, { id: Date.parse(data.created_at), type: data.type as "deposit" | "withdrawal", amount: Number(data.amount), date: data.date, dbId: data.id }]);
+      setCapitalAdjustments((prev) => [...prev, { id: Date.parse(data.created_at), type: data.type as "deposit" | "withdrawal", amount: Number(data.amount), date: data.date, dbId: data.id, userEmail: (data as any).user_email || '' }]);
+
+      // Notify shared users about this transaction
+      const accountName = accounts.find(a => a.id === activeAccountId)?.name || 'Account';
+      const { data: shares } = await supabase
+        .from("account_shares")
+        .select("shared_with_user_id, owner_id")
+        .eq("account_id", activeAccountId)
+        .eq("status", "accepted");
+
+      if (shares) {
+        // Also get the account owner to notify them if it's a shared editor making changes
+        const { data: accData } = await supabase
+          .from("trading_accounts")
+          .select("user_id")
+          .eq("id", activeAccountId)
+          .single();
+
+        const usersToNotify = new Set<string>();
+        (shares as any[]).forEach(s => {
+          if (s.shared_with_user_id && s.shared_with_user_id !== user.id) usersToNotify.add(s.shared_with_user_id);
+          if (s.owner_id && s.owner_id !== user.id) usersToNotify.add(s.owner_id);
+        });
+        if (accData && (accData as any).user_id !== user.id) usersToNotify.add((accData as any).user_id);
+
+        const notifications = Array.from(usersToNotify).map(uid => ({
+          user_id: uid,
+          title: `${type === 'deposit' ? 'Deposit' : 'Withdrawal'} on ${accountName}`,
+          message: `${userEmail} ${type === 'deposit' ? 'deposited' : 'withdrew'} $${amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}`,
+          account_id: activeAccountId,
+        }));
+
+        if (notifications.length > 0) {
+          await supabase.from("notifications").insert(notifications as never[]);
+        }
+      }
     }
-  }, [user, activeAccountId]);
+  }, [user, activeAccountId, accounts]);
 
   const updateCapitalAdjustment = useCallback(async (adjId: number, type: "deposit" | "withdrawal", amount: number) => {
     if (!user) return;
@@ -312,8 +349,43 @@ export function useTradeData() {
       if (targetAccountId === activeAccountId) {
         setTrades((prev) => [mapTradeRow(data), ...prev]);
       }
+
+      // Notify shared users about the new trade
+      const accountName = accounts.find(a => a.id === targetAccountId)?.name || 'Account';
+      const { data: shares } = await supabase
+        .from("account_shares")
+        .select("shared_with_user_id, owner_id")
+        .eq("account_id", targetAccountId)
+        .eq("status", "accepted");
+
+      if (shares) {
+        const { data: accData } = await supabase
+          .from("trading_accounts")
+          .select("user_id")
+          .eq("id", targetAccountId)
+          .single();
+
+        const usersToNotify = new Set<string>();
+        (shares as any[]).forEach(s => {
+          if (s.shared_with_user_id && s.shared_with_user_id !== user.id) usersToNotify.add(s.shared_with_user_id);
+          if (s.owner_id && s.owner_id !== user.id) usersToNotify.add(s.owner_id);
+        });
+        if (accData && (accData as any).user_id !== user.id) usersToNotify.add((accData as any).user_id);
+
+        const pnlVal = parseFloat(trade.pnl?.replace('+', '') || '0');
+        const notifications = Array.from(usersToNotify).map(uid => ({
+          user_id: uid,
+          title: `New trade on ${accountName}`,
+          message: `${user.email || 'A user'} logged ${trade.pair} ${trade.direction} (P&L: ${pnlVal >= 0 ? '+' : ''}$${pnlVal.toFixed(2)})`,
+          account_id: targetAccountId,
+        }));
+
+        if (notifications.length > 0) {
+          await supabase.from("notifications").insert(notifications as never[]);
+        }
+      }
     }
-  }, [user, activeAccountId]);
+  }, [user, activeAccountId, accounts]);
 
   const deleteTrade = useCallback(async (tradeId: number) => {
     if (!user) return;

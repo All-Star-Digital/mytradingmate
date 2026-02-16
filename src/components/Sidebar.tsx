@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, ArrowRightLeft } from "lucide-react";
+import NotificationBell from "@/components/NotificationBell";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import type { TradingAccount } from "@/hooks/useTradeData";
@@ -35,16 +36,19 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
   const sidebarContent = (
     <>
       <div className={cn("p-4 border-b border-border", collapsed && "px-2")}>
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center glow-primary shrink-0">
-            <TrendingUp className="w-5 h-5 text-primary" />
-          </div>
-          {!collapsed && (
-            <div className="min-w-0">
-              <h1 className="font-bold text-foreground text-lg leading-tight">My Trading Mate</h1>
-              <p className="text-xs text-muted-foreground">Smart tools for traders</p>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center glow-primary shrink-0">
+              <TrendingUp className="w-5 h-5 text-primary" />
             </div>
-          )}
+            {!collapsed && (
+              <div className="min-w-0">
+                <h1 className="font-bold text-foreground text-lg leading-tight">My Trading Mate</h1>
+                <p className="text-xs text-muted-foreground">Smart tools for traders</p>
+              </div>
+            )}
+          </div>
+          {!collapsed && <NotificationBell />}
         </div>
       </div>
       <nav className="flex-1 p-2 space-y-1">
@@ -163,14 +167,17 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
   return (
     <>
       {/* Mobile header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 h-14 bg-card border-b border-border flex items-center px-4 gap-3">
-        <button onClick={() => setMobileOpen(true)} className="text-muted-foreground hover:text-foreground transition-colors">
-          <Menu className="w-5 h-5" />
-        </button>
-        <div className="flex items-center gap-2">
-          <TrendingUp className="w-5 h-5 text-primary" />
-          <span className="font-bold text-foreground">My Trading Mate</span>
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 h-14 bg-card border-b border-border flex items-center justify-between px-4">
+        <div className="flex items-center gap-3">
+          <button onClick={() => setMobileOpen(true)} className="text-muted-foreground hover:text-foreground transition-colors">
+            <Menu className="w-5 h-5" />
+          </button>
+          <div className="flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-primary" />
+            <span className="font-bold text-foreground">My Trading Mate</span>
+          </div>
         </div>
+        <NotificationBell />
       </div>
 
       {/* Mobile overlay */}
