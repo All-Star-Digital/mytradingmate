@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { Check, ChevronRight, Lock, ArrowLeft, Sun, Moon } from "lucide-react";
+import { Check, ChevronRight, Lock, ArrowLeft, Sun, Moon, Share2, Mail, Eye, Pencil } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
 import { Progress } from "@/components/ui/progress";
 import { useTheme } from "next-themes";
 
@@ -15,6 +18,7 @@ export interface AccountSetupData {
 interface AccountSetupWizardProps {
   onComplete: (data: AccountSetupData) => Promise<void>;
   onCancel: () => void;
+  activeAccountId?: string | null;
 }
 
 const STEPS = [
@@ -57,7 +61,8 @@ const DEFAULT_CURRENCIES = [
   { code: "MXN", symbol: "Mex$", name: "Mexican Peso" },
 ];
 
-const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) => {
+const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSetupWizardProps) => {
+  const { user } = useAuth();
   const [currentStep, setCurrentStep] = useState(0);
   const [platformName, setPlatformName] = useState("");
   const [tradingPlatform, setTradingPlatform] = useState("");
@@ -70,6 +75,10 @@ const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) =
   const [newCurrencyCode, setNewCurrencyCode] = useState("");
   const [newCurrencySymbol, setNewCurrencySymbol] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [shareEmail, setShareEmail] = useState("");
+  const [sharePermission, setSharePermission] = useState<"view" | "edit">("view");
+  const [shareLoading, setShareLoading] = useState(false);
+  const [sharedWith, setSharedWith] = useState<string[]>([]);
   const { theme, setTheme } = useTheme();
 
   const allCurrencies = [...DEFAULT_CURRENCIES, ...customCurrencies];
@@ -345,22 +354,112 @@ const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) =
         )}
 
         {currentStep === 2 && (
-          <div className="space-y-3 text-center py-4">
-            <div className="w-12 h-12 rounded-full bg-profit/10 border border-profit/20 flex items-center justify-center mx-auto">
-              <Check className="w-6 h-6 text-profit" />
-            </div>
-            <div>
+          <div className="space-y-4 py-4">
+            <div className="text-center space-y-2">
+              <div className="w-12 h-12 rounded-full bg-profit/10 border border-profit/20 flex items-center justify-center mx-auto">
+                <Check className="w-6 h-6 text-profit" />
+              </div>
               <p className="text-foreground font-semibold">Account Created!</p>
-              <p className="text-sm text-muted-foreground mt-1">
+              <p className="text-sm text-muted-foreground">
                 <span className="font-medium text-foreground">{platformName}</span> is ready with{" "}
                 <span className="font-mono text-foreground">
                   {selectedCurrency.symbol}{parseFloat(capitalInput).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                </span> ({currency}){" "}
-                starting capital.
+                </span> ({currency})
               </p>
             </div>
-            <p className="text-xs text-muted-foreground">
-              You can manage capital deposits & withdrawals in the Capital Management section below.
+
+            {/* Share section */}
+            <div className="border border-border rounded-lg p-3 space-y-3">
+              <div className="flex items-center gap-2">
+                <Share2 className="w-4 h-4 text-primary" />
+                <span className="text-xs font-medium text-foreground">Share this account (optional)</span>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="email"
+                  value={shareEmail}
+                  onChange={e => setShareEmail(e.target.value)}
+                  placeholder="trader@example.com"
+                  className="flex-1 bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSharePermission("view")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
+                    sharePermission === "view"
+                      ? "bg-primary/10 border-primary/30 text-primary"
+                      : "bg-muted border-border text-muted-foreground"
+                  }`}
+                >
+                  <Eye className="w-3 h-3" /> View
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSharePermission("edit")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
+                    sharePermission === "edit"
+                      ? "bg-primary/10 border-primary/30 text-primary"
+                      : "bg-muted border-border text-muted-foreground"
+                  }`}
+                >
+                  <Pencil className="w-3 h-3" /> Editor
+                </button>
+                <button
+                  type="button"
+                  disabled={shareLoading || !shareEmail.trim() || !activeAccountId}
+                  onClick={async () => {
+                    if (!user || !activeAccountId || !shareEmail.trim()) return;
+                    const trimmed = shareEmail.trim().toLowerCase();
+                    if (trimmed === user.email?.toLowerCase()) {
+                      toast.error("You can't share with yourself");
+                      return;
+                    }
+                    setShareLoading(true);
+                    const { data: uid } = await supabase.rpc("find_user_by_email" as never, { lookup_email: trimmed } as never);
+                    if (!uid) {
+                      toast.error("No user found with that email");
+                      setShareLoading(false);
+                      return;
+                    }
+                    const { error } = await supabase.from("account_shares").insert({
+                      account_id: activeAccountId,
+                      owner_id: user.id,
+                      shared_with_email: trimmed,
+                      shared_with_user_id: uid as unknown as string,
+                      permission: sharePermission,
+                      status: "pending",
+                      account_name: platformName,
+                    } as never);
+                    if (error) {
+                      toast.error("Failed to share");
+                    } else {
+                      toast.success(`Shared with ${trimmed}`);
+                      setSharedWith(prev => [...prev, trimmed]);
+                      setShareEmail("");
+                    }
+                    setShareLoading(false);
+                  }}
+                  className="ml-auto px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:opacity-90 disabled:opacity-50 flex items-center gap-1"
+                >
+                  <Mail className="w-3 h-3" />
+                  {shareLoading ? "..." : "Invite"}
+                </button>
+              </div>
+              {sharedWith.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {sharedWith.map(email => (
+                    <span key={email} className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+                      ✓ {email}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <p className="text-xs text-muted-foreground text-center">
+              You can manage capital deposits & withdrawals in the Capital Management section.
             </p>
           </div>
         )}

@@ -114,6 +114,7 @@ const MyAccounts = ({
   const [editAccountCurrency, setEditAccountCurrency] = useState("");
   const [shareAccountId, setShareAccountId] = useState<string | null>(null);
   const [shareAccountName, setShareAccountName] = useState("");
+  const [sharedAccountIds, setSharedAccountIds] = useState<Set<string>>(new Set());
   const loadAccountSummaries = useCallback(async () => {
     if (accounts.length === 0) return;
     const [allTrades, allAdj] = await Promise.all([
@@ -148,6 +149,21 @@ const MyAccounts = ({
   useEffect(() => {
     loadAccountSummaries();
   }, [loadAccountSummaries]);
+
+  // Fetch which accounts are shared
+  useEffect(() => {
+    if (!user || accounts.length === 0) return;
+    const fetchSharedStatus = async () => {
+      const { data } = await supabase
+        .from("account_shares")
+        .select("account_id")
+        .in("account_id", accounts.map(a => a.id));
+      if (data) {
+        setSharedAccountIds(new Set((data as any[]).map(d => d.account_id)));
+      }
+    };
+    fetchSharedStatus();
+  }, [user, accounts]);
 
   const isProfit = accountSize >= initialCapital;
 
@@ -349,7 +365,15 @@ const MyAccounts = ({
                         </div>
                       ) : (
                         <>
-                          <p className="text-sm font-semibold text-foreground">{summary.name} <span className="text-xs text-muted-foreground font-normal">({summary.currency})</span></p>
+                          <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                            {summary.name}
+                            <span className="text-xs text-muted-foreground font-normal">({summary.currency})</span>
+                            {sharedAccountIds.has(summary.accountId) && (
+                              <span className="inline-flex items-center gap-0.5 text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-medium">
+                                <Share2 className="w-2.5 h-2.5" /> Shared
+                              </span>
+                            )}
+                          </p>
                           <p className={`text-2xl font-bold font-mono ${isSummaryProfit ? "text-profit" : "text-loss"}`}>
                             {getCurrencySymbol(summary.currency)}{summary.accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </p>

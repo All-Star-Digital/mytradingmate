@@ -76,6 +76,7 @@ const AccountSwitcher = ({
           <AccountSetupWizard
             onComplete={handleWizardComplete}
             onCancel={() => setShowAddForm(false)}
+            activeAccountId={activeAccountId}
           />
         </div>
       )}
