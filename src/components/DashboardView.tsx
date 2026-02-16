@@ -6,6 +6,7 @@ import {
 } from "recharts";
 import type { Trade } from "@/pages/Index";
 import type { TradingAccount } from "@/hooks/useTradeData";
+import { getCurrencySymbol } from "@/lib/currencyUtils";
 
 // --- Stat Card ---
 interface StatCardProps {
@@ -38,7 +39,7 @@ const StatCard = ({ title, value, subtitle, icon: Icon, trend = "neutral" }: Sta
 );
 
 // --- Custom Tooltip ---
-const CustomTooltip = ({ active, payload, label, suffix = "" }: any) => {
+const CustomTooltip = ({ active, payload, label, suffix = "", currencySymbol = "$" }: any) => {
   if (!active || !payload?.length) return null;
   const value = payload[0].value;
   return (
@@ -47,7 +48,7 @@ const CustomTooltip = ({ active, payload, label, suffix = "" }: any) => {
       <p className={`font-mono font-bold ${
         typeof value === "number" && value < 0 ? "text-loss" : "text-profit"
       }`}>
-        {suffix === "%" ? `${value}%` : `$${value.toLocaleString()}`}
+        {suffix === "%" ? `${value}%` : `${currencySymbol}${Math.abs(value).toLocaleString()}`}
       </p>
     </div>
   );
@@ -201,16 +202,17 @@ interface FullDashboardContentProps {
   subtitleSuffix?: string;
   totalDeposits?: number;
   totalWithdrawals?: number;
+  currencySymbol?: string;
 }
 
-const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", totalDeposits = 0, totalWithdrawals = 0 }: FullDashboardContentProps) => {
+const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", totalDeposits = 0, totalWithdrawals = 0, currencySymbol = "$" }: FullDashboardContentProps) => {
   const [winsDisplay, setWinsDisplay] = useState<"%" | "$">("%");
   const [lossesDisplay, setLossesDisplay] = useState<"%" | "$">("%");
   const [pnlPeriod, setPnlPeriod] = useState<"month" | "ytd">("month");
   const [todayPnlDisplay, setTodayPnlDisplay] = useState<"$" | "%">("$");
   const [periodPnlDisplay, setPeriodPnlDisplay] = useState<"$" | "%">("$");
 
-  const fmtPnl = (v: number) => `${v >= 0 ? "+" : ""}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const fmtPnl = (v: number) => `${v >= 0 ? "+" : ""}${currencySymbol}${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const sub = subtitleSuffix ? ` ${subtitleSuffix}` : "";
 
   return (
@@ -241,7 +243,7 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
                 <button onClick={() => setLossesDisplay(lossesDisplay === "%" ? "$" : "%")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium">{lossesDisplay === "%" ? "%" : "$"}</button>
               </div>
               <p className="text-2xl font-bold font-mono mt-1 text-loss">
-                {stats.totalCount > 0 ? lossesDisplay === "%" ? `${(100 - stats.winRate).toFixed(1)}%` : `-$${stats.totalLossAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}
+                {stats.totalCount > 0 ? lossesDisplay === "%" ? `${(100 - stats.winRate).toFixed(1)}%` : `-${currencySymbol}${stats.totalLossAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}
               </p>
               <p className="text-xs text-muted-foreground mt-1">{stats.lossCount} losing trade{stats.lossCount !== 1 ? "s" : ""}</p>
             </div>
@@ -296,10 +298,10 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
 
       {/* Capital Flow & Averages */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Total Deposits" value={totalDeposits > 0 ? `+$${totalDeposits.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Capital added${sub}`} icon={TrendingUp} trend={totalDeposits > 0 ? "up" : "neutral"} />
-        <StatCard title="Total Withdrawals" value={totalWithdrawals > 0 ? `-$${totalWithdrawals.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Capital removed${sub}`} icon={TrendingDown} trend={totalWithdrawals > 0 ? "down" : "neutral"} />
-        <StatCard title="Avg Profit" value={stats.avgWinAmount > 0 ? `+$${stats.avgWinAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Per winning trade${sub}`} icon={TrendingUp} trend={stats.avgWinAmount > 0 ? "up" : "neutral"} />
-        <StatCard title="Avg Loss" value={stats.avgLossAmount > 0 ? `-$${stats.avgLossAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Per losing trade${sub}`} icon={TrendingDown} trend={stats.avgLossAmount > 0 ? "down" : "neutral"} />
+        <StatCard title="Total Deposits" value={totalDeposits > 0 ? `+${currencySymbol}${totalDeposits.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Capital added${sub}`} icon={TrendingUp} trend={totalDeposits > 0 ? "up" : "neutral"} />
+        <StatCard title="Total Withdrawals" value={totalWithdrawals > 0 ? `-${currencySymbol}${totalWithdrawals.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Capital removed${sub}`} icon={TrendingDown} trend={totalWithdrawals > 0 ? "down" : "neutral"} />
+        <StatCard title="Avg Profit" value={stats.avgWinAmount > 0 ? `+${currencySymbol}${stats.avgWinAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Per winning trade${sub}`} icon={TrendingUp} trend={stats.avgWinAmount > 0 ? "up" : "neutral"} />
+        <StatCard title="Avg Loss" value={stats.avgLossAmount > 0 ? `-${currencySymbol}${stats.avgLossAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Per losing trade${sub}`} icon={TrendingDown} trend={stats.avgLossAmount > 0 ? "down" : "neutral"} />
       </div>
 
       {/* Charts Row */}
@@ -313,8 +315,8 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
                 <BarChart data={stats.pnlByMonth} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
                   <XAxis dataKey="date" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
-                  <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `$${v}`} />
-                  <Tooltip content={<CustomTooltip />} />
+                  <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `${currencySymbol}${v}`} />
+                  <Tooltip content={<CustomTooltip currencySymbol={currencySymbol} />} />
                   <Bar dataKey="pnl" radius={[4, 4, 0, 0]} fill="currentColor" className="fill-primary"
                     shape={(props: any) => {
                       const { x, y, width, height, payload } = props;
@@ -345,8 +347,8 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
                   <XAxis dataKey="date" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
-                  <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `$${v}`} />
-                  <Tooltip content={<CustomTooltip />} />
+                  <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `${currencySymbol}${v}`} />
+                  <Tooltip content={<CustomTooltip currencySymbol={currencySymbol} />} />
                   <Area type="monotone" dataKey="cumulative" stroke="hsl(var(--profit))" strokeWidth={2} fill="url(#pnlGradient)" />
                 </AreaChart>
               </ResponsiveContainer>
@@ -393,7 +395,7 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
                     </div>
                     <div className="text-right">
                       <span className={`font-mono text-sm font-medium ${pnlVal >= 0 ? "text-profit" : "text-loss"}`}>
-                        {`${pnlVal >= 0 ? "+" : ""}$${Math.abs(pnlVal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                        {`${pnlVal >= 0 ? "+" : ""}${currencySymbol}${Math.abs(pnlVal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                       </span>
                       <span className="text-xs text-muted-foreground ml-2">{trade.date}</span>
                     </div>
@@ -411,6 +413,8 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
 };
 
 const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, fetchAllAccountsData, fetchAllAdjustments, onSelectAccount, activeAccountId }: DashboardViewProps) => {
+  const activeAccount = accounts.find(a => a.id === activeAccountId);
+  const currencySymbol = getCurrencySymbol(activeAccount?.currency);
   const [showAllPlatforms, setShowAllPlatforms] = useState(false);
   const [allTrades, setAllTrades] = useState<TradeWithAccount[]>([]);
   const [allAdjustments, setAllAdjustments] = useState<AdjustmentWithAccount[]>([]);
@@ -464,7 +468,7 @@ const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, f
               className="w-2.5 h-2.5 rounded-full shrink-0"
               style={{ backgroundColor: acc.bubbleColor ? `hsl(${acc.bubbleColor})` : 'hsl(var(--primary))' }}
             />
-            {acc.name}
+            {acc.name} <span className="text-[10px] opacity-60">({acc.currency || "USD"})</span>
           </button>
         ))}
       </div>
@@ -479,7 +483,7 @@ const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, f
           <div className="bg-card border border-border rounded-lg px-6 py-4 animate-slide-up">
             <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Account Balance</p>
             <p className={`text-3xl font-bold font-mono mt-1 ${accountBalance >= 0 ? "text-profit" : "text-loss"}`}>
-              ${accountBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {currencySymbol}{accountBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </p>
           </div>
         )}
@@ -494,7 +498,7 @@ const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, f
           <AllPlatformsView accounts={accounts} allTrades={allTrades} allAdjustments={allAdjustments} onSelectAccount={(id) => { onSelectAccount?.(id); setShowAllPlatforms(false); }} />
         )
       ) : (
-        <FullDashboardContent stats={stats} balanceForPercent={accountBalance} totalDeposits={capitalAdjustments.filter(a => a.type === "deposit").reduce((s, a) => s + a.amount, 0)} totalWithdrawals={capitalAdjustments.filter(a => a.type === "withdrawal").reduce((s, a) => s + a.amount, 0)} />
+        <FullDashboardContent stats={stats} balanceForPercent={accountBalance} currencySymbol={currencySymbol} totalDeposits={capitalAdjustments.filter(a => a.type === "deposit").reduce((s, a) => s + a.amount, 0)} totalWithdrawals={capitalAdjustments.filter(a => a.type === "withdrawal").reduce((s, a) => s + a.amount, 0)} />
       )}
     </div>
   );
@@ -509,7 +513,7 @@ interface AllPlatformsViewProps {
 }
 
 const AllPlatformsView = ({ accounts, allTrades, allAdjustments, onSelectAccount }: AllPlatformsViewProps) => {
-  const fmtPnl = (v: number) => `${v >= 0 ? "+" : ""}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const fmtPnlWithSymbol = (v: number, sym: string) => `${v >= 0 ? "+" : ""}${sym}${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   const accountStats = useMemo(() => {
     return accounts.map((account) => {
@@ -548,25 +552,30 @@ const AllPlatformsView = ({ accounts, allTrades, allAdjustments, onSelectAccount
         <div className="flex-1">
           <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Platform Breakdown</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {accountStats.map(({ account, tradeCount, totalPnl, balance, winRate }) => (
+            {accountStats.map(({ account, tradeCount, totalPnl, balance, winRate }) => {
+              const sym = getCurrencySymbol(account.currency);
+              return (
               <div key={account.id} onClick={() => onSelectAccount?.(account.id)} className="bg-card border border-border rounded-lg p-4 space-y-2 animate-slide-up cursor-pointer hover:border-primary/50 hover:shadow-md transition-all">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-semibold text-foreground text-sm">{account.name}</h4>
+                  <div>
+                    <h4 className="font-semibold text-foreground text-sm">{account.name}</h4>
+                    <span className="text-[10px] text-muted-foreground">{account.currency || "USD"}</span>
+                  </div>
                   <span className={`text-xs px-2 py-0.5 rounded font-medium ${totalPnl >= 0 ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"}`}>
-                    {fmtPnl(totalPnl)}
+                    {fmtPnlWithSymbol(totalPnl, sym)}
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>
                     <p className="text-muted-foreground">Balance</p>
                     <p className={`font-mono font-medium ${balance >= 0 ? "text-profit" : "text-loss"}`}>
-                      ${balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {sym}{balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </p>
                   </div>
                   <div>
                     <p className="text-muted-foreground">Initial Capital</p>
                     <p className="font-mono font-medium text-foreground">
-                      ${account.initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {sym}{account.initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </p>
                   </div>
                   <div>
@@ -581,7 +590,8 @@ const AllPlatformsView = ({ accounts, allTrades, allAdjustments, onSelectAccount
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
