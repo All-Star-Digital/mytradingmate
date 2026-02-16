@@ -298,6 +298,13 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
       accountId: selectedAccountId || undefined,
     });
 
+    if (selectedAccountId && selectedAccountId !== activeAccountId) {
+      const targetAccount = accounts.find((a) => a.id === selectedAccountId);
+      if (targetAccount) {
+        toast.success(`Trade logged to "${targetAccount.name}"`);
+      }
+    }
+
     // If option trade was rolled, re-open form pre-filled for the new rolled position
     if (isOption && finalStatus === "Closed - Rolled") {
       // Keep same pair, category, strategy, trade type, direction, call/put
