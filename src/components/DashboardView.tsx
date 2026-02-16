@@ -91,19 +91,22 @@ interface DashboardViewProps {
 
 // --- Shared stats computation ---
 function computeStats(trades: Trade[]) {
-  // Only count closed trades with Win/Loss outcome in stats
+  // Closed trades for win/loss stats
   const countableTrades = trades.filter(t => {
-    // If trade has a status field, only count if closed with win/loss
     if (t.tradeStatus) {
       return t.tradeStatus === "Closed - Win" || t.tradeStatus === "Closed - Loss";
     }
-    // Legacy trades without status always count
     return true;
   });
 
-  if (countableTrades.length === 0) {
+  // Open trades (not closed)
+  const openTrades = trades.filter(t => t.tradeStatus && t.tradeStatus !== "Closed - Win" && t.tradeStatus !== "Closed - Loss");
+  const totalAllTrades = trades.length;
+  const openCount = openTrades.length;
+
+  if (trades.length === 0) {
     return {
-      winRate: 0, winCount: 0, lossCount: 0, totalCount: 0,
+      winRate: 0, winCount: 0, lossCount: 0, totalCount: 0, openCount: 0,
       totalWinAmount: 0, totalLossAmount: 0,
       avgWinAmount: 0, avgLossAmount: 0,
       todayPnl: 0, todayCount: 0,
@@ -123,6 +126,26 @@ function computeStats(trades: Trade[]) {
   let wins = 0, todayPnl = 0, todayCount = 0, monthPnl = 0, monthCount = 0, ytdPnl = 0, ytdCount = 0;
   const monthlyData: Record<string, { total: number; wins: number; count: number }> = {};
 
+  // Calculate P&L periods from ALL trades (including open)
+  for (const t of trades) {
+    let pnl: number;
+
+    if (t.tradeStatus === "Closed - Win") {
+      pnl = t.isOption ? (parseFloat(t.maxProfit || "0") || 0) : parsePnl(t.pnl);
+      if (pnl <= 0) pnl = Math.abs(pnl);
+    } else if (t.tradeStatus === "Closed - Loss") {
+      pnl = t.isOption ? -(Math.abs(parseFloat(t.maxLoss || "0") || 0)) : parsePnl(t.pnl);
+      if (pnl > 0) pnl = -pnl;
+    } else {
+      pnl = parsePnl(t.pnl);
+    }
+
+    if (t.date === today) { todayPnl += pnl; todayCount++; }
+    if (t.date.startsWith(currentMonth)) { monthPnl += pnl; monthCount++; }
+    if (t.date.startsWith(currentYear)) { ytdPnl += pnl; ytdCount++; }
+  }
+
+  // Win/loss stats from closed trades only
   for (const t of countableTrades) {
     let pnl: number;
     let isWin: boolean;
@@ -130,21 +153,17 @@ function computeStats(trades: Trade[]) {
     if (t.tradeStatus === "Closed - Win") {
       isWin = true;
       pnl = t.isOption ? (parseFloat(t.maxProfit || "0") || 0) : parsePnl(t.pnl);
-      if (pnl <= 0) pnl = Math.abs(pnl); // ensure positive for wins
+      if (pnl <= 0) pnl = Math.abs(pnl);
     } else if (t.tradeStatus === "Closed - Loss") {
       isWin = false;
       pnl = t.isOption ? -(Math.abs(parseFloat(t.maxLoss || "0") || 0)) : parsePnl(t.pnl);
-      if (pnl > 0) pnl = -pnl; // ensure negative for losses
+      if (pnl > 0) pnl = -pnl;
     } else {
-      // Legacy trades without status
       pnl = parsePnl(t.pnl);
       isWin = pnl > 0;
     }
 
     if (isWin) wins++;
-    if (t.date === today) { todayPnl += pnl; todayCount++; }
-    if (t.date.startsWith(currentMonth)) { monthPnl += pnl; monthCount++; }
-    if (t.date.startsWith(currentYear)) { ytdPnl += pnl; ytdCount++; }
     const ym = t.date.slice(0, 7);
     if (!monthlyData[ym]) monthlyData[ym] = { total: 0, wins: 0, count: 0 };
     monthlyData[ym].total += pnl;
@@ -171,7 +190,6 @@ function computeStats(trades: Trade[]) {
     return { date: `${MONTHS[monthIdx]} '${year}`, winRate: d.count > 0 ? Math.round((d.wins / d.count) * 100) : 0 };
   });
 
-  // For amount calculations, use the same pnl logic
   const getPnlForTrade = (t: Trade) => {
     if (t.isOption) {
       const isWin = t.tradeStatus === "Closed - Win";
@@ -188,12 +206,14 @@ function computeStats(trades: Trade[]) {
   const totalWinAmount = winAmounts.length > 0 ? winAmounts.reduce((a, b) => a + b, 0) : 0;
   const totalLossAmount = lossAmounts.length > 0 ? lossAmounts.reduce((a, b) => a + b, 0) : 0;
   const lossCount = countableTrades.filter(t => getPnlForTrade(t) < 0).length;
-  const recentTrades = [...countableTrades].slice(0, 5);
+
+  // Recent trades: show ALL trades (including open, purchases, swaps)
+  const recentTrades = [...trades].sort((a, b) => b.date.localeCompare(a.date) || (b.time || "").localeCompare(a.time || "")).slice(0, 5);
 
   const avgWinAmount = winAmounts.length > 0 ? winAmounts.reduce((a, b) => a + b, 0) / winAmounts.length : 0;
   const avgLossAmount = lossAmounts.length > 0 ? lossAmounts.reduce((a, b) => a + b, 0) / lossAmounts.length : 0;
 
-  return { winRate, winCount: wins, lossCount, totalCount: countableTrades.length, totalWinAmount, totalLossAmount, avgWinAmount, avgLossAmount, todayPnl, todayCount, monthPnl, monthCount, ytdPnl, ytdCount, avgRR, pnlByMonth, cumulativePnl, winRateByMonth, recentTrades };
+  return { winRate, winCount: wins, lossCount, totalCount: totalAllTrades, openCount, totalWinAmount, totalLossAmount, avgWinAmount, avgLossAmount, todayPnl, todayCount, monthPnl, monthCount, ytdPnl, ytdCount, avgRR, pnlByMonth, cumulativePnl, winRateByMonth, recentTrades };
 }
 
 // --- Shared Charts + Stats UI ---
@@ -221,7 +241,7 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
     <div className="space-y-6">
       {/* Stat cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-        <StatCard title="Total Trades" value={stats.totalCount > 0 ? `${stats.totalCount}` : "—"} subtitle={`All time${sub}`} icon={BarChart2} trend="neutral" />
+        <StatCard title="Total Trades" value={stats.totalCount > 0 ? `${stats.totalCount}` : "—"} subtitle={stats.openCount > 0 ? `${stats.openCount} open · ${stats.totalCount - stats.openCount} closed${sub}` : `All time${sub}`} icon={BarChart2} trend="neutral" />
         <div className="bg-card border border-border rounded-lg p-5 animate-slide-up">
           <div className="flex items-start justify-between">
             <div>
@@ -531,11 +551,18 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
             {stats.recentTrades.length > 0 ? (
               stats.recentTrades.map((trade) => {
                 const pnlVal = parsePnl(trade.pnl);
+                const isOpen = trade.tradeStatus && trade.tradeStatus !== "Closed - Win" && trade.tradeStatus !== "Closed - Loss";
+                const isHolding = trade.tradeStatus === "Holding";
                 return (
                   <div key={trade.id} className="flex items-center justify-between py-2 border-b border-border last:border-0">
                     <div className="flex items-center gap-3">
                       <span className="font-mono text-sm font-medium text-foreground">{trade.pair}</span>
                       <span className={`text-xs px-2 py-0.5 rounded ${trade.direction === "Long" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"}`}>{trade.direction}</span>
+                      {isHolding ? (
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 font-medium">💰</span>
+                      ) : isOpen ? (
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">Open</span>
+                      ) : null}
                     </div>
                     <div className="text-right">
                       <span className={`font-mono text-sm font-medium ${pnlVal >= 0 ? "text-profit" : "text-loss"}`}>
