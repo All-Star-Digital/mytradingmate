@@ -44,13 +44,14 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // Get VAPID keys from app_settings
+    // Get VAPID public key from app_settings
     const { data: vapidPublicRow } = await supabase
       .from("app_settings")
       .select("value")
       .eq("key", "vapid_public_key")
       .single();
 
+    // Get VAPID private key from app_settings (service role bypasses RLS)
     const { data: vapidPrivateRow } = await supabase
       .from("app_settings")
       .select("value")
@@ -172,7 +173,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error("Error in send-dca-reminders:", error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: "Internal server error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
