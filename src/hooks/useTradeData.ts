@@ -270,15 +270,16 @@ export function useTradeData() {
         });
         if (accData && (accData as any).user_id !== user.id) usersToNotify.add((accData as any).user_id);
 
-        const notifications = Array.from(usersToNotify).map(uid => ({
-          user_id: uid,
-          title: `${type === 'deposit' ? 'Deposit' : 'Withdrawal'} on ${accountName}`,
-          message: `${userEmail} ${type === 'deposit' ? 'deposited' : 'withdrew'} $${amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}`,
-          account_id: activeAccountId,
-        }));
+        const notifTitle = `${type === 'deposit' ? 'Deposit' : 'Withdrawal'} on ${accountName}`;
+        const notifMessage = `${userEmail} ${type === 'deposit' ? 'deposited' : 'withdrew'} $${amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
 
-        if (notifications.length > 0) {
-          await supabase.from("notifications").insert(notifications as never[]);
+        for (const uid of usersToNotify) {
+          await supabase.rpc('create_shared_account_notification', {
+            p_user_id: uid,
+            p_title: notifTitle,
+            p_message: notifMessage,
+            p_account_id: activeAccountId,
+          });
         }
       }
     }
@@ -373,15 +374,16 @@ export function useTradeData() {
         if (accData && (accData as any).user_id !== user.id) usersToNotify.add((accData as any).user_id);
 
         const pnlVal = parseFloat(trade.pnl?.replace('+', '') || '0');
-        const notifications = Array.from(usersToNotify).map(uid => ({
-          user_id: uid,
-          title: `New trade on ${accountName}`,
-          message: `${user.email || 'A user'} logged ${trade.pair} ${trade.direction} (P&L: ${pnlVal >= 0 ? '+' : ''}$${pnlVal.toFixed(2)})`,
-          account_id: targetAccountId,
-        }));
+        const tradeNotifTitle = `New trade on ${accountName}`;
+        const tradeNotifMessage = `${user.email || 'A user'} logged ${trade.pair} ${trade.direction} (P&L: ${pnlVal >= 0 ? '+' : ''}$${pnlVal.toFixed(2)})`;
 
-        if (notifications.length > 0) {
-          await supabase.from("notifications").insert(notifications as never[]);
+        for (const uid of usersToNotify) {
+          await supabase.rpc('create_shared_account_notification', {
+            p_user_id: uid,
+            p_title: tradeNotifTitle,
+            p_message: tradeNotifMessage,
+            p_account_id: targetAccountId,
+          });
         }
       }
     }
