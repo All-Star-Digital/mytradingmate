@@ -19,16 +19,16 @@ interface StatCardProps {
 }
 
 const StatCard = ({ title, value, subtitle, icon: Icon, trend = "neutral" }: StatCardProps) => (
-  <div className="bg-card border border-border rounded-lg p-5 animate-slide-up">
-    <div className="flex items-start justify-between">
-      <div>
+  <div className="bg-card border border-border rounded-lg p-4 animate-slide-up overflow-hidden">
+    <div className="flex items-start justify-between gap-2">
+      <div className="min-w-0">
         <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{title}</p>
-        <p className={`text-2xl font-bold font-mono mt-1 ${
+        <p className={`text-xl lg:text-2xl font-bold font-mono mt-1 truncate ${
           trend === "up" ? "text-profit" : trend === "down" ? "text-loss" : "text-foreground"
         }`}>{value}</p>
         {subtitle && <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>}
       </div>
-      <div className={`p-2 rounded-lg ${
+      <div className={`p-2 rounded-lg shrink-0 ${
         trend === "up" ? "bg-profit/10" : trend === "down" ? "bg-loss/10" : "bg-accent"
       }`}>
         <Icon className={`w-4 h-4 ${
@@ -143,6 +143,12 @@ function computeStats(trades: Trade[]) {
     if (t.date === today) { todayPnl += pnl; todayCount++; }
     if (t.date.startsWith(currentMonth)) { monthPnl += pnl; monthCount++; }
     if (t.date.startsWith(currentYear)) { ytdPnl += pnl; ytdCount++; }
+
+    // Accumulate monthly data for charts (all trades)
+    const ym = t.date.slice(0, 7);
+    if (!monthlyData[ym]) monthlyData[ym] = { total: 0, wins: 0, count: 0 };
+    monthlyData[ym].total += pnl;
+    monthlyData[ym].count++;
   }
 
   // Win/loss stats from closed trades only
@@ -163,12 +169,11 @@ function computeStats(trades: Trade[]) {
       isWin = pnl > 0;
     }
 
-    if (isWin) wins++;
-    const ym = t.date.slice(0, 7);
-    if (!monthlyData[ym]) monthlyData[ym] = { total: 0, wins: 0, count: 0 };
-    monthlyData[ym].total += pnl;
-    if (isWin) monthlyData[ym].wins++;
-    monthlyData[ym].count++;
+    if (isWin) {
+      wins++;
+      const ym = t.date.slice(0, 7);
+      if (monthlyData[ym]) monthlyData[ym].wins++;
+    }
   }
 
   const winRate = countableTrades.length > 0 ? (wins / countableTrades.length) * 100 : 0;
@@ -240,62 +245,62 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
   return (
     <div className="space-y-6">
       {/* Stat cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <StatCard title="Total Trades" value={stats.totalCount > 0 ? `${stats.totalCount}` : "—"} subtitle={stats.openCount > 0 ? `${stats.openCount} open · ${stats.totalCount - stats.openCount} closed${sub}` : `All time${sub}`} icon={BarChart2} trend="neutral" />
-        <div className="bg-card border border-border rounded-lg p-5 animate-slide-up">
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="flex items-center gap-2">
+        <div className="bg-card border border-border rounded-lg p-4 animate-slide-up overflow-hidden">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Trades Won</p>
-                <button onClick={() => setWinsDisplay(winsDisplay === "%" ? "$" : "%")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium">{winsDisplay === "%" ? "%" : "$"}</button>
+                <button onClick={() => setWinsDisplay(winsDisplay === "%" ? "$" : "%")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium shrink-0">{winsDisplay === "%" ? "%" : "$"}</button>
               </div>
-              <p className="text-2xl font-bold font-mono mt-1 text-profit">
+              <p className="text-xl lg:text-2xl font-bold font-mono mt-1 text-profit truncate">
                 {stats.totalCount > 0 ? winsDisplay === "%" ? `${stats.winRate.toFixed(1)}%` : fmtPnl(stats.totalWinAmount) : "—"}
               </p>
               <p className="text-xs text-muted-foreground mt-1">{stats.winCount} winning trade{stats.winCount !== 1 ? "s" : ""}</p>
             </div>
-            <div className="p-2 rounded-lg bg-profit/10"><CheckCircle className="w-4 h-4 text-profit" /></div>
+            <div className="p-2 rounded-lg bg-profit/10 shrink-0"><CheckCircle className="w-4 h-4 text-profit" /></div>
           </div>
         </div>
-        <div className="bg-card border border-border rounded-lg p-5 animate-slide-up">
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="flex items-center gap-2">
+        <div className="bg-card border border-border rounded-lg p-4 animate-slide-up overflow-hidden">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Trades Lost</p>
-                <button onClick={() => setLossesDisplay(lossesDisplay === "%" ? "$" : "%")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium">{lossesDisplay === "%" ? "%" : "$"}</button>
+                <button onClick={() => setLossesDisplay(lossesDisplay === "%" ? "$" : "%")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium shrink-0">{lossesDisplay === "%" ? "%" : "$"}</button>
               </div>
-              <p className="text-2xl font-bold font-mono mt-1 text-loss">
+              <p className="text-xl lg:text-2xl font-bold font-mono mt-1 text-loss truncate">
                 {stats.totalCount > 0 ? lossesDisplay === "%" ? `${(100 - stats.winRate).toFixed(1)}%` : `-${currencySymbol}${stats.totalLossAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}
               </p>
               <p className="text-xs text-muted-foreground mt-1">{stats.lossCount} losing trade{stats.lossCount !== 1 ? "s" : ""}</p>
             </div>
-            <div className="p-2 rounded-lg bg-loss/10"><XCircle className="w-4 h-4 text-loss" /></div>
+            <div className="p-2 rounded-lg bg-loss/10 shrink-0"><XCircle className="w-4 h-4 text-loss" /></div>
           </div>
         </div>
-        <div className="bg-card border border-border rounded-lg p-5 animate-slide-up">
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="flex items-center gap-2">
+        <div className="bg-card border border-border rounded-lg p-4 animate-slide-up overflow-hidden">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Today's P&L</p>
-                <button onClick={() => setTodayPnlDisplay(todayPnlDisplay === "$" ? "%" : "$")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium">{todayPnlDisplay}</button>
+                <button onClick={() => setTodayPnlDisplay(todayPnlDisplay === "$" ? "%" : "$")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium shrink-0">{todayPnlDisplay}</button>
               </div>
-              <p className={`text-2xl font-bold font-mono mt-1 ${stats.todayPnl > 0 ? "text-profit" : stats.todayPnl < 0 ? "text-loss" : "text-foreground"}`}>
+              <p className={`text-xl lg:text-2xl font-bold font-mono mt-1 truncate ${stats.todayPnl > 0 ? "text-profit" : stats.todayPnl < 0 ? "text-loss" : "text-foreground"}`}>
                 {stats.todayCount > 0 ? todayPnlDisplay === "$" ? fmtPnl(stats.todayPnl) : `${stats.todayPnl >= 0 ? "+" : ""}${((stats.todayPnl / balanceForPercent) * 100).toFixed(2)}%` : "—"}
               </p>
               <p className="text-xs text-muted-foreground mt-1">{stats.todayCount > 0 ? `${stats.todayCount} trade${stats.todayCount > 1 ? "s" : ""}` : "No trades today"}</p>
             </div>
-            <div className={`p-2 rounded-lg ${stats.todayPnl > 0 ? "bg-profit/10" : stats.todayPnl < 0 ? "bg-loss/10" : "bg-accent"}`}>
+            <div className={`p-2 rounded-lg shrink-0 ${stats.todayPnl > 0 ? "bg-profit/10" : stats.todayPnl < 0 ? "bg-loss/10" : "bg-accent"}`}>
               <DollarSign className={`w-4 h-4 ${stats.todayPnl > 0 ? "text-profit" : stats.todayPnl < 0 ? "text-loss" : "text-muted-foreground"}`} />
             </div>
           </div>
         </div>
-        <div className="bg-card border border-border rounded-lg p-5 animate-slide-up">
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{pnlPeriod === "month" ? "Monthly P&L" : "YTD P&L"}</p>
-                <button onClick={() => setPnlPeriod(pnlPeriod === "month" ? "ytd" : "month")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium">{pnlPeriod === "month" ? "MTD" : "YTD"}</button>
-                <button onClick={() => setPeriodPnlDisplay(periodPnlDisplay === "$" ? "%" : "$")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium">{periodPnlDisplay}</button>
+        <div className="bg-card border border-border rounded-lg p-4 animate-slide-up overflow-hidden sm:col-span-2 lg:col-span-1">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium whitespace-nowrap">{pnlPeriod === "month" ? "Monthly P&L" : "YTD P&L"}</p>
+                <button onClick={() => setPnlPeriod(pnlPeriod === "month" ? "ytd" : "month")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium shrink-0">{pnlPeriod === "month" ? "MTD" : "YTD"}</button>
+                <button onClick={() => setPeriodPnlDisplay(periodPnlDisplay === "$" ? "%" : "$")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium shrink-0">{periodPnlDisplay}</button>
               </div>
               {(() => {
                 const pnlVal = pnlPeriod === "month" ? stats.monthPnl : stats.ytdPnl;
@@ -303,7 +308,7 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
                 const periodLabel = pnlPeriod === "month" ? "this month" : "this year";
                 return (
                   <>
-                    <p className={`text-2xl font-bold font-mono mt-1 ${pnlVal > 0 ? "text-profit" : pnlVal < 0 ? "text-loss" : "text-foreground"}`}>
+                    <p className={`text-xl lg:text-2xl font-bold font-mono mt-1 truncate ${pnlVal > 0 ? "text-profit" : pnlVal < 0 ? "text-loss" : "text-foreground"}`}>
                       {count > 0 ? periodPnlDisplay === "$" ? fmtPnl(pnlVal) : `${pnlVal >= 0 ? "+" : ""}${((pnlVal / balanceForPercent) * 100).toFixed(2)}%` : "—"}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">{count > 0 ? `${count} trade${count > 1 ? "s" : ""} ${periodLabel}` : `No trades ${periodLabel}`}</p>
@@ -311,7 +316,7 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
                 );
               })()}
             </div>
-            <div className={`p-2 rounded-lg ${(pnlPeriod === "month" ? stats.monthPnl : stats.ytdPnl) >= 0 ? "bg-profit/10" : "bg-loss/10"}`}>
+            <div className={`p-2 rounded-lg shrink-0 ${(pnlPeriod === "month" ? stats.monthPnl : stats.ytdPnl) >= 0 ? "bg-profit/10" : "bg-loss/10"}`}>
               {(pnlPeriod === "month" ? stats.monthPnl : stats.ytdPnl) >= 0 ? <TrendingUp className="w-4 h-4 text-profit" /> : <TrendingDown className="w-4 h-4 text-loss" />}
             </div>
           </div>
@@ -319,7 +324,7 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
       </div>
 
       {/* Capital Flow & Averages */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard title="Total Deposits" value={totalDeposits > 0 ? `+${currencySymbol}${totalDeposits.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Capital added${sub}`} icon={TrendingUp} trend={totalDeposits > 0 ? "up" : "neutral"} />
         <StatCard title="Total Withdrawals" value={totalWithdrawals > 0 ? `-${currencySymbol}${totalWithdrawals.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Capital removed${sub}`} icon={TrendingDown} trend={totalWithdrawals > 0 ? "down" : "neutral"} />
         <StatCard title="Avg Profit" value={stats.avgWinAmount > 0 ? `+${currencySymbol}${stats.avgWinAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Per winning trade${sub}`} icon={TrendingUp} trend={stats.avgWinAmount > 0 ? "up" : "neutral"} />
