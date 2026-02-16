@@ -9,6 +9,7 @@ export interface TradingAccount {
   initialCapital: number;
   isLocked: boolean;
   bubbleColor: string;
+  currency: string;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -71,6 +72,7 @@ export function useTradeData() {
           initialCapital: Number(a.initial_capital),
           isLocked: a.is_locked,
           bubbleColor: (a as any).bubble_color || '',
+          currency: (a as any).currency || 'USD',
         }));
         setAccounts(mapped);
         setActiveAccountId(mapped[0].id);
@@ -114,9 +116,9 @@ export function useTradeData() {
   }, [user, activeAccountId]);
 
   // Account CRUD
-  const addAccount = useCallback(async (nameOrData: string | { name: string; initialCapital: number; tradingPlatform?: string; accountPurpose?: string; bubbleColor?: string }, capital?: number) => {
+  const addAccount = useCallback(async (nameOrData: string | { name: string; initialCapital: number; tradingPlatform?: string; accountPurpose?: string; bubbleColor?: string; currency?: string }, capital?: number) => {
     if (!user) return;
-    let name: string, cap: number, platform = '', purpose = '', color = '';
+    let name: string, cap: number, platform = '', purpose = '', color = '', currency = 'USD';
     if (typeof nameOrData === 'string') {
       name = nameOrData;
       cap = capital ?? 0;
@@ -126,14 +128,15 @@ export function useTradeData() {
       platform = nameOrData.tradingPlatform || '';
       purpose = nameOrData.accountPurpose || '';
       color = nameOrData.bubbleColor || '';
+      currency = nameOrData.currency || 'USD';
     }
     const { data } = await supabase
       .from("trading_accounts")
-      .insert({ user_id: user.id, name, initial_capital: cap, is_locked: false, trading_platform: platform, account_purpose: purpose, bubble_color: color } as any)
+      .insert({ user_id: user.id, name, initial_capital: cap, is_locked: false, trading_platform: platform, account_purpose: purpose, bubble_color: color, currency } as any)
       .select()
       .single();
     if (data) {
-      const mapped: TradingAccount = { id: data.id, name: data.name, initialCapital: Number(data.initial_capital), isLocked: data.is_locked, bubbleColor: (data as any).bubble_color || '' };
+      const mapped: TradingAccount = { id: data.id, name: data.name, initialCapital: Number(data.initial_capital), isLocked: data.is_locked, bubbleColor: (data as any).bubble_color || '', currency: (data as any).currency || 'USD' };
       setAccounts((prev) => [...prev, mapped]);
       setActiveAccountId(data.id);
     }

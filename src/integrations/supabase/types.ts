@@ -443,6 +443,7 @@ export type Database = {
           account_purpose: string
           bubble_color: string
           created_at: string
+          currency: string
           id: string
           initial_capital: number
           is_locked: boolean
@@ -455,6 +456,7 @@ export type Database = {
           account_purpose?: string
           bubble_color?: string
           created_at?: string
+          currency?: string
           id?: string
           initial_capital?: number
           is_locked?: boolean
@@ -467,6 +469,7 @@ export type Database = {
           account_purpose?: string
           bubble_color?: string
           created_at?: string
+          currency?: string
           id?: string
           initial_capital?: number
           is_locked?: boolean

@@ -9,6 +9,7 @@ export interface AccountSetupData {
   tradingPlatform: string;
   accountPurpose: string;
   bubbleColor: string;
+  currency: string;
 }
 
 interface AccountSetupWizardProps {
@@ -38,6 +39,24 @@ const BUBBLE_COLORS = [
 
 const PURPOSE_OPTIONS = ["Day Trading", "Swing Trading", "Options", "Crypto", "Long-Term Investing", "Paper Trading", "Other"];
 
+const DEFAULT_CURRENCIES = [
+  { code: "USD", symbol: "$", name: "US Dollar" },
+  { code: "EUR", symbol: "€", name: "Euro" },
+  { code: "GBP", symbol: "£", name: "British Pound" },
+  { code: "AUD", symbol: "A$", name: "Australian Dollar" },
+  { code: "CAD", symbol: "C$", name: "Canadian Dollar" },
+  { code: "JPY", symbol: "¥", name: "Japanese Yen" },
+  { code: "CHF", symbol: "Fr", name: "Swiss Franc" },
+  { code: "NZD", symbol: "NZ$", name: "New Zealand Dollar" },
+  { code: "SGD", symbol: "S$", name: "Singapore Dollar" },
+  { code: "HKD", symbol: "HK$", name: "Hong Kong Dollar" },
+  { code: "INR", symbol: "₹", name: "Indian Rupee" },
+  { code: "BRL", symbol: "R$", name: "Brazilian Real" },
+  { code: "ZAR", symbol: "R", name: "South African Rand" },
+  { code: "KRW", symbol: "₩", name: "South Korean Won" },
+  { code: "MXN", symbol: "Mex$", name: "Mexican Peso" },
+];
+
 const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) => {
   const [currentStep, setCurrentStep] = useState(0);
   const [platformName, setPlatformName] = useState("");
@@ -45,8 +64,16 @@ const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) =
   const [accountPurpose, setAccountPurpose] = useState("");
   const [bubbleColor, setBubbleColor] = useState("");
   const [capitalInput, setCapitalInput] = useState("");
+  const [currency, setCurrency] = useState("USD");
+  const [customCurrencies, setCustomCurrencies] = useState<{ code: string; symbol: string; name: string }[]>([]);
+  const [showAddCurrency, setShowAddCurrency] = useState(false);
+  const [newCurrencyCode, setNewCurrencyCode] = useState("");
+  const [newCurrencySymbol, setNewCurrencySymbol] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { theme, setTheme } = useTheme();
+
+  const allCurrencies = [...DEFAULT_CURRENCIES, ...customCurrencies];
+  const selectedCurrency = allCurrencies.find((c) => c.code === currency) || DEFAULT_CURRENCIES[0];
 
   const progress = ((currentStep + 1) / STEPS.length) * 100;
 
@@ -64,6 +91,7 @@ const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) =
         tradingPlatform: tradingPlatform.trim(),
         accountPurpose,
         bubbleColor,
+        currency,
       });
       setIsSubmitting(false);
       setCurrentStep(2);
@@ -237,8 +265,72 @@ const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) =
               <span className="text-sm font-medium text-foreground">{platformName}</span>
               {tradingPlatform && <span className="text-xs text-muted-foreground ml-auto">{tradingPlatform}</span>}
             </div>
+
+            {/* Currency Selector */}
             <div>
-              <label className="text-xs text-muted-foreground block mb-1">Starting Balance ($)</label>
+              <label className="text-xs text-muted-foreground block mb-1">Account Currency</label>
+              <div className="flex flex-wrap gap-2">
+                {allCurrencies.map((c) => (
+                  <button
+                    key={c.code}
+                    type="button"
+                    onClick={() => setCurrency(c.code)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
+                      currency === c.code
+                        ? "bg-primary/10 border-primary/30 text-primary"
+                        : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+                    }`}
+                  >
+                    {c.symbol} {c.code}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setShowAddCurrency(!showAddCurrency)}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all border border-dashed border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+                >
+                  + Add
+                </button>
+              </div>
+              {showAddCurrency && (
+                <div className="flex items-center gap-2 mt-2">
+                  <input
+                    value={newCurrencyCode}
+                    onChange={(e) => setNewCurrencyCode(e.target.value.toUpperCase())}
+                    placeholder="Code (e.g. THB)"
+                    maxLength={5}
+                    className="w-28 bg-muted border border-border rounded-lg px-3 py-1.5 text-foreground text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                  />
+                  <input
+                    value={newCurrencySymbol}
+                    onChange={(e) => setNewCurrencySymbol(e.target.value)}
+                    placeholder="Symbol (e.g. ฿)"
+                    maxLength={4}
+                    className="w-24 bg-muted border border-border rounded-lg px-3 py-1.5 text-foreground text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (newCurrencyCode.trim() && !allCurrencies.find((c) => c.code === newCurrencyCode.trim())) {
+                        const newC = { code: newCurrencyCode.trim(), symbol: newCurrencySymbol.trim() || newCurrencyCode.trim(), name: newCurrencyCode.trim() };
+                        setCustomCurrencies((prev) => [...prev, newC]);
+                        setCurrency(newC.code);
+                        setNewCurrencyCode("");
+                        setNewCurrencySymbol("");
+                        setShowAddCurrency(false);
+                      }
+                    }}
+                    disabled={!newCurrencyCode.trim()}
+                    className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+                  >
+                    Add
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className="text-xs text-muted-foreground block mb-1">Starting Balance ({selectedCurrency.symbol})</label>
               <input
                 type="number"
                 value={capitalInput}
@@ -262,8 +354,8 @@ const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) =
               <p className="text-sm text-muted-foreground mt-1">
                 <span className="font-medium text-foreground">{platformName}</span> is ready with{" "}
                 <span className="font-mono text-foreground">
-                  ${parseFloat(capitalInput).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                </span>{" "}
+                  {selectedCurrency.symbol}{parseFloat(capitalInput).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                </span> ({currency}){" "}
                 starting capital.
               </p>
             </div>
@@ -316,6 +408,8 @@ const AccountSetupWizard = ({ onComplete, onCancel }: AccountSetupWizardProps) =
                 setTradingPlatform("");
                 setAccountPurpose("");
                 setBubbleColor("");
+                setCurrency("USD");
+                setCustomCurrencies([]);
                 setCurrentStep(0);
               }}
               className="flex-1 px-5 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
