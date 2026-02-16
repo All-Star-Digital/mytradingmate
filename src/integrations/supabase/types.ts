@@ -14,6 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_shares: {
+        Row: {
+          account_id: string
+          created_at: string
+          id: string
+          owner_id: string
+          permission: string
+          shared_with_email: string
+          shared_with_user_id: string | null
+          status: string
+        }
+        Insert: {
+          account_id: string
+          created_at?: string
+          id?: string
+          owner_id: string
+          permission?: string
+          shared_with_email: string
+          shared_with_user_id?: string | null
+          status?: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          permission?: string
+          shared_with_email?: string
+          shared_with_user_id?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_shares_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_settings: {
         Row: {
           created_at: string
