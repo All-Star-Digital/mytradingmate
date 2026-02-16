@@ -9,6 +9,25 @@ import EmojiPicker from "@/components/settings/EmojiPicker";
 
 const ASSET_OPTIONS = ["Crypto", "Shares", "ETFs", "Options", "Forex", "Commodities", "Bonds", "Other"];
 
+const CURRENCY_OPTIONS = [
+  { code: "", label: "None (use account currency)" },
+  { code: "USD", label: "$ USD — US Dollar" },
+  { code: "EUR", label: "€ EUR — Euro" },
+  { code: "GBP", label: "£ GBP — British Pound" },
+  { code: "AUD", label: "A$ AUD — Australian Dollar" },
+  { code: "CAD", label: "C$ CAD — Canadian Dollar" },
+  { code: "JPY", label: "¥ JPY — Japanese Yen" },
+  { code: "CHF", label: "Fr CHF — Swiss Franc" },
+  { code: "NZD", label: "NZ$ NZD — New Zealand Dollar" },
+  { code: "SGD", label: "S$ SGD — Singapore Dollar" },
+  { code: "HKD", label: "HK$ HKD — Hong Kong Dollar" },
+  { code: "INR", label: "₹ INR — Indian Rupee" },
+  { code: "BRL", label: "R$ BRL — Brazilian Real" },
+  { code: "ZAR", label: "R ZAR — South African Rand" },
+  { code: "KRW", label: "₩ KRW — South Korean Won" },
+  { code: "MXN", label: "Mex$ MXN — Mexican Peso" },
+];
+
 const ASSET_EMOJIS: Record<string, string> = {
   Crypto: "🪙", Shares: "📈", ETFs: "📊", Options: "🎯",
   Forex: "💱", Commodities: "🛢️", Bonds: "📜", Other: "📦",
@@ -23,6 +42,7 @@ const AccountSettings = () => {
   const [defaultRisk, setDefaultRisk] = useState("2");
   const [preferredAssets, setPreferredAssets] = useState<string[]>([]);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [defaultCurrency, setDefaultCurrency] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -36,7 +56,7 @@ const AccountSettings = () => {
     const load = async () => {
       const { data } = await supabase
         .from("profiles")
-        .select("display_name, default_risk_percent, preferred_assets, notifications_enabled, avatar_url")
+        .select("display_name, default_risk_percent, preferred_assets, notifications_enabled, avatar_url, default_currency")
         .eq("user_id", user.id)
         .single();
       if (data) {
@@ -45,6 +65,7 @@ const AccountSettings = () => {
         setDefaultRisk(String((data as any).default_risk_percent ?? 2));
         setPreferredAssets((data as any).preferred_assets || []);
         setNotificationsEnabled((data as any).notifications_enabled ?? true);
+        setDefaultCurrency((data as any).default_currency || "");
       }
       setLoaded(true);
     };
@@ -61,6 +82,7 @@ const AccountSettings = () => {
         default_risk_percent: parseFloat(defaultRisk) || 2,
         preferred_assets: preferredAssets,
         notifications_enabled: notificationsEnabled,
+        default_currency: defaultCurrency,
       } as any)
       .eq("user_id", user.id);
 
@@ -289,6 +311,19 @@ const AccountSettings = () => {
             step="0.1"
             className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
           />
+        </div>
+        <div>
+          <label className="text-sm text-muted-foreground block mb-1.5">💱 Default Currency (optional)</label>
+          <select
+            value={defaultCurrency}
+            onChange={(e) => setDefaultCurrency(e.target.value)}
+            className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all [&>option]:bg-card [&>option]:text-foreground"
+          >
+            {CURRENCY_OPTIONS.map((c) => (
+              <option key={c.code} value={c.code}>{c.label}</option>
+            ))}
+          </select>
+          <p className="text-xs text-muted-foreground mt-1">Sets default currency for new accounts. Leave blank to choose per account.</p>
         </div>
         <div>
           <label className="text-sm text-muted-foreground block mb-2">🏷️ Preferred Asset Types</label>
