@@ -78,7 +78,7 @@ const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSe
   const [currentStep, setCurrentStep] = useState(0);
   const [platformName, setPlatformName] = useState("");
   const [tradingPlatform, setTradingPlatform] = useState("");
-  const [accountPurpose, setAccountPurpose] = useState("");
+  const [accountPurposes, setAccountPurposes] = useState<string[]>([]);
   const [bubbleColor, setBubbleColor] = useState("");
   const [capitalInput, setCapitalInput] = useState("");
   const [currency, setCurrency] = useState("USD");
@@ -112,7 +112,7 @@ const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSe
         name: platformName.trim(),
         initialCapital: val,
         tradingPlatform: tradingPlatform.trim(),
-        accountPurpose,
+        accountPurpose: accountPurposes.join(", "),
         bubbleColor,
         currency,
       });
@@ -258,9 +258,13 @@ const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSe
                 <button
                   key={purpose.label}
                   type="button"
-                  onClick={() => setAccountPurpose(accountPurpose === purpose.label ? "" : purpose.label)}
+                  onClick={() => setAccountPurposes((prev) =>
+                    prev.includes(purpose.label)
+                      ? prev.filter((p) => p !== purpose.label)
+                      : [...prev, purpose.label]
+                  )}
                   className={`flex items-center gap-2.5 px-4 py-3 rounded-lg text-sm font-medium transition-all border text-left ${
-                    accountPurpose === purpose.label
+                    accountPurposes.includes(purpose.label)
                       ? "bg-primary/10 border-primary/30 text-primary"
                       : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
                   }`}
@@ -270,7 +274,7 @@ const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSe
                 </button>
               ))}
             </div>
-            <p className="text-xs text-muted-foreground text-center">Select one or skip to continue</p>
+            <p className="text-xs text-muted-foreground text-center">Select one or more, or skip to continue</p>
           </div>
         )}
 
@@ -515,7 +519,7 @@ const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSe
                 setPlatformName("");
                 setCapitalInput("");
                 setTradingPlatform("");
-                setAccountPurpose("");
+                setAccountPurposes([]);
                 setBubbleColor("");
                 setCurrency("USD");
                 setCustomCurrencies([]);
