@@ -133,13 +133,18 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
   const [newStrategyInput, setNewStrategyInput] = useState("");
   const [showAddStrategy, setShowAddStrategy] = useState(false);
 
-  // Crypto swap state
-  const [isSwap, setIsSwap] = useState(false);
+  // Crypto swap/buy state
+  const [cryptoMode, setCryptoMode] = useState<"normal" | "buy" | "swap">("normal");
+  const isSwap = cryptoMode === "swap";
+  const isBuyStable = cryptoMode === "buy";
   const [swapFromToken, setSwapFromToken] = useState("USDT");
   const [swapFromAmount, setSwapFromAmount] = useState("");
   const [swapToToken, setSwapToToken] = useState("BTC");
   const [swapToAmount, setSwapToAmount] = useState("");
   const [swapRate, setSwapRate] = useState("");
+  const [buyStableToken, setBuyStableToken] = useState("USDT");
+  const [buyStableAmount, setBuyStableAmount] = useState("");
+  const [buyStableCost, setBuyStableCost] = useState("");
 
   // Sync selected account when active account changes
   useEffect(() => {
@@ -280,7 +285,57 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
     setSelfReflection("");
   };
 
+  const handleSwapFromTrade = (trade: Trade) => {
+    // Pre-fill swap form from an open stablecoin purchase
+    setCryptoMode("swap");
+    setShowForm(true);
+    setForm({ ...form, category: "Crypto", pair: "", notes: `Swapping from purchase on ${trade.date}` });
+    setSwapFromToken(trade.pair);
+    setSwapFromAmount(trade.entry); // entry holds the amount purchased
+    setSwapToToken("BTC");
+    setSwapToAmount("");
+    setSwapRate("");
+  };
+
   const handleAddTrade = () => {
+    // Buy stablecoin validation
+    if (isBuyStable) {
+      if (!buyStableToken || !buyStableAmount) return;
+      const category = customCategory.trim() || form.category;
+      const buyNotes = `💰 Stablecoin Purchase: ${buyStableAmount} ${buyStableToken}${buyStableCost ? ` for ${currencySymbol}${buyStableCost}` : ""}${form.notes ? `\n${form.notes}` : ""}`;
+
+      addTrade({
+        ...form,
+        pair: buyStableToken,
+        category,
+        date: formDate,
+        time: formTime,
+        direction: "Long",
+        entry: buyStableAmount,
+        exit: "",
+        pnl: "0",
+        notes: buyNotes,
+        isOption: false,
+        tradeStatus: "Open",
+        commission,
+        commissionType,
+        emotionalState,
+        selfReflection,
+        accountId: selectedAccountId || undefined,
+      });
+
+      setBuyStableAmount("");
+      setBuyStableCost("");
+      setForm({ ...form, pair: "", notes: "" });
+      setCommission("");
+      setEmotionalState("");
+      setSelfReflection("");
+      setShowForm(false);
+      setCryptoMode("normal");
+      toast.success(`💰 ${buyStableAmount} ${buyStableToken} purchased — swap it later from the trades table`);
+      return;
+    }
+
     // Swap trade validation
     if (isSwap) {
       if (!swapFromToken || !swapToToken || !swapFromAmount) return;
@@ -317,7 +372,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
       setEmotionalState("");
       setSelfReflection("");
       setShowForm(false);
-      setIsSwap(false);
+      setCryptoMode("normal");
       return;
     }
 
@@ -392,7 +447,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
     setRiskedCapital("");
     setRiskedCapitalType("dollar");
     resetOptionsForm();
-    setIsSwap(false);
+    setCryptoMode("normal");
     setShowForm(false);
   };
 
@@ -553,17 +608,34 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
             <h3 className="font-semibold text-foreground">✏️ Log Trade</h3>
             <div className="flex items-center gap-4">
               {(currentFormCategory === "Crypto") && (
-                <div className="flex items-center gap-2">
-                  <label className="text-sm text-muted-foreground flex items-center gap-1">
-                    <ArrowRightLeft className="w-3.5 h-3.5" /> Swap
-                  </label>
-                  <Switch checked={isSwap} onCheckedChange={(v) => { setIsSwap(v); if (v) { setIsOption(false); resetOptionsForm(); } }} />
+                <div className="flex items-center gap-3">
+                  <div className="flex rounded-lg overflow-hidden border border-border">
+                    {([
+                      { value: "normal" as const, label: "Trade" },
+                      { value: "buy" as const, label: "💰 Buy Stable" },
+                      { value: "swap" as const, label: "🔄 Swap" },
+                    ]).map(mode => (
+                      <button
+                        key={mode.value}
+                        type="button"
+                        onClick={() => { setCryptoMode(mode.value); if (mode.value !== "normal") { setIsOption(false); resetOptionsForm(); } }}
+                        className={cn(
+                          "px-3 py-1.5 text-xs font-medium transition-colors",
+                          cryptoMode === mode.value
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        {mode.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
-              {!isSwap && (
+              {cryptoMode === "normal" && (
                 <div className="flex items-center gap-2">
                   <label className="text-sm text-muted-foreground">Options Trade</label>
-                  <Switch checked={isOption} onCheckedChange={(v) => { setIsOption(v); if (!v) resetOptionsForm(); if (v) setIsSwap(false); }} />
+                  <Switch checked={isOption} onCheckedChange={(v) => { setIsOption(v); if (!v) resetOptionsForm(); if (v) setCryptoMode("normal"); }} />
                 </div>
               )}
             </div>
@@ -639,7 +711,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
               <input type="time" value={formTime} onChange={(e) => setFormTime(e.target.value)} className={`${inputClass} font-mono`} />
             </div>
             {/* Pair/Symbol - hidden for swap trades */}
-            {!isSwap && (
+            {!isSwap && !isBuyStable && (
             <div>
               <label className={labelClass}>Symbol</label>
               {tickersForFormCategory.length > 0 ? (
@@ -672,8 +744,54 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
             </div>
             )}
 
-            {/* === SWAP-SPECIFIC FIELDS === */}
-            {isSwap ? (
+            {/* === BUY STABLECOIN FIELDS === */}
+            {isBuyStable ? (
+              <>
+                <div>
+                  <label className={labelClass}>Stablecoin</label>
+                  <select value={buyStableToken} onChange={(e) => setBuyStableToken(e.target.value)} className={`${selectClass} font-mono`}>
+                    <option value="USDT">USDT (Tether)</option>
+                    <option value="USDC">USDC (Circle)</option>
+                    <option value="BUSD">BUSD (Binance)</option>
+                    <option value="DAI">DAI (MakerDAO)</option>
+                    <option value="FDUSD">FDUSD (First Digital)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass}>Amount ({buyStableToken})</label>
+                  <input type="number" value={buyStableAmount} onChange={(e) => setBuyStableAmount(e.target.value)} placeholder="1000.00" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
+                </div>
+                <div>
+                  <label className={labelClass}>Cost ({currencySymbol})</label>
+                  <input type="number" value={buyStableCost} onChange={(e) => setBuyStableCost(e.target.value)} placeholder="1000.00" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
+                </div>
+                <div>
+                  <label className={labelClass}>Commission</label>
+                  <div className="flex gap-0.5">
+                    <input value={commission} onChange={(e) => setCommission(e.target.value)} placeholder="0.00" className={`${inputClass} font-mono placeholder:text-muted-foreground flex-1`} />
+                    <div className="flex rounded-lg overflow-hidden border border-border">
+                      <button type="button" onClick={() => setCommissionType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${commissionType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>{currencySymbol}</button>
+                      <button type="button" onClick={() => setCommissionType("percent")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${commissionType === "percent" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>%</button>
+                    </div>
+                  </div>
+                </div>
+                {buyStableAmount && (
+                  <div className="col-span-2 md:col-span-3">
+                    <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 text-center">
+                      <span className="font-mono font-bold text-foreground text-lg">💰 {parseFloat(buyStableAmount).toLocaleString()} {buyStableToken}</span>
+                      {buyStableCost && <p className="text-xs text-muted-foreground mt-1">Cost: {currencySymbol}{parseFloat(buyStableCost).toLocaleString()}</p>}
+                      <p className="text-xs text-primary mt-1">Will be saved as Open — swap to another token later</p>
+                    </div>
+                  </div>
+                )}
+                <div className="col-span-2 md:col-span-3">
+                  <label className={labelClass}>Notes</label>
+                  <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Exchange, reason for purchase..." rows={2} className={`${inputClass} placeholder:text-muted-foreground resize-none`} />
+                </div>
+              </>
+            ) :
+            /* === SWAP-SPECIFIC FIELDS === */
+            isSwap ? (
               <>
                 {/* Source Token */}
                 <div>
@@ -1436,9 +1554,21 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                         </td>
                         <td className="px-3 py-3 text-sm text-muted-foreground max-w-[150px] truncate">{trade.notes || "—"}</td>
                         <td className="px-3 py-3">
-                          <button onClick={() => deleteTrade(trade.id)} className="text-muted-foreground hover:text-loss transition-colors">
-                            <X className="w-4 h-4" />
-                          </button>
+                          <div className="flex items-center gap-1.5">
+                            {/* Show swap button for open stablecoin purchases */}
+                            {trade.category === "Crypto" && trade.tradeStatus === "Open" && ["USDT", "USDC", "BUSD", "DAI", "FDUSD"].includes(trade.pair) && (
+                              <button
+                                onClick={() => handleSwapFromTrade(trade)}
+                                className="text-primary hover:text-primary/80 transition-colors"
+                                title={`Swap ${trade.pair} to another token`}
+                              >
+                                <ArrowRightLeft className="w-4 h-4" />
+                              </button>
+                            )}
+                            <button onClick={() => deleteTrade(trade.id)} className="text-muted-foreground hover:text-loss transition-colors">
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
