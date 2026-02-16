@@ -42,19 +42,28 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // Check if VAPID keys already exist
+    // Check if VAPID public key exists in DB
     const { data: existing } = await supabase
       .from("app_settings")
       .select("value")
       .eq("key", "vapid_public_key")
       .single();
 
-    if (existing) {
+    // Check if private key secret is actually available
+    const privateKeyExists = !!Deno.env.get("VAPID_PRIVATE_KEY");
+
+    // If both public key in DB and private key secret exist, we're good
+    if (existing?.value && privateKeyExists) {
       return new Response(
-        JSON.stringify({ publicKey: existing.value, message: "VAPID keys already exist" }),
+        JSON.stringify({ publicKey: existing.value, message: "VAPID keys already configured" }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    // Need to (re)generate — either public key or private key is missing
+    console.log(
+      `Regenerating VAPID keys. Public key exists: ${!!existing?.value}, Private key exists: ${privateKeyExists}`
+    );
 
     // Generate VAPID key pair using Web Crypto API (ECDSA P-256)
     const keyPair = await crypto.subtle.generateKey(
@@ -63,31 +72,26 @@ Deno.serve(async (req) => {
       ["sign", "verify"]
     );
 
-    // Export keys as JWK
     const publicJwk = await crypto.subtle.exportKey("jwk", keyPair.publicKey);
     const privateJwk = await crypto.subtle.exportKey("jwk", keyPair.privateKey);
 
-    // Convert to URL-safe base64 format used by web push
     const publicKeyBase64 = urlBase64FromJwk(publicJwk);
-    const privateKeyBase64 = publicJwk.d ? privateJwk.d! : "";
+    const privateKeyBase64 = privateJwk.d!;
 
-    // Store ONLY the public key in app_settings (accessible to clients)
-    await supabase.from("app_settings").upsert([
-      { key: "vapid_public_key", value: publicKeyBase64 },
-    ], { onConflict: "key" });
+    // Store public key in app_settings
+    await supabase.from("app_settings").upsert(
+      [{ key: "vapid_public_key", value: publicKeyBase64 }],
+      { onConflict: "key" }
+    );
 
-    // Store private key as environment secret (not in database)
-    // Store private key as a Supabase secret via Management API (not in database)
+    // Attempt to store private key via Management API
     const projectRef = Deno.env.get("SUPABASE_URL")!.match(/https:\/\/([^.]+)/)?.[1];
-    const managementApiKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-    // Use the Supabase Management API to set the secret
     const secretRes = await fetch(
       `https://api.supabase.com/v1/projects/${projectRef}/secrets`,
       {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${managementApiKey}`,
+          "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify([
@@ -97,15 +101,22 @@ Deno.serve(async (req) => {
     );
 
     if (!secretRes.ok) {
-      console.error("Failed to store VAPID private key as secret. Push notifications will not work until the secret is manually configured.");
+      // Management API can't store secrets in Lovable Cloud — return the private key
+      // so the user can manually add it via the secrets tool
+      console.warn("Management API secret storage unavailable. Returning private key for manual configuration.");
       return new Response(
-        JSON.stringify({ error: "Failed to store VAPID private key securely. Please configure the VAPID_PRIVATE_KEY secret manually." }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({
+          publicKey: publicKeyBase64,
+          privateKey: privateKeyBase64,
+          message: "VAPID keys generated. The VAPID_PRIVATE_KEY secret must be added manually.",
+          manualSetupRequired: true,
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     return new Response(
-      JSON.stringify({ publicKey: publicKeyBase64, message: "VAPID keys generated" }),
+      JSON.stringify({ publicKey: publicKeyBase64, message: "VAPID keys generated and stored" }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
