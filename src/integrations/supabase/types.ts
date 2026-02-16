@@ -152,6 +152,7 @@ export type Database = {
           date: string
           id: string
           type: string
+          user_email: string
           user_id: string
         }
         Insert: {
@@ -161,6 +162,7 @@ export type Database = {
           date?: string
           id?: string
           type: string
+          user_email?: string
           user_id: string
         }
         Update: {
@@ -170,6 +172,7 @@ export type Database = {
           date?: string
           id?: string
           type?: string
+          user_email?: string
           user_id?: string
         }
         Relationships: [
@@ -285,6 +288,44 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      notifications: {
+        Row: {
+          account_id: string | null
+          created_at: string
+          id: string
+          is_read: boolean
+          message: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          account_id?: string | null
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          message: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string | null
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          message?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "trading_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       option_strategies: {
         Row: {

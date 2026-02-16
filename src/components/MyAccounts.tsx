@@ -949,6 +949,11 @@ const MyAccounts = ({
                             <Minus className="w-3 h-3 text-loss" />
                           )}
                           <span className="text-muted-foreground capitalize">{adj.type}</span>
+                          {adj.userEmail && (
+                            <span className="text-[10px] text-muted-foreground/70 bg-muted px-1.5 py-0.5 rounded" title={adj.userEmail}>
+                              by {adj.userEmail.split('@')[0]}
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center gap-2">
                           <span className={`font-mono font-medium ${adj.type === "deposit" ? "text-profit" : "text-loss"}`}>
