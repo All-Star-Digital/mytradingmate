@@ -61,19 +61,38 @@ export function useTradeData() {
   const initialCapital = activeAccount?.initialCapital ?? 10000;
   const isLocked = activeAccount?.isLocked ?? false;
 
-  // Fetch accounts on mount
+  // Fetch accounts on mount (own + shared)
   useEffect(() => {
     if (!user) return;
     const fetchAccounts = async () => {
       setLoading(true);
+      // Fetch own accounts
       const { data } = await supabase
         .from("trading_accounts")
         .select("*")
         .eq("user_id", user.id)
         .order("created_at", { ascending: true });
 
-      if (data && data.length > 0) {
-        const mapped = data.map((a) => ({
+      // Fetch shared accounts (accepted shares)
+      const { data: sharedData } = await supabase
+        .from("account_shares")
+        .select("account_id, permission")
+        .eq("shared_with_user_id", user.id)
+        .eq("status", "accepted");
+
+      let sharedAccounts: typeof data = [];
+      if (sharedData && sharedData.length > 0) {
+        const sharedIds = (sharedData as any[]).map(s => s.account_id);
+        const { data: sharedAccData } = await supabase
+          .from("trading_accounts")
+          .select("*")
+          .in("id", sharedIds);
+        sharedAccounts = sharedAccData || [];
+      }
+
+      const allData = [...(data || []), ...(sharedAccounts || [])];
+      if (allData.length > 0) {
+        const mapped = allData.map((a) => ({
           id: a.id,
           name: a.name,
           initialCapital: Number(a.initial_capital),
@@ -82,7 +101,9 @@ export function useTradeData() {
           currency: (a as any).currency || 'USD',
         }));
         setAccounts(mapped);
-        setActiveAccountId(mapped[0].id);
+        if (!activeAccountId || !mapped.find(m => m.id === activeAccountId)) {
+          setActiveAccountId(mapped[0].id);
+        }
       } else {
         setAccounts([]);
         setActiveAccountId(null);
@@ -97,8 +118,8 @@ export function useTradeData() {
     if (!user || !activeAccountId) return;
     const fetchAccountData = async () => {
       const [{ data: tradeData }, { data: adjData }] = await Promise.all([
-        supabase.from("trades").select("*").eq("user_id", user.id).eq("account_id", activeAccountId).order("created_at", { ascending: false }),
-        supabase.from("capital_adjustments").select("*").eq("user_id", user.id).eq("account_id", activeAccountId).order("created_at", { ascending: true }),
+        supabase.from("trades").select("*").eq("account_id", activeAccountId).order("created_at", { ascending: false }),
+        supabase.from("capital_adjustments").select("*").eq("account_id", activeAccountId).order("created_at", { ascending: true }),
       ]);
 
       if (tradeData) {
@@ -120,6 +141,40 @@ export function useTradeData() {
       }
     };
     fetchAccountData();
+
+    // Realtime subscription for live updates on shared accounts
+    const tradesChannel = supabase
+      .channel(`trades-${activeAccountId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'trades', filter: `account_id=eq.${activeAccountId}` },
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            setTrades((prev) => [mapTradeRow(payload.new), ...prev]);
+          } else if (payload.eventType === 'DELETE') {
+            setTrades((prev) => prev.filter((t) => t.dbId !== (payload.old as any).id));
+          } else if (payload.eventType === 'UPDATE') {
+            setTrades((prev) => prev.map((t) => t.dbId === (payload.new as any).id ? mapTradeRow(payload.new) : t));
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'capital_adjustments', filter: `account_id=eq.${activeAccountId}` },
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            const a = payload.new as any;
+            setCapitalAdjustments((prev) => [...prev, { id: Date.parse(a.created_at), type: a.type, amount: Number(a.amount), date: a.date, dbId: a.id }]);
+          } else if (payload.eventType === 'DELETE') {
+            setCapitalAdjustments((prev) => prev.filter((a) => a.dbId !== (payload.old as any).id));
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(tradesChannel);
+    };
   }, [user, activeAccountId]);
 
   // Account CRUD
