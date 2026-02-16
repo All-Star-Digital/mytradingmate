@@ -54,26 +54,12 @@ const ShareAccountDialog = ({ accountId, accountName, open, onClose }: ShareAcco
 
     setLoading(true);
 
-    // Look up user by email using security definer function
-    let sharedUserId: string | null = null;
-    const { data: authCheck } = await supabase.rpc("find_user_by_email" as never, { lookup_email: trimmedEmail } as never);
-    if (authCheck) {
-      sharedUserId = authCheck as unknown as string;
-    }
-
-    if (!sharedUserId) {
-      toast.error("No user found with that email address");
-      setLoading(false);
-      return;
-    }
-
     const { error } = await supabase
       .from("account_shares")
       .insert({
         account_id: accountId,
         owner_id: user.id,
         shared_with_email: trimmedEmail,
-        shared_with_user_id: sharedUserId,
         permission,
         status: "pending",
         account_name: accountName,

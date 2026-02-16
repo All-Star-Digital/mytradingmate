@@ -417,17 +417,10 @@ const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSe
                       return;
                     }
                     setShareLoading(true);
-                    const { data: uid } = await supabase.rpc("find_user_by_email" as never, { lookup_email: trimmed } as never);
-                    if (!uid) {
-                      toast.error("No user found with that email");
-                      setShareLoading(false);
-                      return;
-                    }
                     const { error } = await supabase.from("account_shares").insert({
                       account_id: activeAccountId,
                       owner_id: user.id,
                       shared_with_email: trimmed,
-                      shared_with_user_id: uid as unknown as string,
                       permission: sharePermission,
                       status: "pending",
                       account_name: platformName,

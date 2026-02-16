@@ -77,7 +77,7 @@ export function useTradeData() {
       const { data: sharedData } = await supabase
         .from("account_shares")
         .select("account_id, permission")
-        .eq("shared_with_user_id", user.id)
+        .eq("shared_with_email", user.email?.toLowerCase() ?? "")
         .eq("status", "accepted");
 
       let sharedAccounts: typeof data = [];
