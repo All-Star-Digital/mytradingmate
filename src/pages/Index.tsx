@@ -43,6 +43,14 @@ export interface Trade {
   tradeStatus?: string;
   emotionalState?: string;
   selfReflection?: string;
+  // Staking fields
+  isStaking?: boolean;
+  stakingDate?: string;
+  stakingType?: string;
+  stakingAmount?: string;
+  stakingApr?: string;
+  stakingReturns?: string;
+  stakingReturnsType?: string;
 }
 
 export interface CapitalAdjustment {

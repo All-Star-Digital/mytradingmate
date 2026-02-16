@@ -146,6 +146,15 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
   const [buyStableAmount, setBuyStableAmount] = useState("");
   const [buyStableCost, setBuyStableCost] = useState("");
 
+  // Staking state
+  const [isStaking, setIsStaking] = useState(false);
+  const [stakingDate, setStakingDate] = useState("");
+  const [stakingType, setStakingType] = useState<"full" | "partial">("full");
+  const [stakingAmount, setStakingAmount] = useState("");
+  const [stakingApr, setStakingApr] = useState("");
+  const [stakingReturns, setStakingReturns] = useState("");
+  const [stakingReturnsType, setStakingReturnsType] = useState<"dollar" | "token">("dollar");
+
   // Sync selected account when active account changes
   useEffect(() => {
     if (activeAccountId) setSelectedAccountId(activeAccountId);
@@ -283,6 +292,13 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
     setTradeOutcome("");
     setEmotionalState("");
     setSelfReflection("");
+    setIsStaking(false);
+    setStakingDate("");
+    setStakingType("full");
+    setStakingAmount("");
+    setStakingApr("");
+    setStakingReturns("");
+    setStakingReturnsType("dollar");
   };
 
   const handleSwapFromTrade = (trade: Trade) => {
@@ -406,6 +422,13 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
       commissionType,
       emotionalState,
       selfReflection,
+      isStaking: currentFormCategory === "Crypto" ? isStaking : false,
+      stakingDate: isStaking ? stakingDate : undefined,
+      stakingType: isStaking ? stakingType : undefined,
+      stakingAmount: isStaking && stakingType === "partial" ? stakingAmount : undefined,
+      stakingApr: isStaking ? stakingApr : undefined,
+      stakingReturns: isStaking ? stakingReturns : undefined,
+      stakingReturnsType: isStaking ? stakingReturnsType : undefined,
       accountId: selectedAccountId || undefined,
     });
 
@@ -1399,6 +1422,74 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Add trade notes, observations, reasoning..." rows={3} className={`${inputClass} placeholder:text-muted-foreground resize-none`} />
                 </div>
 
+                {/* Staking Section - Crypto only */}
+                {(currentFormCategory === "Crypto" && !isOption) && (
+                  <div className="col-span-2 md:col-span-3">
+                    <div className="flex items-center gap-3 mb-3">
+                      <label className="text-sm font-medium text-foreground">🥩 Staking</label>
+                      <Switch checked={isStaking} onCheckedChange={setIsStaking} />
+                    </div>
+                    {isStaking && (
+                      <div className="bg-accent/30 border border-border rounded-lg p-4 space-y-4">
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                          <div>
+                            <label className={labelClass}>Staking Date</label>
+                            <input type="date" value={stakingDate} onChange={(e) => setStakingDate(e.target.value)} className={`${inputClass} font-mono`} />
+                          </div>
+                          <div>
+                            <label className={labelClass}>Staking Amount</label>
+                            <div className="flex gap-2">
+                              {(["full", "partial"] as const).map(type => (
+                                <button
+                                  key={type}
+                                  type="button"
+                                  onClick={() => setStakingType(type)}
+                                  className={cn(
+                                    "px-4 py-2 rounded-lg text-sm font-medium border transition-all flex-1",
+                                    stakingType === type
+                                      ? "bg-primary/10 border-primary text-primary"
+                                      : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                                  )}
+                                >
+                                  {type === "full" ? "All Tokens" : "Partial"}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          {stakingType === "partial" && (
+                            <div>
+                              <label className={labelClass}>Amount to Stake</label>
+                              <input type="number" value={stakingAmount} onChange={(e) => setStakingAmount(e.target.value)} placeholder="0.00" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
+                            </div>
+                          )}
+                          <div>
+                            <label className={labelClass}>APR (%)</label>
+                            <input type="number" value={stakingApr} onChange={(e) => setStakingApr(e.target.value)} placeholder="5.0" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
+                          </div>
+                          <div>
+                            <label className={labelClass}>Staking Returns</label>
+                            <div className="flex gap-0.5">
+                              <input type="number" value={stakingReturns} onChange={(e) => setStakingReturns(e.target.value)} placeholder="0.00" className={`${inputClass} font-mono placeholder:text-muted-foreground flex-1`} />
+                              <div className="flex rounded-lg overflow-hidden border border-border">
+                                <button type="button" onClick={() => setStakingReturnsType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${stakingReturnsType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>{currencySymbol}</button>
+                                <button type="button" onClick={() => setStakingReturnsType("token")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${stakingReturnsType === "token" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>🪙</button>
+                              </div>
+                            </div>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              {stakingReturnsType === "dollar" ? "Returns in dollar value" : "Returns as bonus crypto tokens"}
+                            </p>
+                          </div>
+                        </div>
+                        {stakingApr && (
+                          <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 text-center">
+                            <p className="text-sm text-foreground">🥩 Staking at <span className="font-bold text-primary">{stakingApr}% APR</span> — {stakingType === "full" ? "All tokens" : `${stakingAmount || "?"} tokens`}{stakingDate ? ` from ${stakingDate}` : ""}</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Mini Currency Converter */}
                 <div className="col-span-2 md:col-span-3">
                   <MiniCurrencyConverter fromCurrency={selectedAccount?.currency || "USD"} toCurrency={selectedAccount?.currency === "USD" ? "AUD" : "USD"} />
@@ -1566,6 +1657,11 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                             </span>
                           ) : (
                             <span className="text-xs text-muted-foreground">—</span>
+                          )}
+                          {trade.isStaking && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20 ml-1">
+                              🥩 {trade.stakingApr ? `${trade.stakingApr}%` : "Staking"}
+                            </span>
                           )}
                         </td>
                         <td className="px-3 py-3 text-sm text-muted-foreground max-w-[150px] truncate">{trade.notes || "—"}</td>
