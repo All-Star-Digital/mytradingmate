@@ -4,6 +4,7 @@ import TokenPurchaseSection from "./risk-reward/TokenPurchaseSection";
 import ProfitRiskSetup from "./risk-reward/ProfitRiskSetup";
 import ProfitRiskResults from "./risk-reward/ProfitRiskResults";
 import AssetValueCalculator from "./AssetValueCalculator";
+import StakingCalculator from "./StakingCalculator";
 
 interface RiskRewardCalculatorProps {
   accountSize?: number;
@@ -92,6 +93,9 @@ const RiskRewardCalculator = ({ accountSize = 0 }: RiskRewardCalculatorProps) =>
           />
         </div>
       )}
+
+      {/* Staking Calculator */}
+      <StakingCalculator />
 
       {/* Current Value of Assets */}
       <AssetValueCalculator />
