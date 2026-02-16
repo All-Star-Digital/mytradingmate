@@ -1471,7 +1471,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
           return status === optionsStatusFilter || (!status && optionsStatusFilter === "Open");
         });
 
-        const regularHeaders = ["Date & Time", "Category", "Symbol", "Direction", "Entry", "Exit", "Stop Loss", "P&L", "Commission", "Days", "Notes", ""];
+        const regularHeaders = ["Date & Time", "Category", "Symbol", "Direction", "Entry", "Exit", "Stop Loss", "P&L", "Commission", "Days", "Status", "Notes", ""];
         const optionHeaders = ["Date & Time", "Category", "Symbol", "Direction", "Type", "Strategy", "Strike 1", "Strike 2", "Max Profit", "Max Loss", "Expiry", "Days", "Status", "Notes", ""];
 
         return (
@@ -1552,6 +1552,22 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                         <td className="px-3 py-3 text-xs font-mono text-muted-foreground">
                           {`${getDaysInTrade(trade.date)}d`}
                         </td>
+                        <td className="px-3 py-3">
+                          {trade.category === "Crypto" && trade.tradeStatus === "Open" && ["USDT", "USDC", "BUSD", "DAI", "FDUSD"].includes(trade.pair) ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-500 border border-amber-500/30 animate-pulse">
+                              💰 Holding
+                            </span>
+                          ) : trade.tradeStatus ? (
+                            <span className={cn(
+                              "text-xs px-2 py-0.5 rounded font-medium",
+                              trade.tradeStatus.startsWith("Closed") ? "bg-loss/10 text-loss" : "bg-profit/10 text-profit"
+                            )}>
+                              {trade.tradeStatus}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
+                        </td>
                         <td className="px-3 py-3 text-sm text-muted-foreground max-w-[150px] truncate">{trade.notes || "—"}</td>
                         <td className="px-3 py-3">
                           <div className="flex items-center gap-1.5">
@@ -1574,7 +1590,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     ))}
                     {regularTrades.length === 0 && (
                       <tr>
-                        <td colSpan={12} className="px-4 py-12 text-center text-muted-foreground text-sm">
+                        <td colSpan={13} className="px-4 py-12 text-center text-muted-foreground text-sm">
                           {activeCategory === "All"
                             ? 'No regular trades logged yet. Click "New Trade" to get started.'
                             : `No ${activeCategory} trades yet.`}
