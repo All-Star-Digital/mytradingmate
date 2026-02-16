@@ -258,13 +258,13 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
             {/* Frequency Selection */}
             <div>
               <label className="text-sm text-muted-foreground block mb-2">Frequency</label>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {(["weekly", "biweekly", "monthly"] as Frequency[]).map((f) => (
                   <button
                     key={f}
                     onClick={() => !contributionLocked && setFrequency(f)}
                     disabled={contributionLocked}
-                    className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all border ${
+                    className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all border ${
                       frequency === f
                         ? "bg-primary/10 text-primary border-primary/30"
                         : "bg-muted text-muted-foreground border-border hover:border-primary/20 hover:text-foreground"
@@ -313,9 +313,9 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
                 Contribution Alerts
               </label>
               <div className="space-y-3">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
                   <span className="text-sm text-foreground whitespace-nowrap">Remind me</span>
-                  <div className="flex gap-1.5">
+                  <div className="flex gap-1.5 flex-wrap">
                     {[1, 2, 3, 5, 7].map((d) => (
                       <button
                         key={d}
@@ -331,7 +331,7 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
                       </button>
                     ))}
                   </div>
-                  <span className="text-sm text-foreground whitespace-nowrap">before</span>
+                  <span className="text-sm text-foreground whitespace-nowrap">day(s) before</span>
                 </div>
 
                 <button
@@ -352,7 +352,7 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
             </div>
 
             {/* Contribution Amount */}
-            <div className="flex gap-3 items-end">
+            <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
               <div className="flex-1">
                 <label className="text-sm text-muted-foreground block mb-1.5">Contribution Amount ($)</label>
                 <input
@@ -367,13 +367,13 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
               {!contributionLocked ? (
                 <button
                   onClick={handleLockContribution}
-                  className="flex items-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
+                  className="flex items-center justify-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
                 >
                   <Lock className="w-3.5 h-3.5" />
                   Set & Lock
                 </button>
               ) : (
-                <div className="flex items-center gap-1.5 px-5 py-2.5 bg-profit/10 text-profit border border-profit/20 rounded-lg text-sm font-medium whitespace-nowrap">
+                <div className="flex items-center justify-center gap-1.5 px-5 py-2.5 bg-profit/10 text-profit border border-profit/20 rounded-lg text-sm font-medium whitespace-nowrap">
                   <Lock className="w-3.5 h-3.5" />
                   Locked
                 </div>
