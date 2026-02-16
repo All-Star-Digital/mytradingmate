@@ -97,11 +97,11 @@ Deno.serve(async (req) => {
     );
 
     if (!secretRes.ok) {
-      // Fallback: store in app_settings if management API fails
-      console.warn("Management API secret storage failed, falling back to app_settings");
-      await supabase.from("app_settings").upsert([
-        { key: "vapid_private_key", value: privateKeyBase64 },
-      ], { onConflict: "key" });
+      console.error("Failed to store VAPID private key as secret. Push notifications will not work until the secret is manually configured.");
+      return new Response(
+        JSON.stringify({ error: "Failed to store VAPID private key securely. Please configure the VAPID_PRIVATE_KEY secret manually." }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     return new Response(
