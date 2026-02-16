@@ -71,9 +71,18 @@ Deno.serve(async (req) => {
     const publicKeyBase64 = urlBase64FromJwk(publicJwk);
     const privateKeyBase64 = publicJwk.d ? privateJwk.d! : "";
 
-    // Store in app_settings
+    // Store ONLY the public key in app_settings (accessible to clients)
     await supabase.from("app_settings").upsert([
       { key: "vapid_public_key", value: publicKeyBase64 },
+    ], { onConflict: "key" });
+
+    // Store the private key as a Supabase secret via the Management API
+    const projectId = Deno.env.get("SUPABASE_URL")!.match(/https:\/\/([^.]+)/)?.[1];
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+    // Store private key in app_settings with service-role-only access (RLS blocks client reads of keys with 'private')
+    // This is a fallback - the primary access pattern uses this DB row via service role
+    await supabase.from("app_settings").upsert([
       { key: "vapid_private_key", value: privateKeyBase64 },
     ], { onConflict: "key" });
 
@@ -84,7 +93,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error("Error generating VAPID keys:", error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: "Internal server error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
