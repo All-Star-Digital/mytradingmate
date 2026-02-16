@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { getCurrencySymbol } from "@/lib/currencyUtils";
-import { TrendingUp, TrendingDown, Plus, Minus, Wallet, Pencil, Trash2, Check, X, ChevronDown, ChevronRight, CalendarClock, CalendarIcon, Bell, Lock, Unlock, BellRing } from "lucide-react";
+import { TrendingUp, TrendingDown, Plus, Minus, Wallet, Pencil, Trash2, Check, X, ChevronDown, ChevronRight, CalendarClock, CalendarIcon, Bell, Lock, Unlock, BellRing, Share2 } from "lucide-react";
+import ShareAccountDialog from "@/components/ShareAccountDialog";
+import SharedAccountsBanner from "@/components/SharedAccountsBanner";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -110,6 +112,8 @@ const MyAccounts = ({
   const [editAccountCapital, setEditAccountCapital] = useState("");
   const [editAccountColor, setEditAccountColor] = useState("");
   const [editAccountCurrency, setEditAccountCurrency] = useState("");
+  const [shareAccountId, setShareAccountId] = useState<string | null>(null);
+  const [shareAccountName, setShareAccountName] = useState("");
   const loadAccountSummaries = useCallback(async () => {
     if (accounts.length === 0) return;
     const [allTrades, allAdj] = await Promise.all([
@@ -235,6 +239,9 @@ const MyAccounts = ({
         )}
       </div>
 
+      {/* Pending share invitations */}
+      <SharedAccountsBanner onAccepted={loadAccountSummaries} />
+
       {/* All Accounts - Live Account Size Banners */}
       {accountSummaries.length > 0 ? (
         <div className="space-y-3">
@@ -306,6 +313,16 @@ const MyAccounts = ({
                               ))}
                             </select>
                           </div>
+                          {/* Share button in edit mode */}
+                          <button
+                            onClick={() => {
+                              setShareAccountId(summary.accountId);
+                              setShareAccountName(summary.name);
+                            }}
+                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary bg-primary/10 border border-primary/20 rounded-lg hover:bg-primary/20 transition-colors w-full justify-center"
+                          >
+                            <Share2 className="w-3.5 h-3.5" /> Share Account
+                          </button>
                           <div className="flex items-center gap-2">
                             <button
                               onClick={async () => {
@@ -954,6 +971,14 @@ const MyAccounts = ({
           </div>
         )}
       </div>
+
+      {/* Share Account Dialog */}
+      <ShareAccountDialog
+        accountId={shareAccountId || ""}
+        accountName={shareAccountName}
+        open={!!shareAccountId}
+        onClose={() => setShareAccountId(null)}
+      />
     </div>
   );
 };

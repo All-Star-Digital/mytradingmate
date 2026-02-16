@@ -54,21 +54,17 @@ const ShareAccountDialog = ({ accountId, accountName, open, onClose }: ShareAcco
 
     setLoading(true);
 
-    // Look up user by email
-    const { data: profileData } = await supabase
-      .from("profiles")
-      .select("user_id")
-      .limit(100);
-
-    // We need to find the user by email - check auth metadata
-    // Since we can't query auth.users directly, we insert with email and resolve later
+    // Look up user by email using security definer function
     let sharedUserId: string | null = null;
-
-    // Try to find user via a simple approach - query all profiles isn't ideal
-    // We'll store the email and the edge function / trigger can resolve it
-    const { data: authCheck } = await supabase.rpc("find_user_by_email" as any, { lookup_email: trimmedEmail });
+    const { data: authCheck } = await supabase.rpc("find_user_by_email" as never, { lookup_email: trimmedEmail } as never);
     if (authCheck) {
       sharedUserId = authCheck as unknown as string;
+    }
+
+    if (!sharedUserId) {
+      toast.error("No user found with that email address");
+      setLoading(false);
+      return;
     }
 
     const { error } = await supabase
@@ -79,8 +75,8 @@ const ShareAccountDialog = ({ accountId, accountName, open, onClose }: ShareAcco
         shared_with_email: trimmedEmail,
         shared_with_user_id: sharedUserId,
         permission,
-        status: sharedUserId ? "pending" : "pending",
-      } as any);
+        status: "pending",
+      } as never);
 
     if (error) {
       toast.error("Failed to share account");
