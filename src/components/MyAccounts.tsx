@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { getCurrencySymbol } from "@/lib/currencyUtils";
 import { TrendingUp, TrendingDown, Plus, Minus, Wallet, Pencil, Trash2, Check, X, ChevronDown, ChevronRight, CalendarClock, CalendarIcon, Bell, Lock, Unlock, BellRing } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -41,6 +42,7 @@ interface AccountSummary {
   totalPnl: number;
   accountSize: number;
   bubbleColor: string;
+  currency: string;
 }
 
 interface MyAccountsProps {
@@ -78,6 +80,8 @@ const MyAccounts = ({
   fetchAllAccountsData,
   fetchAllAdjustments,
 }: MyAccountsProps) => {
+  const activeAccount = accounts.find(a => a.id === activeAccountId);
+  const activeCurrSym = getCurrencySymbol(activeAccount?.currency);
   const { user } = useAuth();
   const [showCapitalMgmt, setShowCapitalMgmt] = useState(false);
   const [capitalInput, setCapitalInput] = useState("");
@@ -130,6 +134,7 @@ const MyAccounts = ({
         totalPnl: pnl,
         accountSize: size,
         bubbleColor: acc.bubbleColor || '',
+        currency: acc.currency || 'USD',
       };
     });
     setAccountSummaries(summaries);
@@ -149,7 +154,7 @@ const MyAccounts = ({
     setCapitalInput("");
     setCapitalAction(null);
     setPaymentMode(null);
-    toast.success(`${capitalAction === "deposit" ? "Deposit" : "Withdrawal"} of $${amount.toLocaleString(undefined, { minimumFractionDigits: 2 })} confirmed.`);
+    toast.success(`${capitalAction === "deposit" ? "Deposit" : "Withdrawal"} of ${getCurrencySymbol(accounts.find(a => a.id === activeAccountId)?.currency)}${amount.toLocaleString(undefined, { minimumFractionDigits: 2 })} confirmed.`);
   };
 
   const handleLockRecurring = async () => {
@@ -313,9 +318,9 @@ const MyAccounts = ({
                         </div>
                       ) : (
                         <>
-                          <p className="text-sm font-semibold text-foreground">{summary.name}</p>
+                          <p className="text-sm font-semibold text-foreground">{summary.name} <span className="text-xs text-muted-foreground font-normal">({summary.currency})</span></p>
                           <p className={`text-2xl font-bold font-mono ${isSummaryProfit ? "text-profit" : "text-loss"}`}>
-                            ${summary.accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            {getCurrencySymbol(summary.currency)}{summary.accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </p>
                         </>
                       )}
@@ -354,18 +359,18 @@ const MyAccounts = ({
                 <div className="grid grid-cols-3 gap-3 text-center">
                   <div className="bg-background/50 rounded-lg p-2">
                     <p className="text-[10px] text-muted-foreground uppercase">Initial</p>
-                    <p className="font-mono text-sm font-medium text-foreground">${summary.initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                    <p className="font-mono text-sm font-medium text-foreground">{getCurrencySymbol(summary.currency)}{summary.initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
                   </div>
                   <div className="bg-background/50 rounded-lg p-2">
                     <p className="text-[10px] text-muted-foreground uppercase">Deposits/Withdrawals</p>
                     <p className={`font-mono text-sm font-medium ${summary.totalAdjustments >= 0 ? "text-profit" : "text-loss"}`}>
-                      {summary.totalAdjustments >= 0 ? "+" : ""}${summary.totalAdjustments.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                      {summary.totalAdjustments >= 0 ? "+" : ""}{getCurrencySymbol(summary.currency)}{Math.abs(summary.totalAdjustments).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </p>
                   </div>
                   <div className="bg-background/50 rounded-lg p-2">
                     <p className="text-[10px] text-muted-foreground uppercase">Trade P&L</p>
                     <p className={`font-mono text-sm font-medium ${summary.totalPnl >= 0 ? "text-profit" : "text-loss"}`}>
-                      {summary.totalPnl >= 0 ? "+" : ""}${summary.totalPnl.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                      {summary.totalPnl >= 0 ? "+" : ""}{getCurrencySymbol(summary.currency)}{Math.abs(summary.totalPnl).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </p>
                   </div>
                 </div>
@@ -384,7 +389,7 @@ const MyAccounts = ({
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Live Account Size</p>
                 <p className={`text-2xl font-bold font-mono ${isProfit ? "text-profit" : "text-loss"}`}>
-                  ${accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {activeCurrSym}{accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
               </div>
             </div>
@@ -392,18 +397,18 @@ const MyAccounts = ({
           <div className="grid grid-cols-3 gap-3 text-center">
             <div className="bg-background/50 rounded-lg p-2">
               <p className="text-[10px] text-muted-foreground uppercase">Initial</p>
-              <p className="font-mono text-sm font-medium text-foreground">${initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+              <p className="font-mono text-sm font-medium text-foreground">{activeCurrSym}{initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
             </div>
             <div className="bg-background/50 rounded-lg p-2">
               <p className="text-[10px] text-muted-foreground uppercase">Deposits/Withdrawals</p>
               <p className={`font-mono text-sm font-medium ${totalAdjustments >= 0 ? "text-profit" : "text-loss"}`}>
-                {totalAdjustments >= 0 ? "+" : ""}${totalAdjustments.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                {totalAdjustments >= 0 ? "+" : ""}{activeCurrSym}{Math.abs(totalAdjustments).toLocaleString(undefined, { minimumFractionDigits: 2 })}
               </p>
             </div>
             <div className="bg-background/50 rounded-lg p-2">
               <p className="text-[10px] text-muted-foreground uppercase">Trade P&L</p>
               <p className={`font-mono text-sm font-medium ${totalPnl >= 0 ? "text-profit" : "text-loss"}`}>
-                {totalPnl >= 0 ? "+" : ""}${totalPnl.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                {totalPnl >= 0 ? "+" : ""}{activeCurrSym}{Math.abs(totalPnl).toLocaleString(undefined, { minimumFractionDigits: 2 })}
               </p>
             </div>
           </div>
