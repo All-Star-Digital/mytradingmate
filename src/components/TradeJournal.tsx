@@ -626,38 +626,36 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
 
       {/* New Trade Form */}
       {showForm && (
-        <div className="bg-card border border-primary/20 rounded-lg p-6 animate-slide-up glow-primary">
-          <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+        <div className="bg-card border border-primary/20 rounded-lg p-4 sm:p-6 animate-slide-up glow-primary">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-3">
             <h3 className="font-semibold text-foreground">✏️ Log Trade</h3>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
               {(currentFormCategory === "Crypto") && (
-                <div className="flex items-center gap-3">
-                  <div className="flex rounded-lg overflow-hidden border border-border">
-                    {([
-                      { value: "normal" as const, label: "Trade" },
-                      { value: "buy" as const, label: "💰 Buy Stable" },
-                      { value: "swap" as const, label: "🔄 Swap" },
-                    ]).map(mode => (
-                      <button
-                        key={mode.value}
-                        type="button"
-                        onClick={() => { setCryptoMode(mode.value); if (mode.value !== "normal") { setIsOption(false); resetOptionsForm(); } }}
-                        className={cn(
-                          "px-3 py-1.5 text-xs font-medium transition-colors",
-                          cryptoMode === mode.value
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-muted text-muted-foreground hover:text-foreground"
-                        )}
-                      >
-                        {mode.label}
-                      </button>
-                    ))}
-                  </div>
+                <div className="flex rounded-lg overflow-hidden border border-border w-full sm:w-auto">
+                  {([
+                    { value: "normal" as const, label: "Trade" },
+                    { value: "buy" as const, label: "💰 Buy" },
+                    { value: "swap" as const, label: "🔄 Swap" },
+                  ]).map(mode => (
+                    <button
+                      key={mode.value}
+                      type="button"
+                      onClick={() => { setCryptoMode(mode.value); if (mode.value !== "normal") { setIsOption(false); resetOptionsForm(); } }}
+                      className={cn(
+                        "flex-1 sm:flex-none px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap",
+                        cryptoMode === mode.value
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {mode.label}
+                    </button>
+                  ))}
                 </div>
               )}
               {cryptoMode === "normal" && (
                 <div className="flex items-center gap-2">
-                  <label className="text-sm text-muted-foreground">Options Trade</label>
+                  <label className="text-sm text-muted-foreground whitespace-nowrap">Options Trade</label>
                   <Switch checked={isOption} onCheckedChange={(v) => { setIsOption(v); if (!v) resetOptionsForm(); if (v) setCryptoMode("normal"); }} />
                 </div>
               )}
