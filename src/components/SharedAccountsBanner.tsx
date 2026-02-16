@@ -29,7 +29,7 @@ const SharedAccountsBanner = ({ onAccepted }: SharedAccountsBannerProps) => {
     const { data } = await supabase
       .from("account_shares")
       .select("*")
-      .eq("shared_with_user_id", user.id)
+      .eq("shared_with_email", user.email?.toLowerCase() ?? "")
       .eq("status", "pending");
 
     if (data && data.length > 0) {

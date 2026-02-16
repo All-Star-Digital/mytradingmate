@@ -594,7 +594,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      find_user_by_email: { Args: { lookup_email: string }; Returns: string }
+      [_ in never]: never
     }
     Enums: {
       [_ in never]: never
