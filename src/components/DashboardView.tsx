@@ -203,9 +203,10 @@ interface FullDashboardContentProps {
   totalDeposits?: number;
   totalWithdrawals?: number;
   currencySymbol?: string;
+  trades?: Trade[];
 }
 
-const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", totalDeposits = 0, totalWithdrawals = 0, currencySymbol = "$" }: FullDashboardContentProps) => {
+const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", totalDeposits = 0, totalWithdrawals = 0, currencySymbol = "$", trades = [] }: FullDashboardContentProps) => {
   const [winsDisplay, setWinsDisplay] = useState<"%" | "$">("%");
   const [lossesDisplay, setLossesDisplay] = useState<"%" | "$">("%");
   const [pnlPeriod, setPnlPeriod] = useState<"month" | "ytd">("month");
@@ -303,6 +304,87 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
         <StatCard title="Avg Profit" value={stats.avgWinAmount > 0 ? `+${currencySymbol}${stats.avgWinAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Per winning trade${sub}`} icon={TrendingUp} trend={stats.avgWinAmount > 0 ? "up" : "neutral"} />
         <StatCard title="Avg Loss" value={stats.avgLossAmount > 0 ? `-${currencySymbol}${stats.avgLossAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Per losing trade${sub}`} icon={TrendingDown} trend={stats.avgLossAmount > 0 ? "down" : "neutral"} />
       </div>
+
+      {/* Staking Summary */}
+      {(() => {
+        const stakingTrades = trades.filter(t => t.isStaking && t.category === "Crypto");
+        if (stakingTrades.length === 0) return null;
+
+        const totalStaked = stakingTrades.length;
+        const fullStaked = stakingTrades.filter(t => t.stakingType === "full").length;
+        const partialStaked = stakingTrades.filter(t => t.stakingType === "partial").length;
+        const avgApr = stakingTrades.reduce((s, t) => s + (parseFloat(t.stakingApr || "0") || 0), 0) / totalStaked;
+        const totalDollarReturns = stakingTrades
+          .filter(t => t.stakingReturnsType === "dollar")
+          .reduce((s, t) => s + (parseFloat(t.stakingReturns || "0") || 0), 0);
+        const tokenReturns = stakingTrades
+          .filter(t => t.stakingReturnsType === "token")
+          .reduce((s, t) => s + (parseFloat(t.stakingReturns || "0") || 0), 0);
+
+        return (
+          <div className="bg-card border border-border rounded-lg p-6 animate-slide-up">
+            <div className="flex items-center gap-2 mb-4">
+              <span className="text-lg">🥩</span>
+              <h3 className="font-semibold text-foreground">Staking Summary</h3>
+              <span className="text-xs text-muted-foreground ml-1">(Crypto positions{sub ? ` · ${sub.trim()}` : ""})</span>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+              <div className="bg-accent/30 rounded-lg p-4">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Positions Staking</p>
+                <p className="text-2xl font-bold font-mono mt-1 text-foreground">{totalStaked}</p>
+                <p className="text-xs text-muted-foreground mt-1">{fullStaked} full · {partialStaked} partial</p>
+              </div>
+              <div className="bg-accent/30 rounded-lg p-4">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Avg APR</p>
+                <p className="text-2xl font-bold font-mono mt-1 text-primary">{avgApr.toFixed(1)}%</p>
+                <p className="text-xs text-muted-foreground mt-1">Annual rate</p>
+              </div>
+              <div className="bg-accent/30 rounded-lg p-4">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Dollar Returns</p>
+                <p className="text-2xl font-bold font-mono mt-1 text-profit">
+                  {totalDollarReturns > 0 ? `+${currencySymbol}${totalDollarReturns.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">Earned from staking</p>
+              </div>
+              <div className="bg-accent/30 rounded-lg p-4">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Token Returns</p>
+                <p className="text-2xl font-bold font-mono mt-1 text-primary">
+                  {tokenReturns > 0 ? `+${tokenReturns.toLocaleString(undefined, { maximumFractionDigits: 8 })}` : "—"}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">Bonus tokens earned</p>
+              </div>
+              <div className="bg-accent/30 rounded-lg p-4">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Est. Annual</p>
+                <p className="text-2xl font-bold font-mono mt-1 text-profit">
+                  {avgApr > 0 ? `~${avgApr.toFixed(1)}%` : "—"}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">Weighted avg yield</p>
+              </div>
+            </div>
+            {/* Individual staking positions */}
+            <div className="mt-4 space-y-2">
+              <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Active Staking Positions</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                {stakingTrades.map((t) => (
+                  <div key={t.id} className="flex items-center justify-between bg-muted/50 border border-border rounded-lg px-3 py-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-sm font-medium text-foreground">{t.pair}</span>
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">
+                        {t.stakingApr ? `${t.stakingApr}% APR` : "Staking"}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-xs text-muted-foreground">
+                        {t.stakingType === "full" ? "All" : `${t.stakingAmount || "?"}`} · {t.stakingDate || t.date}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -498,7 +580,7 @@ const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, f
           <AllPlatformsView accounts={accounts} allTrades={allTrades} allAdjustments={allAdjustments} onSelectAccount={(id) => { onSelectAccount?.(id); setShowAllPlatforms(false); }} />
         )
       ) : (
-        <FullDashboardContent stats={stats} balanceForPercent={accountBalance} currencySymbol={currencySymbol} totalDeposits={capitalAdjustments.filter(a => a.type === "deposit").reduce((s, a) => s + a.amount, 0)} totalWithdrawals={capitalAdjustments.filter(a => a.type === "withdrawal").reduce((s, a) => s + a.amount, 0)} />
+        <FullDashboardContent stats={stats} balanceForPercent={accountBalance} currencySymbol={currencySymbol} trades={trades} totalDeposits={capitalAdjustments.filter(a => a.type === "deposit").reduce((s, a) => s + a.amount, 0)} totalWithdrawals={capitalAdjustments.filter(a => a.type === "withdrawal").reduce((s, a) => s + a.amount, 0)} />
       )}
     </div>
   );
@@ -597,7 +679,7 @@ const AllPlatformsView = ({ accounts, allTrades, allAdjustments, onSelectAccount
       </div>
 
       {/* Full overview with charts */}
-      <FullDashboardContent stats={stats} balanceForPercent={totals.totalBalance} subtitleSuffix="(all platforms)" totalDeposits={allAdjustments.filter(a => a.type === "deposit").reduce((s, a) => s + a.amount, 0)} totalWithdrawals={allAdjustments.filter(a => a.type === "withdrawal").reduce((s, a) => s + a.amount, 0)} />
+      <FullDashboardContent stats={stats} balanceForPercent={totals.totalBalance} subtitleSuffix="(all platforms)" trades={allTrades as Trade[]} totalDeposits={allAdjustments.filter(a => a.type === "deposit").reduce((s, a) => s + a.amount, 0)} totalWithdrawals={allAdjustments.filter(a => a.type === "withdrawal").reduce((s, a) => s + a.amount, 0)} />
     </div>
   );
 };
