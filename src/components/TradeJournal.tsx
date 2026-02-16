@@ -493,26 +493,26 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-foreground">📓 Trade Journal</h2>
           <p className="text-muted-foreground text-sm mt-1">Log and review your trades</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => setShowTickerManager(!showTickerManager)}
-            className="flex items-center gap-2 px-3 py-2.5 bg-muted text-muted-foreground rounded-lg text-sm font-medium hover:text-foreground transition-colors border border-border"
+            className="flex items-center gap-2 px-3 py-2.5 bg-muted text-muted-foreground rounded-lg text-xs sm:text-sm font-medium hover:text-foreground transition-colors border border-border"
             title="Manage Tickers"
           >
             <Settings className="w-4 h-4" />
-            Tickers
+            <span className="hidden sm:inline">Tickers</span>
           </button>
-          <div className="flex items-center gap-1.5 bg-muted border border-border rounded-lg px-3 py-2">
-            <Clock className="w-3.5 h-3.5 text-muted-foreground" />
+          <div className="flex items-center gap-1.5 bg-muted border border-border rounded-lg px-2 sm:px-3 py-2">
+            <Clock className="w-3.5 h-3.5 text-muted-foreground hidden sm:block" />
             <select
               value={timezone}
               onChange={(e) => setTimezone(e.target.value as TimezoneOption)}
-              className="bg-muted text-sm text-foreground font-bold focus:outline-none cursor-pointer [&>option]:bg-card [&>option]:text-foreground [&>option]:font-bold"
+              className="bg-muted text-xs sm:text-sm text-foreground font-bold focus:outline-none cursor-pointer [&>option]:bg-card [&>option]:text-foreground [&>option]:font-bold"
             >
               {Object.entries(TIMEZONE_LABELS).map(([val, label]) => (
                 <option key={val} value={val} className="bg-card text-foreground font-bold">{label}</option>
@@ -521,7 +521,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
           </div>
           <button
             onClick={() => { setShowForm(!showForm); setFormDate(getNowDate()); setFormTime(getNowTime()); }}
-            className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
+            className="flex items-center gap-2 px-3 sm:px-4 py-2.5 bg-primary text-primary-foreground rounded-lg text-xs sm:text-sm font-medium hover:opacity-90 transition-opacity"
           >
             <Plus className="w-4 h-4" />
             New Trade
@@ -664,7 +664,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
             </div>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {/* Account */}
             {accounts.length > 1 && (
               <div>
@@ -799,7 +799,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   </div>
                 </div>
                 {buyStableAmount && (
-                  <div className="col-span-2 md:col-span-3">
+                   <div className="col-span-1 sm:col-span-2 md:col-span-3">
                     <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 text-center">
                       <span className="font-mono font-bold text-foreground text-lg">💰 {parseFloat(buyStableAmount).toLocaleString()} {buyStableToken}</span>
                       {buyStableCost && <p className="text-xs text-muted-foreground mt-1">Cost: {currencySymbol}{parseFloat(buyStableCost).toLocaleString()}</p>}
@@ -1183,7 +1183,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                 </div>
 
                 {/* Trade Status */}
-                <div className="col-span-2 md:col-span-3">
+                <div className="col-span-1 sm:col-span-2 md:col-span-3">
                   <label className={labelClass}>Trade Status</label>
                   <div className="flex items-center gap-4 flex-wrap">
                     <div className="flex gap-2">
@@ -1248,13 +1248,13 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                 </div>
 
                 {/* Notes */}
-                <div className="col-span-2 md:col-span-3">
+                <div className="col-span-1 sm:col-span-2 md:col-span-3">
                   <label className={labelClass}>Trade Notes</label>
                   <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Add trade notes, observations, reasoning..." rows={3} className={`${inputClass} placeholder:text-muted-foreground resize-none`} />
                 </div>
 
                 {/* Emotional State */}
-                <div className="col-span-2 md:col-span-3">
+                <div className="col-span-1 sm:col-span-2 md:col-span-3">
                   <label className={labelClass}>Emotional State When Executing</label>
                   <div className="flex flex-wrap gap-2">
                     {[
@@ -1325,7 +1325,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   )}
                 </div>
                 {/* Entry, Stop Loss, Exit in one row */}
-                <div className="col-span-2 md:col-span-3 grid grid-cols-3 gap-3">
+                <div className="col-span-1 sm:col-span-2 md:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className={labelClass}>Entry Price</label>
                     <input value={form.entry} onChange={(e) => setForm({ ...form, entry: e.target.value })} placeholder="1.0850" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
@@ -1345,7 +1345,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     <input value={form.exit} onChange={(e) => setForm({ ...form, exit: e.target.value })} placeholder="1.0920" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
                   </div>
                 </div>
-                <div className="col-span-2 md:col-span-2">
+                <div className="col-span-1 sm:col-span-2 md:col-span-2">
                   <label className={labelClass}>Target Profit</label>
                   <div className="flex gap-0.5">
                     <input type="number" value={targetPercent} onChange={(e) => setTargetPercent(e.target.value)} placeholder={targetProfitType === "percent" ? "25" : targetProfitType === "dollar" ? "0.0050" : "2"} disabled={!form.entry} className={`${inputClass} font-mono placeholder:text-muted-foreground disabled:opacity-40 flex-1`} />
@@ -1363,7 +1363,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                   </div>
                 </div>
                 {/* Trade Status for regular trades */}
-                <div className="col-span-2 md:col-span-3">
+                <div className="col-span-1 sm:col-span-2 md:col-span-3">
                   <label className={labelClass}>Trade Status</label>
                   <div className="flex items-center gap-4 flex-wrap">
                     <div className="flex gap-2">
@@ -1417,21 +1417,21 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     </div>
                   </div>
                 </div>
-                <div className="col-span-2 md:col-span-3">
+                <div className="col-span-1 sm:col-span-2 md:col-span-3">
                   <label className={labelClass}>Trade Notes</label>
                   <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Add trade notes, observations, reasoning..." rows={3} className={`${inputClass} placeholder:text-muted-foreground resize-none`} />
                 </div>
 
                 {/* Staking Section - Crypto only */}
                 {(currentFormCategory === "Crypto" && !isOption) && (
-                  <div className="col-span-2 md:col-span-3">
+                   <div className="col-span-1 sm:col-span-2 md:col-span-3">
                     <div className="flex items-center gap-3 mb-3">
                       <label className="text-sm font-medium text-foreground">🥩 Staking</label>
                       <Switch checked={isStaking} onCheckedChange={setIsStaking} />
                     </div>
                     {isStaking && (
                       <div className="bg-accent/30 border border-border rounded-lg p-4 space-y-4">
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                           <div>
                             <label className={labelClass}>Staking Date</label>
                             <input type="date" value={stakingDate} onChange={(e) => setStakingDate(e.target.value)} className={`${inputClass} font-mono`} />
@@ -1491,11 +1491,11 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                 )}
 
                 {/* Mini Currency Converter */}
-                <div className="col-span-2 md:col-span-3">
+                <div className="col-span-1 sm:col-span-2 md:col-span-3">
                   <MiniCurrencyConverter fromCurrency={selectedAccount?.currency || "USD"} toCurrency={selectedAccount?.currency === "USD" ? "AUD" : "USD"} />
                 </div>
 
-                <div className="col-span-2 md:col-span-3">
+                <div className="col-span-1 sm:col-span-2 md:col-span-3">
                   <label className={labelClass}>Emotional State When Executing</label>
                   <div className="flex flex-wrap gap-2">
                     {[
