@@ -1,6 +1,6 @@
 import { Plus, X, Clock, Settings, Trash2, CalendarIcon, ArrowRightLeft } from "lucide-react";
 import { MiniCurrencyConverter } from "@/components/CurrencyConverter";
-import { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { format, differenceInDays, addDays } from "date-fns";
 import type { Trade } from "@/pages/Index";
 import type { CategoryTicker } from "@/hooks/useCategoryTickers";
@@ -767,7 +767,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
 
             {/* === BUY STABLECOIN FIELDS === */}
             {isBuyStable ? (
-              <>
+              <React.Fragment key="buy-stable">
                 <div>
                   <label className={labelClass}>Stablecoin</label>
                   <select value={buyStableToken} onChange={(e) => setBuyStableToken(e.target.value)} className={`${selectClass} font-mono`}>
@@ -805,15 +805,15 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     </div>
                   </div>
                 )}
-                <div className="col-span-2 md:col-span-3">
+                <div className="col-span-1 sm:col-span-2 md:col-span-3">
                   <label className={labelClass}>Notes</label>
                   <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Exchange, reason for purchase..." rows={2} className={`${inputClass} placeholder:text-muted-foreground resize-none`} />
                 </div>
-              </>
+              </React.Fragment>
             ) :
             /* === SWAP-SPECIFIC FIELDS === */
             isSwap ? (
-              <>
+              <React.Fragment key="swap">
                 {/* Source Token */}
                 <div>
                   <label className={labelClass}>From Token (Stablecoin)</label>
@@ -939,7 +939,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
 
                 {/* Swap Summary */}
                 {swapFromAmount && swapToAmount && (
-                  <div className="col-span-2 md:col-span-3">
+                   <div className="col-span-1 sm:col-span-2 md:col-span-3">
                     <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
                       <div className="flex items-center justify-center gap-3 text-sm">
                         <span className="font-mono font-bold text-foreground">{parseFloat(swapFromAmount).toLocaleString()} {swapFromToken}</span>
@@ -954,13 +954,13 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                 )}
 
                 {/* Notes */}
-                <div className="col-span-2 md:col-span-3">
+                <div className="col-span-1 sm:col-span-2 md:col-span-3">
                   <label className={labelClass}>Trade Notes</label>
                   <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Reason for swap, exchange used, slippage notes..." rows={3} className={`${inputClass} placeholder:text-muted-foreground resize-none`} />
                 </div>
-              </>
+              </React.Fragment>
             ) : isOption ? (
-              <>
+              <React.Fragment key="options">
                 {/* Strategy */}
                 <div>
                   <label className={labelClass}>Strategy</label>
@@ -1296,9 +1296,9 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     </div>
                   )}
                 </div>
-              </>
+              </React.Fragment>
             ) : (
-              <>
+              <React.Fragment key="regular">
                 {/* Regular trade fields */}
                 <div>
                   <label className={labelClass}>Direction</label>
@@ -1537,7 +1537,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
                     </div>
                   )}
                 </div>
-              </>
+              </React.Fragment>
             )}
           </div>
           <div className="flex gap-3 mt-4">
