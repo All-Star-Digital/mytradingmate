@@ -51,7 +51,7 @@ interface MyAccountsProps {
   accountSize: number;
   initialCapital: number;
   capitalAdjustments: CapitalAdjustment[];
-  addCapitalAdjustment: (type: "deposit" | "withdrawal", amount: number) => void;
+  addCapitalAdjustment: (type: "deposit" | "withdrawal", amount: number, customDate?: string) => void;
   updateCapitalAdjustment: (adjId: number, type: "deposit" | "withdrawal", amount: number) => void;
   deleteCapitalAdjustment: (adjId: number) => void;
   totalPnl: number;
@@ -92,6 +92,7 @@ const MyAccounts = ({
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editType, setEditType] = useState<"deposit" | "withdrawal">("deposit");
   const [editAmount, setEditAmount] = useState("");
+  const [oneOffDate, setOneOffDate] = useState<Date>(new Date());
 
   // Recurring payment state (DCA-style)
   const [frequency, setFrequency] = useState<Frequency>("weekly");
@@ -171,10 +172,12 @@ const MyAccounts = ({
     if (!capitalAction) return;
     const amount = parseFloat(capitalInput);
     if (isNaN(amount) || amount <= 0) return;
-    addCapitalAdjustment(capitalAction, amount);
+    const dateStr = oneOffDate ? format(oneOffDate, "yyyy-MM-dd") : undefined;
+    addCapitalAdjustment(capitalAction, amount, dateStr);
     setCapitalInput("");
     setCapitalAction(null);
     setPaymentMode(null);
+    setOneOffDate(new Date());
     toast.success(`${capitalAction === "deposit" ? "Deposit" : "Withdrawal"} of ${getCurrencySymbol(accounts.find(a => a.id === activeAccountId)?.currency)}${amount.toLocaleString(undefined, { minimumFractionDigits: 2 })} confirmed.`);
   };
 
@@ -236,6 +239,7 @@ const MyAccounts = ({
     setCapitalInput("");
     setWithdrawMode("fixed");
     setWithdrawPercent("");
+    setOneOffDate(new Date());
   };
 
   return (
@@ -593,27 +597,55 @@ const MyAccounts = ({
                     ← Back
                   </button>
                 </div>
-                <div className="flex gap-3 items-end">
-                  <div className="flex-1">
-                    <label className="text-sm text-muted-foreground block mb-1.5">Amount ($)</label>
-                    <input
-                      type="number"
-                      value={capitalInput}
-                      onChange={(e) => setCapitalInput(e.target.value)}
-                      placeholder="1000"
-                      className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-                    />
+                <div className="space-y-3">
+                  <div className="flex gap-3 items-end">
+                    <div className="flex-1">
+                      <label className="text-sm text-muted-foreground block mb-1.5">Amount ({activeCurrSym})</label>
+                      <input
+                        type="number"
+                        value={capitalInput}
+                        onChange={(e) => setCapitalInput(e.target.value)}
+                        placeholder="1000"
+                        className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-sm text-muted-foreground block mb-1.5">Date</label>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            className={cn(
+                              "w-[160px] justify-start text-left font-normal",
+                              !oneOffDate && "text-muted-foreground"
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {oneOffDate ? format(oneOffDate, "PP") : <span>Pick a date</span>}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={oneOffDate}
+                            onSelect={(date) => date && setOneOffDate(date)}
+                            initialFocus
+                            className={cn("p-3 pointer-events-auto")}
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
                   </div>
                   <button
                     onClick={handleAdjustment}
-                    className={`flex items-center gap-1.5 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                    className={`w-full flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                       capitalAction === "deposit"
                         ? "bg-profit/10 text-profit border border-profit/20 hover:bg-profit/20"
                         : "bg-loss/10 text-loss border border-loss/20 hover:bg-loss/20"
                     }`}
                   >
                     {capitalAction === "deposit" ? <Plus className="w-4 h-4" /> : <Minus className="w-4 h-4" />}
-                    Confirm
+                    Confirm {capitalAction === "deposit" ? "Deposit" : "Withdrawal"}
                   </button>
                 </div>
               </div>

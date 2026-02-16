@@ -235,9 +235,9 @@ export function useTradeData() {
     setAccounts((prev) => prev.map((a) => a.id === activeAccountId ? { ...a, isLocked: locked } : a));
   }, [user, activeAccountId]);
 
-  const addCapitalAdjustment = useCallback(async (type: "deposit" | "withdrawal", amount: number) => {
+  const addCapitalAdjustment = useCallback(async (type: "deposit" | "withdrawal", amount: number, customDate?: string) => {
     if (!user || !activeAccountId) return;
-    const date = new Date().toISOString().split("T")[0];
+    const date = customDate || new Date().toISOString().split("T")[0];
     const userEmail = user.email || '';
     const { data } = await supabase
       .from("capital_adjustments")

@@ -7,7 +7,7 @@ interface PositionCalculatorProps {
   initialCapital: number;
   setInitialCapital: (val: number) => void;
   capitalAdjustments: CapitalAdjustment[];
-  addCapitalAdjustment: (type: "deposit" | "withdrawal", amount: number) => void;
+  addCapitalAdjustment: (type: "deposit" | "withdrawal", amount: number, customDate?: string) => void;
   updateCapitalAdjustment: (adjId: number, type: "deposit" | "withdrawal", amount: number) => void;
   deleteCapitalAdjustment: (adjId: number) => void;
   totalPnl: number;
