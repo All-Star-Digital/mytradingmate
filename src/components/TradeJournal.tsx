@@ -66,13 +66,15 @@ const getNowDate = (tz: string = "America/New_York"): string => {
 
 interface TradeJournalProps {
   trades: Trade[];
-  addTrade: (trade: Omit<Trade, "id">) => void;
+  addTrade: (trade: Omit<Trade, "id"> & { accountId?: string }) => void;
   deleteTrade: (tradeId: number) => void;
   categoryTickers: CategoryTicker[];
   addTicker: (category: string, ticker: string) => Promise<void>;
   removeTicker: (tickerId: string) => Promise<void>;
   getTickersForCategory: (category: string) => CategoryTicker[];
   currentBalance?: number;
+  accounts?: { id: string; name: string }[];
+  activeAccountId?: string | null;
 }
 
 interface OptionStrategy {
@@ -80,9 +82,10 @@ interface OptionStrategy {
   name: string;
 }
 
-const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicker, removeTicker, getTickersForCategory, currentBalance = 0 }: TradeJournalProps) => {
+const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicker, removeTicker, getTickersForCategory, currentBalance = 0, accounts = [], activeAccountId = null }: TradeJournalProps) => {
   const { user } = useAuth();
   const [showForm, setShowForm] = useState(false);
+  const [selectedAccountId, setSelectedAccountId] = useState<string>(activeAccountId || "");
   const [form, setForm] = useState({ pair: "", direction: "Long" as "Long" | "Short", entry: "", exit: "", pnl: "", notes: "", category: "Forex", stopLoss: "" });
   const [formDate, setFormDate] = useState(getNowDate());
   const [formTime, setFormTime] = useState(getNowTime());
@@ -121,6 +124,11 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
   const [strategies, setStrategies] = useState<OptionStrategy[]>([]);
   const [newStrategyInput, setNewStrategyInput] = useState("");
   const [showAddStrategy, setShowAddStrategy] = useState(false);
+
+  // Sync selected account when active account changes
+  useEffect(() => {
+    if (activeAccountId) setSelectedAccountId(activeAccountId);
+  }, [activeAccountId]);
 
   // Load strategies
   useEffect(() => {
@@ -287,6 +295,7 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
       commissionType,
       emotionalState,
       selfReflection,
+      accountId: selectedAccountId || undefined,
     });
 
     // If option trade was rolled, re-open form pre-filled for the new rolled position
@@ -485,6 +494,21 @@ const TradeJournal = ({ trades, addTrade, deleteTrade, categoryTickers, addTicke
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            {/* Account */}
+            {accounts.length > 1 && (
+              <div>
+                <label className={labelClass}>Account</label>
+                <select
+                  value={selectedAccountId}
+                  onChange={(e) => setSelectedAccountId(e.target.value)}
+                  className={selectClass}
+                >
+                  {accounts.map((acc) => (
+                    <option key={acc.id} value={acc.id}>{acc.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             {/* Category */}
             <div>
               <label className={labelClass}>Category</label>
