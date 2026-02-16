@@ -109,6 +109,7 @@ const MyAccounts = ({
   const [editAccountName, setEditAccountName] = useState("");
   const [editAccountCapital, setEditAccountCapital] = useState("");
   const [editAccountColor, setEditAccountColor] = useState("");
+  const [editAccountCurrency, setEditAccountCurrency] = useState("");
   const loadAccountSummaries = useCallback(async () => {
     if (accounts.length === 0) return;
     const [allTrades, allAdj] = await Promise.all([
@@ -268,7 +269,7 @@ const MyAccounts = ({
                             />
                           </div>
                           <div>
-                            <label className="text-[10px] text-muted-foreground uppercase">Initial Capital ($)</label>
+                            <label className="text-[10px] text-muted-foreground uppercase">Initial Capital ({getCurrencySymbol(editAccountCurrency)})</label>
                             <input
                               type="number"
                               value={editAccountCapital}
@@ -293,6 +294,18 @@ const MyAccounts = ({
                               ))}
                             </div>
                           </div>
+                          <div>
+                            <label className="text-[10px] text-muted-foreground uppercase">Currency</label>
+                            <select
+                              value={editAccountCurrency}
+                              onChange={(e) => setEditAccountCurrency(e.target.value)}
+                              className="w-full bg-muted border border-border rounded px-2 py-1 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50 [&>option]:bg-card [&>option]:text-foreground"
+                            >
+                              {["USD","EUR","GBP","AUD","CAD","JPY","CHF","NZD","SGD","HKD","INR","BRL","ZAR","KRW","MXN"].map(c => (
+                                <option key={c} value={c}>{c}</option>
+                              ))}
+                            </select>
+                          </div>
                           <div className="flex items-center gap-2">
                             <button
                               onClick={async () => {
@@ -302,6 +315,7 @@ const MyAccounts = ({
                                   const updates: Record<string, any> = {};
                                   if (!isNaN(capVal) && capVal >= 0) updates.initial_capital = capVal;
                                   updates.bubble_color = editAccountColor;
+                                  updates.currency = editAccountCurrency;
                                   await supabase.from("trading_accounts").update(updates).eq("id", summary.accountId);
                                   setEditingAccountId(null);
                                   loadAccountSummaries();
@@ -336,6 +350,7 @@ const MyAccounts = ({
                         setEditAccountName(summary.name);
                         setEditAccountCapital(summary.initialCapital.toString());
                         setEditAccountColor(summary.bubbleColor);
+                        setEditAccountCurrency(summary.currency);
                       }}
                       className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
                       title="Rename account"
