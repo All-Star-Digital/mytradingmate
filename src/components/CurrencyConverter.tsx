@@ -1,5 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
-import { ArrowRightLeft, RefreshCw, ArrowDown } from "lucide-react";
+import { ArrowRightLeft, RefreshCw, ArrowDown, CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const POPULAR_CURRENCIES = [
   { code: "USD", symbol: "$", name: "US Dollar" },
@@ -24,9 +29,12 @@ const POPULAR_CURRENCIES = [
   { code: "PHP", symbol: "₱", name: "Philippine Peso" },
 ];
 
-export const fetchRate = async (from: string, to: string): Promise<number | null> => {
+export const fetchRate = async (from: string, to: string, date?: Date): Promise<number | null> => {
   try {
-    const res = await fetch(`https://api.frankfurter.app/latest?from=${from}&to=${to}`);
+    const endpoint = date
+      ? `https://api.frankfurter.app/${format(date, "yyyy-MM-dd")}?from=${from}&to=${to}`
+      : `https://api.frankfurter.app/latest?from=${from}&to=${to}`;
+    const res = await fetch(endpoint);
     if (!res.ok) return null;
     const data = await res.json();
     return data.rates?.[to] ?? null;
@@ -49,6 +57,7 @@ const CurrencyConverter = ({ defaultFrom = "AUD", defaultTo = "USD" }: CurrencyC
   const [useManual, setUseManual] = useState(false);
   const [loading, setLoading] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
 
   const effectiveRate = useManual && manualRate ? parseFloat(manualRate) : rate;
   const result = effectiveRate && amount ? parseFloat(amount) * effectiveRate : null;
@@ -56,11 +65,11 @@ const CurrencyConverter = ({ defaultFrom = "AUD", defaultTo = "USD" }: CurrencyC
   const loadRate = useCallback(async () => {
     if (from === to) { setRate(1); return; }
     setLoading(true);
-    const r = await fetchRate(from, to);
+    const r = await fetchRate(from, to, selectedDate);
     setRate(r);
     setLastUpdated(new Date());
     setLoading(false);
-  }, [from, to]);
+  }, [from, to, selectedDate]);
 
   useEffect(() => { loadRate(); }, [loadRate]);
 
@@ -123,6 +132,52 @@ const CurrencyConverter = ({ defaultFrom = "AUD", defaultTo = "USD" }: CurrencyC
               <option key={c.code} value={c.code}>{c.symbol} {c.code} — {c.name}</option>
             ))}
           </select>
+        </div>
+
+        {/* Date Picker - Historical Rate */}
+        <div>
+          <label className="text-sm text-muted-foreground block mb-1.5">Rate Date</label>
+          <div className="flex items-center gap-2">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className={cn(
+                    "flex-1 justify-start text-left font-normal",
+                    !selectedDate && "text-muted-foreground"
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {selectedDate ? format(selectedDate, "PPP") : "Today (latest rate)"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={selectedDate}
+                  onSelect={setSelectedDate}
+                  disabled={(date) => date > new Date() || date < new Date("1999-01-04")}
+                  initialFocus
+                  className={cn("p-3 pointer-events-auto")}
+                />
+              </PopoverContent>
+            </Popover>
+            {selectedDate && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedDate(undefined)}
+                className="text-xs text-muted-foreground hover:text-foreground"
+              >
+                Reset
+              </Button>
+            )}
+          </div>
+          {selectedDate && (
+            <p className="text-xs text-muted-foreground mt-1">
+              Showing historical rate for {format(selectedDate, "dd MMM yyyy")}
+            </p>
+          )}
         </div>
 
         {/* Rate display */}
