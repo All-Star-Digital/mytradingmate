@@ -1,0 +1,1 @@
+ALTER TABLE public.trading_accounts ADD COLUMN currency text NOT NULL DEFAULT 'USD';
