@@ -89,6 +89,7 @@ export type Database = {
           custom_type_name: string
           id: string
           percent_change: number
+          purchase_currency: string
           purchase_date: string
           purchase_price: string
           quantity: string
@@ -107,6 +108,7 @@ export type Database = {
           custom_type_name?: string
           id?: string
           percent_change?: number
+          purchase_currency?: string
           purchase_date?: string
           purchase_price?: string
           quantity?: string
@@ -125,6 +127,7 @@ export type Database = {
           custom_type_name?: string
           id?: string
           percent_change?: number
+          purchase_currency?: string
           purchase_date?: string
           purchase_price?: string
           quantity?: string
