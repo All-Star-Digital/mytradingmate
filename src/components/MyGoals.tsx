@@ -63,7 +63,8 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const [dreamAnswers, setDreamAnswers] = useState<Record<string, string>>({});
   const [selectedFreedoms, setSelectedFreedoms] = useState<string[]>([]);
   const [freedomAnswers, setFreedomAnswers] = useState<Record<string, string>>({});
-  const [customDream, setCustomDream] = useState("");
+  const [customDreams, setCustomDreams] = useState<{ label: string; answer: string }[]>([]);
+  const [customDreamInput, setCustomDreamInput] = useState("");
 
   const currencySymbol = CURRENCIES.find(c => c.code === currency)?.symbol || "$";
 
@@ -311,23 +312,69 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
             </div>
           )}
 
-          <div>
+          {/* Custom dreams with follow-ups */}
+          {customDreams.length > 0 && (
+            <div className="space-y-3 pt-2">
+              {customDreams.map((cd, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-semibold text-primary">
+                      ✨ {cd.label}
+                    </p>
+                    <button
+                      onClick={() => setCustomDreams(prev => prev.filter((_, i) => i !== idx))}
+                      className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      ✕ Remove
+                    </button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Tell us more — what does this dream look like and how would it feel? 💭</p>
+                  <Textarea
+                    placeholder="Describe your dream in detail... what does it look like, feel like, mean to you?"
+                    value={cd.answer}
+                    onChange={e => {
+                      setCustomDreams(prev => prev.map((d, i) => i === idx ? { ...d, answer: e.target.value } : d));
+                    }}
+                    className="bg-background/50 border-border min-h-[80px] text-sm"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Add custom dream input */}
+          <div className="flex gap-2">
             <Input
               placeholder="✍️ Add your own dream..."
-              value={customDream}
-              onChange={e => setCustomDream(e.target.value)}
+              value={customDreamInput}
+              onChange={e => setCustomDreamInput(e.target.value)}
               onKeyDown={e => {
-                if (e.key === "Enter" && customDream.trim()) {
-                  setSelectedDreams(prev => [...prev, customDream.trim()]);
-                  setCustomDream("");
+                if (e.key === "Enter" && customDreamInput.trim()) {
+                  setCustomDreams(prev => [...prev, { label: customDreamInput.trim(), answer: "" }]);
+                  setCustomDreamInput("");
                 }
               }}
-              className="bg-muted border-border"
+              className="bg-muted border-border flex-1"
             />
-            {customDream && (
-              <p className="text-xs text-muted-foreground mt-1">Press Enter to add</p>
-            )}
+            <button
+              onClick={() => {
+                if (customDreamInput.trim()) {
+                  setCustomDreams(prev => [...prev, { label: customDreamInput.trim(), answer: "" }]);
+                  setCustomDreamInput("");
+                }
+              }}
+              className="px-3 py-2 rounded-lg bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-colors font-medium text-lg"
+              title="Add dream"
+            >
+              +
+            </button>
           </div>
+          {customDreamInput && (
+            <p className="text-xs text-muted-foreground">Press Enter or + to add</p>
+          )}
         </CardContent>
       </Card>
 
