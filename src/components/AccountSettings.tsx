@@ -1,11 +1,17 @@
 import { useState, useEffect } from "react";
-import { Sun, Moon, User, Bell, BellOff, Target, Save, Check, KeyRound, Smile } from "lucide-react";
+import { Sun, Moon, User, Bell, BellOff, Target, Save, Check, KeyRound, Smile, ChevronDown } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 import AvatarUpload from "@/components/settings/AvatarUpload";
 import EmojiPicker from "@/components/settings/EmojiPicker";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
 
 const ASSET_OPTIONS = ["Crypto", "Shares", "ETFs", "Options", "Forex", "Commodities", "Bonds", "Other"];
 
@@ -33,6 +39,36 @@ const ASSET_EMOJIS: Record<string, string> = {
   Forex: "💱", Commodities: "🛢️", Bonds: "📜", Other: "📦",
 };
 
+interface SectionProps {
+  title: string;
+  icon: React.ReactNode;
+  emoji: string;
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+}
+
+const CollapsibleSection = ({ title, icon, emoji, children, defaultOpen = true }: SectionProps) => {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <div className="bg-card border border-border rounded-lg overflow-hidden">
+        <CollapsibleTrigger className="w-full flex items-center justify-between p-6 cursor-pointer hover:bg-muted/50 transition-colors">
+          <div className="flex items-center gap-2">
+            {icon}
+            <h3 className="font-semibold text-foreground">{emoji} {title}</h3>
+          </div>
+          <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform duration-200", open && "rotate-180")} />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className="px-6 pb-6 space-y-4">
+            {children}
+          </div>
+        </CollapsibleContent>
+      </div>
+    </Collapsible>
+  );
+};
+
 const AccountSettings = () => {
   const { user } = useAuth();
   const { theme, setTheme } = useTheme();
@@ -50,6 +86,8 @@ const AccountSettings = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(undefined);
+  const [gender, setGender] = useState<"male" | "female" | "">("");
 
   useEffect(() => {
     if (!user) return;
@@ -117,15 +155,12 @@ const AccountSettings = () => {
   return (
     <div className="space-y-6 max-w-2xl">
       <div>
-        <h2 className="text-2xl font-bold text-foreground">⚙️ Account Settings</h2>
-        <p className="text-muted-foreground text-sm mt-1">✨ Manage your profile, preferences, and app settings</p>
+        <h2 className="text-2xl font-bold text-foreground">✨ Customise My Profile</h2>
+        <p className="text-muted-foreground text-sm mt-1">🎨 Make your trading experience uniquely yours</p>
       </div>
 
-      {/* Profile Picture & Info */}
-      <div className="bg-card border border-border rounded-lg p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <h3 className="font-semibold text-foreground">🖼️ Profile Picture</h3>
-        </div>
+      {/* Profile Picture */}
+      <CollapsibleSection title="Profile Picture" icon={null} emoji="🖼️" defaultOpen={true}>
         {user && (
           <AvatarUpload
             userId={user.id}
@@ -134,14 +169,14 @@ const AccountSettings = () => {
             onAvatarChange={setAvatarUrl}
           />
         )}
-      </div>
+      </CollapsibleSection>
 
-      {/* Theme Selection */}
-      <div className="bg-card border border-border rounded-lg p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          {theme === "dark" ? <Moon className="w-5 h-5 text-primary" /> : <Sun className="w-5 h-5 text-primary" />}
-          <h3 className="font-semibold text-foreground">🎨 Appearance</h3>
-        </div>
+      {/* Appearance */}
+      <CollapsibleSection
+        title="Appearance"
+        icon={theme === "dark" ? <Moon className="w-5 h-5 text-primary" /> : <Sun className="w-5 h-5 text-primary" />}
+        emoji="🎨"
+      >
         <div className="flex gap-3">
           <button
             onClick={() => setTheme("light")}
@@ -164,14 +199,10 @@ const AccountSettings = () => {
             🌙 Dark
           </button>
         </div>
-      </div>
+      </CollapsibleSection>
 
       {/* Profile Info */}
-      <div className="bg-card border border-border rounded-lg p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <User className="w-5 h-5 text-primary" />
-          <h3 className="font-semibold text-foreground">👤 Profile</h3>
-        </div>
+      <CollapsibleSection title="Profile" icon={<User className="w-5 h-5 text-primary" />} emoji="👤">
         <div>
           <label className="text-sm text-muted-foreground block mb-1.5">✏️ Display Name</label>
           <div className="relative">
@@ -205,14 +236,71 @@ const AccountSettings = () => {
           />
           <p className="text-xs text-muted-foreground mt-1">🔒 Email cannot be changed</p>
         </div>
-      </div>
+
+        {/* Date of Birth */}
+        <div>
+          <label className="text-sm text-muted-foreground block mb-1.5">🎂 Date of Birth</label>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                className={cn(
+                  "w-full justify-start text-left font-normal bg-muted border-border",
+                  !dateOfBirth && "text-muted-foreground"
+                )}
+              >
+                <span className="mr-2">📅</span>
+                {dateOfBirth ? format(dateOfBirth, "PPP") : "Select your date of birth"}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                selected={dateOfBirth}
+                onSelect={setDateOfBirth}
+                disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
+                initialFocus
+                className={cn("p-3 pointer-events-auto")}
+                captionLayout="dropdown-buttons"
+                fromYear={1940}
+                toYear={new Date().getFullYear()}
+              />
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        {/* Gender */}
+        <div>
+          <label className="text-sm text-muted-foreground block mb-2">⚧ Gender</label>
+          <div className="flex gap-3">
+            <button
+              onClick={() => setGender("male")}
+              className={cn(
+                "flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-full text-sm font-medium transition-all border",
+                gender === "male"
+                  ? "bg-blue-500/15 border-blue-500/40 text-blue-500"
+                  : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-blue-500/20"
+              )}
+            >
+              ♂️ Male
+            </button>
+            <button
+              onClick={() => setGender("female")}
+              className={cn(
+                "flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-full text-sm font-medium transition-all border",
+                gender === "female"
+                  ? "bg-pink-500/15 border-pink-500/40 text-pink-500"
+                  : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-pink-500/20"
+              )}
+            >
+              ♀️ Female
+            </button>
+          </div>
+        </div>
+      </CollapsibleSection>
 
       {/* Change Password */}
-      <div className="bg-card border border-border rounded-lg p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <KeyRound className="w-5 h-5 text-primary" />
-          <h3 className="font-semibold text-foreground">🔐 Change Password</h3>
-        </div>
+      <CollapsibleSection title="Change Password" icon={<KeyRound className="w-5 h-5 text-primary" />} emoji="🔐" defaultOpen={false}>
         <div>
           <label className="text-sm text-muted-foreground block mb-1.5">🔑 New Password</label>
           <input
@@ -291,14 +379,10 @@ const AccountSettings = () => {
           <KeyRound className="w-4 h-4" />
           {changingPassword ? "Changing..." : "🔐 Change Password"}
         </button>
-      </div>
+      </CollapsibleSection>
 
       {/* Trading Defaults */}
-      <div className="bg-card border border-border rounded-lg p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <Target className="w-5 h-5 text-primary" />
-          <h3 className="font-semibold text-foreground">📐 Trading Defaults</h3>
-        </div>
+      <CollapsibleSection title="Trading Defaults" icon={<Target className="w-5 h-5 text-primary" />} emoji="📐">
         <div>
           <label className="text-sm text-muted-foreground block mb-1.5">⚠️ Default Risk per Trade (%)</label>
           <input
@@ -343,14 +427,10 @@ const AccountSettings = () => {
             ))}
           </div>
         </div>
-      </div>
+      </CollapsibleSection>
 
       {/* Notifications */}
-      <div className="bg-card border border-border rounded-lg p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <Bell className="w-5 h-5 text-primary" />
-          <h3 className="font-semibold text-foreground">🔔 Notifications</h3>
-        </div>
+      <CollapsibleSection title="Notifications" icon={<Bell className="w-5 h-5 text-primary" />} emoji="🔔">
         <button
           onClick={() => setNotificationsEnabled(!notificationsEnabled)}
           className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all border ${
@@ -370,7 +450,7 @@ const AccountSettings = () => {
         <p className="text-xs text-muted-foreground">
           📬 Receive DCA reminders and trade alerts via push notifications
         </p>
-      </div>
+      </CollapsibleSection>
 
       {/* Save Button */}
       <button
