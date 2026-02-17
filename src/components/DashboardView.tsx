@@ -87,6 +87,7 @@ interface DashboardViewProps {
   fetchAllAdjustments: () => Promise<AdjustmentWithAccount[]>;
   onSelectAccount?: (id: string) => void;
   activeAccountId?: string | null;
+  onNavigateToJournal?: () => void;
 }
 
 // --- Shared stats computation ---
@@ -230,9 +231,10 @@ interface FullDashboardContentProps {
   totalWithdrawals?: number;
   currencySymbol?: string;
   trades?: Trade[];
+  onNavigateToJournal?: () => void;
 }
 
-const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", totalDeposits = 0, totalWithdrawals = 0, currencySymbol = "$", trades = [] }: FullDashboardContentProps) => {
+const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", totalDeposits = 0, totalWithdrawals = 0, currencySymbol = "$", trades = [], onNavigateToJournal }: FullDashboardContentProps) => {
   const [winsDisplay, setWinsDisplay] = useState<"%" | "$">("%");
   const [lossesDisplay, setLossesDisplay] = useState<"%" | "$">("%");
   const [pnlPeriod, setPnlPeriod] = useState<"month" | "ytd">("month");
@@ -358,7 +360,7 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
                 const pnlVal = parsePnl(trade.pnl);
                 const isHolding = trade.tradeStatus === "Holding";
                 return (
-                  <div key={trade.id} className="flex items-center justify-between py-2.5 px-3 rounded-lg bg-muted/40 border border-border/50 hover:border-border transition-colors">
+                  <div key={trade.id} onClick={onNavigateToJournal} className="flex items-center justify-between py-2.5 px-3 rounded-lg bg-muted/40 border border-border/50 hover:border-border transition-colors cursor-pointer hover:bg-muted/60">
                     <div className="flex items-center gap-3">
                       <span className="font-mono text-sm font-medium text-foreground">{trade.pair}</span>
                       <span className={`text-xs px-2 py-0.5 rounded font-medium uppercase ${trade.direction === "Long" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"}`}>{trade.direction}</span>
@@ -588,7 +590,7 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
   );
 };
 
-const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, fetchAllAccountsData, fetchAllAdjustments, onSelectAccount, activeAccountId }: DashboardViewProps) => {
+const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, fetchAllAccountsData, fetchAllAdjustments, onSelectAccount, activeAccountId, onNavigateToJournal }: DashboardViewProps) => {
   const activeAccount = accounts.find(a => a.id === activeAccountId);
   const currencySymbol = getCurrencySymbol(activeAccount?.currency);
   const [showAllPlatforms, setShowAllPlatforms] = useState(false);
@@ -674,7 +676,7 @@ const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, f
           <AllPlatformsView accounts={accounts} allTrades={allTrades} allAdjustments={allAdjustments} onSelectAccount={(id) => { onSelectAccount?.(id); setShowAllPlatforms(false); }} />
         )
       ) : (
-        <FullDashboardContent stats={stats} balanceForPercent={accountBalance} currencySymbol={currencySymbol} trades={trades} totalDeposits={capitalAdjustments.filter(a => a.type === "deposit").reduce((s, a) => s + a.amount, 0)} totalWithdrawals={capitalAdjustments.filter(a => a.type === "withdrawal").reduce((s, a) => s + a.amount, 0)} />
+        <FullDashboardContent stats={stats} balanceForPercent={accountBalance} currencySymbol={currencySymbol} trades={trades} totalDeposits={capitalAdjustments.filter(a => a.type === "deposit").reduce((s, a) => s + a.amount, 0)} totalWithdrawals={capitalAdjustments.filter(a => a.type === "withdrawal").reduce((s, a) => s + a.amount, 0)} onNavigateToJournal={onNavigateToJournal} />
       )}
     </div>
   );
