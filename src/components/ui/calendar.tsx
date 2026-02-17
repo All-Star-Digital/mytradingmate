@@ -16,7 +16,11 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
         months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
         month: "space-y-4",
         caption: "flex justify-center pt-1 relative items-center",
-        caption_label: "text-sm font-medium",
+        caption_label: "text-sm font-medium hidden",
+        caption_dropdowns: "flex gap-2 items-center",
+        dropdown_month: "[&>select]:bg-popover [&>select]:text-popover-foreground [&>select]:border [&>select]:border-border [&>select]:rounded-md [&>select]:px-2 [&>select]:py-1 [&>select]:text-sm [&>select]:font-medium [&>select]:cursor-pointer [&>select]:outline-none [&>select]:focus:ring-1 [&>select]:focus:ring-ring",
+        dropdown_year: "[&>select]:bg-popover [&>select]:text-popover-foreground [&>select]:border [&>select]:border-border [&>select]:rounded-md [&>select]:px-2 [&>select]:py-1 [&>select]:text-sm [&>select]:font-medium [&>select]:cursor-pointer [&>select]:outline-none [&>select]:focus:ring-1 [&>select]:focus:ring-ring",
+        vhidden: "hidden",
         nav: "space-x-1 flex items-center",
         nav_button: cn(
           buttonVariants({ variant: "outline" }),
