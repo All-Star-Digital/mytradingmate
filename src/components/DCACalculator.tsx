@@ -26,9 +26,10 @@ interface DCACalculatorProps {
   categoryTickers?: CategoryTicker[];
   getTickersForCategory?: (category: string) => CategoryTicker[];
   currentBalance?: number;
+  addTicker?: (category: string, ticker: string) => Promise<void>;
 }
 
-const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory = () => [], currentBalance = 0 }: DCACalculatorProps) => {
+const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory = () => [], currentBalance = 0, addTicker }: DCACalculatorProps) => {
   const { user } = useAuth();
   const [initialInput, setInitialInput] = useState("");
   const [initialBalance, setInitialBalance] = useState(0);
@@ -478,6 +479,7 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
                 getTickersForCategory={getTickersForCategory}
                 currentBalance={currentBalance}
                 onClose={() => setSelectedAsset(null)}
+                addTicker={addTicker}
               />
             )}
           </div>

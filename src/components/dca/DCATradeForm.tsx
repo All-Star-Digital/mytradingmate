@@ -41,9 +41,10 @@ interface DCATradeFormProps {
   getTickersForCategory: (category: string) => CategoryTicker[];
   currentBalance?: number;
   onClose: () => void;
+  addTicker?: (category: string, ticker: string) => Promise<void>;
 }
 
-const DCATradeForm = ({ category, addTrade, categoryTickers, getTickersForCategory, currentBalance = 0, onClose }: DCATradeFormProps) => {
+const DCATradeForm = ({ category, addTrade, categoryTickers, getTickersForCategory, currentBalance = 0, onClose, addTicker }: DCATradeFormProps) => {
   const { user } = useAuth();
   const defaultTz = category === "Crypto" ? "UTC" : "America/New_York";
 
@@ -135,6 +136,18 @@ const DCATradeForm = ({ category, addTrade, categoryTickers, getTickersForCatego
     }
     return null;
   }, [entryNum, targetPercent, targetVal, targetProfitType, form.direction, form.stopLoss, stopLossNum, stopLossType]);
+
+  const [newTickerInput, setNewTickerInput] = useState("");
+  const [showAddTicker, setShowAddTicker] = useState(false);
+
+  const handleAddNewTicker = async () => {
+    if (!newTickerInput.trim() || !addTicker) return;
+    await addTicker(category, newTickerInput.trim().toUpperCase());
+    setForm({ ...form, pair: newTickerInput.trim().toUpperCase() });
+    setNewTickerInput("");
+    setShowAddTicker(false);
+    toast.success(`${newTickerInput.trim().toUpperCase()} added to ${category} tickers`);
+  };
 
   const tickersForCategory = getTickersForCategory(category);
   const getDaysInTrade = (dateStr: string) => {
@@ -248,25 +261,60 @@ const DCATradeForm = ({ category, addTrade, categoryTickers, getTickersForCatego
           </select>
         </div>
 
-        {/* Symbol */}
         <div>
           <label className={labelClass}>Symbol</label>
-          {tickersForCategory.length > 0 ? (
-            <div className="space-y-2">
-              <select value={form.pair} onChange={(e) => setForm({ ...form, pair: e.target.value })} className={`${selectClass} font-mono`}>
-                <option value="">Select ticker...</option>
-                {tickersForCategory.map((t) => (
-                  <option key={t.id} value={t.ticker}>{t.ticker}</option>
-                ))}
-                <option value="__manual__">Type manually...</option>
-              </select>
-              {form.pair === "__manual__" && (
-                <input value="" onChange={(e) => setForm({ ...form, pair: e.target.value })} placeholder="BTC, AAPL, EUR/USD..." className={`${inputClass} font-mono placeholder:text-muted-foreground`} autoFocus />
-              )}
-            </div>
-          ) : (
-            <input value={form.pair} onChange={(e) => setForm({ ...form, pair: e.target.value })} placeholder="BTC, AAPL, EUR/USD..." className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
-          )}
+          <div className="space-y-2">
+            {tickersForCategory.length > 0 ? (
+              <>
+                <select value={form.pair} onChange={(e) => {
+                  if (e.target.value === "__manual__") {
+                    setForm({ ...form, pair: "" });
+                    setShowAddTicker(true);
+                  } else {
+                    setForm({ ...form, pair: e.target.value });
+                    setShowAddTicker(false);
+                  }
+                }} className={`${selectClass} font-mono`}>
+                  <option value="">Select ticker...</option>
+                  {tickersForCategory.map((t) => (
+                    <option key={t.id} value={t.ticker}>{t.ticker}</option>
+                  ))}
+                  <option value="__manual__">+ Add new ticker...</option>
+                </select>
+                {showAddTicker && (
+                  <div className="flex gap-2">
+                    <input
+                      value={newTickerInput}
+                      onChange={(e) => setNewTickerInput(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleAddNewTicker()}
+                      placeholder="e.g. BTC, AAPL..."
+                      className={`flex-1 ${inputClass} font-mono placeholder:text-muted-foreground`}
+                      autoFocus
+                    />
+                    {addTicker ? (
+                      <button onClick={handleAddNewTicker} className="px-3 py-2 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:opacity-90 transition-opacity whitespace-nowrap">
+                        <Plus className="w-3.5 h-3.5 inline mr-1" />Save
+                      </button>
+                    ) : (
+                      <button onClick={() => { setForm({ ...form, pair: newTickerInput.trim().toUpperCase() }); setNewTickerInput(""); setShowAddTicker(false); }} className="px-3 py-2 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:opacity-90 transition-opacity">Use</button>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="space-y-2">
+                <input value={form.pair} onChange={(e) => setForm({ ...form, pair: e.target.value })} placeholder="BTC, AAPL, EUR/USD..." className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
+                {addTicker && form.pair && !tickersForCategory.find(t => t.ticker === form.pair.toUpperCase()) && (
+                  <button
+                    onClick={() => addTicker(category, form.pair.toUpperCase()).then(() => toast.success(`${form.pair.toUpperCase()} saved to ${category} tickers`))}
+                    className="text-xs text-primary hover:underline"
+                  >
+                    <Plus className="w-3 h-3 inline mr-0.5" />Save "{form.pair.toUpperCase()}" to {category} ticker list
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* === OPTIONS-SPECIFIC FIELDS === */}
