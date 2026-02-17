@@ -1,9 +1,14 @@
 import { useState } from "react";
-import { Check, ChevronRight, Lock, ArrowLeft, Sun, Moon, Share2, Mail, Eye, Pencil } from "lucide-react";
+import { Check, ChevronRight, Lock, ArrowLeft, Sun, Moon, Share2, Mail, Eye, Pencil, CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useTheme } from "next-themes";
 
 export interface AccountSetupData {
@@ -87,6 +92,7 @@ const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSe
   const [newCurrencyCode, setNewCurrencyCode] = useState("");
   const [newCurrencySymbol, setNewCurrencySymbol] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [capitalDate, setCapitalDate] = useState<Date>(new Date());
   const [shareEmail, setShareEmail] = useState("");
   const [sharePermission, setSharePermission] = useState<"view" | "edit">("view");
   const [shareLoading, setShareLoading] = useState(false);
@@ -370,6 +376,34 @@ const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSe
                 className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
                 autoFocus
               />
+            </div>
+
+            {/* Capital Date */}
+            <div>
+              <label className="text-xs text-muted-foreground block mb-1">Date of Capital Added</label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className={cn(
+                      "w-full justify-start text-left font-normal bg-muted border-border",
+                      !capitalDate && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {capitalDate ? format(capitalDate, "PPP") : <span>Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={capitalDate}
+                    onSelect={(date) => date && setCapitalDate(date)}
+                    initialFocus
+                    className={cn("p-3 pointer-events-auto")}
+                  />
+                </PopoverContent>
+              </Popover>
             </div>
           </div>
         )}
