@@ -17,7 +17,7 @@ const TokenPurchaseSection = ({
 }: TokenPurchaseSectionProps) => {
   const fields = [
     { label: "Risk Capital ($)", value: riskCapital, setter: setRiskCapital, placeholder: "100" },
-    { label: "Token Price ($)", value: tokenPrice, setter: setTokenPrice, placeholder: "0.50" },
+    { label: "Token / Share Price ($)", value: tokenPrice, setter: setTokenPrice, placeholder: "0.50" },
   ];
 
   const tokenCount = parseFloat(tokenPrice) > 0
@@ -29,7 +29,7 @@ const TokenPurchaseSection = ({
       <div className="bg-card border border-border rounded-lg p-6 space-y-5">
         <h3 className="font-semibold text-foreground flex items-center gap-2">
           <Coins className="w-4 h-4 text-primary" />
-          Token Purchase Setup
+          Token / Share Purchase Setup
         </h3>
 
         {fields.map((field) => (
@@ -48,15 +48,15 @@ const TokenPurchaseSection = ({
 
       <div className="space-y-4">
         <div className="bg-card border border-primary/20 rounded-lg p-6 glow-primary">
-          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Tokens You Can Buy</p>
+          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Tokens / Shares You Can Buy</p>
           <p className="text-4xl font-bold font-mono text-primary">
             {tokenCount > 0 ? tokenCount.toLocaleString(undefined, { maximumFractionDigits: 2 }) : "—"}
           </p>
-          <p className="text-sm text-muted-foreground mt-1">tokens</p>
+          <p className="text-sm text-muted-foreground mt-1">tokens / shares</p>
         </div>
 
         <ResultCard
-          label="Cost Per Token"
+          label="Cost Per Token / Share"
           value={parseFloat(tokenPrice) > 0 ? `$${parseFloat(tokenPrice).toFixed(6)}` : "—"}
         />
 
