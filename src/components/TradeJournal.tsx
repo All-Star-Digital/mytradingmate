@@ -332,7 +332,7 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
         time: formTime,
         direction: "Long",
         entry: buyStableAmount,
-        exit: "",
+        exit: buyStableCost || "",
         pnl: "0",
         notes: buyNotes,
         isOption: false,
