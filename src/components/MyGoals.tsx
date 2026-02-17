@@ -235,6 +235,9 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                   disabled={(date) => date < new Date()}
                   initialFocus
                   className={cn("p-3 pointer-events-auto")}
+                  captionLayout="dropdown-buttons"
+                  fromYear={new Date().getFullYear()}
+                  toYear={new Date().getFullYear() + 30}
                 />
               </PopoverContent>
             </Popover>
