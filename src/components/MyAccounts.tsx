@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { getCurrencySymbol } from "@/lib/currencyUtils";
-import { TrendingUp, TrendingDown, Plus, Minus, Wallet, Pencil, Trash2, Check, X, ChevronDown, ChevronRight, CalendarClock, CalendarIcon, Bell, Lock, Unlock, BellRing, Share2 } from "lucide-react";
+import { TrendingUp, TrendingDown, Plus, Minus, Wallet, Pencil, Trash2, Check, X, ChevronDown, ChevronRight, CalendarClock, CalendarIcon, Bell, Lock, Unlock, BellRing, Share2, UserPlus } from "lucide-react";
 import ShareAccountDialog from "@/components/ShareAccountDialog";
 import SharedAccountsBanner from "@/components/SharedAccountsBanner";
 import { format } from "date-fns";
@@ -116,8 +116,11 @@ const MyAccounts = ({
   const [shareAccountId, setShareAccountId] = useState<string | null>(null);
   const [shareAccountName, setShareAccountName] = useState("");
   const [sharedAccountIds, setSharedAccountIds] = useState<Set<string>>(new Set());
-  const [sharedMembers, setSharedMembers] = useState<string[]>([]);
+  const [sharedMembers, setSharedMembers] = useState<{ email: string; displayName: string }[]>([]);
   const [selectedMember, setSelectedMember] = useState<string>("");
+  const [customMembers, setCustomMembers] = useState<string[]>([]);
+  const [newMemberName, setNewMemberName] = useState("");
+  const [showAddMember, setShowAddMember] = useState(false);
   const loadAccountSummaries = useCallback(async () => {
     if (accounts.length === 0) return;
     const [allTrades, allAdj] = await Promise.all([
@@ -176,32 +179,24 @@ const MyAccounts = ({
       return;
     }
     const fetchMembers = async () => {
-      // Get the account owner email
-      const { data: accData } = await supabase
-        .from("trading_accounts")
-        .select("user_id")
-        .eq("id", activeAccountId)
-        .single();
-
       const { data: shares } = await supabase
         .from("account_shares")
         .select("shared_with_email, owner_id")
         .eq("account_id", activeAccountId)
         .eq("status", "accepted");
 
-      const members = new Set<string>();
+      const members: { email: string; displayName: string }[] = [];
       // Add current user
-      if (user.email) members.add(user.email);
+      if (user.email) members.push({ email: user.email, displayName: user.email.split("@")[0] });
       // Add shared members' emails
       if (shares) {
         (shares as any[]).forEach(s => {
-          if (s.shared_with_email) members.add(s.shared_with_email);
+          if (s.shared_with_email && s.shared_with_email !== user.email) {
+            members.push({ email: s.shared_with_email, displayName: s.shared_with_email.split("@")[0] });
+          }
         });
       }
-      // If the current user is a shared user (not owner), also add the owner's email
-      // We can't easily get owner email without a profiles lookup, but the owner is the logged in user if they own it
-      // For simplicity, the members list will show all known emails from the share records
-      setSharedMembers(Array.from(members));
+      setSharedMembers(members);
       setSelectedMember(user.email || "");
     };
     fetchMembers();
@@ -564,31 +559,93 @@ const MyAccounts = ({
             )}
 
             {/* Member selector for shared accounts */}
-            {isActiveAccountShared && sharedMembers.length > 1 && (
+            {isActiveAccountShared && (
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">👤</span>
-                  <p className="text-sm font-medium text-foreground">Who is this transaction for?</p>
+                  <p className="text-sm font-medium text-foreground">Who is making this deposit or withdrawal?</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {sharedMembers.map((email) => (
+                  {sharedMembers.map((member) => (
                     <button
-                      key={email}
-                      onClick={() => setSelectedMember(email)}
+                      key={member.email}
+                      onClick={() => setSelectedMember(member.email)}
                       className={cn(
-                        "flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all border",
-                        selectedMember === email
-                          ? "bg-primary/10 text-primary border-primary/30"
+                        "flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all border",
+                        selectedMember === member.email
+                          ? "bg-primary/10 text-primary border-primary/30 shadow-md"
                           : "bg-muted text-muted-foreground border-border hover:border-primary/20 hover:text-foreground"
                       )}
                     >
-                      <span className={cn(
-                        "w-2 h-2 rounded-full",
-                        selectedMember === email ? "bg-primary" : "bg-muted-foreground/40"
-                      )} />
-                      {email === user?.email ? `${email} (Me)` : email}
+                      <span className="text-base">👤</span>
+                      <span>{member.displayName}</span>
+                      {member.email === user?.email && (
+                        <span className="text-[10px] bg-primary/20 text-primary px-1.5 py-0.5 rounded-full">Me</span>
+                      )}
                     </button>
                   ))}
+                  {customMembers.map((name) => (
+                    <button
+                      key={name}
+                      onClick={() => setSelectedMember(name)}
+                      className={cn(
+                        "flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all border",
+                        selectedMember === name
+                          ? "bg-primary/10 text-primary border-primary/30 shadow-md"
+                          : "bg-muted text-muted-foreground border-border hover:border-primary/20 hover:text-foreground"
+                      )}
+                    >
+                      <span className="text-base">👤</span>
+                      <span>{name}</span>
+                    </button>
+                  ))}
+                  {/* Add new member button */}
+                  {!showAddMember ? (
+                    <button
+                      onClick={() => setShowAddMember(true)}
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all border border-dashed border-border text-muted-foreground hover:border-primary/30 hover:text-primary"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                      Add Name
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <input
+                        value={newMemberName}
+                        onChange={(e) => setNewMemberName(e.target.value)}
+                        placeholder="Enter name..."
+                        className="bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 w-40"
+                        autoFocus
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && newMemberName.trim()) {
+                            setCustomMembers(prev => [...prev, newMemberName.trim()]);
+                            setSelectedMember(newMemberName.trim());
+                            setNewMemberName("");
+                            setShowAddMember(false);
+                          }
+                        }}
+                      />
+                      <button
+                        onClick={() => {
+                          if (newMemberName.trim()) {
+                            setCustomMembers(prev => [...prev, newMemberName.trim()]);
+                            setSelectedMember(newMemberName.trim());
+                            setNewMemberName("");
+                            setShowAddMember(false);
+                          }
+                        }}
+                        className="p-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => { setShowAddMember(false); setNewMemberName(""); }}
+                        className="p-2 rounded-lg bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -1078,8 +1135,8 @@ const MyAccounts = ({
                           )}
                           <span className="text-muted-foreground capitalize">{adj.type}</span>
                           {adj.userEmail && (
-                            <span className="text-[10px] text-muted-foreground/70 bg-muted px-1.5 py-0.5 rounded" title={adj.userEmail}>
-                              by {adj.userEmail.split('@')[0]}
+                            <span className="text-[10px] text-primary/80 bg-primary/10 px-1.5 py-0.5 rounded-full font-medium" title={adj.userEmail}>
+                              👤 {adj.userEmail.includes("@") ? adj.userEmail.split('@')[0] : adj.userEmail}
                             </span>
                           )}
                         </div>
