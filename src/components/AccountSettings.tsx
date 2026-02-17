@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Sun, Moon, User, Bell, BellOff, Target, Save, Check, KeyRound, Smile, ChevronDown } from "lucide-react";
+import { Sun, Moon, User, Bell, BellOff, Target, Save, Check, KeyRound, Smile, ChevronDown, Pencil, Lock } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -88,6 +88,7 @@ const AccountSettings = () => {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(undefined);
   const [gender, setGender] = useState<"male" | "female" | "">("");
+  const [dobGenderLocked, setDobGenderLocked] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -237,66 +238,105 @@ const AccountSettings = () => {
           <p className="text-xs text-muted-foreground mt-1">🔒 Email cannot be changed</p>
         </div>
 
-        {/* Date of Birth */}
-        <div>
-          <label className="text-sm text-muted-foreground block mb-1.5">🎂 Date of Birth</label>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                className={cn(
-                  "w-full justify-start text-left font-normal bg-muted border-border",
-                  !dateOfBirth && "text-muted-foreground"
-                )}
+        {/* Date of Birth & Gender - with lock */}
+        {dobGenderLocked ? (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-sm text-muted-foreground">🎂 Date of Birth & Gender</label>
+              <button
+                onClick={() => setDobGenderLocked(false)}
+                className="flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 transition-colors"
               >
-                <span className="mr-2">📅</span>
-                {dateOfBirth ? format(dateOfBirth, "PPP") : "Select your date of birth"}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar
-                mode="single"
-                selected={dateOfBirth}
-                onSelect={setDateOfBirth}
-                disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
-                initialFocus
-                className={cn("p-3 pointer-events-auto")}
-                captionLayout="dropdown-buttons"
-                fromYear={1940}
-                toYear={new Date().getFullYear()}
-              />
-            </PopoverContent>
-          </Popover>
-        </div>
-
-        {/* Gender */}
-        <div>
-          <label className="text-sm text-muted-foreground block mb-2">⚧ Gender</label>
-          <div className="flex gap-3">
-            <button
-              onClick={() => setGender("male")}
-              className={cn(
-                "flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-full text-sm font-medium transition-all border",
-                gender === "male"
-                  ? "bg-blue-500/15 border-blue-500/40 text-blue-500"
-                  : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-blue-500/20"
-              )}
-            >
-              ♂️ Male
-            </button>
-            <button
-              onClick={() => setGender("female")}
-              className={cn(
-                "flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-full text-sm font-medium transition-all border",
-                gender === "female"
-                  ? "bg-pink-500/15 border-pink-500/40 text-pink-500"
-                  : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-pink-500/20"
-              )}
-            >
-              ♀️ Female
-            </button>
+                <Pencil className="w-3.5 h-3.5" />
+                Edit
+              </button>
+            </div>
+            <div className="flex items-center gap-3 bg-muted/50 border border-border rounded-lg px-4 py-3">
+              <Lock className="w-4 h-4 text-muted-foreground shrink-0" />
+              <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
+                <span>📅 {dateOfBirth ? format(dateOfBirth, "PPP") : "Not set"}</span>
+                <span className="text-muted-foreground">•</span>
+                <span className={cn(
+                  gender === "male" ? "text-blue-500" : "text-pink-500"
+                )}>
+                  {gender === "male" ? "♂️ Male" : "♀️ Female"}
+                </span>
+              </div>
+            </div>
           </div>
-        </div>
+        ) : (
+          <>
+            {/* Date of Birth */}
+            <div>
+              <label className="text-sm text-muted-foreground block mb-1.5">🎂 Date of Birth</label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className={cn(
+                      "w-full justify-start text-left font-normal bg-muted border-border",
+                      !dateOfBirth && "text-muted-foreground"
+                    )}
+                  >
+                    <span className="mr-2">📅</span>
+                    {dateOfBirth ? format(dateOfBirth, "PPP") : "Select your date of birth"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={dateOfBirth}
+                    onSelect={(date) => {
+                      setDateOfBirth(date);
+                      if (date && gender) setDobGenderLocked(true);
+                    }}
+                    disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
+                    initialFocus
+                    className={cn("p-3 pointer-events-auto")}
+                    captionLayout="dropdown-buttons"
+                    fromYear={1940}
+                    toYear={new Date().getFullYear()}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            {/* Gender */}
+            <div>
+              <label className="text-sm text-muted-foreground block mb-2">⚧ Gender</label>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => {
+                    setGender("male");
+                    if (dateOfBirth) setDobGenderLocked(true);
+                  }}
+                  className={cn(
+                    "flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-full text-sm font-medium transition-all border",
+                    gender === "male"
+                      ? "bg-blue-500/15 border-blue-500/40 text-blue-500"
+                      : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-blue-500/20"
+                  )}
+                >
+                  ♂️ Male
+                </button>
+                <button
+                  onClick={() => {
+                    setGender("female");
+                    if (dateOfBirth) setDobGenderLocked(true);
+                  }}
+                  className={cn(
+                    "flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-full text-sm font-medium transition-all border",
+                    gender === "female"
+                      ? "bg-pink-500/15 border-pink-500/40 text-pink-500"
+                      : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-pink-500/20"
+                  )}
+                >
+                  ♀️ Female
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </CollapsibleSection>
 
       {/* Change Password */}
