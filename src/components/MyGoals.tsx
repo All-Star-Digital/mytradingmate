@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -72,6 +72,20 @@ interface MyGoalsProps {
 
 const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const { user } = useAuth();
+  const [displayName, setDisplayName] = useState("");
+
+  useEffect(() => {
+    if (!user) return;
+    const loadName = async () => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("display_name")
+        .eq("user_id", user.id)
+        .single();
+      if (data) setDisplayName((data as any).display_name || "");
+    };
+    loadName();
+  }, [user]);
   const [currency, setCurrency] = useState(defaultCurrency);
   const [goalAmount, setGoalAmount] = useState("");
   const [monthlyIncome, setMonthlyIncome] = useState("");
@@ -264,7 +278,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
       {/* Hero Header */}
       <div className="text-center space-y-2">
         <h1 className="text-3xl font-bold text-foreground">
-          🎯 My Trading Goals 🚀
+          🎯 {displayName ? `${displayName}'s Goals` : "My Trading Goals"} 🚀
         </h1>
         <p className="text-muted-foreground text-lg">
           Dream big, trade smart, live free ✨
