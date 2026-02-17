@@ -39,14 +39,14 @@ const DREAM_PROMPTS: { emoji: string; label: string; color: string; textColor: s
 ];
 
 const FREEDOM_PROMPTS = [
-  { emoji: "☀️", label: "Wake up without an alarm" },
-  { emoji: "🛫", label: "Book a flight on a whim" },
-  { emoji: "🍽️", label: "Never check a menu price" },
-  { emoji: "🎁", label: "Spoil the people I love" },
-  { emoji: "🕐", label: "Own my time completely" },
-  { emoji: "🏋️", label: "Focus on my health" },
-  { emoji: "🌱", label: "Invest in my growth" },
-  { emoji: "🐕", label: "Rescue animals" },
+  { emoji: "☀️", label: "Wake up without an alarm", question: "🌅 Imagine no alarm, no rush. What does your perfect morning look like?", placeholder: "e.g. Slow coffee on the balcony, sunrise yoga, breakfast with the family..." },
+  { emoji: "🛫", label: "Book a flight on a whim", question: "✈️ You see a cheap fare — you just book it. Where are you going and who with?", placeholder: "e.g. Surprise weekend in Bali with my partner, or a solo trip to Tokyo..." },
+  { emoji: "🍽️", label: "Never check a menu price", question: "🥂 You sit down at a nice restaurant and just order what you want. How does that feel?", placeholder: "e.g. Pure freedom — ordering the wagyu, the wine, the dessert without a second thought..." },
+  { emoji: "🎁", label: "Spoil the people I love", question: "💝 Who would you spoil first and how? What would their face look like?", placeholder: "e.g. Pay off mum's mortgage, surprise my best friend with concert tickets, treat my kids..." },
+  { emoji: "🕐", label: "Own my time completely", question: "⏰ Your calendar is empty. You decide every hour. What does your ideal day look like?", placeholder: "e.g. Morning surf, lunch with friends, afternoon trading, evening with family..." },
+  { emoji: "🏋️", label: "Focus on my health", question: "💪 With unlimited time and resources, how would you transform your health?", placeholder: "e.g. Personal trainer, meal prep chef, daily meditation, run a marathon..." },
+  { emoji: "🌱", label: "Invest in my growth", question: "🧠 What would you learn or master if money and time weren't barriers?", placeholder: "e.g. Learn a new language, get a pilot's license, study psychology, write a book..." },
+  { emoji: "🐕", label: "Rescue animals", question: "🐾 How would you help animals? What would your rescue dream look like?", placeholder: "e.g. Buy land for a sanctuary, foster dogs, fund local shelters, adopt a dozen cats..." },
 ];
 
 interface MyGoalsProps {
@@ -62,6 +62,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const [selectedDreams, setSelectedDreams] = useState<string[]>([]);
   const [dreamAnswers, setDreamAnswers] = useState<Record<string, string>>({});
   const [selectedFreedoms, setSelectedFreedoms] = useState<string[]>([]);
+  const [freedomAnswers, setFreedomAnswers] = useState<Record<string, string>>({});
   const [customDream, setCustomDream] = useState("");
 
   const currencySymbol = CURRENCIES.find(c => c.code === currency)?.symbol || "$";
@@ -80,6 +81,10 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
 
   const updateDreamAnswer = (label: string, answer: string) => {
     setDreamAnswers(prev => ({ ...prev, [label]: answer }));
+  };
+
+  const updateFreedomAnswer = (label: string, answer: string) => {
+    setFreedomAnswers(prev => ({ ...prev, [label]: answer }));
   };
 
   // Calculate months based on target date if set
@@ -336,7 +341,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
             Pick the ones that make your heart sing 💛
           </p>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {FREEDOM_PROMPTS.map(item => {
               const isSelected = selectedFreedoms.includes(item.label);
@@ -357,6 +362,32 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
               );
             })}
           </div>
+
+          {/* Follow-up questions for selected freedoms */}
+          {selectedFreedoms.length > 0 && (
+            <div className="space-y-3 pt-2">
+              {selectedFreedoms.map(freedomLabel => {
+                const freedom = FREEDOM_PROMPTS.find(f => f.label === freedomLabel);
+                if (!freedom) return null;
+                return (
+                  <div
+                    key={freedomLabel}
+                    className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 space-y-2"
+                  >
+                    <p className="text-sm font-semibold text-amber-400">
+                      {freedom.question}
+                    </p>
+                    <Textarea
+                      placeholder={freedom.placeholder}
+                      value={freedomAnswers[freedomLabel] || ""}
+                      onChange={e => updateFreedomAnswer(freedomLabel, e.target.value)}
+                      className="bg-background/50 border-border min-h-[80px] text-sm"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </CardContent>
       </Card>
 
