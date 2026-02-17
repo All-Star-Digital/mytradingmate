@@ -67,6 +67,10 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const [editingThoughtIdx, setEditingThoughtIdx] = useState<number | null>(null);
   const [editingThoughtText, setEditingThoughtText] = useState("");
   const [confirmDeleteThoughtIdx, setConfirmDeleteThoughtIdx] = useState<number | null>(null);
+  const [quarterlyGoals, setQuarterlyGoals] = useState<[string, string, string]>(["", "", ""]);
+  const [monthlyAction, setMonthlyAction] = useState("");
+  const [weeklyAction, setWeeklyAction] = useState("");
+  const [dailyAction, setDailyAction] = useState("");
   const [selectedDreams, setSelectedDreams] = useState<Record<string, string>>({}); // label -> ISO timestamp
   const [dreamAnswers, setDreamAnswers] = useState<Record<string, string>>({});
   const [dreamImages, setDreamImages] = useState<Record<string, string>>({});
@@ -315,7 +319,97 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
         </CardContent>
       </Card>
 
-      {/* What Does It Mean Card */}
+      {/* Action Breakdown Card */}
+      {goalAmount && (
+        <Card className="border-emerald-500/20 bg-gradient-to-br from-emerald-500/5 to-green-500/10">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-xl">
+              🔥 That's Awesome — Now How Do We Get There?
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Let's break your big goal into bite-sized action steps 🧩
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* 3-Month Goals */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-emerald-400 flex items-center gap-2">
+                📆 3-Month Goals
+                <span className="text-[10px] text-muted-foreground font-normal">— What 3 milestones will move the needle?</span>
+              </h3>
+              {[0, 1, 2].map(i => (
+                <div key={i} className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-emerald-400/70 w-6">#{i + 1}</span>
+                  <Input
+                    placeholder={
+                      i === 0 ? "e.g. Build a consistent trading strategy with 60%+ win rate"
+                        : i === 1 ? "e.g. Grow account by 10% through disciplined risk management"
+                        : "e.g. Complete advanced options course and paper trade strategies"
+                    }
+                    value={quarterlyGoals[i]}
+                    onChange={e => setQuarterlyGoals(prev => {
+                      const next = [...prev] as [string, string, string];
+                      next[i] = e.target.value;
+                      return next;
+                    })}
+                    className="bg-muted border-border text-sm"
+                  />
+                </div>
+              ))}
+            </div>
+
+            {/* This Month */}
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-cyan-400 flex items-center gap-2">
+                🗓️ This Month
+                <span className="text-[10px] text-muted-foreground font-normal">— What's the #1 thing I need to do?</span>
+              </h3>
+              <Textarea
+                placeholder="e.g. Backtest my strategy on 50 trades, journal every trade, stick to 1% risk per trade..."
+                value={monthlyAction}
+                onChange={e => setMonthlyAction(e.target.value)}
+                className="bg-muted border-border min-h-[80px] text-sm"
+              />
+            </div>
+
+            {/* This Week */}
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-amber-400 flex items-center gap-2">
+                📋 This Week
+                <span className="text-[10px] text-muted-foreground font-normal">— Break it down further</span>
+              </h3>
+              <Textarea
+                placeholder="e.g. Review 10 backtested setups, study 2 chart patterns, set up watchlist for the week..."
+                value={weeklyAction}
+                onChange={e => setWeeklyAction(e.target.value)}
+                className="bg-muted border-border min-h-[70px] text-sm"
+              />
+            </div>
+
+            {/* Today */}
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-rose-400 flex items-center gap-2">
+                ⚡ Today
+                <span className="text-[10px] text-muted-foreground font-normal">— One step right now</span>
+              </h3>
+              <Textarea
+                placeholder="e.g. Journal yesterday's trade, review my risk rules, study 1 chart setup..."
+                value={dailyAction}
+                onChange={e => setDailyAction(e.target.value)}
+                className="bg-muted border-border min-h-[60px] text-sm"
+              />
+            </div>
+
+            {/* Motivational nudge */}
+            <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 p-3 text-center">
+              <p className="text-xs text-muted-foreground">
+                💡 <span className="text-emerald-400 font-medium">Small daily actions compound into massive results.</span> You've got this! 🚀
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       <Card className="border-purple-500/20 bg-gradient-to-br from-purple-500/5 to-violet-500/10">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
