@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -6,9 +6,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, ImagePlus, X } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
 
 const CURRENCIES = [
   { code: "USD", symbol: "$", flag: "🇺🇸" },
@@ -54,6 +57,7 @@ interface MyGoalsProps {
 }
 
 const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
+  const { user } = useAuth();
   const [currency, setCurrency] = useState(defaultCurrency);
   const [goalAmount, setGoalAmount] = useState("");
   const [monthlyIncome, setMonthlyIncome] = useState("");
@@ -61,12 +65,60 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const [meaning, setMeaning] = useState("");
   const [selectedDreams, setSelectedDreams] = useState<string[]>([]);
   const [dreamAnswers, setDreamAnswers] = useState<Record<string, string>>({});
+  const [dreamImages, setDreamImages] = useState<Record<string, string>>({});
+  const [uploadingFor, setUploadingFor] = useState<string | null>(null);
   const [selectedFreedoms, setSelectedFreedoms] = useState<string[]>([]);
   const [freedomAnswers, setFreedomAnswers] = useState<Record<string, string>>({});
-  const [customDreams, setCustomDreams] = useState<{ label: string; answer: string }[]>([]);
+  const [customDreams, setCustomDreams] = useState<{ label: string; answer: string; image?: string }[]>([]);
   const [customDreamInput, setCustomDreamInput] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const customFileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingCustomIdx, setUploadingCustomIdx] = useState<number | null>(null);
 
   const currencySymbol = CURRENCIES.find(c => c.code === currency)?.symbol || "$";
+
+  const handleImageUpload = async (file: File, dreamLabel: string) => {
+    if (!user) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image must be under 5MB");
+      return;
+    }
+    setUploadingFor(dreamLabel);
+    const ext = file.name.split(".").pop();
+    const path = `${user.id}/${Date.now()}-${dreamLabel.replace(/[^a-zA-Z0-9]/g, "_")}.${ext}`;
+    const { error } = await supabase.storage.from("goal-images").upload(path, file);
+    if (error) {
+      toast.error("Upload failed");
+      setUploadingFor(null);
+      return;
+    }
+    const { data: urlData } = supabase.storage.from("goal-images").getPublicUrl(path);
+    setDreamImages(prev => ({ ...prev, [dreamLabel]: urlData.publicUrl }));
+    setUploadingFor(null);
+    toast.success("Photo uploaded! 📸");
+  };
+
+  const handleCustomImageUpload = async (file: File, idx: number) => {
+    if (!user) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image must be under 5MB");
+      return;
+    }
+    setUploadingCustomIdx(idx);
+    const ext = file.name.split(".").pop();
+    const path = `${user.id}/${Date.now()}-custom-${idx}.${ext}`;
+    const { error } = await supabase.storage.from("goal-images").upload(path, file);
+    if (error) {
+      toast.error("Upload failed");
+      setUploadingCustomIdx(null);
+      return;
+    }
+    const { data: urlData } = supabase.storage.from("goal-images").getPublicUrl(path);
+    setCustomDreams(prev => prev.map((d, i) => i === idx ? { ...d, image: urlData.publicUrl } : d));
+    setUploadingCustomIdx(null);
+    toast.success("Photo uploaded! 📸");
+  };
+
 
   const toggleDream = (label: string) => {
     setSelectedDreams(prev =>
@@ -292,10 +344,11 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
               {selectedDreams.map(dreamLabel => {
                 const dream = DREAM_PROMPTS.find(d => d.label === dreamLabel);
                 if (!dream) return null;
+                const imageUrl = dreamImages[dreamLabel];
                 return (
                   <div
                     key={dreamLabel}
-                    className={`rounded-xl border p-4 space-y-2 bg-gradient-to-r ${dream.color}`}
+                    className={`rounded-xl border p-4 space-y-3 bg-gradient-to-r ${dream.color}`}
                   >
                     <p className={`text-sm font-semibold ${dream.textColor}`}>
                       {dream.question}
@@ -306,11 +359,51 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                       onChange={e => updateDreamAnswer(dreamLabel, e.target.value)}
                       className="bg-background/50 border-border min-h-[80px] text-sm"
                     />
+                    {/* Photo upload */}
+                    {imageUrl ? (
+                      <div className="relative group">
+                        <img src={imageUrl} alt={dreamLabel} className="w-full max-h-48 object-cover rounded-lg border border-border" />
+                        <button
+                          onClick={() => setDreamImages(prev => { const n = { ...prev }; delete n[dreamLabel]; return n; })}
+                          className="absolute top-2 right-2 p-1 rounded-full bg-background/80 text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          if (fileInputRef.current) {
+                            fileInputRef.current.setAttribute("data-dream", dreamLabel);
+                            fileInputRef.current.click();
+                          }
+                        }}
+                        disabled={uploadingFor === dreamLabel}
+                        className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium border border-dashed transition-all ${dream.textColor} border-current/30 hover:bg-background/30`}
+                      >
+                        <ImagePlus className="w-4 h-4" />
+                        {uploadingFor === dreamLabel ? "Uploading..." : "📸 Add a photo of your dream"}
+                      </button>
+                    )}
                   </div>
                 );
               })}
             </div>
           )}
+
+          {/* Hidden file input for preset dreams */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={e => {
+              const file = e.target.files?.[0];
+              const dreamLabel = fileInputRef.current?.getAttribute("data-dream");
+              if (file && dreamLabel) handleImageUpload(file, dreamLabel);
+              e.target.value = "";
+            }}
+          />
 
           {/* Custom dreams with follow-ups */}
           {customDreams.length > 0 && (
@@ -318,7 +411,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
               {customDreams.map((cd, idx) => (
                 <div
                   key={idx}
-                  className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-2"
+                  className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3"
                 >
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-semibold text-primary">
@@ -340,10 +433,50 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                     }}
                     className="bg-background/50 border-border min-h-[80px] text-sm"
                   />
+                  {/* Photo upload for custom dreams */}
+                  {cd.image ? (
+                    <div className="relative group">
+                      <img src={cd.image} alt={cd.label} className="w-full max-h-48 object-cover rounded-lg border border-border" />
+                      <button
+                        onClick={() => setCustomDreams(prev => prev.map((d, i) => i === idx ? { ...d, image: undefined } : d))}
+                        className="absolute top-2 right-2 p-1 rounded-full bg-background/80 text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        if (customFileInputRef.current) {
+                          customFileInputRef.current.setAttribute("data-idx", String(idx));
+                          customFileInputRef.current.click();
+                        }
+                      }}
+                      disabled={uploadingCustomIdx === idx}
+                      className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium border border-dashed border-primary/30 text-primary hover:bg-primary/10 transition-all"
+                    >
+                      <ImagePlus className="w-4 h-4" />
+                      {uploadingCustomIdx === idx ? "Uploading..." : "📸 Add a photo of your dream"}
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
           )}
+
+          {/* Hidden file input for custom dreams */}
+          <input
+            ref={customFileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={e => {
+              const file = e.target.files?.[0];
+              const idx = customFileInputRef.current?.getAttribute("data-idx");
+              if (file && idx != null) handleCustomImageUpload(file, parseInt(idx));
+              e.target.value = "";
+            }}
+          />
 
           {/* Add custom dream input */}
           <div className="flex gap-2">
