@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { format } from "date-fns";
 import { CalendarIcon, Save, Trash2, ChevronDown, ChevronRight, Landmark, Plus } from "lucide-react";
+import calcAssetsImg from "@/assets/calc-assets.jpg";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -274,16 +275,16 @@ const AssetValueCalculator = () => {
     <div className="space-y-4">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between bg-card border border-border rounded-lg px-5 py-4 hover:border-primary/40 transition-colors group"
+        className="w-full flex items-center justify-between bg-card border border-border rounded-lg px-5 py-4 hover:border-primary/40 transition-colors group overflow-hidden"
       >
-        <div className="flex items-center gap-3">
-          <Landmark className="w-5 h-5 text-primary" />
+        <div className="flex items-center gap-3 flex-1 min-w-0">
+          <img src={calcAssetsImg} alt="" className="w-12 h-12 rounded-lg object-cover shrink-0" />
           <div className="text-left">
-            <h3 className="font-semibold text-foreground">Current Value of Assets</h3>
+            <h3 className="font-semibold text-foreground">💎 Current Value of Assets</h3>
             <p className="text-muted-foreground text-xs mt-0.5">Track and calculate the current value of your investments</p>
           </div>
         </div>
-        {isOpen ? <ChevronDown className="w-5 h-5 text-muted-foreground" /> : <ChevronRight className="w-5 h-5 text-muted-foreground" />}
+        {isOpen ? <ChevronDown className="w-5 h-5 text-muted-foreground shrink-0" /> : <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />}
       </button>
 
       {isOpen && (

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, ArrowRightLeft, Trophy } from "lucide-react";
+import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy } from "lucide-react";
 import NotificationBell from "@/components/NotificationBell";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -10,7 +10,6 @@ const navItems = [
   { id: "position", label: "Account Management", icon: Calculator, hasSubmenu: true },
   { id: "riskreward", label: "Calculators", icon: Target },
   { id: "journal", label: "Trade Journal", icon: BookOpen },
-  { id: "converter", label: "Currency Converter", icon: ArrowRightLeft },
 ];
 
 interface SidebarProps {

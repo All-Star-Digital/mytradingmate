@@ -12,7 +12,7 @@ import TradeJournal from "@/components/TradeJournal";
 import DCACalculator from "@/components/DCACalculator";
 import AccountSettings from "@/components/AccountSettings";
 import AccountSwitcher from "@/components/AccountSwitcher";
-import CurrencyConverter from "@/components/CurrencyConverter";
+// CurrencyConverter now embedded in RiskRewardCalculator
 import PasswordChangeReminder from "@/components/PasswordChangeReminder";
 import MyGoals from "@/components/MyGoals";
 
@@ -151,10 +151,10 @@ const Index = () => {
             fetchAllAdjustments={fetchAllAdjustments}
           />
         );
-      case "riskreward": return <RiskRewardCalculator accountSize={currentAccountSize} />;
+      case "riskreward": return <RiskRewardCalculator accountSize={currentAccountSize} activeAccountCurrency={activeAccount?.currency || "USD"} />;
       case "journal": return <TradeJournal trades={trades} addTrade={addTrade} updateTrade={updateTrade} deleteTrade={deleteTrade} categoryTickers={categoryTickers} addTicker={addTicker} removeTicker={removeTicker} getTickersForCategory={getTickersForCategory} currentBalance={currentAccountSize} accounts={accounts} activeAccountId={activeAccountId} onSelectAccount={setActiveAccountId} />;
       case "dca": return <DCACalculator addTrade={addTrade} categoryTickers={categoryTickers} getTickersForCategory={getTickersForCategory} currentBalance={currentAccountSize} addTicker={addTicker} />;
-      case "converter": return <CurrencyConverter defaultFrom={activeAccount?.currency || "USD"} defaultTo={activeAccount?.currency === "USD" ? "AUD" : "USD"} />;
+      case "converter": return <RiskRewardCalculator accountSize={currentAccountSize} activeAccountCurrency={activeAccount?.currency || "USD"} />;
       case "goals": return <MyGoals defaultCurrency={activeAccount?.currency || "USD"} />;
       case "settings": return <AccountSettings />;
       default: return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} activeAccountId={activeAccountId} onNavigateToJournal={() => setActiveTab("journal")} />;

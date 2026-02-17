@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
+import calcStakingImg from "@/assets/calc-staking.jpg";
 
 const TIME_PERIODS = [
   { value: "days", label: "Days" },
@@ -70,16 +71,16 @@ const StakingCalculator = () => {
     <div className="space-y-4">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between bg-card border border-border rounded-lg px-5 py-4 hover:border-primary/40 transition-colors group"
+        className="w-full flex items-center justify-between bg-card border border-border rounded-lg px-5 py-4 hover:border-primary/40 transition-colors group overflow-hidden"
       >
-        <div className="flex items-center gap-3">
-          <Percent className="w-5 h-5 text-primary" />
+        <div className="flex items-center gap-3 flex-1 min-w-0">
+          <img src={calcStakingImg} alt="" className="w-12 h-12 rounded-lg object-cover shrink-0" />
           <div className="text-left">
             <h3 className="font-semibold text-foreground">🥩 Staking Calculator</h3>
             <p className="text-muted-foreground text-xs mt-0.5">Estimate future returns based on APR, amount, and time period</p>
           </div>
         </div>
-        {isOpen ? <ChevronDown className="w-5 h-5 text-muted-foreground" /> : <ChevronRight className="w-5 h-5 text-muted-foreground" />}
+        {isOpen ? <ChevronDown className="w-5 h-5 text-muted-foreground shrink-0" /> : <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />}
       </button>
 
       {isOpen && (
