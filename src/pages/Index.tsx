@@ -62,6 +62,8 @@ export interface CapitalAdjustment {
   userEmail?: string;
 }
 
+export type AddCapitalAdjustmentFn = (type: "deposit" | "withdrawal", amount: number, customDate?: string, memberEmail?: string) => void;
+
 const Index = () => {
   const { user, loading: authLoading } = useAuth();
   const {
