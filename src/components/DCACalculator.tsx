@@ -47,6 +47,7 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
   const [settingsId, setSettingsId] = useState<string | null>(null);
   const [selectedAsset, setSelectedAsset] = useState<string | null>(null);
   const [assetsExpanded, setAssetsExpanded] = useState(true);
+  const [step1Expanded, setStep1Expanded] = useState(true);
 
   // Load existing DCA settings
   useEffect(() => {
@@ -66,6 +67,7 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
         setInitialInput(String(data.initial_balance));
         setHasSet(Number(data.initial_balance) > 0);
         setIsLocked(Number(data.initial_balance) > 0);
+        if (Number(data.initial_balance) > 0) setStep1Expanded(false);
         setContributionAmount(String(data.contribution_amount));
         setFrequency(data.frequency as Frequency);
         setStartDate(data.start_date ? new Date(data.start_date + "T00:00:00") : undefined);
@@ -151,54 +153,84 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
         <p className="text-muted-foreground text-sm mt-1">Plan and track your DCA strategy</p>
       </div>
 
-      {/* Step 1: Set Initial Account Balance */}
-      <div className={`bg-card border-2 rounded-lg p-6 ${isLocked ? "border-profit/30" : "border-primary/30 glow-primary"}`}>
-        <div className="flex items-center justify-between mb-4">
+      {/* Step 1: Set Initial Account Balance - Collapsible */}
+      <div className={`bg-card border-2 rounded-lg overflow-hidden ${isLocked ? "border-profit/30" : "border-primary/30 glow-primary"}`}>
+        <button
+          onClick={() => setStep1Expanded(!step1Expanded)}
+          className="w-full flex items-center justify-between px-6 py-4 hover:bg-muted/30 transition-colors"
+        >
           <div className="flex items-center gap-2">
             <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">1</span>
             <h3 className="font-semibold text-foreground">Set Initial Account Balance</h3>
           </div>
-          {isLocked && (
-            <button
-              onClick={() => setIsLocked(false)}
-              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded border border-border hover:border-primary/50"
-            >
-              <Unlock className="w-3 h-3" />
-              Unlock to Edit
-            </button>
-          )}
-        </div>
-        <div className="flex gap-3 items-end">
-          <div className="flex-1">
-            <label className="text-sm text-muted-foreground block mb-1.5">Starting Account Balance ($)</label>
-            <input
-              type="number"
-              value={initialInput}
-              onChange={(e) => setInitialInput(e.target.value)}
-              placeholder="10000"
-              disabled={isLocked}
-              className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-            />
+          <div className="flex items-center gap-2">
+            {isLocked && (
+              <span className="flex items-center gap-1 text-xs text-profit bg-profit/10 border border-profit/20 px-2 py-0.5 rounded-full">
+                <Lock className="w-3 h-3" />
+                Locked
+              </span>
+            )}
+            {step1Expanded
+              ? <ChevronDown className="w-4 h-4 text-muted-foreground" />
+              : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
           </div>
-          {!isLocked ? (
-            <button
-              onClick={handleSetInitial}
-              className="flex items-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              {hasSet ? "Update & Lock" : "Set & Lock"}
-            </button>
-          ) : (
-            <div className="flex items-center gap-1.5 px-5 py-2.5 bg-profit/10 text-profit border border-profit/20 rounded-lg text-sm font-medium whitespace-nowrap">
-              <Lock className="w-3.5 h-3.5" />
-              Locked
+        </button>
+
+        {/* Collapsed summary */}
+        {isLocked && !step1Expanded && (
+          <div className="px-6 pb-4">
+            <p className="text-xs font-mono text-profit">
+              🔒 Initial balance set to ${initialBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            </p>
+          </div>
+        )}
+
+        {step1Expanded && (
+          <div className="px-6 pb-6 space-y-4">
+            {isLocked && (
+              <div className="flex justify-end">
+                <button
+                  onClick={() => setIsLocked(false)}
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded border border-border hover:border-primary/50"
+                >
+                  <Unlock className="w-3 h-3" />
+                  Unlock to Edit
+                </button>
+              </div>
+            )}
+            <div className="flex gap-3 items-end">
+              <div className="flex-1">
+                <label className="text-sm text-muted-foreground block mb-1.5">Starting Account Balance ($)</label>
+                <input
+                  type="number"
+                  value={initialInput}
+                  onChange={(e) => setInitialInput(e.target.value)}
+                  placeholder="10000"
+                  disabled={isLocked}
+                  className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                />
+              </div>
+              {!isLocked ? (
+                <button
+                  onClick={() => { handleSetInitial(); setStep1Expanded(false); }}
+                  className="flex items-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  {hasSet ? "Update & Lock" : "Set & Lock"}
+                </button>
+              ) : (
+                <div className="flex items-center gap-1.5 px-5 py-2.5 bg-profit/10 text-profit border border-profit/20 rounded-lg text-sm font-medium whitespace-nowrap">
+                  <Lock className="w-3.5 h-3.5" />
+                  Locked
+                </div>
+              )}
             </div>
-          )}
-        </div>
-        {hasSet && (
-          <p className={`text-xs mt-2 font-mono ${isLocked ? "text-profit" : "text-muted-foreground"}`}>
-            {isLocked ? "🔒" : "🔓"} Initial balance set to ${initialBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-          </p>
+            {hasSet && (
+              <p className={`text-xs mt-2 font-mono ${isLocked ? "text-profit" : "text-muted-foreground"}`}>
+                {isLocked ? "🔒" : "🔓"} Initial balance set to ${initialBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              </p>
+            )}
+          </div>
         )}
       </div>
 
