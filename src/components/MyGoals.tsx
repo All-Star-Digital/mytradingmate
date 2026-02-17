@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, ImagePlus, X } from "lucide-react";
+import { CalendarIcon, ImagePlus, X, Pencil, Trash2, Clock } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -63,13 +63,13 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const [monthlyIncome, setMonthlyIncome] = useState("");
   const [targetDate, setTargetDate] = useState<Date | undefined>();
   const [meaning, setMeaning] = useState("");
-  const [selectedDreams, setSelectedDreams] = useState<string[]>([]);
+  const [selectedDreams, setSelectedDreams] = useState<Record<string, string>>({}); // label -> ISO timestamp
   const [dreamAnswers, setDreamAnswers] = useState<Record<string, string>>({});
   const [dreamImages, setDreamImages] = useState<Record<string, string>>({});
   const [uploadingFor, setUploadingFor] = useState<string | null>(null);
-  const [selectedFreedoms, setSelectedFreedoms] = useState<string[]>([]);
+  const [selectedFreedoms, setSelectedFreedoms] = useState<Record<string, string>>({}); // label -> ISO timestamp
   const [freedomAnswers, setFreedomAnswers] = useState<Record<string, string>>({});
-  const [customDreams, setCustomDreams] = useState<{ label: string; answer: string; image?: string }[]>([]);
+  const [customDreams, setCustomDreams] = useState<{ label: string; answer: string; image?: string; addedAt: string }[]>([]);
   const [customDreamInput, setCustomDreamInput] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const customFileInputRef = useRef<HTMLInputElement>(null);
@@ -121,15 +121,36 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
 
 
   const toggleDream = (label: string) => {
-    setSelectedDreams(prev =>
-      prev.includes(label) ? prev.filter(d => d !== label) : [...prev, label]
-    );
+    setSelectedDreams(prev => {
+      if (prev[label]) {
+        const next = { ...prev };
+        delete next[label];
+        return next;
+      }
+      return { ...prev, [label]: new Date().toISOString() };
+    });
+  };
+
+  const removeDream = (label: string) => {
+    setSelectedDreams(prev => { const n = { ...prev }; delete n[label]; return n; });
+    setDreamAnswers(prev => { const n = { ...prev }; delete n[label]; return n; });
+    setDreamImages(prev => { const n = { ...prev }; delete n[label]; return n; });
   };
 
   const toggleFreedom = (label: string) => {
-    setSelectedFreedoms(prev =>
-      prev.includes(label) ? prev.filter(f => f !== label) : [...prev, label]
-    );
+    setSelectedFreedoms(prev => {
+      if (prev[label]) {
+        const next = { ...prev };
+        delete next[label];
+        return next;
+      }
+      return { ...prev, [label]: new Date().toISOString() };
+    });
+  };
+
+  const removeFreedom = (label: string) => {
+    setSelectedFreedoms(prev => { const n = { ...prev }; delete n[label]; return n; });
+    setFreedomAnswers(prev => { const n = { ...prev }; delete n[label]; return n; });
   };
 
   const updateDreamAnswer = (label: string, answer: string) => {
@@ -323,7 +344,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-3">
             {DREAM_PROMPTS.map(dream => {
-              const isSelected = selectedDreams.includes(dream.label);
+              const isSelected = !!selectedDreams[dream.label];
               return (
                 <button
                   key={dream.label}
@@ -342,9 +363,9 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
           </div>
 
           {/* Follow-up questions for selected dreams */}
-          {selectedDreams.length > 0 && (
+          {Object.keys(selectedDreams).length > 0 && (
             <div className="space-y-3 pt-2">
-              {selectedDreams.map(dreamLabel => {
+              {Object.entries(selectedDreams).map(([dreamLabel, timestamp]) => {
                 const dream = DREAM_PROMPTS.find(d => d.label === dreamLabel);
                 if (!dream) return null;
                 const imageUrl = dreamImages[dreamLabel];
@@ -353,9 +374,22 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                     key={dreamLabel}
                     className={`rounded-xl border p-4 space-y-3 bg-gradient-to-r ${dream.color}`}
                   >
-                    <p className={`text-sm font-semibold ${dream.textColor}`}>
-                      {dream.question}
-                    </p>
+                    <div className="flex items-center justify-between">
+                      <p className={`text-sm font-semibold ${dream.textColor}`}>
+                        {dream.question}
+                      </p>
+                      <button
+                        onClick={() => removeDream(dreamLabel)}
+                        className="p-1 rounded-md text-muted-foreground hover:text-destructive transition-colors"
+                        title="Remove dream"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                      <Clock className="w-3 h-3" />
+                      <span>Added {format(new Date(timestamp), "dd MMM yyyy 'at' h:mm a")}</span>
+                    </div>
                     <Textarea
                       placeholder={dream.placeholder}
                       value={dreamAnswers[dreamLabel] || ""}
@@ -422,10 +456,15 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                     </p>
                     <button
                       onClick={() => setCustomDreams(prev => prev.filter((_, i) => i !== idx))}
-                      className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                      className="p-1 rounded-md text-muted-foreground hover:text-destructive transition-colors"
+                      title="Remove dream"
                     >
-                      ✕ Remove
+                      <Trash2 className="w-4 h-4" />
                     </button>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                    <Clock className="w-3 h-3" />
+                    <span>Added {format(new Date(cd.addedAt), "dd MMM yyyy 'at' h:mm a")}</span>
                   </div>
                   <p className="text-xs text-muted-foreground">Tell us more — what does this dream look like and how would it feel? 💭</p>
                   <Textarea
@@ -489,7 +528,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
               onChange={e => setCustomDreamInput(e.target.value)}
               onKeyDown={e => {
                 if (e.key === "Enter" && customDreamInput.trim()) {
-                  setCustomDreams(prev => [...prev, { label: customDreamInput.trim(), answer: "" }]);
+                  setCustomDreams(prev => [...prev, { label: customDreamInput.trim(), answer: "", addedAt: new Date().toISOString() }]);
                   setCustomDreamInput("");
                 }
               }}
@@ -498,7 +537,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
             <button
               onClick={() => {
                 if (customDreamInput.trim()) {
-                  setCustomDreams(prev => [...prev, { label: customDreamInput.trim(), answer: "" }]);
+                  setCustomDreams(prev => [...prev, { label: customDreamInput.trim(), answer: "", addedAt: new Date().toISOString() }]);
                   setCustomDreamInput("");
                 }
               }}
@@ -527,7 +566,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {FREEDOM_PROMPTS.map(item => {
-              const isSelected = selectedFreedoms.includes(item.label);
+              const isSelected = !!selectedFreedoms[item.label];
               return (
                 <button
                   key={item.label}
@@ -547,9 +586,9 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
           </div>
 
           {/* Follow-up questions for selected freedoms */}
-          {selectedFreedoms.length > 0 && (
+          {Object.keys(selectedFreedoms).length > 0 && (
             <div className="space-y-3 pt-2">
-              {selectedFreedoms.map(freedomLabel => {
+              {Object.entries(selectedFreedoms).map(([freedomLabel, timestamp]) => {
                 const freedom = FREEDOM_PROMPTS.find(f => f.label === freedomLabel);
                 if (!freedom) return null;
                 return (
@@ -557,9 +596,22 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                     key={freedomLabel}
                     className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 space-y-2"
                   >
-                    <p className="text-sm font-semibold text-amber-400">
-                      {freedom.question}
-                    </p>
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm font-semibold text-amber-400">
+                        {freedom.question}
+                      </p>
+                      <button
+                        onClick={() => removeFreedom(freedomLabel)}
+                        className="p-1 rounded-md text-muted-foreground hover:text-destructive transition-colors"
+                        title="Remove"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                      <Clock className="w-3 h-3" />
+                      <span>Added {format(new Date(timestamp), "dd MMM yyyy 'at' h:mm a")}</span>
+                    </div>
                     <Textarea
                       placeholder={freedom.placeholder}
                       value={freedomAnswers[freedomLabel] || ""}
