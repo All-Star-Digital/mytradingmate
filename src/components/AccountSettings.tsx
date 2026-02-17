@@ -125,7 +125,7 @@ const AccountSettings = () => {
     const load = async () => {
       const { data } = await supabase
         .from("profiles")
-        .select("display_name, default_risk_percent, preferred_assets, notifications_enabled, avatar_url, default_currency")
+        .select("display_name, default_risk_percent, preferred_assets, notifications_enabled, avatar_url, default_currency, date_of_birth, gender")
         .eq("user_id", user.id)
         .single();
       if (data) {
@@ -135,6 +135,15 @@ const AccountSettings = () => {
         setPreferredAssets((data as any).preferred_assets || []);
         setNotificationsEnabled((data as any).notifications_enabled ?? true);
         setDefaultCurrency((data as any).default_currency || "");
+        if ((data as any).date_of_birth) {
+          setDateOfBirth(new Date((data as any).date_of_birth + "T00:00:00"));
+        }
+        if ((data as any).gender) {
+          setGender((data as any).gender);
+          if ((data as any).date_of_birth && (data as any).gender) {
+            setDobGenderLocked(true);
+          }
+        }
       }
       // Load saved section order from localStorage
       const savedOrder = localStorage.getItem(`profile-section-order-${user.id}`);
@@ -175,6 +184,8 @@ const AccountSettings = () => {
         preferred_assets: preferredAssets,
         notifications_enabled: notificationsEnabled,
         default_currency: defaultCurrency,
+        date_of_birth: dateOfBirth ? format(dateOfBirth, "yyyy-MM-dd") : null,
+        gender: gender,
       } as any)
       .eq("user_id", user.id);
 
