@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { CURRENCY_SYMBOL_MAP, getCurrencySymbol } from "@/lib/currencyUtils";
 
 interface AssetRecord {
   id: string;
@@ -26,6 +27,7 @@ interface AssetRecord {
   value_date: string;
   current_value_dollar: number;
   percent_change: number;
+  purchase_currency: string;
 }
 
 const ASSET_TYPES = ["Crypto", "Shares", "Gold", "Silver", "Real Estate", "Other"];
@@ -38,6 +40,8 @@ const ASSET_EMOJIS: Record<string, string> = {
   "Real Estate": "🏠",
   Other: "📦",
 };
+
+const CURRENCIES = Object.keys(CURRENCY_SYMBOL_MAP);
 
 const AssetValueCalculator = () => {
   const { user } = useAuth();
@@ -59,6 +63,10 @@ const AssetValueCalculator = () => {
   const [currentPrice, setCurrentPrice] = useState("");
   const [valueDate, setValueDate] = useState<Date>(new Date());
   const [savedRecords, setSavedRecords] = useState<AssetRecord[]>([]);
+  const [purchaseCurrency, setPurchaseCurrency] = useState("USD");
+  const [displayCurrency, setDisplayCurrency] = useState("USD");
+  const [exchangeRate, setExchangeRate] = useState<number | null>(null);
+  const [loadingRate, setLoadingRate] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -67,6 +75,26 @@ const AssetValueCalculator = () => {
       fetchSavedOtherAssets();
     }
   }, [user]);
+
+  // Fetch exchange rate when display currency differs from purchase currency
+  useEffect(() => {
+    if (displayCurrency === purchaseCurrency) {
+      setExchangeRate(1);
+      return;
+    }
+    const fetchRate = async () => {
+      setLoadingRate(true);
+      try {
+        const res = await fetch(`https://api.frankfurter.app/latest?from=${purchaseCurrency}&to=${displayCurrency}`);
+        const data = await res.json();
+        setExchangeRate(data.rates?.[displayCurrency] ?? null);
+      } catch {
+        setExchangeRate(null);
+      }
+      setLoadingRate(false);
+    };
+    fetchRate();
+  }, [purchaseCurrency, displayCurrency]);
 
   const fetchSavedTickers = async () => {
     if (!user) return;
@@ -112,7 +140,7 @@ const AssetValueCalculator = () => {
       .select("*")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
-    if (data) setSavedRecords(data);
+    if (data) setSavedRecords(data as unknown as AssetRecord[]);
   };
 
   const totalCost = useMemo(() => {
@@ -171,6 +199,7 @@ const AssetValueCalculator = () => {
       value_date: format(valueDate, "yyyy-MM-dd"),
       current_value_dollar: currentTotalValue,
       percent_change: percentChange,
+      purchase_currency: purchaseCurrency,
     });
     if (error) {
       toast.error("Failed to save record");
@@ -205,24 +234,26 @@ const AssetValueCalculator = () => {
   };
 
   const getPriceLabel = () => {
+    const sym = getCurrencySymbol(purchaseCurrency);
     switch (assetType) {
-      case "Crypto": return "Token Purchase Price";
-      case "Shares": return "Purchase Price Per Share";
-      case "Gold": return `Purchase Price Per ${unit === "oz" ? "Ounce" : "Gram"}`;
-      case "Silver": return `Purchase Price Per ${unit === "oz" ? "Ounce" : "Gram"}`;
-      case "Real Estate": return "Purchase Price";
-      default: return "Purchase Price";
+      case "Crypto": return `Token Purchase Price (${sym})`;
+      case "Shares": return `Purchase Price Per Share (${sym})`;
+      case "Gold": return `Purchase Price Per ${unit === "oz" ? "Ounce" : "Gram"} (${sym})`;
+      case "Silver": return `Purchase Price Per ${unit === "oz" ? "Ounce" : "Gram"} (${sym})`;
+      case "Real Estate": return `Purchase Price (${sym})`;
+      default: return `Purchase Price (${sym})`;
     }
   };
 
   const getCurrentPriceLabel = () => {
+    const sym = getCurrencySymbol(purchaseCurrency);
     switch (assetType) {
-      case "Crypto": return "Current Token Price";
-      case "Shares": return "Current Share Price";
-      case "Gold": return `Current Gold Price Per ${unit === "oz" ? "Ounce" : "Gram"}`;
-      case "Silver": return `Current Silver Price Per ${unit === "oz" ? "Ounce" : "Gram"}`;
-      case "Real Estate": return "Current Property Value";
-      default: return "Current Price";
+      case "Crypto": return `Current Token Price (${sym})`;
+      case "Shares": return `Current Share Price (${sym})`;
+      case "Gold": return `Current Gold Price Per ${unit === "oz" ? "Ounce" : "Gram"} (${sym})`;
+      case "Silver": return `Current Silver Price Per ${unit === "oz" ? "Ounce" : "Gram"} (${sym})`;
+      case "Real Estate": return `Current Property Value (${sym})`;
+      default: return `Current Price (${sym})`;
     }
   };
 
@@ -233,6 +264,11 @@ const AssetValueCalculator = () => {
       default: return "Asset Name";
     }
   };
+
+  const pSym = getCurrencySymbol(purchaseCurrency);
+  const dSym = getCurrencySymbol(displayCurrency);
+  const rate = exchangeRate ?? 1;
+  const showConverted = displayCurrency !== purchaseCurrency && exchangeRate !== null;
 
   return (
     <div className="space-y-4">
@@ -340,6 +376,21 @@ const AssetValueCalculator = () => {
             </div>
           )}
 
+          {/* Purchase Currency */}
+          <div className="space-y-2">
+            <Label>Purchase Currency</Label>
+            <Select value={purchaseCurrency} onValueChange={setPurchaseCurrency}>
+              <SelectTrigger>
+                <SelectValue>{getCurrencySymbol(purchaseCurrency)} {purchaseCurrency}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {CURRENCIES.map((c) => (
+                  <SelectItem key={c} value={c}>{getCurrencySymbol(c)} {c}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           {/* Purchase Price */}
           <div className="space-y-2">
             <Label>{getPriceLabel()}</Label>
@@ -372,7 +423,14 @@ const AssetValueCalculator = () => {
           {totalCost > 0 && (
             <div className="bg-muted/50 rounded-lg p-3 text-sm">
               <span className="text-muted-foreground">Total Purchase Cost:</span>{" "}
-              <span className="font-bold font-mono text-foreground">${totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              <span className="font-bold font-mono text-foreground">
+                {pSym}{totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+              {showConverted && (
+                <span className="text-muted-foreground ml-2">
+                  ≈ {dSym}{(totalCost * rate).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+              )}
             </div>
           )}
 
@@ -401,23 +459,54 @@ const AssetValueCalculator = () => {
               </Popover>
             </div>
 
+            {/* Display Currency */}
+            <div className="space-y-2">
+              <Label>View Value In</Label>
+              <Select value={displayCurrency} onValueChange={setDisplayCurrency}>
+                <SelectTrigger>
+                  <SelectValue>{getCurrencySymbol(displayCurrency)} {displayCurrency}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {CURRENCIES.map((c) => (
+                    <SelectItem key={c} value={c}>{getCurrencySymbol(c)} {c}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {loadingRate && <p className="text-xs text-muted-foreground">Fetching rate...</p>}
+              {showConverted && !loadingRate && (
+                <p className="text-xs text-muted-foreground">
+                  1 {purchaseCurrency} = {rate.toFixed(4)} {displayCurrency}
+                </p>
+              )}
+            </div>
+
             {/* Results */}
             {currentTotalValue > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="bg-muted/50 rounded-lg p-3">
-                  <p className="text-xs text-muted-foreground mb-1">Current Value</p>
+                  <p className="text-xs text-muted-foreground mb-1">Current Value ({purchaseCurrency})</p>
                   <p className="text-lg font-bold font-mono text-foreground">
-                    ${currentTotalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {pSym}{currentTotalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
+                  {showConverted && (
+                    <p className="text-sm font-mono text-muted-foreground mt-0.5">
+                      ≈ {dSym}{(currentTotalValue * rate).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {displayCurrency}
+                    </p>
+                  )}
                 </div>
                 <div className="bg-muted/50 rounded-lg p-3">
-                  <p className="text-xs text-muted-foreground mb-1">Change</p>
+                  <p className="text-xs text-muted-foreground mb-1">Change ({purchaseCurrency})</p>
                   <p className={cn("text-lg font-bold font-mono", dollarChange >= 0 ? "text-profit" : "text-loss")}>
-                    {dollarChange >= 0 ? "+" : ""}${dollarChange.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {dollarChange >= 0 ? "+" : ""}{pSym}{Math.abs(dollarChange).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     <span className="text-sm ml-2">
                       ({percentChange >= 0 ? "+" : ""}{percentChange.toFixed(2)}%)
                     </span>
                   </p>
+                  {showConverted && (
+                    <p className={cn("text-sm font-mono mt-0.5", dollarChange >= 0 ? "text-profit/70" : "text-loss/70")}>
+                      ≈ {dollarChange >= 0 ? "+" : ""}{dSym}{Math.abs(dollarChange * rate).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {displayCurrency}
+                    </p>
+                  )}
                 </div>
               </div>
             )}
@@ -436,12 +525,14 @@ const AssetValueCalculator = () => {
               <div className="space-y-2 max-h-64 overflow-y-auto">
                 {savedRecords.map((r) => {
                   const displayType = r.asset_type === "Other" && r.custom_type_name ? r.custom_type_name : r.asset_type === "Real Estate" && r.custom_type_name ? `Real Estate - ${r.custom_type_name}` : r.asset_type;
+                  const recSym = getCurrencySymbol(r.purchase_currency || "USD");
                   return (
                     <div key={r.id} className="flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2 text-sm">
                       <div className="flex-1 min-w-0">
                         <span className="font-medium text-foreground">{r.ticker}</span>
                         <span className="text-muted-foreground ml-2">({displayType})</span>
                         <span className="text-muted-foreground ml-2">×{r.quantity}{r.unit ? ` ${r.unit}` : ""}</span>
+                        <span className="text-muted-foreground ml-1 text-xs">{r.purchase_currency || "USD"}</span>
                         <span className={cn("ml-2 font-mono font-bold", r.percent_change >= 0 ? "text-profit" : "text-loss")}>
                           {r.percent_change >= 0 ? "+" : ""}{r.percent_change.toFixed(2)}%
                         </span>
