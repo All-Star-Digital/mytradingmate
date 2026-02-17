@@ -68,7 +68,7 @@ const RiskRewardCalculator = ({ accountSize = 0 }: RiskRewardCalculatorProps) =>
         </div>
       )}
 
-      {/* Crypto Token Purchase - Collapsible */}
+      {/* Crypto / Share Purchase - Collapsible */}
       <button
         onClick={() => setShowTokenPurchase(!showTokenPurchase)}
         className="w-full flex items-center justify-between bg-card border border-border rounded-lg px-5 py-4 hover:border-primary/40 transition-colors group"
@@ -76,8 +76,8 @@ const RiskRewardCalculator = ({ accountSize = 0 }: RiskRewardCalculatorProps) =>
         <div className="flex items-center gap-3">
           <Coins className="w-5 h-5 text-primary" />
           <div className="text-left">
-            <h3 className="font-semibold text-foreground">Crypto Token Purchase</h3>
-            <p className="text-muted-foreground text-xs mt-0.5">Know exactly how many tokens to purchase with risked capital</p>
+            <h3 className="font-semibold text-foreground">Crypto / Share Purchase</h3>
+            <p className="text-muted-foreground text-xs mt-0.5">Know exactly how many tokens / shares to purchase with risked capital</p>
           </div>
         </div>
         {showTokenPurchase ? <ChevronDown className="w-5 h-5 text-muted-foreground" /> : <ChevronRight className="w-5 h-5 text-muted-foreground" />}
