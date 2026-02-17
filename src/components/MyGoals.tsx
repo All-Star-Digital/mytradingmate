@@ -3,6 +3,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 
 const CURRENCIES = [
   { code: "USD", symbol: "$", flag: "🇺🇸" },
@@ -17,19 +23,19 @@ const CURRENCIES = [
   { code: "HKD", symbol: "HK$", flag: "🇭🇰" },
 ];
 
-const DREAM_PROMPTS = [
-  { emoji: "🏖️", label: "Dream Holiday", color: "from-cyan-500/20 to-blue-500/20 border-cyan-500/30", textColor: "text-cyan-400" },
-  { emoji: "🏡", label: "Dream Home", color: "from-green-500/20 to-emerald-500/20 border-green-500/30", textColor: "text-green-400" },
-  { emoji: "🚗", label: "Dream Car", color: "from-orange-500/20 to-amber-500/20 border-orange-500/30", textColor: "text-orange-400" },
-  { emoji: "💼", label: "Quit My Job", color: "from-purple-500/20 to-violet-500/20 border-purple-500/30", textColor: "text-purple-400" },
-  { emoji: "🧘", label: "No More Stress", color: "from-pink-500/20 to-rose-500/20 border-pink-500/30", textColor: "text-pink-400" },
-  { emoji: "👨‍👩‍👧‍👦", label: "Family Security", color: "from-yellow-500/20 to-amber-500/20 border-yellow-500/30", textColor: "text-yellow-400" },
-  { emoji: "🌍", label: "Travel The World", color: "from-teal-500/20 to-cyan-500/20 border-teal-500/30", textColor: "text-teal-400" },
-  { emoji: "📚", label: "Financial Education", color: "from-indigo-500/20 to-blue-500/20 border-indigo-500/30", textColor: "text-indigo-400" },
-  { emoji: "🎓", label: "Kids' Education", color: "from-sky-500/20 to-blue-500/20 border-sky-500/30", textColor: "text-sky-400" },
-  { emoji: "🏄", label: "Live By The Beach", color: "from-blue-500/20 to-sky-500/20 border-blue-500/30", textColor: "text-blue-400" },
-  { emoji: "🎸", label: "Follow My Passion", color: "from-red-500/20 to-rose-500/20 border-red-500/30", textColor: "text-red-400" },
-  { emoji: "🤲", label: "Give Back / Charity", color: "from-lime-500/20 to-green-500/20 border-lime-500/30", textColor: "text-lime-400" },
+const DREAM_PROMPTS: { emoji: string; label: string; color: string; textColor: string; question: string; placeholder: string }[] = [
+  { emoji: "🏖️", label: "Dream Holiday", color: "from-cyan-500/20 to-blue-500/20 border-cyan-500/30", textColor: "text-cyan-400", question: "🌴 Where will you go and why?", placeholder: "e.g. Maldives — crystal clear water, overwater bungalow, total peace..." },
+  { emoji: "🏡", label: "Dream Home", color: "from-green-500/20 to-emerald-500/20 border-green-500/30", textColor: "text-green-400", question: "🏠 Describe your dream home. Where is it? What does it look like?", placeholder: "e.g. A modern farmhouse on acreage with mountain views, huge kitchen, wrap-around porch..." },
+  { emoji: "🚗", label: "Dream Car", color: "from-orange-500/20 to-amber-500/20 border-orange-500/30", textColor: "text-orange-400", question: "🏎️ What car would you drive? How would it feel behind the wheel?", placeholder: "e.g. Porsche 911 GT3 — the sound of that engine, weekend drives on the coast..." },
+  { emoji: "💼", label: "Quit My Job", color: "from-purple-500/20 to-violet-500/20 border-purple-500/30", textColor: "text-purple-400", question: "🎉 What would it feel like to hand in your resignation? What would that day look like?", placeholder: "e.g. Walking out with a smile, no alarm the next morning, finally free to build my own future..." },
+  { emoji: "🧘", label: "No More Stress", color: "from-pink-500/20 to-rose-500/20 border-pink-500/30", textColor: "text-pink-400", question: "😌 What does a stress-free life look like for you? What would change?", placeholder: "e.g. Sleeping through the night, no Sunday scaries, choosing peace over pressure..." },
+  { emoji: "👨‍👩‍👧‍👦", label: "Family Security", color: "from-yellow-500/20 to-amber-500/20 border-yellow-500/30", textColor: "text-yellow-400", question: "❤️ What does financial security mean for your family? How would their lives change?", placeholder: "e.g. Kids never worry about money, family holidays every year, parents fully taken care of..." },
+  { emoji: "🌍", label: "Travel The World", color: "from-teal-500/20 to-cyan-500/20 border-teal-500/30", textColor: "text-teal-400", question: "✈️ Where would you go first? What experiences are on your bucket list?", placeholder: "e.g. Start in Japan during cherry blossom season, then Europe by train, then South America..." },
+  { emoji: "📚", label: "Financial Education", color: "from-indigo-500/20 to-blue-500/20 border-indigo-500/30", textColor: "text-indigo-400", question: "🧠 What would you learn? How would better knowledge change your trading?", placeholder: "e.g. Master options strategies, attend trading bootcamps, learn from the best mentors..." },
+  { emoji: "🎓", label: "Kids' Education", color: "from-sky-500/20 to-blue-500/20 border-sky-500/30", textColor: "text-sky-400", question: "👩‍🎓 What kind of education do you dream of for your kids?", placeholder: "e.g. Best private school, university fund fully covered, study abroad if they want..." },
+  { emoji: "🏄", label: "Live By The Beach", color: "from-blue-500/20 to-sky-500/20 border-blue-500/30", textColor: "text-blue-400", question: "🌊 Where is your dream beach? What would your daily life look like there?", placeholder: "e.g. Byron Bay — morning surf, coffee by the ocean, trading with the waves in the background..." },
+  { emoji: "🎸", label: "Follow My Passion", color: "from-red-500/20 to-rose-500/20 border-red-500/30", textColor: "text-red-400", question: "🔥 What passion would you finally pursue full-time?", placeholder: "e.g. Start a music studio, paint every day, build that app I've been dreaming of..." },
+  { emoji: "🤲", label: "Give Back / Charity", color: "from-lime-500/20 to-green-500/20 border-lime-500/30", textColor: "text-lime-400", question: "💚 How would you give back? What cause is close to your heart?", placeholder: "e.g. Build a school in my hometown, fund scholarships, support animal rescue shelters..." },
 ];
 
 const FREEDOM_PROMPTS = [
@@ -51,8 +57,10 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const [currency, setCurrency] = useState(defaultCurrency);
   const [goalAmount, setGoalAmount] = useState("");
   const [monthlyIncome, setMonthlyIncome] = useState("");
+  const [targetDate, setTargetDate] = useState<Date | undefined>();
   const [meaning, setMeaning] = useState("");
   const [selectedDreams, setSelectedDreams] = useState<string[]>([]);
+  const [dreamAnswers, setDreamAnswers] = useState<Record<string, string>>({});
   const [selectedFreedoms, setSelectedFreedoms] = useState<string[]>([]);
   const [customDream, setCustomDream] = useState("");
 
@@ -69,6 +77,29 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
       prev.includes(label) ? prev.filter(f => f !== label) : [...prev, label]
     );
   };
+
+  const updateDreamAnswer = (label: string, answer: string) => {
+    setDreamAnswers(prev => ({ ...prev, [label]: answer }));
+  };
+
+  // Calculate months based on target date if set
+  const getTimeframeInfo = () => {
+    if (targetDate) {
+      const now = new Date();
+      const diffMs = targetDate.getTime() - now.getTime();
+      const diffMonths = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24 * 30.44)));
+      const diffYears = (diffMonths / 12).toFixed(1);
+      const requiredMonthly = goalAmount ? (parseFloat(goalAmount) / diffMonths) : 0;
+      return { months: diffMonths, years: diffYears, requiredMonthly };
+    }
+    if (goalAmount && monthlyIncome) {
+      const months = Math.ceil(parseFloat(goalAmount) / parseFloat(monthlyIncome));
+      return { months, years: (months / 12).toFixed(1), requiredMonthly: parseFloat(monthlyIncome) };
+    }
+    return null;
+  };
+
+  const timeframe = getTimeframeInfo();
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -120,6 +151,37 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
             </div>
           </div>
 
+          {/* Target Date Selector */}
+          <div>
+            <label className="text-sm font-medium text-foreground mb-1.5 block">
+              📅 When do you want to achieve this by?
+            </label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className={cn(
+                    "w-full justify-start text-left font-normal bg-muted border-border",
+                    !targetDate && "text-muted-foreground"
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {targetDate ? format(targetDate, "PPP") : <span>Pick your target date...</span>}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={targetDate}
+                  onSelect={setTargetDate}
+                  disabled={(date) => date < new Date()}
+                  initialFocus
+                  className={cn("p-3 pointer-events-auto")}
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+
           <div>
             <label className="text-sm font-medium text-foreground mb-1.5 block">
               💵 Monthly income goal
@@ -138,15 +200,30 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
             </div>
           </div>
 
-          {goalAmount && monthlyIncome && (
-            <div className="rounded-xl bg-primary/10 border border-primary/20 p-4 text-center space-y-1">
-              <p className="text-sm text-muted-foreground">Months to reach your goal</p>
+          {timeframe && goalAmount && (
+            <div className="rounded-xl bg-primary/10 border border-primary/20 p-4 text-center space-y-2">
+              {targetDate && (
+                <p className="text-xs text-muted-foreground">
+                  🎯 Target: <span className="text-foreground font-medium">{format(targetDate, "PPP")}</span>
+                </p>
+              )}
+              <p className="text-sm text-muted-foreground">
+                {targetDate ? "Time to achieve your goal" : "Months to reach your goal"}
+              </p>
               <p className="text-3xl font-bold text-primary">
-                {Math.ceil(parseFloat(goalAmount) / parseFloat(monthlyIncome))} months 📅
+                {timeframe.months} months 📅
               </p>
               <p className="text-xs text-muted-foreground">
-                ({(parseFloat(goalAmount) / parseFloat(monthlyIncome) / 12).toFixed(1)} years)
+                ({timeframe.years} years)
               </p>
+              {targetDate && goalAmount && (
+                <div className="pt-2 border-t border-primary/10">
+                  <p className="text-xs text-muted-foreground">You'll need to earn</p>
+                  <p className="text-lg font-bold text-primary">
+                    {currencySymbol}{timeframe.requiredMonthly.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}/month 💪
+                  </p>
+                </div>
+              )}
             </div>
           )}
         </CardContent>
@@ -182,7 +259,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
             Tap the dreams that fire you up! Select as many as you want 🔥
           </p>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-3">
             {DREAM_PROMPTS.map(dream => {
               const isSelected = selectedDreams.includes(dream.label);
@@ -202,7 +279,34 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
               );
             })}
           </div>
-          <div className="mt-4">
+
+          {/* Follow-up questions for selected dreams */}
+          {selectedDreams.length > 0 && (
+            <div className="space-y-3 pt-2">
+              {selectedDreams.map(dreamLabel => {
+                const dream = DREAM_PROMPTS.find(d => d.label === dreamLabel);
+                if (!dream) return null;
+                return (
+                  <div
+                    key={dreamLabel}
+                    className={`rounded-xl border p-4 space-y-2 bg-gradient-to-r ${dream.color}`}
+                  >
+                    <p className={`text-sm font-semibold ${dream.textColor}`}>
+                      {dream.question}
+                    </p>
+                    <Textarea
+                      placeholder={dream.placeholder}
+                      value={dreamAnswers[dreamLabel] || ""}
+                      onChange={e => updateDreamAnswer(dreamLabel, e.target.value)}
+                      className="bg-background/50 border-border min-h-[80px] text-sm"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div>
             <Input
               placeholder="✍️ Add your own dream..."
               value={customDream}
