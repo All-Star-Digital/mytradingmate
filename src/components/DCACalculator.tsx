@@ -238,7 +238,7 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
       <div className={`bg-card border-2 rounded-lg overflow-hidden ${contributionLocked ? "border-profit/30" : "border-border"}`}>
         {/* Header - always visible, clickable to expand/collapse when locked */}
         <button
-          onClick={() => contributionLocked ? setContributionExpanded(!contributionExpanded) : setContributionExpanded(true)}
+          onClick={() => setContributionExpanded(!contributionExpanded)}
           className="w-full flex items-center justify-between px-6 py-4 hover:bg-muted/30 transition-colors"
         >
           <div className="flex items-center gap-2">
@@ -252,11 +252,10 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
                 Active
               </span>
             )}
-            {contributionLocked && (
-              contributionExpanded
-                ? <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                : <ChevronRight className="w-4 h-4 text-muted-foreground" />
-            )}
+            {contributionExpanded
+              ? <ChevronDown className="w-4 h-4 text-muted-foreground" />
+              : <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            }
           </div>
         </button>
 
