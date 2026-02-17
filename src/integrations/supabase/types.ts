@@ -366,9 +366,11 @@ export type Database = {
         Row: {
           avatar_url: string
           created_at: string
+          date_of_birth: string | null
           default_currency: string
           default_risk_percent: number
           display_name: string
+          gender: string
           id: string
           last_password_changed_at: string
           notifications_enabled: boolean
@@ -378,9 +380,11 @@ export type Database = {
         Insert: {
           avatar_url?: string
           created_at?: string
+          date_of_birth?: string | null
           default_currency?: string
           default_risk_percent?: number
           display_name?: string
+          gender?: string
           id?: string
           last_password_changed_at?: string
           notifications_enabled?: boolean
@@ -390,9 +394,11 @@ export type Database = {
         Update: {
           avatar_url?: string
           created_at?: string
+          date_of_birth?: string | null
           default_currency?: string
           default_risk_percent?: number
           display_name?: string
+          gender?: string
           id?: string
           last_password_changed_at?: string
           notifications_enabled?: boolean
