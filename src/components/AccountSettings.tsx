@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Sun, Moon, User, Bell, BellOff, Target, Save, Check, KeyRound, Smile, ChevronDown, Pencil, Lock } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { Sun, Moon, User, Bell, BellOff, Target, Save, Check, KeyRound, Smile, ChevronDown, Pencil, Lock, GripVertical, ArrowUp, ArrowDown } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,26 +39,54 @@ const ASSET_EMOJIS: Record<string, string> = {
   Forex: "💱", Commodities: "🛢️", Bonds: "📜", Other: "📦",
 };
 
-interface SectionProps {
+const DEFAULT_SECTION_ORDER = ["profile-picture", "appearance", "profile", "password", "trading", "notifications"];
+
+interface CollapsibleSectionProps {
   title: string;
   icon: React.ReactNode;
   emoji: string;
   children: React.ReactNode;
   defaultOpen?: boolean;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
+  isReordering?: boolean;
 }
 
-const CollapsibleSection = ({ title, icon, emoji, children, defaultOpen = true }: SectionProps) => {
+const CollapsibleSection = ({ title, icon, emoji, children, defaultOpen = true, onMoveUp, onMoveDown, canMoveUp, canMoveDown, isReordering }: CollapsibleSectionProps) => {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <div className="bg-card border border-border rounded-lg overflow-hidden">
-        <CollapsibleTrigger className="w-full flex items-center justify-between p-6 cursor-pointer hover:bg-muted/50 transition-colors">
-          <div className="flex items-center gap-2">
-            {icon}
-            <h3 className="font-semibold text-foreground">{emoji} {title}</h3>
-          </div>
-          <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform duration-200", open && "rotate-180")} />
-        </CollapsibleTrigger>
+        <div className="flex items-center">
+          {isReordering && (
+            <div className="flex flex-col items-center gap-0.5 pl-2">
+              <button
+                onClick={onMoveUp}
+                disabled={!canMoveUp}
+                className="p-0.5 rounded hover:bg-muted transition-colors disabled:opacity-20"
+              >
+                <ArrowUp className="w-3.5 h-3.5 text-muted-foreground" />
+              </button>
+              <GripVertical className="w-3.5 h-3.5 text-muted-foreground/40" />
+              <button
+                onClick={onMoveDown}
+                disabled={!canMoveDown}
+                className="p-0.5 rounded hover:bg-muted transition-colors disabled:opacity-20"
+              >
+                <ArrowDown className="w-3.5 h-3.5 text-muted-foreground" />
+              </button>
+            </div>
+          )}
+          <CollapsibleTrigger className="flex-1 flex items-center justify-between p-6 cursor-pointer hover:bg-muted/50 transition-colors">
+            <div className="flex items-center gap-2">
+              {icon}
+              <h3 className="font-semibold text-foreground">{emoji} {title}</h3>
+            </div>
+            <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform duration-200", open && "rotate-180")} />
+          </CollapsibleTrigger>
+        </div>
         <CollapsibleContent>
           <div className="px-6 pb-6 space-y-4">
             {children}
@@ -89,6 +117,8 @@ const AccountSettings = () => {
   const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(undefined);
   const [gender, setGender] = useState<"male" | "female" | "">("");
   const [dobGenderLocked, setDobGenderLocked] = useState(false);
+  const [sectionOrder, setSectionOrder] = useState<string[]>(DEFAULT_SECTION_ORDER);
+  const [isReordering, setIsReordering] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -106,9 +136,32 @@ const AccountSettings = () => {
         setNotificationsEnabled((data as any).notifications_enabled ?? true);
         setDefaultCurrency((data as any).default_currency || "");
       }
+      // Load saved section order from localStorage
+      const savedOrder = localStorage.getItem(`profile-section-order-${user.id}`);
+      if (savedOrder) {
+        try {
+          const parsed = JSON.parse(savedOrder);
+          if (Array.isArray(parsed) && parsed.length === DEFAULT_SECTION_ORDER.length) {
+            setSectionOrder(parsed);
+          }
+        } catch {}
+      }
       setLoaded(true);
     };
     load();
+  }, [user]);
+
+  const moveSection = useCallback((index: number, direction: "up" | "down") => {
+    setSectionOrder(prev => {
+      const newOrder = [...prev];
+      const targetIndex = direction === "up" ? index - 1 : index + 1;
+      if (targetIndex < 0 || targetIndex >= newOrder.length) return prev;
+      [newOrder[index], newOrder[targetIndex]] = [newOrder[targetIndex], newOrder[index]];
+      if (user) {
+        localStorage.setItem(`profile-section-order-${user.id}`, JSON.stringify(newOrder));
+      }
+      return newOrder;
+    });
   }, [user]);
 
   const handleSave = async () => {
@@ -153,15 +206,20 @@ const AccountSettings = () => {
     );
   }
 
-  return (
-    <div className="space-y-6 max-w-2xl">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">✨ Customise My Profile</h2>
-        <p className="text-muted-foreground text-sm mt-1">🎨 Make your trading experience uniquely yours</p>
-      </div>
-
-      {/* Profile Picture */}
-      <CollapsibleSection title="Profile Picture" icon={null} emoji="🖼️" defaultOpen={true}>
+  const sectionMap: Record<string, React.ReactNode> = {
+    "profile-picture": (
+      <CollapsibleSection
+        key="profile-picture"
+        title="Profile Picture"
+        icon={null}
+        emoji="🖼️"
+        defaultOpen={true}
+        isReordering={isReordering}
+        canMoveUp={sectionOrder.indexOf("profile-picture") > 0}
+        canMoveDown={sectionOrder.indexOf("profile-picture") < sectionOrder.length - 1}
+        onMoveUp={() => moveSection(sectionOrder.indexOf("profile-picture"), "up")}
+        onMoveDown={() => moveSection(sectionOrder.indexOf("profile-picture"), "down")}
+      >
         {user && (
           <AvatarUpload
             userId={user.id}
@@ -171,12 +229,18 @@ const AccountSettings = () => {
           />
         )}
       </CollapsibleSection>
-
-      {/* Appearance */}
+    ),
+    "appearance": (
       <CollapsibleSection
+        key="appearance"
         title="Appearance"
         icon={theme === "dark" ? <Moon className="w-5 h-5 text-primary" /> : <Sun className="w-5 h-5 text-primary" />}
         emoji="🎨"
+        isReordering={isReordering}
+        canMoveUp={sectionOrder.indexOf("appearance") > 0}
+        canMoveDown={sectionOrder.indexOf("appearance") < sectionOrder.length - 1}
+        onMoveUp={() => moveSection(sectionOrder.indexOf("appearance"), "up")}
+        onMoveDown={() => moveSection(sectionOrder.indexOf("appearance"), "down")}
       >
         <div className="flex gap-3">
           <button
@@ -201,9 +265,19 @@ const AccountSettings = () => {
           </button>
         </div>
       </CollapsibleSection>
-
-      {/* Profile Info */}
-      <CollapsibleSection title="Profile" icon={<User className="w-5 h-5 text-primary" />} emoji="👤">
+    ),
+    "profile": (
+      <CollapsibleSection
+        key="profile"
+        title="Profile"
+        icon={<User className="w-5 h-5 text-primary" />}
+        emoji="👤"
+        isReordering={isReordering}
+        canMoveUp={sectionOrder.indexOf("profile") > 0}
+        canMoveDown={sectionOrder.indexOf("profile") < sectionOrder.length - 1}
+        onMoveUp={() => moveSection(sectionOrder.indexOf("profile"), "up")}
+        onMoveDown={() => moveSection(sectionOrder.indexOf("profile"), "down")}
+      >
         <div>
           <label className="text-sm text-muted-foreground block mb-1.5">✏️ Display Name</label>
           <div className="relative">
@@ -266,7 +340,6 @@ const AccountSettings = () => {
           </div>
         ) : (
           <>
-            {/* Date of Birth */}
             <div>
               <label className="text-sm text-muted-foreground block mb-1.5">🎂 Date of Birth</label>
               <Popover>
@@ -300,8 +373,6 @@ const AccountSettings = () => {
                 </PopoverContent>
               </Popover>
             </div>
-
-            {/* Gender */}
             <div>
               <label className="text-sm text-muted-foreground block mb-2">⚧ Gender</label>
               <div className="flex gap-3">
@@ -338,9 +409,20 @@ const AccountSettings = () => {
           </>
         )}
       </CollapsibleSection>
-
-      {/* Change Password */}
-      <CollapsibleSection title="Change Password" icon={<KeyRound className="w-5 h-5 text-primary" />} emoji="🔐" defaultOpen={false}>
+    ),
+    "password": (
+      <CollapsibleSection
+        key="password"
+        title="Change Password"
+        icon={<KeyRound className="w-5 h-5 text-primary" />}
+        emoji="🔐"
+        defaultOpen={false}
+        isReordering={isReordering}
+        canMoveUp={sectionOrder.indexOf("password") > 0}
+        canMoveDown={sectionOrder.indexOf("password") < sectionOrder.length - 1}
+        onMoveUp={() => moveSection(sectionOrder.indexOf("password"), "up")}
+        onMoveDown={() => moveSection(sectionOrder.indexOf("password"), "down")}
+      >
         <div>
           <label className="text-sm text-muted-foreground block mb-1.5">🔑 New Password</label>
           <input
@@ -420,9 +502,19 @@ const AccountSettings = () => {
           {changingPassword ? "Changing..." : "🔐 Change Password"}
         </button>
       </CollapsibleSection>
-
-      {/* Trading Defaults */}
-      <CollapsibleSection title="Trading Defaults" icon={<Target className="w-5 h-5 text-primary" />} emoji="📐">
+    ),
+    "trading": (
+      <CollapsibleSection
+        key="trading"
+        title="Trading Defaults"
+        icon={<Target className="w-5 h-5 text-primary" />}
+        emoji="📐"
+        isReordering={isReordering}
+        canMoveUp={sectionOrder.indexOf("trading") > 0}
+        canMoveDown={sectionOrder.indexOf("trading") < sectionOrder.length - 1}
+        onMoveUp={() => moveSection(sectionOrder.indexOf("trading"), "up")}
+        onMoveDown={() => moveSection(sectionOrder.indexOf("trading"), "down")}
+      >
         <div>
           <label className="text-sm text-muted-foreground block mb-1.5">⚠️ Default Risk per Trade (%)</label>
           <input
@@ -468,9 +560,19 @@ const AccountSettings = () => {
           </div>
         </div>
       </CollapsibleSection>
-
-      {/* Notifications */}
-      <CollapsibleSection title="Notifications" icon={<Bell className="w-5 h-5 text-primary" />} emoji="🔔">
+    ),
+    "notifications": (
+      <CollapsibleSection
+        key="notifications"
+        title="Notifications"
+        icon={<Bell className="w-5 h-5 text-primary" />}
+        emoji="🔔"
+        isReordering={isReordering}
+        canMoveUp={sectionOrder.indexOf("notifications") > 0}
+        canMoveDown={sectionOrder.indexOf("notifications") < sectionOrder.length - 1}
+        onMoveUp={() => moveSection(sectionOrder.indexOf("notifications"), "up")}
+        onMoveDown={() => moveSection(sectionOrder.indexOf("notifications"), "down")}
+      >
         <button
           onClick={() => setNotificationsEnabled(!notificationsEnabled)}
           className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all border ${
@@ -491,6 +593,31 @@ const AccountSettings = () => {
           📬 Receive DCA reminders and trade alerts via push notifications
         </p>
       </CollapsibleSection>
+    ),
+  };
+
+  return (
+    <div className="space-y-6 max-w-2xl">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-foreground">✨ Customise My Profile</h2>
+          <p className="text-muted-foreground text-sm mt-1">🎨 Make your trading experience uniquely yours</p>
+        </div>
+        <button
+          onClick={() => setIsReordering(!isReordering)}
+          className={cn(
+            "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border",
+            isReordering
+              ? "bg-primary/10 border-primary/30 text-primary"
+              : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+          )}
+        >
+          <GripVertical className="w-3.5 h-3.5" />
+          {isReordering ? "Done" : "Reorder"}
+        </button>
+      </div>
+
+      {sectionOrder.map((sectionId) => sectionMap[sectionId])}
 
       {/* Save Button */}
       <button
