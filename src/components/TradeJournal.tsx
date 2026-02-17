@@ -76,8 +76,9 @@ interface TradeJournalProps {
   removeTicker: (tickerId: string) => Promise<void>;
   getTickersForCategory: (category: string) => CategoryTicker[];
   currentBalance?: number;
-  accounts?: { id: string; name: string; currency?: string }[];
+  accounts?: { id: string; name: string; currency?: string; bubbleColor?: string }[];
   activeAccountId?: string | null;
+  onSelectAccount?: (id: string) => void;
 }
 
 interface OptionStrategy {
@@ -89,7 +90,7 @@ const CURRENCY_SYMBOL_MAP: Record<string, string> = {
   USD: "$", EUR: "€", GBP: "£", AUD: "A$", CAD: "C$", JPY: "¥", CHF: "Fr", NZD: "NZ$", SGD: "S$", HKD: "HK$", INR: "₹", BRL: "R$", ZAR: "R", KRW: "₩", MXN: "Mex$",
 };
 
-const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTickers, addTicker, removeTicker, getTickersForCategory, currentBalance = 0, accounts = [], activeAccountId = null }: TradeJournalProps) => {
+const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTickers, addTicker, removeTicker, getTickersForCategory, currentBalance = 0, accounts = [], activeAccountId = null, onSelectAccount }: TradeJournalProps) => {
   const { user } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
@@ -496,6 +497,34 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
 
   return (
     <div className="space-y-6">
+      {/* Account bubbles */}
+      {accounts.length > 0 && (
+        <div className="flex items-center gap-2 flex-wrap">
+          {accounts.map((acc) => (
+            <button
+              key={acc.id}
+              onClick={() => { onSelectAccount?.(acc.id); setSelectedAccountId(acc.id); }}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all border ${
+                acc.id === activeAccountId
+                  ? "border-primary/30 text-primary"
+                  : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+              }`}
+              style={acc.id === activeAccountId && acc.bubbleColor
+                ? { backgroundColor: `hsl(${acc.bubbleColor} / 0.15)`, borderColor: `hsl(${acc.bubbleColor} / 0.5)` }
+                : acc.bubbleColor
+                ? { borderColor: `hsl(${acc.bubbleColor} / 0.4)`, backgroundColor: `hsl(${acc.bubbleColor} / 0.08)` }
+                : undefined
+              }
+            >
+              <span
+                className="w-2.5 h-2.5 rounded-full shrink-0"
+                style={{ backgroundColor: acc.bubbleColor ? `hsl(${acc.bubbleColor})` : 'hsl(var(--primary))' }}
+              />
+              {acc.name} <span className="text-[10px] opacity-60">({acc.currency || "USD"})</span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-foreground">📓 Trade Journal</h2>

@@ -149,7 +149,7 @@ const Index = () => {
           />
         );
       case "riskreward": return <RiskRewardCalculator accountSize={currentAccountSize} />;
-      case "journal": return <TradeJournal trades={trades} addTrade={addTrade} updateTrade={updateTrade} deleteTrade={deleteTrade} categoryTickers={categoryTickers} addTicker={addTicker} removeTicker={removeTicker} getTickersForCategory={getTickersForCategory} currentBalance={currentAccountSize} accounts={accounts} activeAccountId={activeAccountId} />;
+      case "journal": return <TradeJournal trades={trades} addTrade={addTrade} updateTrade={updateTrade} deleteTrade={deleteTrade} categoryTickers={categoryTickers} addTicker={addTicker} removeTicker={removeTicker} getTickersForCategory={getTickersForCategory} currentBalance={currentAccountSize} accounts={accounts} activeAccountId={activeAccountId} onSelectAccount={setActiveAccountId} />;
       case "dca": return <DCACalculator addTrade={addTrade} categoryTickers={categoryTickers} getTickersForCategory={getTickersForCategory} currentBalance={currentAccountSize} />;
       case "converter": return <CurrencyConverter defaultFrom={activeAccount?.currency || "USD"} defaultTo={activeAccount?.currency === "USD" ? "AUD" : "USD"} />;
       case "settings": return <AccountSettings />;
