@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CalendarIcon, ImagePlus, X, Pencil, Trash2, Clock, Plus, Flame, CheckCircle2 } from "lucide-react";
+import { CalendarIcon, ImagePlus, X, Pencil, Trash2, Clock, Plus, Flame, CheckCircle2, ChevronDown, ChevronRight } from "lucide-react";
 import { format, isToday, startOfWeek, endOfWeek, isWithinInterval } from "date-fns";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -113,6 +113,13 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const customFileInputRef = useRef<HTMLInputElement>(null);
   const [uploadingCustomIdx, setUploadingCustomIdx] = useState<number | null>(null);
+
+  // Section collapse states
+  const [magicNumberOpen, setMagicNumberOpen] = useState(true);
+  const [actionBreakdownOpen, setActionBreakdownOpen] = useState(true);
+  const [thoughtsOpen, setThoughtsOpen] = useState(true);
+  const [dreamsOpen, setDreamsOpen] = useState(true);
+  const [freedomOpen, setFreedomOpen] = useState(true);
 
   const currencySymbol = CURRENCIES.find(c => c.code === currency)?.symbol || "$";
 
@@ -287,14 +294,18 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
 
       {/* Goal Amount Card */}
       <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-primary/10">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-xl">
-            💰 What's Your Magic Number?
-          </CardTitle>
+        <CardHeader className="cursor-pointer select-none" onClick={() => setMagicNumberOpen(!magicNumberOpen)}>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2 text-xl">
+              💰 What's Your Magic Number?
+            </CardTitle>
+            {magicNumberOpen ? <ChevronDown className="w-5 h-5 text-muted-foreground" /> : <ChevronRight className="w-5 h-5 text-muted-foreground" />}
+          </div>
           <p className="text-sm text-muted-foreground">
             How much do you need to live off your trading income?
           </p>
         </CardHeader>
+        {magicNumberOpen && (
         <CardContent className="space-y-4">
           <div className="flex gap-3">
             <Select value={currency} onValueChange={setCurrency}>
@@ -402,19 +413,24 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
             </div>
           )}
         </CardContent>
+        )}
       </Card>
 
       {/* Action Breakdown Card */}
       {goalAmount && (
         <Card className="border-emerald-500/20 bg-gradient-to-br from-emerald-500/5 to-green-500/10">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-xl">
-              🔥 That's Awesome — Now How Do We Get There?
-            </CardTitle>
+          <CardHeader className="cursor-pointer select-none" onClick={() => setActionBreakdownOpen(!actionBreakdownOpen)}>
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2 text-xl">
+                🔥 That's Awesome — Now How Do We Get There?
+              </CardTitle>
+              {actionBreakdownOpen ? <ChevronDown className="w-5 h-5 text-muted-foreground" /> : <ChevronRight className="w-5 h-5 text-muted-foreground" />}
+            </div>
             <p className="text-sm text-muted-foreground">
               Let's break your big goal into bite-sized action steps 🧩
             </p>
           </CardHeader>
+          {actionBreakdownOpen && (
           <CardContent className="space-y-6">
             {/* 3-Month Goals */}
             <div className="space-y-3">
@@ -597,18 +613,23 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
               </p>
             </div>
           </CardContent>
+          )}
         </Card>
       )}
 
       <Card className="border-purple-500/20 bg-gradient-to-br from-purple-500/5 to-violet-500/10">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-xl">
-            💭 What Would It Mean To You?
-          </CardTitle>
+        <CardHeader className="cursor-pointer select-none" onClick={() => setThoughtsOpen(!thoughtsOpen)}>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2 text-xl">
+              💭 What Would It Mean To You?
+            </CardTitle>
+            {thoughtsOpen ? <ChevronDown className="w-5 h-5 text-muted-foreground" /> : <ChevronRight className="w-5 h-5 text-muted-foreground" />}
+          </div>
           <p className="text-sm text-muted-foreground">
             Close your eyes... imagine you've hit your goal. What does life look like? 🌅
           </p>
         </CardHeader>
+        {thoughtsOpen && (
         <CardContent className="space-y-4">
           {/* Existing thoughts */}
           {thoughts.map((t, idx) => (
@@ -694,18 +715,23 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
             </Button>
           </div>
         </CardContent>
+        )}
       </Card>
 
       {/* Dream Bubbles */}
       <Card className="border-cyan-500/20 bg-gradient-to-br from-cyan-500/5 to-teal-500/10">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-xl">
-            ✨ What Are You Dreaming Of?
-          </CardTitle>
+        <CardHeader className="cursor-pointer select-none" onClick={() => setDreamsOpen(!dreamsOpen)}>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2 text-xl">
+              ✨ What Are You Dreaming Of?
+            </CardTitle>
+            {dreamsOpen ? <ChevronDown className="w-5 h-5 text-muted-foreground" /> : <ChevronRight className="w-5 h-5 text-muted-foreground" />}
+          </div>
           <p className="text-sm text-muted-foreground">
             Tap the dreams that fire you up! Select as many as you want 🔥
           </p>
         </CardHeader>
+        {dreamsOpen && (
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-3">
             {DREAM_PROMPTS.map(dream => {
@@ -916,18 +942,23 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
             <p className="text-xs text-muted-foreground">Press Enter or + to add</p>
           )}
         </CardContent>
+        )}
       </Card>
 
       {/* Financial Freedom Prompts */}
       <Card className="border-amber-500/20 bg-gradient-to-br from-amber-500/5 to-yellow-500/10">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-xl">
-            🦋 What Does Financial Freedom Look Like?
-          </CardTitle>
+        <CardHeader className="cursor-pointer select-none" onClick={() => setFreedomOpen(!freedomOpen)}>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2 text-xl">
+              🦋 What Does Financial Freedom Look Like?
+            </CardTitle>
+            {freedomOpen ? <ChevronDown className="w-5 h-5 text-muted-foreground" /> : <ChevronRight className="w-5 h-5 text-muted-foreground" />}
+          </div>
           <p className="text-sm text-muted-foreground">
             Pick the ones that make your heart sing 💛
           </p>
         </CardHeader>
+        {freedomOpen && (
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {FREEDOM_PROMPTS.map(item => {
@@ -989,6 +1020,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
             </div>
           )}
         </CardContent>
+        )}
       </Card>
 
       {/* Motivational Footer */}
