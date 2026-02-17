@@ -132,6 +132,7 @@ const Index = () => {
     switch (activeTab) {
       case "dashboard": return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} activeAccountId={activeAccountId} onNavigateToJournal={() => setActiveTab("journal")} />;
       case "myaccounts":
+      case "capital":
         return (
           <MyAccounts
             accountSize={currentAccountSize}
@@ -149,6 +150,7 @@ const Index = () => {
             onDeleteAccount={deleteAccount}
             fetchAllAccountsData={fetchAllAccountsData}
             fetchAllAdjustments={fetchAllAdjustments}
+            autoShowCapital={activeTab === "capital"}
           />
         );
       case "riskreward": return <RiskRewardCalculator accountSize={currentAccountSize} activeAccountCurrency={activeAccount?.currency || "USD"} />;

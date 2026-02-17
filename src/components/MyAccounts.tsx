@@ -63,6 +63,7 @@ interface MyAccountsProps {
   onDeleteAccount: (id: string) => Promise<void>;
   fetchAllAccountsData: () => Promise<any[]>;
   fetchAllAdjustments: () => Promise<any[]>;
+  autoShowCapital?: boolean;
 }
 
 const MyAccounts = ({
@@ -81,11 +82,12 @@ const MyAccounts = ({
   onDeleteAccount,
   fetchAllAccountsData,
   fetchAllAdjustments,
+  autoShowCapital = false,
 }: MyAccountsProps) => {
   const activeAccount = accounts.find(a => a.id === activeAccountId);
   const activeCurrSym = getCurrencySymbol(activeAccount?.currency);
   const { user } = useAuth();
-  const [showCapitalMgmt, setShowCapitalMgmt] = useState(false);
+  const [showCapitalMgmt, setShowCapitalMgmt] = useState(autoShowCapital);
   const [capitalInput, setCapitalInput] = useState("");
   const [capitalAction, setCapitalAction] = useState<"deposit" | "withdrawal" | null>(null);
   const [paymentMode, setPaymentMode] = useState<PaymentMode | null>(null);
@@ -155,6 +157,10 @@ const MyAccounts = ({
   useEffect(() => {
     loadAccountSummaries();
   }, [loadAccountSummaries]);
+
+  useEffect(() => {
+    if (autoShowCapital) setShowCapitalMgmt(true);
+  }, [autoShowCapital]);
 
   // Fetch which accounts are shared
   useEffect(() => {
