@@ -6,12 +6,26 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, ImagePlus, X, Pencil, Trash2, Clock } from "lucide-react";
-import { format } from "date-fns";
+import { Checkbox } from "@/components/ui/checkbox";
+import { CalendarIcon, ImagePlus, X, Pencil, Trash2, Clock, Plus, Flame, CheckCircle2 } from "lucide-react";
+import { format, isToday, startOfWeek, endOfWeek, isWithinInterval } from "date-fns";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+
+interface ActionItem {
+  id: string;
+  text: string;
+  completed: boolean;
+  completedAt?: string;
+  createdAt: string;
+}
+
+interface CompletionLog {
+  date: string; // ISO date string (YYYY-MM-DD)
+  type: "weekly" | "daily";
+}
 
 const CURRENCIES = [
   { code: "USD", symbol: "$", flag: "🇺🇸" },
@@ -68,9 +82,12 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const [editingThoughtText, setEditingThoughtText] = useState("");
   const [confirmDeleteThoughtIdx, setConfirmDeleteThoughtIdx] = useState<number | null>(null);
   const [quarterlyGoals, setQuarterlyGoals] = useState<[string, string, string]>(["", "", ""]);
+  const [weeklyItems, setWeeklyItems] = useState<ActionItem[]>([]);
+  const [dailyItems, setDailyItems] = useState<ActionItem[]>([]);
+  const [newWeeklyItem, setNewWeeklyItem] = useState("");
+  const [newDailyItem, setNewDailyItem] = useState("");
+  const [completionLog, setCompletionLog] = useState<CompletionLog[]>([]);
   const [monthlyAction, setMonthlyAction] = useState("");
-  const [weeklyAction, setWeeklyAction] = useState("");
-  const [dailyAction, setDailyAction] = useState("");
   const [selectedDreams, setSelectedDreams] = useState<Record<string, string>>({}); // label -> ISO timestamp
   const [dreamAnswers, setDreamAnswers] = useState<Record<string, string>>({});
   const [dreamImages, setDreamImages] = useState<Record<string, string>>({});
@@ -168,6 +185,60 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const updateFreedomAnswer = (label: string, answer: string) => {
     setFreedomAnswers(prev => ({ ...prev, [label]: answer }));
   };
+
+  // Action item helpers
+  const addItem = (type: "weekly" | "daily", text: string) => {
+    const item: ActionItem = { id: crypto.randomUUID(), text: text.trim(), completed: false, createdAt: new Date().toISOString() };
+    if (type === "weekly") { setWeeklyItems(prev => [...prev, item]); setNewWeeklyItem(""); }
+    else { setDailyItems(prev => [...prev, item]); setNewDailyItem(""); }
+    toast.success("Action item added ✅");
+  };
+
+  const toggleItem = (type: "weekly" | "daily", id: string) => {
+    const setter = type === "weekly" ? setWeeklyItems : setDailyItems;
+    setter(prev => {
+      const updated = prev.map(item =>
+        item.id === id ? { ...item, completed: !item.completed, completedAt: !item.completed ? new Date().toISOString() : undefined } : item
+      );
+      // Check if all items now complete
+      const allDone = updated.length > 0 && updated.every(i => i.completed);
+      if (allDone) {
+        const todayStr = format(new Date(), "yyyy-MM-dd");
+        setCompletionLog(prev => {
+          if (!prev.some(l => l.date === todayStr && l.type === type)) {
+            toast.success(type === "weekly" ? "Weekly goals smashed! 🎯🔥" : "Daily goals crushed! ⚡🔥");
+            return [...prev, { date: todayStr, type }];
+          }
+          return prev;
+        });
+      }
+      return updated;
+    });
+  };
+
+  const removeItem = (type: "weekly" | "daily", id: string) => {
+    const setter = type === "weekly" ? setWeeklyItems : setDailyItems;
+    setter(prev => prev.filter(i => i.id !== id));
+  };
+
+  // Streak calculation
+  const calculateStreak = (type: "weekly" | "daily") => {
+    const logs = completionLog.filter(l => l.type === type).map(l => l.date).sort().reverse();
+    if (logs.length === 0) return 0;
+    let streak = 0;
+    const today = new Date();
+    for (let i = 0; i < 365; i++) {
+      const checkDate = new Date(today);
+      checkDate.setDate(today.getDate() - i);
+      const dateStr = format(checkDate, "yyyy-MM-dd");
+      if (logs.includes(dateStr)) { streak++; }
+      else if (i > 0) break; // allow today to not yet be done
+    }
+    return streak;
+  };
+
+  const dailyStreak = calculateStreak("daily");
+  const weeklyStreak = calculateStreak("weekly");
 
   // Calculate months based on target date if set
   const getTimeframeInfo = () => {
@@ -372,33 +443,138 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
               />
             </div>
 
-            {/* This Week */}
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold text-amber-400 flex items-center gap-2">
-                📋 This Week
-                <span className="text-[10px] text-muted-foreground font-normal">— Break it down further</span>
-              </h3>
-              <Textarea
-                placeholder="e.g. Review 10 backtested setups, study 2 chart patterns, set up watchlist for the week..."
-                value={weeklyAction}
-                onChange={e => setWeeklyAction(e.target.value)}
-                className="bg-muted border-border min-h-[70px] text-sm"
-              />
+            {/* This Week - Checklist */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-amber-400 flex items-center gap-2">
+                  📋 This Week
+                  <span className="text-[10px] text-muted-foreground font-normal">— Break it down further</span>
+                </h3>
+                {weeklyStreak > 0 && (
+                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20">
+                    <Flame className="w-3.5 h-3.5 text-amber-400" />
+                    <span className="text-xs font-bold text-amber-400">{weeklyStreak} week streak</span>
+                  </div>
+                )}
+              </div>
+              {weeklyItems.map(item => (
+                <div key={item.id} className={cn(
+                  "flex items-center gap-3 rounded-lg border p-3 transition-all",
+                  item.completed ? "bg-amber-500/5 border-amber-500/20 opacity-70" : "bg-muted border-border"
+                )}>
+                  <Checkbox
+                    checked={item.completed}
+                    onCheckedChange={() => toggleItem("weekly", item.id)}
+                    className="border-amber-500/50 data-[state=checked]:bg-amber-500 data-[state=checked]:border-amber-500"
+                  />
+                  <span className={cn("flex-1 text-sm", item.completed && "line-through text-muted-foreground")}>{item.text}</span>
+                  {item.completedAt && (
+                    <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3 text-amber-400" />
+                      {format(new Date(item.completedAt), "dd MMM")}
+                    </span>
+                  )}
+                  <button onClick={() => removeItem("weekly", item.id)} className="p-1 text-muted-foreground hover:text-destructive transition-colors">
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+              <div className="flex gap-2">
+                <Input
+                  placeholder="e.g. Review 10 backtested setups..."
+                  value={newWeeklyItem}
+                  onChange={e => setNewWeeklyItem(e.target.value)}
+                  onKeyDown={e => e.key === "Enter" && newWeeklyItem.trim() && addItem("weekly", newWeeklyItem)}
+                  className="bg-muted border-border text-sm"
+                />
+                <Button size="sm" variant="outline" disabled={!newWeeklyItem.trim()} onClick={() => addItem("weekly", newWeeklyItem)} className="border-amber-500/30 text-amber-400 hover:bg-amber-500/10">
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+              {weeklyItems.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
+                    <div className="h-full rounded-full bg-amber-500 transition-all duration-500" style={{ width: `${(weeklyItems.filter(i => i.completed).length / weeklyItems.length) * 100}%` }} />
+                  </div>
+                  <span className="text-[10px] text-muted-foreground font-medium">{weeklyItems.filter(i => i.completed).length}/{weeklyItems.length}</span>
+                </div>
+              )}
             </div>
 
-            {/* Today */}
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold text-rose-400 flex items-center gap-2">
-                ⚡ Today
-                <span className="text-[10px] text-muted-foreground font-normal">— One step right now</span>
-              </h3>
-              <Textarea
-                placeholder="e.g. Journal yesterday's trade, review my risk rules, study 1 chart setup..."
-                value={dailyAction}
-                onChange={e => setDailyAction(e.target.value)}
-                className="bg-muted border-border min-h-[60px] text-sm"
-              />
+            {/* Today - Checklist */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-rose-400 flex items-center gap-2">
+                  ⚡ Today
+                  <span className="text-[10px] text-muted-foreground font-normal">— One step right now</span>
+                </h3>
+                {dailyStreak > 0 && (
+                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/20">
+                    <Flame className="w-3.5 h-3.5 text-rose-400" />
+                    <span className="text-xs font-bold text-rose-400">{dailyStreak} day streak</span>
+                  </div>
+                )}
+              </div>
+              {dailyItems.map(item => (
+                <div key={item.id} className={cn(
+                  "flex items-center gap-3 rounded-lg border p-3 transition-all",
+                  item.completed ? "bg-rose-500/5 border-rose-500/20 opacity-70" : "bg-muted border-border"
+                )}>
+                  <Checkbox
+                    checked={item.completed}
+                    onCheckedChange={() => toggleItem("daily", item.id)}
+                    className="border-rose-500/50 data-[state=checked]:bg-rose-500 data-[state=checked]:border-rose-500"
+                  />
+                  <span className={cn("flex-1 text-sm", item.completed && "line-through text-muted-foreground")}>{item.text}</span>
+                  {item.completedAt && (
+                    <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3 text-rose-400" />
+                      {format(new Date(item.completedAt), "h:mm a")}
+                    </span>
+                  )}
+                  <button onClick={() => removeItem("daily", item.id)} className="p-1 text-muted-foreground hover:text-destructive transition-colors">
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+              <div className="flex gap-2">
+                <Input
+                  placeholder="e.g. Journal yesterday's trade..."
+                  value={newDailyItem}
+                  onChange={e => setNewDailyItem(e.target.value)}
+                  onKeyDown={e => e.key === "Enter" && newDailyItem.trim() && addItem("daily", newDailyItem)}
+                  className="bg-muted border-border text-sm"
+                />
+                <Button size="sm" variant="outline" disabled={!newDailyItem.trim()} onClick={() => addItem("daily", newDailyItem)} className="border-rose-500/30 text-rose-400 hover:bg-rose-500/10">
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+              {dailyItems.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
+                    <div className="h-full rounded-full bg-rose-500 transition-all duration-500" style={{ width: `${(dailyItems.filter(i => i.completed).length / dailyItems.length) * 100}%` }} />
+                  </div>
+                  <span className="text-[10px] text-muted-foreground font-medium">{dailyItems.filter(i => i.completed).length}/{dailyItems.length}</span>
+                </div>
+              )}
             </div>
+
+            {/* Streak Summary */}
+            {(dailyStreak > 0 || weeklyStreak > 0) && (
+              <div className="rounded-xl bg-gradient-to-r from-amber-500/10 via-rose-500/10 to-purple-500/10 border border-amber-500/20 p-4 text-center space-y-1">
+                <div className="flex items-center justify-center gap-2">
+                  <Flame className="w-5 h-5 text-amber-400" />
+                  <span className="text-sm font-bold text-foreground">You're on fire!</span>
+                  <Flame className="w-5 h-5 text-rose-400" />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {dailyStreak > 0 && <span className="text-rose-400 font-medium">{dailyStreak} day{dailyStreak !== 1 ? "s" : ""}</span>}
+                  {dailyStreak > 0 && weeklyStreak > 0 && " · "}
+                  {weeklyStreak > 0 && <span className="text-amber-400 font-medium">{weeklyStreak} week{weeklyStreak !== 1 ? "s" : ""}</span>}
+                  {" "}of consistent action 🏆
+                </p>
+              </div>
+            )}
 
             {/* Motivational nudge */}
             <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 p-3 text-center">
