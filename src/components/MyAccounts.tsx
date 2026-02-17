@@ -12,7 +12,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { subscribeToPush, isPushSubscribed } from "@/lib/pushNotifications";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { CapitalAdjustment } from "@/pages/Index";
+import type { CapitalAdjustment, AddCapitalAdjustmentFn } from "@/pages/Index";
 import type { TradingAccount } from "@/hooks/useTradeData";
 
 type Frequency = "weekly" | "biweekly" | "monthly";
@@ -51,7 +51,7 @@ interface MyAccountsProps {
   accountSize: number;
   initialCapital: number;
   capitalAdjustments: CapitalAdjustment[];
-  addCapitalAdjustment: (type: "deposit" | "withdrawal", amount: number, customDate?: string) => void;
+  addCapitalAdjustment: AddCapitalAdjustmentFn;
   updateCapitalAdjustment: (adjId: number, type: "deposit" | "withdrawal", amount: number) => void;
   deleteCapitalAdjustment: (adjId: number) => void;
   totalPnl: number;
@@ -116,6 +116,8 @@ const MyAccounts = ({
   const [shareAccountId, setShareAccountId] = useState<string | null>(null);
   const [shareAccountName, setShareAccountName] = useState("");
   const [sharedAccountIds, setSharedAccountIds] = useState<Set<string>>(new Set());
+  const [sharedMembers, setSharedMembers] = useState<string[]>([]);
+  const [selectedMember, setSelectedMember] = useState<string>("");
   const loadAccountSummaries = useCallback(async () => {
     if (accounts.length === 0) return;
     const [allTrades, allAdj] = await Promise.all([
@@ -166,6 +168,45 @@ const MyAccounts = ({
     fetchSharedStatus();
   }, [user, accounts]);
 
+  // Fetch shared members for the active account
+  useEffect(() => {
+    if (!user || !activeAccountId || !sharedAccountIds.has(activeAccountId)) {
+      setSharedMembers([]);
+      setSelectedMember(user?.email || "");
+      return;
+    }
+    const fetchMembers = async () => {
+      // Get the account owner email
+      const { data: accData } = await supabase
+        .from("trading_accounts")
+        .select("user_id")
+        .eq("id", activeAccountId)
+        .single();
+
+      const { data: shares } = await supabase
+        .from("account_shares")
+        .select("shared_with_email, owner_id")
+        .eq("account_id", activeAccountId)
+        .eq("status", "accepted");
+
+      const members = new Set<string>();
+      // Add current user
+      if (user.email) members.add(user.email);
+      // Add shared members' emails
+      if (shares) {
+        (shares as any[]).forEach(s => {
+          if (s.shared_with_email) members.add(s.shared_with_email);
+        });
+      }
+      // If the current user is a shared user (not owner), also add the owner's email
+      // We can't easily get owner email without a profiles lookup, but the owner is the logged in user if they own it
+      // For simplicity, the members list will show all known emails from the share records
+      setSharedMembers(Array.from(members));
+      setSelectedMember(user.email || "");
+    };
+    fetchMembers();
+  }, [user, activeAccountId, sharedAccountIds]);
+  const isActiveAccountShared = activeAccountId ? sharedAccountIds.has(activeAccountId) : false;
   const isProfit = accountSize >= initialCapital;
 
   const handleAdjustment = () => {
@@ -173,12 +214,13 @@ const MyAccounts = ({
     const amount = parseFloat(capitalInput);
     if (isNaN(amount) || amount <= 0) return;
     const dateStr = oneOffDate ? format(oneOffDate, "yyyy-MM-dd") : undefined;
-    addCapitalAdjustment(capitalAction, amount, dateStr);
+    const memberEmail = isActiveAccountShared ? selectedMember : undefined;
+    addCapitalAdjustment(capitalAction, amount, dateStr, memberEmail);
     setCapitalInput("");
     setCapitalAction(null);
     setPaymentMode(null);
     setOneOffDate(new Date());
-    toast.success(`${capitalAction === "deposit" ? "Deposit" : "Withdrawal"} of ${getCurrencySymbol(accounts.find(a => a.id === activeAccountId)?.currency)}${amount.toLocaleString(undefined, { minimumFractionDigits: 2 })} confirmed.`);
+    toast.success(`${capitalAction === "deposit" ? "Deposit" : "Withdrawal"} of ${getCurrencySymbol(accounts.find(a => a.id === activeAccountId)?.currency)}${amount.toLocaleString(undefined, { minimumFractionDigits: 2 })} confirmed${memberEmail ? ` for ${memberEmail}` : ""}.`);
   };
 
   const handleLockRecurring = async () => {
@@ -515,6 +557,36 @@ const MyAccounts = ({
                         acc.id === activeAccountId ? "bg-primary" : "bg-muted-foreground/40"
                       )} />
                       {acc.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Member selector for shared accounts */}
+            {isActiveAccountShared && sharedMembers.length > 1 && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">👤</span>
+                  <p className="text-sm font-medium text-foreground">Who is this transaction for?</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {sharedMembers.map((email) => (
+                    <button
+                      key={email}
+                      onClick={() => setSelectedMember(email)}
+                      className={cn(
+                        "flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all border",
+                        selectedMember === email
+                          ? "bg-primary/10 text-primary border-primary/30"
+                          : "bg-muted text-muted-foreground border-border hover:border-primary/20 hover:text-foreground"
+                      )}
+                    >
+                      <span className={cn(
+                        "w-2 h-2 rounded-full",
+                        selectedMember === email ? "bg-primary" : "bg-muted-foreground/40"
+                      )} />
+                      {email === user?.email ? `${email} (Me)` : email}
                     </button>
                   ))}
                 </div>
