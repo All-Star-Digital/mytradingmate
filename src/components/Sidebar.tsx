@@ -101,9 +101,9 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                       : "text-muted-foreground hover:text-foreground hover:bg-accent"
                   )}
                 >
-                  <Settings className="w-3.5 h-3.5 shrink-0" />
-                  <span>Account Settings</span>
-                </button>
+                   <Settings className="w-3.5 h-3.5 shrink-0" />
+                   <span>Customise Profile</span>
+                 </button>
                 {/* New Account Setup */}
                 <button
                   onClick={() => {
