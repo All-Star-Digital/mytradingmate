@@ -1,4 +1,5 @@
 import { Plus, X, Clock, Settings, Trash2, CalendarIcon, ArrowRightLeft, Pencil } from "lucide-react";
+import LiveCryptoBanner from "@/components/LiveCryptoBanner";
 import TradeEditDialog from "@/components/TradeEditDialog";
 import { MiniCurrencyConverter } from "@/components/CurrencyConverter";
 import React, { useState, useMemo, useEffect } from "react";
@@ -1608,6 +1609,9 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
 
         return (
           <div className="space-y-6">
+            {/* Live Crypto Prices */}
+            <LiveCryptoBanner trades={allRegular} currencySymbol={currencySymbol} />
+
             {/* Holding Balance Bubble */}
             {totalHoldingValue > 0 && (
               <div className="flex items-center gap-3 flex-wrap">
