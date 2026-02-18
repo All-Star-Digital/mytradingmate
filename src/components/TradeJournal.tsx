@@ -1,6 +1,7 @@
 import { Plus, X, Clock, Settings, Trash2, CalendarIcon, ArrowRightLeft, Pencil } from "lucide-react";
 import LiveCryptoBanner from "@/components/LiveCryptoBanner";
 import LiveStockBanner from "@/components/LiveStockBanner";
+import LiveForexBanner from "@/components/LiveForexBanner";
 import TradeEditDialog from "@/components/TradeEditDialog";
 import { MiniCurrencyConverter } from "@/components/CurrencyConverter";
 import React, { useState, useMemo, useEffect } from "react";
@@ -1630,6 +1631,18 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
               onAddSymbol={(symbol) => addTicker("Stocks", symbol)}
               onRemoveSymbol={(symbol) => {
                 const ticker = getTickersForCategory("Stocks").find(t => t.ticker === symbol);
+                if (ticker) removeTicker(ticker.id);
+              }}
+            />
+
+            {/* Live Forex Prices */}
+            <LiveForexBanner
+              trades={allRegular}
+              currencySymbol={currencySymbol}
+              extraSymbols={getTickersForCategory("Forex").map(t => t.ticker)}
+              onAddSymbol={(symbol) => addTicker("Forex", symbol)}
+              onRemoveSymbol={(symbol) => {
+                const ticker = getTickersForCategory("Forex").find(t => t.ticker === symbol);
                 if (ticker) removeTicker(ticker.id);
               }}
             />
