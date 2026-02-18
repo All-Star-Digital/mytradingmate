@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Sun, Moon, User, Bell, BellOff, Target, Save, Check, KeyRound, Smile, ChevronDown, Pencil, Lock, GripVertical, ArrowUp, ArrowDown } from "lucide-react";
+import { Sun, Moon, User, Bell, BellOff, Target, Save, Check, KeyRound, Smile, ChevronDown, Lock, GripVertical, ArrowUp, ArrowDown } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -120,7 +120,9 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(undefined);
   const [gender, setGender] = useState<"male" | "female" | "">("");
-  const [dobGenderLocked, setDobGenderLocked] = useState(false);
+  const [profilePictureLocked, setProfilePictureLocked] = useState(false);
+  const [appearanceLocked, setAppearanceLocked] = useState(false);
+  const [profileLocked, setProfileLocked] = useState(false);
   const [tradingDefaultsLocked, setTradingDefaultsLocked] = useState(false);
   const [sectionOrder, setSectionOrder] = useState<string[]>(DEFAULT_SECTION_ORDER);
   const [isReordering, setIsReordering] = useState(false);
@@ -158,10 +160,17 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
         }
         if ((data as any).gender) {
           setGender((data as any).gender);
-          if ((data as any).date_of_birth && (data as any).gender) {
-            setDobGenderLocked(true);
-          }
         }
+        // Lock profile section if display name, DOB, and gender are all set
+        if ((data as any).display_name && (data as any).date_of_birth && (data as any).gender) {
+          setProfileLocked(true);
+        }
+        // Lock profile picture if avatar is set
+        if ((data as any).avatar_url) {
+          setProfilePictureLocked(true);
+        }
+        // Appearance is always set (theme), lock it on load
+        setAppearanceLocked(true);
       }
       // Load saved section order from localStorage
       const savedOrder = localStorage.getItem(`profile-section-order-${user.id}`);
@@ -218,10 +227,17 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
       if (defaultCurrency && onDefaultCurrencyChange) {
         onDefaultCurrencyChange(defaultCurrency);
       }
-      // Lock trading defaults if values are set
+      // Lock sections after save if values are set
       if (defaultCurrency && preferredAssets.length > 0) {
         setTradingDefaultsLocked(true);
       }
+      if (displayName && dateOfBirth && gender) {
+        setProfileLocked(true);
+      }
+      if (avatarUrl) {
+        setProfilePictureLocked(true);
+      }
+      setAppearanceLocked(true);
     }
   };
 
@@ -257,13 +273,38 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
         onMoveUp={() => moveSection(sectionOrder.indexOf("profile-picture"), "up")}
         onMoveDown={() => moveSection(sectionOrder.indexOf("profile-picture"), "down")}
       >
-        {user && (
-          <AvatarUpload
-            userId={user.id}
-            avatarUrl={avatarUrl}
-            displayName={displayName}
-            onAvatarChange={setAvatarUrl}
-          />
+        {profilePictureLocked ? (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3 bg-muted/50 border border-border rounded-lg px-4 py-3">
+              <Lock className="w-4 h-4 text-muted-foreground shrink-0" />
+              <div className="flex items-center gap-3">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="Avatar" className="w-10 h-10 rounded-full object-cover border border-border" />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-lg">
+                    {displayName ? displayName.charAt(0).toUpperCase() : "👤"}
+                  </div>
+                )}
+                <span className="text-sm text-foreground">Profile picture set</span>
+              </div>
+            </div>
+            <button
+              onClick={() => setProfilePictureLocked(false)}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border border-border text-muted-foreground hover:text-foreground hover:border-primary/20 transition-colors"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              Unlock to Edit
+            </button>
+          </div>
+        ) : (
+          user && (
+            <AvatarUpload
+              userId={user.id}
+              avatarUrl={avatarUrl}
+              displayName={displayName}
+              onAvatarChange={setAvatarUrl}
+            />
+          )
         )}
       </CollapsibleSection>
     ),
@@ -279,28 +320,46 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
         onMoveUp={() => moveSection(sectionOrder.indexOf("appearance"), "up")}
         onMoveDown={() => moveSection(sectionOrder.indexOf("appearance"), "down")}
       >
-        <div className="flex gap-3">
-          <button
-            onClick={() => setTheme("light")}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-medium transition-all border ${
-              theme === "light"
-                ? "bg-primary/10 border-primary/30 text-primary"
-                : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
-            }`}
-          >
-            ☀️ Light
-          </button>
-          <button
-            onClick={() => setTheme("dark")}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-medium transition-all border ${
-              theme === "dark"
-                ? "bg-primary/10 border-primary/30 text-primary"
-                : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
-            }`}
-          >
-            🌙 Dark
-          </button>
-        </div>
+        {appearanceLocked ? (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3 bg-muted/50 border border-border rounded-lg px-4 py-3">
+              <Lock className="w-4 h-4 text-muted-foreground shrink-0" />
+              <span className="text-sm text-foreground">
+                {theme === "dark" ? "🌙 Dark Mode" : "☀️ Light Mode"}
+              </span>
+            </div>
+            <button
+              onClick={() => setAppearanceLocked(false)}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border border-border text-muted-foreground hover:text-foreground hover:border-primary/20 transition-colors"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              Unlock to Edit
+            </button>
+          </div>
+        ) : (
+          <div className="flex gap-3">
+            <button
+              onClick={() => setTheme("light")}
+              className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-medium transition-all border ${
+                theme === "light"
+                  ? "bg-primary/10 border-primary/30 text-primary"
+                  : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+              }`}
+            >
+              ☀️ Light
+            </button>
+            <button
+              onClick={() => setTheme("dark")}
+              className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-medium transition-all border ${
+                theme === "dark"
+                  ? "bg-primary/10 border-primary/30 text-primary"
+                  : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+              }`}
+            >
+              🌙 Dark
+            </button>
+          </div>
+        )}
       </CollapsibleSection>
     ),
     "profile": (
@@ -315,68 +374,71 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
         onMoveUp={() => moveSection(sectionOrder.indexOf("profile"), "up")}
         onMoveDown={() => moveSection(sectionOrder.indexOf("profile"), "down")}
       >
-        <div>
-          <label className="text-sm text-muted-foreground block mb-1.5">✏️ Display Name</label>
-          <div className="relative">
-            <input
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Your display name (add emojis! 🚀)"
-              className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 pr-10 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-            />
-            <button
-              type="button"
-              onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md hover:bg-primary/10 transition-colors"
-            >
-              <Smile className="w-4 h-4 text-muted-foreground hover:text-primary" />
-            </button>
-            {showEmojiPicker && (
-              <EmojiPicker
-                onSelect={insertEmojiToName}
-                onClose={() => setShowEmojiPicker(false)}
-              />
-            )}
-          </div>
-        </div>
-        <div>
-          <label className="text-sm text-muted-foreground block mb-1.5">📧 Email</label>
-          <input
-            value={user?.email || ""}
-            disabled
-            className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground/60 text-sm disabled:cursor-not-allowed"
-          />
-          <p className="text-xs text-muted-foreground mt-1">🔒 Email cannot be changed</p>
-        </div>
-
-        {/* Date of Birth & Gender - with lock */}
-        {dobGenderLocked ? (
+        {profileLocked ? (
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <label className="text-sm text-muted-foreground">🎂 Date of Birth & Gender</label>
-              <button
-                onClick={() => setDobGenderLocked(false)}
-                className="flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 transition-colors"
-              >
-                <Pencil className="w-3.5 h-3.5" />
-                Edit
-              </button>
-            </div>
-            <div className="flex items-center gap-3 bg-muted/50 border border-border rounded-lg px-4 py-3">
-              <Lock className="w-4 h-4 text-muted-foreground shrink-0" />
-              <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
+            <div className="bg-muted/50 border border-border rounded-lg px-4 py-3 space-y-2">
+              <div className="flex items-center gap-2">
+                <Lock className="w-4 h-4 text-muted-foreground shrink-0" />
+                <span className="text-sm text-foreground font-medium">Profile Details</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-sm text-foreground pl-6">
+                <span>✏️ <strong>{displayName || "Not set"}</strong></span>
+                <span className="text-muted-foreground">•</span>
+                <span>📧 {user?.email || ""}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-sm text-foreground pl-6">
                 <span>📅 {dateOfBirth ? format(dateOfBirth, "PPP") : "Not set"}</span>
                 <span className="text-muted-foreground">•</span>
                 <span className={cn(
-                  gender === "male" ? "text-blue-500" : "text-pink-500"
+                  gender === "male" ? "text-blue-500" : gender === "female" ? "text-pink-500" : ""
                 )}>
-                  {gender === "male" ? "♂️ Male" : "♀️ Female"}
+                  {gender === "male" ? "♂️ Male" : gender === "female" ? "♀️ Female" : "Not set"}
                 </span>
               </div>
             </div>
+            <button
+              onClick={() => setProfileLocked(false)}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border border-border text-muted-foreground hover:text-foreground hover:border-primary/20 transition-colors"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              Unlock to Edit
+            </button>
           </div>
         ) : (
           <>
+            <div>
+              <label className="text-sm text-muted-foreground block mb-1.5">✏️ Display Name</label>
+              <div className="relative">
+                <input
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="Your display name (add emojis! 🚀)"
+                  className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 pr-10 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md hover:bg-primary/10 transition-colors"
+                >
+                  <Smile className="w-4 h-4 text-muted-foreground hover:text-primary" />
+                </button>
+                {showEmojiPicker && (
+                  <EmojiPicker
+                    onSelect={insertEmojiToName}
+                    onClose={() => setShowEmojiPicker(false)}
+                  />
+                )}
+              </div>
+            </div>
+            <div>
+              <label className="text-sm text-muted-foreground block mb-1.5">📧 Email</label>
+              <input
+                value={user?.email || ""}
+                disabled
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground/60 text-sm disabled:cursor-not-allowed"
+              />
+              <p className="text-xs text-muted-foreground mt-1">🔒 Email cannot be changed</p>
+            </div>
             <div>
               <label className="text-sm text-muted-foreground block mb-1.5">🎂 Date of Birth</label>
               <Popover>
@@ -396,10 +458,7 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
                   <Calendar
                     mode="single"
                     selected={dateOfBirth}
-                    onSelect={(date) => {
-                      setDateOfBirth(date);
-                      if (date && gender) setDobGenderLocked(true);
-                    }}
+                    onSelect={setDateOfBirth}
                     disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
                     initialFocus
                     className={cn("p-3 pointer-events-auto")}
@@ -414,10 +473,7 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
               <label className="text-sm text-muted-foreground block mb-2">⚧ Gender</label>
               <div className="flex gap-3">
                 <button
-                  onClick={() => {
-                    setGender("male");
-                    if (dateOfBirth) setDobGenderLocked(true);
-                  }}
+                  onClick={() => setGender("male")}
                   className={cn(
                     "flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-full text-sm font-medium transition-all border",
                     gender === "male"
@@ -428,10 +484,7 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
                   ♂️ Male
                 </button>
                 <button
-                  onClick={() => {
-                    setGender("female");
-                    if (dateOfBirth) setDobGenderLocked(true);
-                  }}
+                  onClick={() => setGender("female")}
                   className={cn(
                     "flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-full text-sm font-medium transition-all border",
                     gender === "female"
@@ -578,8 +631,8 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
               onClick={() => setTradingDefaultsLocked(false)}
               className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border border-border text-muted-foreground hover:text-foreground hover:border-primary/20 transition-colors"
             >
-              <Pencil className="w-3.5 h-3.5" />
-              Edit
+              <Lock className="w-3.5 h-3.5" />
+              Unlock to Edit
             </button>
           </div>
         ) : (
