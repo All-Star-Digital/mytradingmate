@@ -176,7 +176,7 @@ const Index = () => {
       case "dca": return <DCACalculator addTrade={addTrade} categoryTickers={categoryTickers} getTickersForCategory={getTickersForCategory} currentBalance={currentAccountSize} addTicker={addTicker} defaultCurrency={profileDefaultCurrency} />;
       case "converter": return <RiskRewardCalculator accountSize={currentAccountSize} activeAccountCurrency={activeAccount?.currency || profileDefaultCurrency} />;
       case "goals": return <MyGoals defaultCurrency={activeAccount?.currency || profileDefaultCurrency} />;
-      case "settings": return <AccountSettings />;
+      case "settings": return <AccountSettings onDefaultCurrencyChange={setProfileDefaultCurrency} />;
       default: return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} activeAccountId={activeAccountId} onNavigateToJournal={() => setActiveTab("journal")} defaultCurrency={profileDefaultCurrency} />;
     }
   };
