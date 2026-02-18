@@ -64,6 +64,7 @@ interface MyAccountsProps {
   fetchAllAccountsData: () => Promise<any[]>;
   fetchAllAdjustments: () => Promise<any[]>;
   autoShowCapital?: boolean;
+  defaultCurrency?: string;
 }
 
 const MyAccounts = ({
@@ -83,9 +84,10 @@ const MyAccounts = ({
   fetchAllAccountsData,
   fetchAllAdjustments,
   autoShowCapital = false,
+  defaultCurrency,
 }: MyAccountsProps) => {
   const activeAccount = accounts.find(a => a.id === activeAccountId);
-  const activeCurrSym = getCurrencySymbol(activeAccount?.currency);
+  const activeCurrSym = getCurrencySymbol(activeAccount?.currency || defaultCurrency);
   const { user } = useAuth();
   const [showCapitalMgmt, setShowCapitalMgmt] = useState(autoShowCapital);
   const [capitalInput, setCapitalInput] = useState("");
