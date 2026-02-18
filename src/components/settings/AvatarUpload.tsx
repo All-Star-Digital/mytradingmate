@@ -47,22 +47,23 @@ const AvatarUpload = ({ userId, avatarUrl, displayName, onAvatarChange }: Avatar
       return;
     }
 
-    const { data: { publicUrl } } = supabase.storage
-      .from("avatars")
-      .getPublicUrl(filePath);
-
-    const urlWithCacheBust = `${publicUrl}?t=${Date.now()}`;
+    // Store only the file path (bucket is private, use signed URLs to display)
+    const avatarPath = filePath;
 
     const { error: updateError } = await supabase
       .from("profiles")
-      .update({ avatar_url: urlWithCacheBust } as any)
+      .update({ avatar_url: avatarPath } as any)
       .eq("user_id", userId);
 
     setUploading(false);
     if (updateError) {
       toast.error("Failed to save avatar");
     } else {
-      onAvatarChange(urlWithCacheBust);
+      // Generate a signed URL for immediate display
+      const { data: signedData } = await supabase.storage
+        .from("avatars")
+        .createSignedUrl(avatarPath, 3600);
+      onAvatarChange(signedData?.signedUrl || "");
       toast.success("🖼️ Profile picture updated!");
     }
   };
