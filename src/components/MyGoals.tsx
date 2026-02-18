@@ -93,6 +93,64 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const [yearlyIncome, setYearlyIncome] = useState("");
   const [incomeEditSource, setIncomeEditSource] = useState<"monthly" | "yearly" | null>(null);
   const [targetDate, setTargetDate] = useState<Date | undefined>();
+  const [goalSettingsLoaded, setGoalSettingsLoaded] = useState(false);
+
+  // Sync currency with defaultCurrency prop when it changes (and user hasn't overridden)
+  useEffect(() => {
+    if (defaultCurrency && !goalSettingsLoaded) {
+      setCurrency(defaultCurrency);
+    }
+  }, [defaultCurrency]);
+
+  // Load magic number data from database
+  useEffect(() => {
+    if (!user) return;
+    const loadGoalSettings = async () => {
+      const { data } = await supabase
+        .from("goal_settings" as any)
+        .select("*")
+        .eq("user_id", user.id)
+        .single();
+      if (data) {
+        const d = data as any;
+        setCurrency(d.currency || defaultCurrency);
+        setMonthlyIncome(d.monthly_income || "");
+        setYearlyIncome(d.yearly_income || "");
+        setTargetDate(d.target_date ? new Date(d.target_date + "T00:00:00") : undefined);
+        setMagicNumberLocked(d.is_locked || false);
+        if (d.is_locked) setMagicNumberOpen(false);
+      } else {
+        // No saved settings — use profile default currency
+        setCurrency(defaultCurrency);
+      }
+      setGoalSettingsLoaded(true);
+    };
+    loadGoalSettings();
+  }, [user]);
+
+  // Save magic number data to database
+  const saveGoalSettings = async (locked: boolean) => {
+    if (!user) return;
+    const payload = {
+      user_id: user.id,
+      currency,
+      monthly_income: monthlyIncome,
+      yearly_income: yearlyIncome,
+      target_date: targetDate ? format(targetDate, "yyyy-MM-dd") : null,
+      is_locked: locked,
+      updated_at: new Date().toISOString(),
+    };
+    const { data: existing } = await supabase
+      .from("goal_settings" as any)
+      .select("id")
+      .eq("user_id", user.id)
+      .single();
+    if (existing) {
+      await supabase.from("goal_settings" as any).update(payload).eq("user_id", user.id);
+    } else {
+      await supabase.from("goal_settings" as any).insert(payload);
+    }
+  };
   const [thoughts, setThoughts] = useState<{ text: string; addedAt: string; locked: boolean }[]>([]);
   const [newThought, setNewThought] = useState("");
   const [editingThoughtIdx, setEditingThoughtIdx] = useState<number | null>(null);
@@ -482,7 +540,8 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
               {(monthlyIncome || yearlyIncome) && (
                 <Button
                   className="w-full"
-                  onClick={() => {
+                  onClick={async () => {
+                    await saveGoalSettings(true);
                     setMagicNumberLocked(true);
                     setMagicNumberOpen(false);
                     setThoughtsOpen(true);

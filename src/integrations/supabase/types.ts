@@ -331,6 +331,42 @@ export type Database = {
         }
         Relationships: []
       }
+      goal_settings: {
+        Row: {
+          created_at: string
+          currency: string
+          id: string
+          is_locked: boolean
+          monthly_income: string
+          target_date: string | null
+          updated_at: string
+          user_id: string
+          yearly_income: string
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          id?: string
+          is_locked?: boolean
+          monthly_income?: string
+          target_date?: string | null
+          updated_at?: string
+          user_id: string
+          yearly_income?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          id?: string
+          is_locked?: boolean
+          monthly_income?: string
+          target_date?: string | null
+          updated_at?: string
+          user_id?: string
+          yearly_income?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           account_id: string | null
