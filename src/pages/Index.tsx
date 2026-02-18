@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 import { useTradeData } from "@/hooks/useTradeData";
 import { useCategoryTickers } from "@/hooks/useCategoryTickers";
 import Sidebar from "@/components/Sidebar";
@@ -94,6 +95,22 @@ const Index = () => {
   const { tickers: categoryTickers, addTicker, removeTicker, getTickersForCategory } = useCategoryTickers(activeAccountId);
   const [activeTab, setActiveTab] = useState("dashboard");
   const [triggerNewAccount, setTriggerNewAccount] = useState(false);
+  const [profileDefaultCurrency, setProfileDefaultCurrency] = useState("USD");
+
+  useEffect(() => {
+    if (!user) return;
+    const loadCurrency = async () => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("default_currency")
+        .eq("user_id", user.id)
+        .single();
+      if (data && (data as any).default_currency) {
+        setProfileDefaultCurrency((data as any).default_currency);
+      }
+    };
+    loadCurrency();
+  }, [user]);
 
   if (authLoading) {
     return (
@@ -153,11 +170,11 @@ const Index = () => {
             autoShowCapital={activeTab === "capital"}
           />
         );
-      case "riskreward": return <RiskRewardCalculator accountSize={currentAccountSize} activeAccountCurrency={activeAccount?.currency || "USD"} />;
+      case "riskreward": return <RiskRewardCalculator accountSize={currentAccountSize} activeAccountCurrency={activeAccount?.currency || profileDefaultCurrency} />;
       case "journal": return <TradeJournal trades={trades} addTrade={addTrade} updateTrade={updateTrade} deleteTrade={deleteTrade} categoryTickers={categoryTickers} addTicker={addTicker} removeTicker={removeTicker} getTickersForCategory={getTickersForCategory} currentBalance={currentAccountSize} accounts={accounts} activeAccountId={activeAccountId} onSelectAccount={setActiveAccountId} />;
       case "dca": return <DCACalculator addTrade={addTrade} categoryTickers={categoryTickers} getTickersForCategory={getTickersForCategory} currentBalance={currentAccountSize} addTicker={addTicker} />;
-      case "converter": return <RiskRewardCalculator accountSize={currentAccountSize} activeAccountCurrency={activeAccount?.currency || "USD"} />;
-      case "goals": return <MyGoals defaultCurrency={activeAccount?.currency || "USD"} />;
+      case "converter": return <RiskRewardCalculator accountSize={currentAccountSize} activeAccountCurrency={activeAccount?.currency || profileDefaultCurrency} />;
+      case "goals": return <MyGoals defaultCurrency={activeAccount?.currency || profileDefaultCurrency} />;
       case "settings": return <AccountSettings />;
       default: return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} activeAccountId={activeAccountId} onNavigateToJournal={() => setActiveTab("journal")} />;
     }
