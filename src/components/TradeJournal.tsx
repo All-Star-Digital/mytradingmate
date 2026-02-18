@@ -79,6 +79,7 @@ interface TradeJournalProps {
   accounts?: { id: string; name: string; currency?: string; bubbleColor?: string }[];
   activeAccountId?: string | null;
   onSelectAccount?: (id: string) => void;
+  defaultCurrency?: string;
 }
 
 interface OptionStrategy {
@@ -90,14 +91,15 @@ const CURRENCY_SYMBOL_MAP: Record<string, string> = {
   USD: "$", EUR: "€", GBP: "£", AUD: "A$", CAD: "C$", JPY: "¥", CHF: "Fr", NZD: "NZ$", SGD: "S$", HKD: "HK$", INR: "₹", BRL: "R$", ZAR: "R", KRW: "₩", MXN: "Mex$",
 };
 
-const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTickers, addTicker, removeTicker, getTickersForCategory, currentBalance = 0, accounts = [], activeAccountId = null, onSelectAccount }: TradeJournalProps) => {
+const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTickers, addTicker, removeTicker, getTickersForCategory, currentBalance = 0, accounts = [], activeAccountId = null, onSelectAccount, defaultCurrency }: TradeJournalProps) => {
   const { user } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
   const [selectedAccountId, setSelectedAccountId] = useState<string>(activeAccountId || "");
 
   const selectedAccount = accounts.find((a) => a.id === selectedAccountId);
-  const currencySymbol = selectedAccount?.currency ? (CURRENCY_SYMBOL_MAP[selectedAccount.currency] || selectedAccount.currency) : "$";
+  const fallbackCurrency = defaultCurrency || "USD";
+  const currencySymbol = selectedAccount?.currency ? (CURRENCY_SYMBOL_MAP[selectedAccount.currency] || selectedAccount.currency) : (CURRENCY_SYMBOL_MAP[fallbackCurrency] || fallbackCurrency);
   const [form, setForm] = useState({ pair: "", direction: "Long" as "Long" | "Short", entry: "", exit: "", pnl: "", notes: "", category: "Forex", stopLoss: "" });
   const [formDate, setFormDate] = useState(getNowDate());
   const [formTime, setFormTime] = useState(getNowTime());

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { getCurrencySymbol } from "@/lib/currencyUtils";
 import { format } from "date-fns";
 import { Lock, Unlock, CalendarClock, CalendarIcon, Bell, BellRing, ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -27,10 +28,12 @@ interface DCACalculatorProps {
   getTickersForCategory?: (category: string) => CategoryTicker[];
   currentBalance?: number;
   addTicker?: (category: string, ticker: string) => Promise<void>;
+  defaultCurrency?: string;
 }
 
-const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory = () => [], currentBalance = 0, addTicker }: DCACalculatorProps) => {
+const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory = () => [], currentBalance = 0, addTicker, defaultCurrency = "USD" }: DCACalculatorProps) => {
   const { user } = useAuth();
+  const currSym = getCurrencySymbol(defaultCurrency);
   const [initialInput, setInitialInput] = useState("");
   const [initialBalance, setInitialBalance] = useState(0);
   const [hasSet, setHasSet] = useState(false);
@@ -180,7 +183,7 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
         {isLocked && !step1Expanded && (
           <div className="px-6 pb-4">
             <p className="text-xs font-mono text-profit">
-              🔒 Initial balance set to ${initialBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              🔒 Initial balance set to {currSym}{initialBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </p>
           </div>
         )}
@@ -200,7 +203,7 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
             )}
             <div className="flex gap-3 items-end">
               <div className="flex-1">
-                <label className="text-sm text-muted-foreground block mb-1.5">Starting Account Balance ($)</label>
+                <label className="text-sm text-muted-foreground block mb-1.5">Starting Account Balance ({currSym})</label>
                 <input
                   type="number"
                   value={initialInput}
@@ -227,7 +230,7 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
             </div>
             {hasSet && (
               <p className={`text-xs mt-2 font-mono ${isLocked ? "text-profit" : "text-muted-foreground"}`}>
-                {isLocked ? "🔒" : "🔓"} Initial balance set to ${initialBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                {isLocked ? "🔒" : "🔓"} Initial balance set to {currSym}{initialBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
               </p>
             )}
           </div>
@@ -263,7 +266,7 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
         {contributionLocked && !contributionExpanded && startDate && (
           <div className="px-6 pb-4 space-y-2">
             <div className="text-xs font-mono text-profit space-y-0.5">
-              <p>🔒 Contributing ${parseFloat(contributionAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {frequencyLabels[frequency].toLowerCase()} starting {format(startDate, "PPP")}</p>
+              <p>🔒 Contributing {currSym}{parseFloat(contributionAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {frequencyLabels[frequency].toLowerCase()} starting {format(startDate, "PPP")}</p>
               <p>🔔 Alert {alertDaysBefore} day{alertDaysBefore > 1 ? "s" : ""} before{alertOnDay ? " + morning of due date" : ""}</p>
             </div>
             <p className="text-[10px] text-muted-foreground">
@@ -386,7 +389,7 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
             {/* Contribution Amount */}
             <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
               <div className="flex-1">
-                <label className="text-sm text-muted-foreground block mb-1.5">Contribution Amount ($)</label>
+                <label className="text-sm text-muted-foreground block mb-1.5">Contribution Amount ({currSym})</label>
                 <input
                   type="number"
                   value={contributionAmount}
@@ -424,7 +427,7 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
             {contributionLocked && startDate && (
               <div className="space-y-2">
                 <div className="text-xs font-mono text-profit space-y-0.5">
-                  <p>🔒 Contributing ${parseFloat(contributionAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {frequencyLabels[frequency].toLowerCase()} starting {format(startDate, "PPP")}</p>
+                  <p>🔒 Contributing {currSym}{parseFloat(contributionAmount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {frequencyLabels[frequency].toLowerCase()} starting {format(startDate, "PPP")}</p>
                   <p>🔔 Alert {alertDaysBefore} day{alertDaysBefore > 1 ? "s" : ""} before{alertOnDay ? " + morning of due date" : ""}</p>
                 </div>
 

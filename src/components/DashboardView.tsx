@@ -88,6 +88,7 @@ interface DashboardViewProps {
   onSelectAccount?: (id: string) => void;
   activeAccountId?: string | null;
   onNavigateToJournal?: () => void;
+  defaultCurrency?: string;
 }
 
 // --- Shared stats computation ---
@@ -590,9 +591,9 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
   );
 };
 
-const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, fetchAllAccountsData, fetchAllAdjustments, onSelectAccount, activeAccountId, onNavigateToJournal }: DashboardViewProps) => {
+const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, fetchAllAccountsData, fetchAllAdjustments, onSelectAccount, activeAccountId, onNavigateToJournal, defaultCurrency }: DashboardViewProps) => {
   const activeAccount = accounts.find(a => a.id === activeAccountId);
-  const currencySymbol = getCurrencySymbol(activeAccount?.currency);
+  const currencySymbol = getCurrencySymbol(activeAccount?.currency || defaultCurrency);
   const [showAllPlatforms, setShowAllPlatforms] = useState(false);
   const [allTrades, setAllTrades] = useState<TradeWithAccount[]>([]);
   const [allAdjustments, setAllAdjustments] = useState<AdjustmentWithAccount[]>([]);
