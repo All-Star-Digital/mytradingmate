@@ -1594,11 +1594,41 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
           return status === optionsStatusFilter || (!status && optionsStatusFilter === "Open");
         });
 
+        const STABLECOINS = ["USDT", "USDC", "BUSD", "DAI", "FDUSD"];
+        const holdingTrades = allRegular.filter(t => t.category === "Crypto" && t.tradeStatus === "Open" && STABLECOINS.includes(t.pair));
+        const holdingByToken: Record<string, number> = {};
+        holdingTrades.forEach(t => {
+          const amount = parseFloat(t.entry) || 0;
+          holdingByToken[t.pair] = (holdingByToken[t.pair] || 0) + amount;
+        });
+        const totalHoldingValue = holdingTrades.reduce((sum, t) => sum + (parseFloat(t.entry) || 0), 0);
+
         const regularHeaders = ["Date & Time", "Category", "Symbol", "Direction", "Entry", "Exit", "Stop Loss", "P&L", "Commission", "Days", "Status", "Notes", ""];
         const optionHeaders = ["Date & Time", "Category", "Symbol", "Direction", "Type", "Strategy", "Strike 1", "Strike 2", "Max Profit", "Max Loss", "Expiry", "Days", "Status", "Notes", ""];
 
         return (
           <div className="space-y-6">
+            {/* Holding Balance Bubble */}
+            {totalHoldingValue > 0 && (
+              <div className="flex items-center gap-3 flex-wrap">
+                <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 animate-pulse-slow">
+                  <span className="text-lg">💰</span>
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-amber-500/80 font-medium leading-none mb-0.5">Holding Balance</p>
+                    <p className="text-base font-bold font-mono text-amber-500">
+                      {currencySymbol}{totalHoldingValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </p>
+                  </div>
+                </div>
+                {Object.entries(holdingByToken).map(([token, amount]) => (
+                  <div key={token} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/5 border border-amber-500/20 text-amber-500">
+                    <span className="text-xs font-semibold">{token}</span>
+                    <span className="text-xs font-mono">{amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {/* Regular Trades Table */}
             <div className="bg-card border border-border rounded-lg overflow-hidden">
               <div className="px-4 py-3 border-b border-border flex items-center justify-between flex-wrap gap-2">
