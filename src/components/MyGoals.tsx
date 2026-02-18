@@ -87,6 +87,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
     loadName();
   }, [user]);
   const [currency, setCurrency] = useState(defaultCurrency);
+  const [magicNumberLocked, setMagicNumberLocked] = useState(false);
   const [goalAmount, setGoalAmount] = useState("");
   const [monthlyIncome, setMonthlyIncome] = useState("");
   const [yearlyIncome, setYearlyIncome] = useState("");
@@ -124,6 +125,12 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const [freedomOpen, setFreedomOpen] = useState(true);
 
   const currencySymbol = CURRENCIES.find(c => c.code === currency)?.symbol || "$";
+
+  // Sort currencies with default on top
+  const sortedCurrencies = [
+    CURRENCIES.find(c => c.code === defaultCurrency)!,
+    ...CURRENCIES.filter(c => c.code !== defaultCurrency),
+  ].filter(Boolean);
 
   const handleImageUpload = async (file: File, dreamLabel: string) => {
     if (!user) return;
@@ -309,137 +316,207 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
         </CardHeader>
         {magicNumberOpen && (
         <CardContent className="space-y-4">
-          <div className="flex gap-3">
-            <Select value={currency} onValueChange={setCurrency}>
-              <SelectTrigger className="w-[140px] bg-muted border-border">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CURRENCIES.map(c => (
-                  <SelectItem key={c.code} value={c.code}>
-                    {c.flag} {c.code}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <div className="relative flex-1">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">
-                {currencySymbol}
-              </span>
-              <Input
-                type="number"
-                placeholder="e.g. 100,000"
-                value={goalAmount}
-                onChange={e => setGoalAmount(e.target.value)}
-                className="pl-8 bg-muted border-border text-lg font-semibold"
-              />
-            </div>
-          </div>
-
-          {/* Target Date Selector */}
-          <div>
-            <label className="text-sm font-medium text-foreground mb-1.5 block">
-              📅 When do you want to achieve this by?
-            </label>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className={cn(
-                    "w-full justify-start text-left font-normal bg-muted border-border",
-                    !targetDate && "text-muted-foreground"
-                  )}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {targetDate ? format(targetDate, "PPP") : <span>Pick your target date...</span>}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  mode="single"
-                  selected={targetDate}
-                  onSelect={setTargetDate}
-                  disabled={(date) => date < new Date()}
-                  initialFocus
-                  className={cn("p-3 pointer-events-auto")}
-                  captionLayout="dropdown-buttons"
-                  fromYear={new Date().getFullYear()}
-                  toYear={new Date().getFullYear() + 30}
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-sm font-medium text-foreground mb-1.5 block">
-                💵 Monthly income goal
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">
-                  {currencySymbol}
-                </span>
-                <Input
-                  type="number"
-                  placeholder="e.g. 5,000"
-                  value={monthlyIncome}
-                  onChange={e => {
-                    const val = e.target.value;
-                    setMonthlyIncome(val);
-                    setIncomeEditSource("monthly");
-                    setYearlyIncome(val ? (parseFloat(val) * 12).toString() : "");
-                  }}
-                  className={cn("pl-8 bg-muted border-border", incomeEditSource === "monthly" && monthlyIncome && "ring-1 ring-primary/30")}
-                />
-              </div>
-            </div>
-            <div>
-              <label className="text-sm font-medium text-foreground mb-1.5 block">
-                📅 Yearly income goal
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">
-                  {currencySymbol}
-                </span>
-                <Input
-                  type="number"
-                  placeholder="e.g. 60,000"
-                  value={yearlyIncome}
-                  onChange={e => {
-                    const val = e.target.value;
-                    setYearlyIncome(val);
-                    setIncomeEditSource("yearly");
-                    setMonthlyIncome(val ? (parseFloat(val) / 12).toFixed(2) : "");
-                  }}
-                  className={cn("pl-8 bg-muted border-border", incomeEditSource === "yearly" && yearlyIncome && "ring-1 ring-primary/30")}
-                />
-              </div>
-            </div>
-          </div>
-
-          {timeframe && goalAmount && (
-            <div className="rounded-xl bg-primary/10 border border-primary/20 p-4 text-center space-y-2">
-              {targetDate && (
-                <p className="text-xs text-muted-foreground">
-                  🎯 Target: <span className="text-foreground font-medium">{format(targetDate, "PPP")}</span>
+          {magicNumberLocked ? (
+            /* Locked summary view */
+            <div className="space-y-3">
+              <div className="rounded-xl bg-primary/10 border border-primary/20 p-4 text-center space-y-2">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Magic Number</p>
+                <p className="text-3xl font-bold text-primary">
+                  {currencySymbol}{parseFloat(goalAmount || "0").toLocaleString()}
                 </p>
-              )}
-              <p className="text-sm text-muted-foreground">
-                {targetDate ? "Time to achieve your goal" : "Months to reach your goal"}
-              </p>
-              <p className="text-3xl font-bold text-primary">
-                {timeframe.months} months 📅
-              </p>
-              <p className="text-xs text-muted-foreground">
-                ({timeframe.years} years)
-              </p>
-              {targetDate && goalAmount && (
-                <div className="pt-2 border-t border-primary/10">
-                  <p className="text-xs text-muted-foreground">You'll need to earn</p>
-                  <p className="text-lg font-bold text-primary">
-                    {currencySymbol}{timeframe.requiredMonthly.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}/month 💪
+                {targetDate && (
+                  <p className="text-xs text-muted-foreground">
+                    🎯 Target: <span className="text-foreground font-medium">{format(targetDate, "PPP")}</span>
                   </p>
+                )}
+                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-primary/10">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Monthly</p>
+                    <p className="text-lg font-semibold text-foreground">{currencySymbol}{parseFloat(monthlyIncome || "0").toLocaleString()}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Yearly</p>
+                    <p className="text-lg font-semibold text-foreground">{currencySymbol}{parseFloat(yearlyIncome || "0").toLocaleString()}</p>
+                  </div>
                 </div>
+                {timeframe && (
+                  <div className="pt-2 border-t border-primary/10">
+                    <p className="text-sm text-muted-foreground">
+                      {timeframe.months} months ({timeframe.years} years)
+                    </p>
+                    {targetDate && goalAmount && (
+                      <p className="text-sm font-bold text-primary">
+                        {currencySymbol}{timeframe.requiredMonthly.toLocaleString(undefined, { maximumFractionDigits: 0 })}/month needed 💪
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => setMagicNumberLocked(false)}
+              >
+                <Pencil className="w-4 h-4 mr-2" />
+                Edit
+              </Button>
+            </div>
+          ) : (
+            /* Editable form view */
+            <div className="space-y-4">
+              {/* Currency Selector */}
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">Currency</label>
+                <Select value={currency} onValueChange={setCurrency}>
+                  <SelectTrigger className="w-full bg-muted border-border">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {sortedCurrencies.map(c => (
+                      <SelectItem key={c.code} value={c.code}>
+                        {c.flag} {c.code}{c.code === defaultCurrency ? " (default)" : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Goal Amount */}
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">💰 Goal Amount</label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">
+                    {currencySymbol}
+                  </span>
+                  <Input
+                    type="number"
+                    placeholder="e.g. 100,000"
+                    value={goalAmount}
+                    onChange={e => setGoalAmount(e.target.value)}
+                    className="pl-8 bg-muted border-border text-lg font-semibold"
+                  />
+                </div>
+              </div>
+
+              {/* Target Date Selector */}
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">
+                  📅 When do you want to achieve this by?
+                </label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start text-left font-normal bg-muted border-border",
+                        !targetDate && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {targetDate ? format(targetDate, "PPP") : <span>Pick your target date...</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={targetDate}
+                      onSelect={setTargetDate}
+                      disabled={(date) => date < new Date()}
+                      initialFocus
+                      className={cn("p-3 pointer-events-auto")}
+                      captionLayout="dropdown-buttons"
+                      fromYear={new Date().getFullYear()}
+                      toYear={new Date().getFullYear() + 30}
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-sm font-medium text-foreground mb-1.5 block">
+                    💵 Monthly income goal
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">
+                      {currencySymbol}
+                    </span>
+                    <Input
+                      type="number"
+                      placeholder="e.g. 5,000"
+                      value={monthlyIncome}
+                      onChange={e => {
+                        const val = e.target.value;
+                        setMonthlyIncome(val);
+                        setIncomeEditSource("monthly");
+                        setYearlyIncome(val ? (parseFloat(val) * 12).toString() : "");
+                      }}
+                      className={cn("pl-8 bg-muted border-border", incomeEditSource === "monthly" && monthlyIncome && "ring-1 ring-primary/30")}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-foreground mb-1.5 block">
+                    📅 Yearly income goal
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">
+                      {currencySymbol}
+                    </span>
+                    <Input
+                      type="number"
+                      placeholder="e.g. 60,000"
+                      value={yearlyIncome}
+                      onChange={e => {
+                        const val = e.target.value;
+                        setYearlyIncome(val);
+                        setIncomeEditSource("yearly");
+                        setMonthlyIncome(val ? (parseFloat(val) / 12).toFixed(2) : "");
+                      }}
+                      className={cn("pl-8 bg-muted border-border", incomeEditSource === "yearly" && yearlyIncome && "ring-1 ring-primary/30")}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {timeframe && goalAmount && (
+                <div className="rounded-xl bg-primary/10 border border-primary/20 p-4 text-center space-y-2">
+                  {targetDate && (
+                    <p className="text-xs text-muted-foreground">
+                      🎯 Target: <span className="text-foreground font-medium">{format(targetDate, "PPP")}</span>
+                    </p>
+                  )}
+                  <p className="text-sm text-muted-foreground">
+                    {targetDate ? "Time to achieve your goal" : "Months to reach your goal"}
+                  </p>
+                  <p className="text-3xl font-bold text-primary">
+                    {timeframe.months} months 📅
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    ({timeframe.years} years)
+                  </p>
+                  {targetDate && goalAmount && (
+                    <div className="pt-2 border-t border-primary/10">
+                      <p className="text-xs text-muted-foreground">You'll need to earn</p>
+                      <p className="text-lg font-bold text-primary">
+                        {currencySymbol}{timeframe.requiredMonthly.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}/month 💪
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Next button to lock */}
+              {(monthlyIncome || yearlyIncome) && goalAmount && (
+                <Button
+                  className="w-full"
+                  onClick={() => {
+                    setMagicNumberLocked(true);
+                    toast.success("Magic Number locked! 🔒");
+                  }}
+                >
+                  Next ✅
+                </Button>
               )}
             </div>
           )}
