@@ -151,8 +151,8 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
       setUploadingFor(null);
       return;
     }
-    const { data: urlData } = supabase.storage.from("goal-images").getPublicUrl(path);
-    setDreamImages(prev => ({ ...prev, [dreamLabel]: urlData.publicUrl }));
+    const { data: signedData } = await supabase.storage.from("goal-images").createSignedUrl(path, 3600);
+    setDreamImages(prev => ({ ...prev, [dreamLabel]: signedData?.signedUrl || path }));
     setUploadingFor(null);
     toast.success("Photo uploaded! 📸");
   };
@@ -172,8 +172,8 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
       setUploadingCustomIdx(null);
       return;
     }
-    const { data: urlData } = supabase.storage.from("goal-images").getPublicUrl(path);
-    setCustomDreams(prev => prev.map((d, i) => i === idx ? { ...d, image: urlData.publicUrl } : d));
+    const { data: signedData } = await supabase.storage.from("goal-images").createSignedUrl(path, 3600);
+    setCustomDreams(prev => prev.map((d, i) => i === idx ? { ...d, image: signedData?.signedUrl || path } : d));
     setUploadingCustomIdx(null);
     toast.success("Photo uploaded! 📸");
   };
