@@ -89,6 +89,8 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const [currency, setCurrency] = useState(defaultCurrency);
   const [goalAmount, setGoalAmount] = useState("");
   const [monthlyIncome, setMonthlyIncome] = useState("");
+  const [yearlyIncome, setYearlyIncome] = useState("");
+  const [incomeEditSource, setIncomeEditSource] = useState<"monthly" | "yearly" | null>(null);
   const [targetDate, setTargetDate] = useState<Date | undefined>();
   const [thoughts, setThoughts] = useState<{ text: string; addedAt: string }[]>([]);
   const [newThought, setNewThought] = useState("");
@@ -368,21 +370,50 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
             </Popover>
           </div>
 
-          <div>
-            <label className="text-sm font-medium text-foreground mb-1.5 block">
-              💵 Monthly income goal
-            </label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">
-                {currencySymbol}
-              </span>
-              <Input
-                type="number"
-                placeholder="e.g. 5,000 per month"
-                value={monthlyIncome}
-                onChange={e => setMonthlyIncome(e.target.value)}
-                className="pl-8 bg-muted border-border"
-              />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">
+                💵 Monthly income goal
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">
+                  {currencySymbol}
+                </span>
+                <Input
+                  type="number"
+                  placeholder="e.g. 5,000"
+                  value={monthlyIncome}
+                  onChange={e => {
+                    const val = e.target.value;
+                    setMonthlyIncome(val);
+                    setIncomeEditSource("monthly");
+                    setYearlyIncome(val ? (parseFloat(val) * 12).toString() : "");
+                  }}
+                  className={cn("pl-8 bg-muted border-border", incomeEditSource === "monthly" && monthlyIncome && "ring-1 ring-primary/30")}
+                />
+              </div>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">
+                📅 Yearly income goal
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">
+                  {currencySymbol}
+                </span>
+                <Input
+                  type="number"
+                  placeholder="e.g. 60,000"
+                  value={yearlyIncome}
+                  onChange={e => {
+                    const val = e.target.value;
+                    setYearlyIncome(val);
+                    setIncomeEditSource("yearly");
+                    setMonthlyIncome(val ? (parseFloat(val) / 12).toFixed(2) : "");
+                  }}
+                  className={cn("pl-8 bg-muted border-border", incomeEditSource === "yearly" && yearlyIncome && "ring-1 ring-primary/30")}
+                />
+              </div>
             </div>
           </div>
 
