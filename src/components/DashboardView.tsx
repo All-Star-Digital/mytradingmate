@@ -56,7 +56,7 @@ const CustomTooltip = ({ active, payload, label, suffix = "", currencySymbol = "
 };
 
 // --- Helpers ---
-const parsePnl = (pnl: string) => parseFloat(pnl.replace("+", "")) || 0;
+const parsePnl = (pnl: string) => parseFloat(pnl.replace(/[^0-9.\-]/g, "")) || 0;
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -698,10 +698,10 @@ const AllPlatformsView = ({ accounts, allTrades, allAdjustments, onSelectAccount
     return accounts.map((account) => {
       const acctTrades = allTrades.filter((t) => t.accountId === account.id);
       const acctAdj = allAdjustments.filter((a) => a.accountId === account.id);
-      const totalPnl = acctTrades.reduce((s, t) => s + (parseFloat(t.pnl.replace("+", "")) || 0), 0);
+      const totalPnl = acctTrades.reduce((s, t) => s + (parseFloat(t.pnl.replace(/[^0-9.\-]/g, "")) || 0), 0);
       const totalAdj = acctAdj.reduce((s, a) => s + (a.type === "deposit" ? a.amount : -a.amount), 0);
       const balance = account.initialCapital + totalAdj + totalPnl;
-      const wins = acctTrades.filter((t) => (parseFloat(t.pnl.replace("+", "")) || 0) > 0).length;
+      const wins = acctTrades.filter((t) => (parseFloat(t.pnl.replace(/[^0-9.\-]/g, "")) || 0) > 0).length;
       const winRate = acctTrades.length > 0 ? (wins / acctTrades.length) * 100 : 0;
       return { account, tradeCount: acctTrades.length, totalPnl, balance, winRate, wins };
     });
