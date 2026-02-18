@@ -1,5 +1,6 @@
 import { Plus, X, Clock, Settings, Trash2, CalendarIcon, ArrowRightLeft, Pencil } from "lucide-react";
 import LiveCryptoBanner from "@/components/LiveCryptoBanner";
+import LiveStockBanner from "@/components/LiveStockBanner";
 import TradeEditDialog from "@/components/TradeEditDialog";
 import { MiniCurrencyConverter } from "@/components/CurrencyConverter";
 import React, { useState, useMemo, useEffect } from "react";
@@ -1610,7 +1611,28 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
         return (
           <div className="space-y-6">
             {/* Live Crypto Prices */}
-            <LiveCryptoBanner trades={allRegular} currencySymbol={currencySymbol} />
+            <LiveCryptoBanner
+              trades={allRegular}
+              currencySymbol={currencySymbol}
+              extraSymbols={getTickersForCategory("Crypto").map(t => t.ticker)}
+              onAddSymbol={(symbol) => addTicker("Crypto", symbol)}
+              onRemoveSymbol={(symbol) => {
+                const ticker = getTickersForCategory("Crypto").find(t => t.ticker === symbol);
+                if (ticker) removeTicker(ticker.id);
+              }}
+            />
+
+            {/* Live Stock Prices */}
+            <LiveStockBanner
+              trades={allRegular}
+              currencySymbol={currencySymbol}
+              extraSymbols={getTickersForCategory("Stocks").map(t => t.ticker)}
+              onAddSymbol={(symbol) => addTicker("Stocks", symbol)}
+              onRemoveSymbol={(symbol) => {
+                const ticker = getTickersForCategory("Stocks").find(t => t.ticker === symbol);
+                if (ticker) removeTicker(ticker.id);
+              }}
+            />
 
             {/* Holding Balance Bubble */}
             {totalHoldingValue > 0 && (
