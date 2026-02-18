@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.setup-vapid-keys]
 verify_jwt = false
+
+[functions.send-goal-reminders]
+verify_jwt = false
