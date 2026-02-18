@@ -97,6 +97,7 @@ const RiskRewardCalculator = ({ accountSize = 0, activeAccountCurrency = "USD" }
             setRiskCapital={setRiskCapital}
             tokenPrice={tokenPrice}
             setTokenPrice={setTokenPrice}
+            defaultCurrency={activeAccountCurrency}
           />
         </div>
       )}

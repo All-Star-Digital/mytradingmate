@@ -3,12 +3,14 @@ import { Coins, Search, Loader2, Zap } from "lucide-react";
 import { INPUT_CLASS } from "./constants";
 import ResultCard from "./ResultCard";
 import { toast } from "sonner";
+import { getCurrencySymbol, CURRENCY_SYMBOL_MAP } from "@/lib/currencyUtils";
 
 interface TokenPurchaseSectionProps {
   riskCapital: string;
   setRiskCapital: (v: string) => void;
   tokenPrice: string;
   setTokenPrice: (v: string) => void;
+  defaultCurrency?: string;
 }
 
 interface CoinResult {
@@ -19,13 +21,17 @@ interface CoinResult {
   thumb?: string;
 }
 
+const CURRENCY_CODES = Object.keys(CURRENCY_SYMBOL_MAP);
+
 const TokenPurchaseSection = ({
   riskCapital,
   setRiskCapital,
   tokenPrice,
   setTokenPrice,
+  defaultCurrency = "USD",
 }: TokenPurchaseSectionProps) => {
   const [priceMode, setPriceMode] = useState<"live" | "manual">("live");
+  const [currency, setCurrency] = useState(defaultCurrency);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<CoinResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -34,6 +40,11 @@ const TokenPurchaseSection = ({
   const [showDropdown, setShowDropdown] = useState(false);
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const currSymbol = getCurrencySymbol(currency);
+
+  // Build sorted currency list with default on top
+  const sortedCurrencies = [defaultCurrency, ...CURRENCY_CODES.filter(c => c !== defaultCurrency)];
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -88,16 +99,17 @@ const TokenPurchaseSection = ({
     setShowDropdown(false);
     setSelectedCoin(`${coinName} (${coinSymbol.toUpperCase()})`);
     setSearchQuery("");
+    const vsCurrency = currency.toLowerCase();
     try {
       const res = await fetch(
-        `https://api.coingecko.com/api/v3/simple/price?ids=${coinId}&vs_currencies=usd`
+        `https://api.coingecko.com/api/v3/simple/price?ids=${coinId}&vs_currencies=${vsCurrency}`
       );
       if (!res.ok) throw new Error("Price fetch failed");
       const data = await res.json();
-      const price = data[coinId]?.usd;
+      const price = data[coinId]?.[vsCurrency];
       if (price !== undefined) {
         setTokenPrice(String(price));
-        toast.success(`${coinSymbol.toUpperCase()} price loaded: $${price.toLocaleString()}`);
+        toast.success(`${coinSymbol.toUpperCase()} price loaded: ${currSymbol}${price.toLocaleString()}`);
       } else {
         toast.error("Price not available for this coin");
       }
@@ -146,6 +158,34 @@ const TokenPurchaseSection = ({
               ✏️ Manual Entry
             </button>
           </div>
+        </div>
+
+        {/* Currency Selector */}
+        <div>
+          <label className="text-sm text-muted-foreground block mb-1.5">Currency</label>
+          <select
+            value={currency}
+            onChange={(e) => setCurrency(e.target.value)}
+            className={INPUT_CLASS}
+          >
+            {sortedCurrencies.map((code) => (
+              <option key={code} value={code}>
+                {getCurrencySymbol(code)} {code}{code === defaultCurrency ? " (default)" : ""}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Risk Capital */}
+        <div>
+          <label className="text-sm text-muted-foreground block mb-1.5">Risk Amount ({currSymbol})</label>
+          <input
+            type="number"
+            value={riskCapital}
+            onChange={(e) => setRiskCapital(e.target.value)}
+            placeholder="100"
+            className={INPUT_CLASS}
+          />
         </div>
 
         {priceMode === "live" ? (
@@ -199,7 +239,7 @@ const TokenPurchaseSection = ({
 
             {/* Show fetched price (read-only) */}
             <div>
-              <label className="text-sm text-muted-foreground block mb-1.5">Token / Share Price ($)</label>
+              <label className="text-sm text-muted-foreground block mb-1.5">Token / Share Price ({currSymbol})</label>
               <input
                 type="number"
                 value={tokenPrice}
@@ -212,7 +252,7 @@ const TokenPurchaseSection = ({
         ) : (
           /* Manual Price Entry */
           <div>
-            <label className="text-sm text-muted-foreground block mb-1.5">Token / Share Price ($)</label>
+            <label className="text-sm text-muted-foreground block mb-1.5">Token / Share Price ({currSymbol})</label>
             <input
               type="number"
               value={tokenPrice}
@@ -235,12 +275,12 @@ const TokenPurchaseSection = ({
 
         <ResultCard
           label="Cost Per Token / Share"
-          value={parseFloat(tokenPrice) > 0 ? `$${parseFloat(tokenPrice).toFixed(6)}` : "—"}
+          value={parseFloat(tokenPrice) > 0 ? `${currSymbol}${parseFloat(tokenPrice).toFixed(6)}` : "—"}
         />
 
         <ResultCard
           label="Total Investment"
-          value={`$${parseFloat(riskCapital || "0").toFixed(2)}`}
+          value={`${currSymbol}${parseFloat(riskCapital || "0").toFixed(2)}`}
         />
       </div>
     </div>
