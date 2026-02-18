@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CalendarIcon, ImagePlus, X, Pencil, Trash2, Clock, Plus, Flame, CheckCircle2, ChevronDown, ChevronRight } from "lucide-react";
+import { CalendarIcon, ImagePlus, X, Pencil, Trash2, Clock, Plus, Flame, CheckCircle2, ChevronDown, ChevronRight, Lock } from "lucide-react";
 import { format, isToday, startOfWeek, endOfWeek, isWithinInterval } from "date-fns";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -93,7 +93,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const [yearlyIncome, setYearlyIncome] = useState("");
   const [incomeEditSource, setIncomeEditSource] = useState<"monthly" | "yearly" | null>(null);
   const [targetDate, setTargetDate] = useState<Date | undefined>();
-  const [thoughts, setThoughts] = useState<{ text: string; addedAt: string }[]>([]);
+  const [thoughts, setThoughts] = useState<{ text: string; addedAt: string; locked: boolean }[]>([]);
   const [newThought, setNewThought] = useState("");
   const [editingThoughtIdx, setEditingThoughtIdx] = useState<number | null>(null);
   const [editingThoughtText, setEditingThoughtText] = useState("");
@@ -357,10 +357,11 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
             <div className="rounded-xl bg-primary/10 border border-primary/20 p-4 text-center space-y-2 relative">
               <button
                 onClick={() => setMagicNumberLocked(false)}
-                className="absolute top-3 right-3 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-                title="Edit"
+                className="absolute top-3 right-3 flex items-center gap-1 px-2 py-1 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-accent transition-colors border border-border"
+                title="Unlock to Edit"
               >
-                <Pencil className="w-3.5 h-3.5" />
+                <Lock className="w-3 h-3" />
+                Unlock
               </button>
               {targetDate && (
                 <p className="text-xs text-muted-foreground">
@@ -485,10 +486,11 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                     setMagicNumberLocked(true);
                     setMagicNumberOpen(false);
                     setThoughtsOpen(true);
-                    toast.success("Magic Number locked! 🔒 Now tell us what it means to you...");
+                    toast.success("Magic Number saved & locked! 🔒 Now tell us what it means to you...");
                   }}
                 >
-                  Next ✅
+                  <Lock className="w-4 h-4 mr-2" />
+                  Save & Lock 🔒
                 </Button>
               )}
             </div>
@@ -525,10 +527,13 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                   <div className="flex gap-2 justify-end">
                     <Button size="sm" variant="ghost" onClick={() => setEditingThoughtIdx(null)}>Cancel</Button>
                     <Button size="sm" onClick={() => {
-                      setThoughts(prev => prev.map((th, i) => i === idx ? { ...th, text: editingThoughtText } : th));
+                      setThoughts(prev => prev.map((th, i) => i === idx ? { ...th, text: editingThoughtText, locked: true } : th));
                       setEditingThoughtIdx(null);
-                      toast.success("Thought updated ✏️");
-                    }}>Save</Button>
+                      toast.success("Thought saved & locked ✏️🔒");
+                    }}>
+                      <Lock className="w-3.5 h-3.5 mr-1" />
+                      Save & Lock
+                    </Button>
                   </div>
                 </>
               ) : confirmDeleteThoughtIdx === idx ? (
@@ -543,6 +548,36 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                     }}>Yes, remove</Button>
                   </div>
                 </div>
+              ) : t.locked ? (
+                <>
+                  <p className="text-sm text-foreground whitespace-pre-wrap">{t.text}</p>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                      <Clock className="w-3 h-3" />
+                      <span>{format(new Date(t.addedAt), "dd MMM yyyy 'at' h:mm a")}</span>
+                    </div>
+                    <div className="flex gap-1">
+                      <button
+                        onClick={() => {
+                          setThoughts(prev => prev.map((th, i) => i === idx ? { ...th, locked: false } : th));
+                          toast("Thought unlocked for editing 🔓");
+                        }}
+                        className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] text-muted-foreground hover:text-foreground border border-border hover:bg-accent transition-colors"
+                        title="Unlock to Edit"
+                      >
+                        <Lock className="w-3 h-3" />
+                        Unlock
+                      </button>
+                      <button
+                        onClick={() => setConfirmDeleteThoughtIdx(idx)}
+                        className="p-1 rounded-md text-muted-foreground hover:text-destructive transition-colors"
+                        title="Remove"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </>
               ) : (
                 <>
                   <p className="text-sm text-foreground whitespace-pre-wrap">{t.text}</p>
@@ -558,6 +593,17 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                         title="Edit"
                       >
                         <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => {
+                          setThoughts(prev => prev.map((th, i) => i === idx ? { ...th, locked: true } : th));
+                          toast.success("Thought saved & locked 🔒");
+                        }}
+                        className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] text-muted-foreground hover:text-foreground border border-border hover:bg-accent transition-colors"
+                        title="Save & Lock"
+                      >
+                        <Lock className="w-3 h-3" />
+                        Lock
                       </button>
                       <button
                         onClick={() => setConfirmDeleteThoughtIdx(idx)}
@@ -583,13 +629,14 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
               size="sm"
               disabled={!newThought.trim()}
               onClick={() => {
-                setThoughts(prev => [...prev, { text: newThought.trim(), addedAt: new Date().toISOString() }]);
+                setThoughts(prev => [...prev, { text: newThought.trim(), addedAt: new Date().toISOString(), locked: true }]);
                 setNewThought("");
-                toast.success("Thought added! 💭");
+                toast.success("Thought saved & locked! 💭🔒");
               }}
               className="w-full"
             >
-              + Add Thought
+              <Lock className="w-4 h-4 mr-2" />
+              Save Thought & Lock 🔒
             </Button>
           </div>
         </CardContent>
