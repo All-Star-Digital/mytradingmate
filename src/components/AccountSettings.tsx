@@ -97,7 +97,11 @@ const CollapsibleSection = ({ title, icon, emoji, children, defaultOpen = true, 
   );
 };
 
-const AccountSettings = () => {
+interface AccountSettingsProps {
+  onDefaultCurrencyChange?: (currency: string) => void;
+}
+
+const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {}) => {
   const { user } = useAuth();
   const { theme, setTheme } = useTheme();
 
@@ -117,6 +121,7 @@ const AccountSettings = () => {
   const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(undefined);
   const [gender, setGender] = useState<"male" | "female" | "">("");
   const [dobGenderLocked, setDobGenderLocked] = useState(false);
+  const [tradingDefaultsLocked, setTradingDefaultsLocked] = useState(false);
   const [sectionOrder, setSectionOrder] = useState<string[]>(DEFAULT_SECTION_ORDER);
   const [isReordering, setIsReordering] = useState(false);
 
@@ -135,6 +140,10 @@ const AccountSettings = () => {
         setPreferredAssets((data as any).preferred_assets || []);
         setNotificationsEnabled((data as any).notifications_enabled ?? true);
         setDefaultCurrency((data as any).default_currency || "");
+        // Lock trading defaults if currency and risk are already set
+        if ((data as any).default_currency && (data as any).preferred_assets?.length > 0) {
+          setTradingDefaultsLocked(true);
+        }
         if ((data as any).date_of_birth) {
           setDateOfBirth(new Date((data as any).date_of_birth + "T00:00:00"));
         }
@@ -196,6 +205,14 @@ const AccountSettings = () => {
       setSaved(true);
       toast.success("✅ Settings saved!");
       setTimeout(() => setSaved(false), 2000);
+      // Notify parent about currency change
+      if (defaultCurrency && onDefaultCurrencyChange) {
+        onDefaultCurrencyChange(defaultCurrency);
+      }
+      // Lock trading defaults if values are set
+      if (defaultCurrency && preferredAssets.length > 0) {
+        setTradingDefaultsLocked(true);
+      }
     }
   };
 
@@ -526,50 +543,84 @@ const AccountSettings = () => {
         onMoveUp={() => moveSection(sectionOrder.indexOf("trading"), "up")}
         onMoveDown={() => moveSection(sectionOrder.indexOf("trading"), "down")}
       >
-        <div>
-          <label className="text-sm text-muted-foreground block mb-1.5">⚠️ Default Risk per Trade (%)</label>
-          <input
-            type="number"
-            value={defaultRisk}
-            onChange={(e) => setDefaultRisk(e.target.value)}
-            placeholder="2"
-            min="0.1"
-            max="100"
-            step="0.1"
-            className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-          />
-        </div>
-        <div>
-          <label className="text-sm text-muted-foreground block mb-1.5">💱 Default Currency (optional)</label>
-          <select
-            value={defaultCurrency}
-            onChange={(e) => setDefaultCurrency(e.target.value)}
-            className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all [&>option]:bg-card [&>option]:text-foreground"
-          >
-            {CURRENCY_OPTIONS.map((c) => (
-              <option key={c.code} value={c.code}>{c.label}</option>
-            ))}
-          </select>
-          <p className="text-xs text-muted-foreground mt-1">Sets default currency for new accounts. Leave blank to choose per account.</p>
-        </div>
-        <div>
-          <label className="text-sm text-muted-foreground block mb-2">🏷️ Preferred Asset Types</label>
-          <div className="flex flex-wrap gap-2">
-            {ASSET_OPTIONS.map((asset) => (
-              <button
-                key={asset}
-                onClick={() => toggleAsset(asset)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
-                  preferredAssets.includes(asset)
-                    ? "bg-primary/10 border-primary/30 text-primary"
-                    : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
-                }`}
-              >
-                {ASSET_EMOJIS[asset] || "📦"} {asset}
-              </button>
-            ))}
+        {tradingDefaultsLocked ? (
+          <div className="space-y-3">
+            <div className="bg-muted/50 border border-border rounded-lg px-4 py-3 space-y-2">
+              <div className="flex items-center gap-2">
+                <Lock className="w-4 h-4 text-muted-foreground shrink-0" />
+                <span className="text-sm text-foreground font-medium">Trading Defaults</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-sm text-foreground pl-6">
+                <span>⚠️ Risk: <strong>{defaultRisk}%</strong></span>
+                <span className="text-muted-foreground">•</span>
+                <span>💱 Currency: <strong>{defaultCurrency || "Per account"}</strong></span>
+              </div>
+              {preferredAssets.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pl-6">
+                  {preferredAssets.map(a => (
+                    <span key={a} className="px-2 py-0.5 bg-primary/10 border border-primary/20 rounded text-xs text-primary font-medium">
+                      {ASSET_EMOJIS[a] || "📦"} {a}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button
+              onClick={() => setTradingDefaultsLocked(false)}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border border-border text-muted-foreground hover:text-foreground hover:border-primary/20 transition-colors"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              Edit
+            </button>
           </div>
-        </div>
+        ) : (
+          <>
+            <div>
+              <label className="text-sm text-muted-foreground block mb-1.5">⚠️ Default Risk per Trade (%)</label>
+              <input
+                type="number"
+                value={defaultRisk}
+                onChange={(e) => setDefaultRisk(e.target.value)}
+                placeholder="2"
+                min="0.1"
+                max="100"
+                step="0.1"
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              />
+            </div>
+            <div>
+              <label className="text-sm text-muted-foreground block mb-1.5">💱 Default Currency (optional)</label>
+              <select
+                value={defaultCurrency}
+                onChange={(e) => setDefaultCurrency(e.target.value)}
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all [&>option]:bg-card [&>option]:text-foreground"
+              >
+                {CURRENCY_OPTIONS.map((c) => (
+                  <option key={c.code} value={c.code}>{c.label}</option>
+                ))}
+              </select>
+              <p className="text-xs text-muted-foreground mt-1">Sets default currency for new accounts. Leave blank to choose per account.</p>
+            </div>
+            <div>
+              <label className="text-sm text-muted-foreground block mb-2">🏷️ Preferred Asset Types</label>
+              <div className="flex flex-wrap gap-2">
+                {ASSET_OPTIONS.map((asset) => (
+                  <button
+                    key={asset}
+                    onClick={() => toggleAsset(asset)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
+                      preferredAssets.includes(asset)
+                        ? "bg-primary/10 border-primary/30 text-primary"
+                        : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+                    }`}
+                  >
+                    {ASSET_EMOJIS[asset] || "📦"} {asset}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
       </CollapsibleSection>
     ),
     "notifications": (
