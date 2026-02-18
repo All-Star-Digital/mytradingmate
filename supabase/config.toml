@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.send-goal-reminders]
 verify_jwt = false
+
+[functions.get-stock-prices]
+verify_jwt = false
