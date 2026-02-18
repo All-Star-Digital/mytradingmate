@@ -25,6 +25,7 @@ const TokenPurchaseSection = ({
   tokenPrice,
   setTokenPrice,
 }: TokenPurchaseSectionProps) => {
+  const [priceMode, setPriceMode] = useState<"live" | "manual">("live");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<CoinResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -119,76 +120,108 @@ const TokenPurchaseSection = ({
           Token / Share Purchase Setup
         </h3>
 
-        {/* Live Price Lookup */}
-        <div ref={dropdownRef} className="relative">
-          <label className="text-sm text-muted-foreground block mb-1.5 flex items-center gap-1.5">
-            <Zap className="w-3.5 h-3.5 text-amber-500" />
-            Live Crypto Price Lookup
-          </label>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search BTC, ETH, SOL..."
-              className={`${INPUT_CLASS} pl-9`}
-            />
-            {(searching || fetchingPrice) && (
-              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary animate-spin" />
-            )}
+        {/* Price Mode Toggle */}
+        <div>
+          <label className="text-sm text-muted-foreground block mb-2">Price Source</label>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setPriceMode("live")}
+              className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                priceMode === "live"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Zap className="w-3.5 h-3.5" />
+              Live Price
+            </button>
+            <button
+              onClick={() => setPriceMode("manual")}
+              className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                priceMode === "manual"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              ✏️ Manual Entry
+            </button>
           </div>
-          {selectedCoin && (
-            <p className="text-xs text-primary mt-1 font-medium">
-              ⚡ {selectedCoin} — price loaded
-            </p>
-          )}
+        </div>
 
-          {/* Search Dropdown */}
-          {showDropdown && searchResults.length > 0 && (
-            <div className="absolute z-50 mt-1 w-full bg-card border border-border rounded-lg shadow-lg max-h-64 overflow-y-auto">
-              {searchResults.map((coin) => (
-                <button
-                  key={coin.id}
-                  onClick={() => fetchPrice(coin.id, coin.name, coin.symbol)}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-accent/50 transition-colors text-left"
-                >
-                  {coin.thumb && (
-                    <img src={coin.thumb} alt="" className="w-6 h-6 rounded-full" />
-                  )}
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{coin.name}</p>
-                    <p className="text-xs text-muted-foreground uppercase">{coin.symbol}</p>
-                  </div>
-                </button>
-              ))}
+        {priceMode === "live" ? (
+          <>
+            {/* Live Price Lookup */}
+            <div ref={dropdownRef} className="relative">
+              <label className="text-sm text-muted-foreground block mb-1.5 flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 text-amber-500" />
+                Live Crypto Price Lookup
+              </label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search BTC, ETH, SOL..."
+                  className={`${INPUT_CLASS} pl-9`}
+                />
+                {(searching || fetchingPrice) && (
+                  <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary animate-spin" />
+                )}
+              </div>
+              {selectedCoin && (
+                <p className="text-xs text-primary mt-1 font-medium">
+                  ⚡ {selectedCoin} — price loaded
+                </p>
+              )}
+
+              {/* Search Dropdown */}
+              {showDropdown && searchResults.length > 0 && (
+                <div className="absolute z-50 mt-1 w-full bg-card border border-border rounded-lg shadow-lg max-h-64 overflow-y-auto">
+                  {searchResults.map((coin) => (
+                    <button
+                      key={coin.id}
+                      onClick={() => fetchPrice(coin.id, coin.name, coin.symbol)}
+                      className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-accent/50 transition-colors text-left"
+                    >
+                      {coin.thumb && (
+                        <img src={coin.thumb} alt="" className="w-6 h-6 rounded-full" />
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">{coin.name}</p>
+                        <p className="text-xs text-muted-foreground uppercase">{coin.symbol}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
-        </div>
 
-        {/* Risk Capital */}
-        <div>
-          <label className="text-sm text-muted-foreground block mb-1.5">Risk Capital ($)</label>
-          <input
-            type="number"
-            value={riskCapital}
-            onChange={(e) => setRiskCapital(e.target.value)}
-            placeholder="100"
-            className={INPUT_CLASS}
-          />
-        </div>
-
-        {/* Token Price */}
-        <div>
-          <label className="text-sm text-muted-foreground block mb-1.5">Token / Share Price ($)</label>
-          <input
-            type="number"
-            value={tokenPrice}
-            onChange={(e) => setTokenPrice(e.target.value)}
-            placeholder="0.50"
-            className={INPUT_CLASS}
-          />
-        </div>
+            {/* Show fetched price (read-only) */}
+            <div>
+              <label className="text-sm text-muted-foreground block mb-1.5">Token / Share Price ($)</label>
+              <input
+                type="number"
+                value={tokenPrice}
+                readOnly
+                placeholder="Search above to load price"
+                className={`${INPUT_CLASS} opacity-70`}
+              />
+            </div>
+          </>
+        ) : (
+          /* Manual Price Entry */
+          <div>
+            <label className="text-sm text-muted-foreground block mb-1.5">Token / Share Price ($)</label>
+            <input
+              type="number"
+              value={tokenPrice}
+              onChange={(e) => setTokenPrice(e.target.value)}
+              placeholder="0.50"
+              className={INPUT_CLASS}
+            />
+          </div>
+        )}
       </div>
 
       <div className="space-y-4">
