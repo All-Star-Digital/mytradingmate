@@ -51,16 +51,8 @@ Deno.serve(async (req) => {
       .eq("key", "vapid_public_key")
       .single();
 
-    // Get VAPID private key from environment secret (preferred) or fallback to app_settings
-    let vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY");
-    if (!vapidPrivateKey) {
-      const { data: vapidPrivateRow } = await supabase
-        .from("app_settings")
-        .select("value")
-        .eq("key", "vapid_private_key")
-        .single();
-      vapidPrivateKey = vapidPrivateRow?.value || null;
-    }
+    // Get VAPID private key from environment secret only
+    const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY") || null;
 
     if (!vapidPublicRow || !vapidPrivateKey) {
       return new Response(
