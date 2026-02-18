@@ -45,10 +45,22 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Validate symbol format: 1-10 uppercase alphanumeric chars, dots, hyphens, carets allowed
+    const SYMBOL_REGEX = /^[A-Z0-9.\-^]{1,10}$/;
+    const validSymbols = symbols.slice(0, 20).filter(
+      (s: any) => typeof s === 'string' && SYMBOL_REGEX.test(s.toUpperCase())
+    );
+    if (validSymbols.length === 0) {
+      return new Response(
+        JSON.stringify({ error: "No valid symbols provided" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const results: Record<string, { price: number; change: number; changePercent: number; name: string }> = {};
 
     // Fetch each symbol from Yahoo Finance
-    const fetches = symbols.slice(0, 20).map(async (symbol: string) => {
+    const fetches = validSymbols.map(async (symbol: string) => {
       try {
         const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=2d`;
         const res = await fetch(url, {

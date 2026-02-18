@@ -62,18 +62,21 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          is_public: boolean
           key: string
           value: string
         }
         Insert: {
           created_at?: string
           id?: string
+          is_public?: boolean
           key: string
           value: string
         }
         Update: {
           created_at?: string
           id?: string
+          is_public?: boolean
           key?: string
           value?: string
         }
