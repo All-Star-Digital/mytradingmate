@@ -135,7 +135,16 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
         .single();
       if (data) {
         setDisplayName((data as any).display_name || "");
-        setAvatarUrl((data as any).avatar_url || "");
+        // Resolve avatar path to signed URL if it's a storage path (not a full URL)
+        const rawAvatar = (data as any).avatar_url || "";
+        if (rawAvatar && !rawAvatar.startsWith("http")) {
+          const { data: signedData } = await supabase.storage
+            .from("avatars")
+            .createSignedUrl(rawAvatar, 3600);
+          setAvatarUrl(signedData?.signedUrl || "");
+        } else {
+          setAvatarUrl(rawAvatar);
+        }
         setDefaultRisk(String((data as any).default_risk_percent ?? 2));
         setPreferredAssets((data as any).preferred_assets || []);
         setNotificationsEnabled((data as any).notifications_enabled ?? true);
