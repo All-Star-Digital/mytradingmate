@@ -462,6 +462,105 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
         )}
       </Card>
 
+      {/* What Would It Mean To You */}
+      <Card className="border-purple-500/20 bg-gradient-to-br from-purple-500/5 to-violet-500/10">
+        <CardHeader className="cursor-pointer select-none" onClick={() => setThoughtsOpen(!thoughtsOpen)}>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2 text-xl">
+              💭 What Would It Mean To You?
+            </CardTitle>
+            {thoughtsOpen ? <ChevronDown className="w-5 h-5 text-muted-foreground" /> : <ChevronRight className="w-5 h-5 text-muted-foreground" />}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Close your eyes... imagine you've hit your goal. What does life look like? 🌅
+          </p>
+        </CardHeader>
+        {thoughtsOpen && (
+        <CardContent className="space-y-4">
+          {thoughts.map((t, idx) => (
+            <div key={idx} className="rounded-xl border border-purple-500/20 bg-purple-500/5 p-4 space-y-2">
+              {editingThoughtIdx === idx ? (
+                <>
+                  <Textarea
+                    value={editingThoughtText}
+                    onChange={e => setEditingThoughtText(e.target.value)}
+                    className="bg-background/50 border-border min-h-[80px] text-sm"
+                    autoFocus
+                  />
+                  <div className="flex gap-2 justify-end">
+                    <Button size="sm" variant="ghost" onClick={() => setEditingThoughtIdx(null)}>Cancel</Button>
+                    <Button size="sm" onClick={() => {
+                      setThoughts(prev => prev.map((th, i) => i === idx ? { ...th, text: editingThoughtText } : th));
+                      setEditingThoughtIdx(null);
+                      toast.success("Thought updated ✏️");
+                    }}>Save</Button>
+                  </div>
+                </>
+              ) : confirmDeleteThoughtIdx === idx ? (
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">Are you sure you want to remove this thought? 🤔</p>
+                  <div className="flex gap-2 justify-end">
+                    <Button size="sm" variant="ghost" onClick={() => setConfirmDeleteThoughtIdx(null)}>Keep it</Button>
+                    <Button size="sm" variant="destructive" onClick={() => {
+                      setThoughts(prev => prev.filter((_, i) => i !== idx));
+                      setConfirmDeleteThoughtIdx(null);
+                      toast.success("Thought removed");
+                    }}>Yes, remove</Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <p className="text-sm text-foreground whitespace-pre-wrap">{t.text}</p>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                      <Clock className="w-3 h-3" />
+                      <span>{format(new Date(t.addedAt), "dd MMM yyyy 'at' h:mm a")}</span>
+                    </div>
+                    <div className="flex gap-1">
+                      <button
+                        onClick={() => { setEditingThoughtIdx(idx); setEditingThoughtText(t.text); }}
+                        className="p-1 rounded-md text-muted-foreground hover:text-foreground transition-colors"
+                        title="Edit"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => setConfirmDeleteThoughtIdx(idx)}
+                        className="p-1 rounded-md text-muted-foreground hover:text-destructive transition-colors"
+                        title="Remove"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          ))}
+          <div className="space-y-2">
+            <Textarea
+              placeholder="Write freely... e.g. I'd finally quit my 9-5, spend mornings with my kids, travel whenever I want, never worry about bills again... 🌟"
+              value={newThought}
+              onChange={e => setNewThought(e.target.value)}
+              className="bg-muted border-border min-h-[100px] text-sm"
+            />
+            <Button
+              size="sm"
+              disabled={!newThought.trim()}
+              onClick={() => {
+                setThoughts(prev => [...prev, { text: newThought.trim(), addedAt: new Date().toISOString() }]);
+                setNewThought("");
+                toast.success("Thought added! 💭");
+              }}
+              className="w-full"
+            >
+              + Add Thought
+            </Button>
+          </div>
+        </CardContent>
+        )}
+      </Card>
+
       {/* Action Breakdown Card */}
       {(monthlyIncome || yearlyIncome) && (
         <Card className="border-emerald-500/20 bg-gradient-to-br from-emerald-500/5 to-green-500/10">
@@ -662,107 +761,6 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
           )}
         </Card>
       )}
-
-      <Card className="border-purple-500/20 bg-gradient-to-br from-purple-500/5 to-violet-500/10">
-        <CardHeader className="cursor-pointer select-none" onClick={() => setThoughtsOpen(!thoughtsOpen)}>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2 text-xl">
-              💭 What Would It Mean To You?
-            </CardTitle>
-            {thoughtsOpen ? <ChevronDown className="w-5 h-5 text-muted-foreground" /> : <ChevronRight className="w-5 h-5 text-muted-foreground" />}
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Close your eyes... imagine you've hit your goal. What does life look like? 🌅
-          </p>
-        </CardHeader>
-        {thoughtsOpen && (
-        <CardContent className="space-y-4">
-          {/* Existing thoughts */}
-          {thoughts.map((t, idx) => (
-            <div key={idx} className="rounded-xl border border-purple-500/20 bg-purple-500/5 p-4 space-y-2">
-              {editingThoughtIdx === idx ? (
-                <>
-                  <Textarea
-                    value={editingThoughtText}
-                    onChange={e => setEditingThoughtText(e.target.value)}
-                    className="bg-background/50 border-border min-h-[80px] text-sm"
-                    autoFocus
-                  />
-                  <div className="flex gap-2 justify-end">
-                    <Button size="sm" variant="ghost" onClick={() => setEditingThoughtIdx(null)}>Cancel</Button>
-                    <Button size="sm" onClick={() => {
-                      setThoughts(prev => prev.map((th, i) => i === idx ? { ...th, text: editingThoughtText } : th));
-                      setEditingThoughtIdx(null);
-                      toast.success("Thought updated ✏️");
-                    }}>Save</Button>
-                  </div>
-                </>
-              ) : confirmDeleteThoughtIdx === idx ? (
-                <div className="space-y-2">
-                  <p className="text-sm text-muted-foreground">Are you sure you want to remove this thought? 🤔</p>
-                  <div className="flex gap-2 justify-end">
-                    <Button size="sm" variant="ghost" onClick={() => setConfirmDeleteThoughtIdx(null)}>Keep it</Button>
-                    <Button size="sm" variant="destructive" onClick={() => {
-                      setThoughts(prev => prev.filter((_, i) => i !== idx));
-                      setConfirmDeleteThoughtIdx(null);
-                      toast.success("Thought removed");
-                    }}>Yes, remove</Button>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <p className="text-sm text-foreground whitespace-pre-wrap">{t.text}</p>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                      <Clock className="w-3 h-3" />
-                      <span>{format(new Date(t.addedAt), "dd MMM yyyy 'at' h:mm a")}</span>
-                    </div>
-                    <div className="flex gap-1">
-                      <button
-                        onClick={() => { setEditingThoughtIdx(idx); setEditingThoughtText(t.text); }}
-                        className="p-1 rounded-md text-muted-foreground hover:text-foreground transition-colors"
-                        title="Edit"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => setConfirmDeleteThoughtIdx(idx)}
-                        className="p-1 rounded-md text-muted-foreground hover:text-destructive transition-colors"
-                        title="Remove"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-          ))}
-
-          {/* Add new thought */}
-          <div className="space-y-2">
-            <Textarea
-              placeholder="Write freely... e.g. I'd finally quit my 9-5, spend mornings with my kids, travel whenever I want, never worry about bills again... 🌟"
-              value={newThought}
-              onChange={e => setNewThought(e.target.value)}
-              className="bg-muted border-border min-h-[100px] text-sm"
-            />
-            <Button
-              size="sm"
-              disabled={!newThought.trim()}
-              onClick={() => {
-                setThoughts(prev => [...prev, { text: newThought.trim(), addedAt: new Date().toISOString() }]);
-                setNewThought("");
-                toast.success("Thought added! 💭");
-              }}
-              className="w-full"
-            >
-              + Add Thought
-            </Button>
-          </div>
-        </CardContent>
-        )}
-      </Card>
 
       {/* Dream Bubbles */}
       <Card className="border-cyan-500/20 bg-gradient-to-br from-cyan-500/5 to-teal-500/10">
