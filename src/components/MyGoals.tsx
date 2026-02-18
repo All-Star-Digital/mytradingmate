@@ -29,15 +29,25 @@ interface CompletionLog {
 
 const CURRENCIES = [
   { code: "USD", symbol: "$", flag: "🇺🇸" },
-  { code: "AUD", symbol: "A$", flag: "🇦🇺" },
   { code: "EUR", symbol: "€", flag: "🇪🇺" },
   { code: "GBP", symbol: "£", flag: "🇬🇧" },
-  { code: "JPY", symbol: "¥", flag: "🇯🇵" },
+  { code: "AUD", symbol: "A$", flag: "🇦🇺" },
   { code: "CAD", symbol: "C$", flag: "🇨🇦" },
+  { code: "JPY", symbol: "¥", flag: "🇯🇵" },
   { code: "CHF", symbol: "Fr", flag: "🇨🇭" },
   { code: "NZD", symbol: "NZ$", flag: "🇳🇿" },
   { code: "SGD", symbol: "S$", flag: "🇸🇬" },
   { code: "HKD", symbol: "HK$", flag: "🇭🇰" },
+  { code: "INR", symbol: "₹", flag: "🇮🇳" },
+  { code: "BRL", symbol: "R$", flag: "🇧🇷" },
+  { code: "ZAR", symbol: "R", flag: "🇿🇦" },
+  { code: "KRW", symbol: "₩", flag: "🇰🇷" },
+  { code: "MXN", symbol: "Mex$", flag: "🇲🇽" },
+  { code: "SEK", symbol: "kr", flag: "🇸🇪" },
+  { code: "NOK", symbol: "kr", flag: "🇳🇴" },
+  { code: "CNY", symbol: "¥", flag: "🇨🇳" },
+  { code: "THB", symbol: "฿", flag: "🇹🇭" },
+  { code: "PHP", symbol: "₱", flag: "🇵🇭" },
 ];
 
 const DREAM_PROMPTS: { emoji: string; label: string; color: string; textColor: string; question: string; placeholder: string }[] = [
