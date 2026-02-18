@@ -135,7 +135,7 @@ const MyAccounts = ({
       const accTrades = allTrades.filter((t: any) => t.accountId === acc.id);
       const accAdj = allAdj.filter((a: any) => a.accountId === acc.id);
       const pnl = accTrades.reduce((sum: number, t: any) => {
-        const val = parseFloat(String(t.pnl).replace("+", "")) || 0;
+        const val = parseFloat(String(t.pnl).replace(/[^0-9.\-]/g, "")) || 0;
         return sum + val;
       }, 0);
       const adj = accAdj.reduce((sum: number, a: any) => {

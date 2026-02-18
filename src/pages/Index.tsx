@@ -125,14 +125,14 @@ const Index = () => {
   }
 
   const totalPnl = trades.reduce((sum, t) => {
-    const val = parseFloat(t.pnl.replace("+", "")) || 0;
+    const val = parseFloat(t.pnl.replace(/[^0-9.\-]/g, "")) || 0;
     return sum + val;
   }, 0);
 
   const totalCommissions = trades.reduce((sum, t) => {
     const commVal = parseFloat(t.commission || "0") || 0;
     if (t.commissionType === "percent") {
-      const pnl = Math.abs(parseFloat(t.pnl.replace("+", "")) || 0);
+      const pnl = Math.abs(parseFloat(t.pnl.replace(/[^0-9.\-]/g, "")) || 0);
       return sum + (pnl * commVal / 100);
     }
     return sum + commVal;
