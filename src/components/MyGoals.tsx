@@ -105,6 +105,10 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const [newDailyItem, setNewDailyItem] = useState("");
   const [completionLog, setCompletionLog] = useState<CompletionLog[]>([]);
   const [monthlyAction, setMonthlyAction] = useState("");
+  const [monthlyActionSetAt, setMonthlyActionSetAt] = useState<string | null>(null);
+  const [monthlyActionLocked, setMonthlyActionLocked] = useState(false);
+  const [weeklySetAt, setWeeklySetAt] = useState<string | null>(null);
+  const [dailySetAt, setDailySetAt] = useState<string | null>(null);
   const [selectedDreams, setSelectedDreams] = useState<Record<string, string>>({}); // label -> ISO timestamp
   const [dreamAnswers, setDreamAnswers] = useState<Record<string, string>>({});
   const [dreamImages, setDreamImages] = useState<Record<string, string>>({});
@@ -217,10 +221,42 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   };
 
   // Action item helpers
-  const addItem = (type: "weekly" | "daily", text: string) => {
+  const addItem = async (type: "weekly" | "daily", text: string) => {
     const item: ActionItem = { id: crypto.randomUUID(), text: text.trim(), completed: false, createdAt: new Date().toISOString() };
-    if (type === "weekly") { setWeeklyItems(prev => [...prev, item]); setNewWeeklyItem(""); }
-    else { setDailyItems(prev => [...prev, item]); setNewDailyItem(""); }
+    if (type === "weekly") {
+      setWeeklyItems(prev => [...prev, item]);
+      setNewWeeklyItem("");
+      if (!weeklySetAt) setWeeklySetAt(new Date().toISOString());
+      // Create recurring reminder every 2 days
+      if (user) {
+        const remindAt = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+        await supabase.from("goal_reminders" as any).insert({
+          user_id: user.id, reminder_type: "weekly", remind_at: remindAt.toISOString(),
+          message: `📋 Weekly goal reminder: "${text.trim().substring(0, 60)}"`,
+          is_recurring: true, recurrence_interval_days: 2, source_id: `weekly_${item.id}`,
+        });
+      }
+    } else {
+      setDailyItems(prev => [...prev, item]);
+      setNewDailyItem("");
+      if (!dailySetAt) setDailySetAt(new Date().toISOString());
+      // Create daily recurring reminder until completed
+      if (user) {
+        const remindAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+        await supabase.from("goal_reminders" as any).insert([
+          {
+            user_id: user.id, reminder_type: "daily", remind_at: remindAt.toISOString(),
+            message: `⚡ Daily action not yet completed: "${text.trim().substring(0, 60)}"`,
+            is_recurring: true, recurrence_interval_days: 1, source_id: `daily_${item.id}`,
+          },
+          {
+            user_id: user.id, reminder_type: "daily_tomorrow", remind_at: remindAt.toISOString(),
+            message: `🌅 Don't forget to plan and complete tomorrow's next step!`,
+            is_recurring: true, recurrence_interval_days: 1, source_id: `tomorrow_${item.id}`,
+          },
+        ]);
+      }
+    }
     toast.success("Action item added ✅");
   };
 
@@ -318,32 +354,29 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
         <CardContent className="space-y-4">
           {magicNumberLocked ? (
             /* Locked summary view */
-            <div className="space-y-3">
-              <div className="rounded-xl bg-primary/10 border border-primary/20 p-4 text-center space-y-2">
-                {targetDate && (
-                  <p className="text-xs text-muted-foreground">
-                    🎯 Target: <span className="text-foreground font-medium">{format(targetDate, "PPP")}</span>
-                  </p>
-                )}
-                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-primary/10">
-                  <div>
-                    <p className="text-xs text-muted-foreground">Monthly</p>
-                    <p className="text-lg font-semibold text-foreground">{currencySymbol}{parseFloat(monthlyIncome || "0").toLocaleString()}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Yearly</p>
-                    <p className="text-lg font-semibold text-foreground">{currencySymbol}{parseFloat(yearlyIncome || "0").toLocaleString()}</p>
-                  </div>
+            <div className="rounded-xl bg-primary/10 border border-primary/20 p-4 text-center space-y-2 relative">
+              <button
+                onClick={() => setMagicNumberLocked(false)}
+                className="absolute top-3 right-3 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+                title="Edit"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+              {targetDate && (
+                <p className="text-xs text-muted-foreground">
+                  🎯 Target: <span className="text-foreground font-medium">{format(targetDate, "PPP")}</span>
+                </p>
+              )}
+              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-primary/10">
+                <div>
+                  <p className="text-xs text-muted-foreground">Monthly</p>
+                  <p className="text-lg font-semibold text-foreground">{currencySymbol}{parseFloat(monthlyIncome || "0").toLocaleString()}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Yearly</p>
+                  <p className="text-lg font-semibold text-foreground">{currencySymbol}{parseFloat(yearlyIncome || "0").toLocaleString()}</p>
                 </div>
               </div>
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={() => setMagicNumberLocked(false)}
-              >
-                <Pencil className="w-4 h-4 mr-2" />
-                Edit
-              </Button>
             </div>
           ) : (
             /* Editable form view */
@@ -450,7 +483,9 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                   className="w-full"
                   onClick={() => {
                     setMagicNumberLocked(true);
-                    toast.success("Magic Number locked! 🔒");
+                    setMagicNumberOpen(false);
+                    setThoughtsOpen(true);
+                    toast.success("Magic Number locked! 🔒 Now tell us what it means to you...");
                   }}
                 >
                   Next ✅
@@ -562,7 +597,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
       </Card>
 
       {/* Action Breakdown Card */}
-      {(monthlyIncome || yearlyIncome) && (
+      {thoughts.length > 0 && (
         <Card className="border-emerald-500/20 bg-gradient-to-br from-emerald-500/5 to-green-500/10">
           <CardHeader className="cursor-pointer select-none" onClick={() => setActionBreakdownOpen(!actionBreakdownOpen)}>
             <div className="flex items-center justify-between">
@@ -606,31 +641,88 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
 
             {/* This Month */}
             <div className="space-y-2">
-              <h3 className="text-sm font-semibold text-cyan-400 flex items-center gap-2">
-                🗓️ This Month
-                <span className="text-[10px] text-muted-foreground font-normal">— What's the #1 thing I need to do?</span>
-              </h3>
-              <Textarea
-                placeholder="e.g. Backtest my strategy on 50 trades, journal every trade, stick to 1% risk per trade..."
-                value={monthlyAction}
-                onChange={e => setMonthlyAction(e.target.value)}
-                className="bg-muted border-border min-h-[80px] text-sm"
-              />
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-cyan-400 flex items-center gap-2">
+                  🗓️ This Month
+                  <span className="text-[10px] text-muted-foreground font-normal">— What's the #1 thing I need to do?</span>
+                </h3>
+                {monthlyActionSetAt && (
+                  <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                    <Clock className="w-3 h-3" />
+                    <span>Set {format(new Date(monthlyActionSetAt), "dd MMM yyyy")}</span>
+                  </div>
+                )}
+              </div>
+              {monthlyActionLocked ? (
+                <div className="rounded-lg bg-cyan-500/5 border border-cyan-500/20 p-3 relative">
+                  <button
+                    onClick={() => setMonthlyActionLocked(false)}
+                    className="absolute top-2 right-2 p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+                    title="Edit"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <p className="text-sm text-foreground whitespace-pre-wrap pr-8">{monthlyAction}</p>
+                </div>
+              ) : (
+                <>
+                  <Textarea
+                    placeholder="e.g. Backtest my strategy on 50 trades, journal every trade, stick to 1% risk per trade..."
+                    value={monthlyAction}
+                    onChange={e => setMonthlyAction(e.target.value)}
+                    className="bg-muted border-border min-h-[80px] text-sm"
+                  />
+                  {monthlyAction.trim() && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10"
+                      onClick={async () => {
+                        const now = new Date().toISOString();
+                        setMonthlyActionSetAt(now);
+                        setMonthlyActionLocked(true);
+                        toast.success("Monthly goal saved! 🗓️");
+                        // Create reminders at 14 days and 7 days before 30-day expiry
+                        if (user) {
+                          const setDate = new Date(now);
+                          const sourceId = `monthly_${Date.now()}`;
+                          const remind14d = new Date(setDate.getTime() + 16 * 24 * 60 * 60 * 1000);
+                          const remind7d = new Date(setDate.getTime() + 23 * 24 * 60 * 60 * 1000);
+                          await supabase.from("goal_reminders" as any).insert([
+                            { user_id: user.id, reminder_type: "monthly_14d", remind_at: remind14d.toISOString(), message: `Your monthly goal expires in 14 days: "${monthlyAction.substring(0, 60)}..."`, source_id: sourceId },
+                            { user_id: user.id, reminder_type: "monthly_7d", remind_at: remind7d.toISOString(), message: `⚠️ Your monthly goal expires in 7 days! "${monthlyAction.substring(0, 60)}..."`, source_id: sourceId },
+                          ]);
+                        }
+                      }}
+                    >
+                      Save ✅
+                    </Button>
+                  )}
+                </>
+              )}
             </div>
 
             {/* This Week - Checklist */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between flex-wrap gap-2">
                 <h3 className="text-sm font-semibold text-amber-400 flex items-center gap-2">
                   📋 This Week
                   <span className="text-[10px] text-muted-foreground font-normal">— Break it down further</span>
                 </h3>
-                {weeklyStreak > 0 && (
-                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20">
-                    <Flame className="w-3.5 h-3.5 text-amber-400" />
-                    <span className="text-xs font-bold text-amber-400">{weeklyStreak} week streak</span>
-                  </div>
-                )}
+                <div className="flex items-center gap-2">
+                  {weeklySetAt && (
+                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                      <Clock className="w-3 h-3" />
+                      <span>Set {format(new Date(weeklySetAt), "dd MMM yyyy")}</span>
+                    </div>
+                  )}
+                  {weeklyStreak > 0 && (
+                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20">
+                      <Flame className="w-3.5 h-3.5 text-amber-400" />
+                      <span className="text-xs font-bold text-amber-400">{weeklyStreak} week streak</span>
+                    </div>
+                  )}
+                </div>
               </div>
               {weeklyItems.map(item => (
                 <div key={item.id} className={cn(
@@ -678,17 +770,25 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
 
             {/* Today - Checklist */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between flex-wrap gap-2">
                 <h3 className="text-sm font-semibold text-rose-400 flex items-center gap-2">
                   ⚡ Today
                   <span className="text-[10px] text-muted-foreground font-normal">— One step right now</span>
                 </h3>
-                {dailyStreak > 0 && (
-                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/20">
-                    <Flame className="w-3.5 h-3.5 text-rose-400" />
-                    <span className="text-xs font-bold text-rose-400">{dailyStreak} day streak</span>
-                  </div>
-                )}
+                <div className="flex items-center gap-2">
+                  {dailySetAt && (
+                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                      <Clock className="w-3 h-3" />
+                      <span>Set {format(new Date(dailySetAt), "dd MMM yyyy")}</span>
+                    </div>
+                  )}
+                  {dailyStreak > 0 && (
+                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/20">
+                      <Flame className="w-3.5 h-3.5 text-rose-400" />
+                      <span className="text-xs font-bold text-rose-400">{dailyStreak} day streak</span>
+                    </div>
+                  )}
+                </div>
               </div>
               {dailyItems.map(item => (
                 <div key={item.id} className={cn(

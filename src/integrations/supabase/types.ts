@@ -292,6 +292,45 @@ export type Database = {
         }
         Relationships: []
       }
+      goal_reminders: {
+        Row: {
+          created_at: string
+          id: string
+          is_recurring: boolean
+          is_sent: boolean
+          message: string
+          recurrence_interval_days: number | null
+          remind_at: string
+          reminder_type: string
+          source_id: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_recurring?: boolean
+          is_sent?: boolean
+          message: string
+          recurrence_interval_days?: number | null
+          remind_at: string
+          reminder_type: string
+          source_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_recurring?: boolean
+          is_sent?: boolean
+          message?: string
+          recurrence_interval_days?: number | null
+          remind_at?: string
+          reminder_type?: string
+          source_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           account_id: string | null
