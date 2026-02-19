@@ -182,6 +182,8 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const [dreamImages, setDreamImages] = useState<Record<string, string>>({});
   const [uploadingFor, setUploadingFor] = useState<string | null>(null);
   const [selectedFreedoms, setSelectedFreedoms] = useState<Record<string, string>>({}); // label -> ISO timestamp
+  const [lockedDreams, setLockedDreams] = useState<Record<string, boolean>>({});
+  const [lockedFreedoms, setLockedFreedoms] = useState<Record<string, boolean>>({});
   const [freedomAnswers, setFreedomAnswers] = useState<Record<string, string>>({});
   const [customDreams, setCustomDreams] = useState<{ label: string; answer: string; image?: string; addedAt: string }[]>([]);
   const [customDreamInput, setCustomDreamInput] = useState("");
@@ -1037,24 +1039,62 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                       <p className={`text-sm font-semibold ${dream.textColor}`}>
                         {dream.question}
                       </p>
-                      <button
-                        onClick={() => removeDream(dreamLabel)}
-                        className="p-1 rounded-md text-muted-foreground hover:text-destructive transition-colors"
-                        title="Remove dream"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex gap-1">
+                        {lockedDreams[dreamLabel] && (
+                          <button
+                            onClick={() => {
+                              setLockedDreams(prev => ({ ...prev, [dreamLabel]: false }));
+                              toast("Dream unlocked for editing 🔓");
+                            }}
+                            className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] text-muted-foreground hover:text-foreground border border-border hover:bg-accent transition-colors"
+                            title="Unlock to Edit"
+                          >
+                            <Lock className="w-3 h-3" />
+                            Unlock
+                          </button>
+                        )}
+                        <button
+                          onClick={() => removeDream(dreamLabel)}
+                          className="p-1 rounded-md text-muted-foreground hover:text-destructive transition-colors"
+                          title="Remove dream"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                     <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
                       <Clock className="w-3 h-3" />
                       <span>Added {format(new Date(timestamp), "dd MMM yyyy 'at' h:mm a")}</span>
                     </div>
-                    <Textarea
-                      placeholder={dream.placeholder}
-                      value={dreamAnswers[dreamLabel] || ""}
-                      onChange={e => updateDreamAnswer(dreamLabel, e.target.value)}
-                      className="bg-background/50 border-border min-h-[80px] text-sm"
-                    />
+                    {lockedDreams[dreamLabel] ? (
+                      <div className="bg-gradient-to-r from-primary/10 via-secondary/10 to-primary/10 rounded-lg p-4 border border-primary/20">
+                        <p className="text-base font-semibold text-foreground whitespace-pre-wrap leading-relaxed italic">
+                          "{dreamAnswers[dreamLabel]}"
+                        </p>
+                      </div>
+                    ) : (
+                      <>
+                        <Textarea
+                          placeholder={dream.placeholder}
+                          value={dreamAnswers[dreamLabel] || ""}
+                          onChange={e => updateDreamAnswer(dreamLabel, e.target.value)}
+                          className="bg-background/50 border-border min-h-[80px] text-sm"
+                        />
+                        {(dreamAnswers[dreamLabel] || "").trim() && (
+                          <Button
+                            size="sm"
+                            onClick={() => {
+                              setLockedDreams(prev => ({ ...prev, [dreamLabel]: true }));
+                              toast.success("Dream saved & locked! ✨🔒");
+                            }}
+                            className="w-full"
+                          >
+                            <Lock className="w-4 h-4 mr-2" />
+                            Save & Lock 🔒
+                          </Button>
+                        )}
+                      </>
+                    )}
                     {/* Photo upload */}
                     {imageUrl ? (
                       <div className="relative group">
@@ -1264,24 +1304,62 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                       <p className="text-sm font-semibold text-amber-400">
                         {freedom.question}
                       </p>
-                      <button
-                        onClick={() => removeFreedom(freedomLabel)}
-                        className="p-1 rounded-md text-muted-foreground hover:text-destructive transition-colors"
-                        title="Remove"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex gap-1">
+                        {lockedFreedoms[freedomLabel] && (
+                          <button
+                            onClick={() => {
+                              setLockedFreedoms(prev => ({ ...prev, [freedomLabel]: false }));
+                              toast("Freedom unlocked for editing 🔓");
+                            }}
+                            className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] text-muted-foreground hover:text-foreground border border-border hover:bg-accent transition-colors"
+                            title="Unlock to Edit"
+                          >
+                            <Lock className="w-3 h-3" />
+                            Unlock
+                          </button>
+                        )}
+                        <button
+                          onClick={() => removeFreedom(freedomLabel)}
+                          className="p-1 rounded-md text-muted-foreground hover:text-destructive transition-colors"
+                          title="Remove"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                     <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
                       <Clock className="w-3 h-3" />
                       <span>Added {format(new Date(timestamp), "dd MMM yyyy 'at' h:mm a")}</span>
                     </div>
-                    <Textarea
-                      placeholder={freedom.placeholder}
-                      value={freedomAnswers[freedomLabel] || ""}
-                      onChange={e => updateFreedomAnswer(freedomLabel, e.target.value)}
-                      className="bg-background/50 border-border min-h-[80px] text-sm"
-                    />
+                    {lockedFreedoms[freedomLabel] ? (
+                      <div className="bg-gradient-to-r from-primary/10 via-secondary/10 to-primary/10 rounded-lg p-4 border border-primary/20">
+                        <p className="text-base font-semibold text-foreground whitespace-pre-wrap leading-relaxed italic">
+                          "{freedomAnswers[freedomLabel]}"
+                        </p>
+                      </div>
+                    ) : (
+                      <>
+                        <Textarea
+                          placeholder={freedom.placeholder}
+                          value={freedomAnswers[freedomLabel] || ""}
+                          onChange={e => updateFreedomAnswer(freedomLabel, e.target.value)}
+                          className="bg-background/50 border-border min-h-[80px] text-sm"
+                        />
+                        {(freedomAnswers[freedomLabel] || "").trim() && (
+                          <Button
+                            size="sm"
+                            onClick={() => {
+                              setLockedFreedoms(prev => ({ ...prev, [freedomLabel]: true }));
+                              toast.success("Freedom saved & locked! 🦋🔒");
+                            }}
+                            className="w-full"
+                          >
+                            <Lock className="w-4 h-4 mr-2" />
+                            Save & Lock 🔒
+                          </Button>
+                        )}
+                      </>
+                    )}
                   </div>
                 );
               })}
