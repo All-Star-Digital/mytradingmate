@@ -44,7 +44,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
             {!collapsed && (
               <div className="min-w-0">
                 <h1 className="font-bold text-foreground text-lg leading-tight">My Trading Mate</h1>
-                <p className="text-[10px] font-semibold text-muted-foreground leading-tight text-center">Smart Tools For Traders<br />"Transform The Way You Trade"</p>
+                <p className="text-[10px] font-semibold text-muted-foreground leading-tight text-center">Smart Tools For Traders<br /><span className="text-xs font-bold">"Transform The Way You Trade"</span></p>
               </div>
             )}
           </div>
