@@ -9,7 +9,8 @@ const navItems = [
 { id: "dashboard", label: "Dashboard", icon: BarChart3 },
 { id: "position", label: "Account Management", icon: Calculator, hasSubmenu: true },
 { id: "riskreward", label: "Calculators", icon: Target },
-{ id: "journal", label: "Trade Journal", icon: BookOpen }];
+{ id: "journal", label: "Trade Journal", icon: BookOpen },
+{ id: "goals", label: "My Goals", icon: Trophy }];
 
 
 interface SidebarProps {
@@ -25,7 +26,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
   const { signOut } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [accountsOpen, setAccountsOpen] = useState(activeTab === "position" || activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || activeTab === "goals");
+  const [accountsOpen, setAccountsOpen] = useState(activeTab === "position" || activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings");
   const [myAccountsOpen, setMyAccountsOpen] = useState(activeTab === "myaccounts" || activeTab === "capital");
 
   const handleTabChange = (tab: string) => {
@@ -68,7 +69,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
           className={cn(
             "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
             collapsed && "justify-center px-0",
-            activeTab === item.id || item.id === "position" && (activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || activeTab === "goals") ?
+            activeTab === item.id || item.id === "position" && (activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings") ?
             "bg-primary/10 text-primary glow-primary" :
             "text-muted-foreground hover:text-foreground hover:bg-accent"
           )}>
@@ -170,19 +171,6 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
 
                   <Layers className="w-3.5 h-3.5 shrink-0" />
                   <span>DCA</span>
-                </button>
-                {/* My Goals */}
-                <button
-            onClick={() => handleTabChange("goals")}
-            className={cn(
-              "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-              activeTab === "goals" ?
-              "text-primary bg-primary/5" :
-              "text-muted-foreground hover:text-foreground hover:bg-accent"
-            )}>
-
-                  <Trophy className="w-3.5 h-3.5 shrink-0" />
-                  <span>My Goals</span>
                 </button>
               </div>
         }
