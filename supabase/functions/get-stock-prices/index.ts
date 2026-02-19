@@ -54,8 +54,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Validate symbol format: 1-10 uppercase alphanumeric chars, dots, hyphens, carets allowed
-    const SYMBOL_REGEX = /^[A-Z0-9.\-^]{1,10}$/;
+    // Validate symbol format: must start with letter, allow alphanumeric with single dot or hyphen separator
+    const SYMBOL_REGEX = /^[A-Z][A-Z0-9]{0,5}(?:[.\-][A-Z0-9]{1,3})?$/;
     const validSymbols = symbols.slice(0, 20).filter(
       (s: any) => typeof s === 'string' && SYMBOL_REGEX.test(s.toUpperCase())
     );
