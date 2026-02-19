@@ -619,7 +619,11 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                 </div>
               ) : t.locked ? (
                 <>
-                  <p className="text-sm text-foreground whitespace-pre-wrap">{t.text}</p>
+                  <div className="bg-gradient-to-r from-primary/10 via-secondary/10 to-primary/10 rounded-lg p-4 border border-primary/20">
+                    <p className="text-base font-semibold text-foreground whitespace-pre-wrap leading-relaxed italic">
+                      "{t.text}"
+                    </p>
+                  </div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
                       <Clock className="w-3 h-3" />
@@ -649,7 +653,11 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-foreground whitespace-pre-wrap">{t.text}</p>
+                  <div className="bg-gradient-to-r from-primary/10 via-secondary/10 to-primary/10 rounded-lg p-4 border border-primary/20">
+                    <p className="text-base font-semibold text-foreground whitespace-pre-wrap leading-relaxed italic">
+                      "{t.text}"
+                    </p>
+                  </div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
                       <Clock className="w-3 h-3" />
