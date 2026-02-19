@@ -167,7 +167,8 @@ Deno.serve(async (req) => {
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
-    console.error("Error in send-dca-reminders:", error);
+    const safeError = error instanceof Error ? error.message : 'Unknown error';
+    console.error("Error in send-dca-reminders:", safeError);
     return new Response(
       JSON.stringify({ error: "Internal server error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
