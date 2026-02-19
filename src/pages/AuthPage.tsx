@@ -57,7 +57,7 @@ const AuthPage = () => {
             <TrendingUp className="w-8 h-8 text-primary" />
             <h1 className="text-3xl font-bold text-foreground">My Trading Mate</h1>
           </div>
-          <p className="text-muted-foreground text-sm">Smart tools for traders</p>
+          <p className="text-muted-foreground text-sm">Smart Tools For Traders - "Transform The Way You Trade"</p>
         </div>
 
         <div className="bg-card border border-border rounded-lg p-6">
