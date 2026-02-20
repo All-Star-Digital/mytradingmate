@@ -192,11 +192,11 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const [uploadingCustomIdx, setUploadingCustomIdx] = useState<number | null>(null);
 
   // Section collapse states
-  const [magicNumberOpen, setMagicNumberOpen] = useState(true);
-  const [actionBreakdownOpen, setActionBreakdownOpen] = useState(true);
-  const [thoughtsOpen, setThoughtsOpen] = useState(true);
-  const [dreamsOpen, setDreamsOpen] = useState(true);
-  const [freedomOpen, setFreedomOpen] = useState(true);
+  const [magicNumberOpen, setMagicNumberOpen] = useState(false);
+  const [actionBreakdownOpen, setActionBreakdownOpen] = useState(false);
+  const [thoughtsOpen, setThoughtsOpen] = useState(false);
+  const [dreamsOpen, setDreamsOpen] = useState(false);
+  const [freedomOpen, setFreedomOpen] = useState(false);
 
   const currencySymbol = CURRENCIES.find(c => c.code === currency)?.symbol || "$";
 
