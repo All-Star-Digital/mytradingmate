@@ -54,7 +54,7 @@ interface CollapsibleSectionProps {
   isReordering?: boolean;
 }
 
-const CollapsibleSection = ({ title, icon, emoji, children, defaultOpen = true, onMoveUp, onMoveDown, canMoveUp, canMoveDown, isReordering }: CollapsibleSectionProps) => {
+const CollapsibleSection = ({ title, icon, emoji, children, defaultOpen = false, onMoveUp, onMoveDown, canMoveUp, canMoveDown, isReordering }: CollapsibleSectionProps) => {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
