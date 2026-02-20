@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, ChevronRight, Lock, ArrowLeft, Sun, Moon, Share2, Mail, Eye, Pencil, CalendarIcon } from "lucide-react";
+import { Check, ChevronRight, Lock, ArrowLeft, Sun, Moon, Share2, Mail, Eye, Pencil, CalendarIcon, ChevronDown } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useTheme } from "next-themes";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 export interface AccountSetupData {
   name: string;
@@ -25,13 +26,6 @@ interface AccountSetupWizardProps {
   onCancel: () => void;
   activeAccountId?: string | null;
 }
-
-const STEPS = [
-  { label: "Name Account", description: "Name your account" },
-  { label: "Purpose", description: "What will you use this account for?" },
-  { label: "Set Capital", description: "Set your starting account balance" },
-  { label: "All Set!", description: "Your account is ready to go" },
-];
 
 const EMOJI_OPTIONS = ["📈", "💰", "🪙", "💹", "📊", "💎", "🚀", "🏦", "💵", "🔥"];
 
@@ -78,9 +72,44 @@ const DEFAULT_CURRENCIES = [
   { code: "MXN", symbol: "Mex$", name: "Mexican Peso" },
 ];
 
+interface StepSectionProps {
+  stepNumber: number;
+  title: string;
+  emoji: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  completed?: boolean;
+  children: React.ReactNode;
+}
+
+const StepSection = ({ stepNumber, title, emoji, open, onOpenChange, completed, children }: StepSectionProps) => (
+  <Collapsible open={open} onOpenChange={onOpenChange}>
+    <div className="bg-card border border-border rounded-lg overflow-hidden">
+      <CollapsibleTrigger className="w-full flex items-center justify-between p-4 cursor-pointer hover:bg-muted/50 transition-colors">
+        <div className="flex items-center gap-3">
+          <div className={cn(
+            "w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all",
+            completed
+              ? "bg-profit/20 text-profit border border-profit/30"
+              : "bg-primary text-primary-foreground"
+          )}>
+            {completed ? <Check className="w-3.5 h-3.5" /> : stepNumber}
+          </div>
+          <h3 className="font-semibold text-foreground text-sm">{emoji} {title}</h3>
+        </div>
+        <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform duration-200", open && "rotate-180")} />
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="px-4 pb-4 space-y-3">
+          {children}
+        </div>
+      </CollapsibleContent>
+    </div>
+  </Collapsible>
+);
+
 const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSetupWizardProps) => {
   const { user } = useAuth();
-  const [currentStep, setCurrentStep] = useState(0);
   const [platformName, setPlatformName] = useState("");
   const [tradingPlatform, setTradingPlatform] = useState("");
   const [accountPurposes, setAccountPurposes] = useState<string[]>([]);
@@ -99,47 +128,84 @@ const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSe
   const [sharedWith, setSharedWith] = useState<string[]>([]);
   const { theme, setTheme } = useTheme();
 
+  // Section open states — all collapsed by default
+  const [step1Open, setStep1Open] = useState(false);
+  const [step2Open, setStep2Open] = useState(false);
+  const [step3Open, setStep3Open] = useState(false);
+
+  // Locked (completed) states
+  const [step1Locked, setStep1Locked] = useState(false);
+  const [step2Locked, setStep2Locked] = useState(false);
+  const [accountCreated, setAccountCreated] = useState(false);
+
   const allCurrencies = [...DEFAULT_CURRENCIES, ...customCurrencies];
   const selectedCurrency = allCurrencies.find((c) => c.code === currency) || DEFAULT_CURRENCIES[0];
 
-  const progress = ((currentStep + 1) / STEPS.length) * 100;
+  const completedSteps = [step1Locked, step2Locked, accountCreated].filter(Boolean).length;
+  const totalSteps = 3;
+  const progress = (completedSteps / totalSteps) * 100;
 
-  const handleNext = async () => {
-    if (currentStep === 0) {
-      if (!platformName.trim()) return;
-      setCurrentStep(1);
-    } else if (currentStep === 1) {
-      setCurrentStep(2);
-    } else if (currentStep === 2) {
-      const val = parseFloat(capitalInput);
-      if (isNaN(val) || val <= 0) return;
-      setIsSubmitting(true);
-      await onComplete({
-        name: platformName.trim(),
-        initialCapital: val,
-        tradingPlatform: tradingPlatform.trim(),
-        accountPurpose: accountPurposes.join(", "),
-        bubbleColor,
-        currency,
-      });
-      setIsSubmitting(false);
-      setCurrentStep(3);
+  const handleLockStep1 = () => {
+    if (!platformName.trim()) {
+      toast.error("Please enter an account name");
+      return;
     }
+    setStep1Locked(true);
+    setStep1Open(false);
+    setStep2Open(true);
   };
 
-  const handleBack = () => {
-    if (currentStep === 0) onCancel();
-    else if (currentStep > 0 && currentStep < 3) setCurrentStep(currentStep - 1);
+  const handleLockStep2 = () => {
+    setStep2Locked(true);
+    setStep2Open(false);
+    setStep3Open(true);
+  };
+
+  const handleCreateAccount = async () => {
+    const val = parseFloat(capitalInput);
+    if (isNaN(val) || val <= 0) {
+      toast.error("Please enter a valid starting balance");
+      return;
+    }
+    setIsSubmitting(true);
+    await onComplete({
+      name: platformName.trim(),
+      initialCapital: val,
+      tradingPlatform: tradingPlatform.trim(),
+      accountPurpose: accountPurposes.join(", "),
+      bubbleColor,
+      currency,
+    });
+    setIsSubmitting(false);
+    setAccountCreated(true);
+    setStep3Open(false);
+  };
+
+  const handleReset = () => {
+    setPlatformName("");
+    setCapitalInput("");
+    setTradingPlatform("");
+    setAccountPurposes([]);
+    setBubbleColor("");
+    setCurrency("USD");
+    setCustomCurrencies([]);
+    setStep1Locked(false);
+    setStep2Locked(false);
+    setAccountCreated(false);
+    setStep1Open(false);
+    setStep2Open(false);
+    setStep3Open(false);
+    setSharedWith([]);
+    setShareEmail("");
   };
 
   return (
-    <div className="bg-card border border-primary/20 rounded-lg overflow-hidden glow-primary max-w-lg">
-      {/* Progress bar */}
-      <div className="px-6 pt-5 pb-3">
+    <div className="space-y-3 max-w-lg">
+      {/* Header */}
+      <div className="bg-card border border-primary/20 rounded-lg px-6 py-4 glow-primary">
         <div className="flex items-center justify-between mb-2">
           <h3 className="font-semibold text-foreground text-sm">Set Up Trading Account</h3>
           <div className="flex items-center gap-3">
-            {/* Theme toggle */}
             <button
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
               className="p-1.5 rounded-lg bg-muted border border-border hover:bg-accent transition-colors"
@@ -148,62 +214,50 @@ const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSe
               {theme === "dark" ? <Sun className="w-3.5 h-3.5 text-muted-foreground" /> : <Moon className="w-3.5 h-3.5 text-muted-foreground" />}
             </button>
             <span className="text-xs text-muted-foreground">
-              Step {currentStep + 1} of {STEPS.length}
+              {completedSteps} of {totalSteps} complete
             </span>
           </div>
         </div>
         <Progress value={progress} className="h-1.5" />
       </div>
 
-      {/* Step indicators */}
-      <div className="px-6 pb-4 flex items-center gap-2">
-        {STEPS.map((step, i) => (
-          <div key={i} className="flex items-center gap-2">
-            <div
-              className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                i < currentStep
-                  ? "bg-profit/20 text-profit border border-profit/30"
-                  : i === currentStep
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground border border-border"
-              }`}
-            >
-              {i < currentStep ? <Check className="w-3.5 h-3.5" /> : i + 1}
-            </div>
-            <span
-              className={`text-xs hidden sm:inline ${
-                i === currentStep ? "text-foreground font-medium" : "text-muted-foreground"
-              }`}
-            >
-              {step.label}
-            </span>
-            {i < STEPS.length - 1 && (
-              <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/50" />
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* Step content */}
-      <div className="px-6 pb-6">
-        {currentStep === 0 && (
+      {/* Step 1: Name Account */}
+      <StepSection
+        stepNumber={1}
+        title="Name Account"
+        emoji="✏️"
+        open={step1Open}
+        onOpenChange={setStep1Open}
+        completed={step1Locked}
+      >
+        {step1Locked ? (
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">{STEPS[0].description}</p>
-
-            {/* Account Name */}
+            <div className="flex items-center gap-3 bg-muted/50 border border-border rounded-lg px-4 py-3">
+              <Lock className="w-4 h-4 text-muted-foreground shrink-0" />
+              <div className="text-sm text-foreground">
+                <span className="font-medium">{platformName}</span>
+                {tradingPlatform && <span className="text-muted-foreground ml-2">({tradingPlatform})</span>}
+              </div>
+            </div>
+            <button
+              onClick={() => setStep1Locked(false)}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border border-border text-muted-foreground hover:text-foreground hover:border-primary/20 transition-colors"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              Unlock to Edit
+            </button>
+          </div>
+        ) : (
+          <>
             <div>
               <label className="text-xs text-muted-foreground block mb-1">Account Name</label>
               <input
                 value={platformName}
                 onChange={(e) => setPlatformName(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleNext()}
                 placeholder="e.g. Nikkii's Crypto, Main Portfolio..."
                 className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-                autoFocus
               />
             </div>
-
-            {/* Emojis */}
             <div>
               <label className="text-xs text-muted-foreground block mb-1">Add an emoji (optional)</label>
               <div className="flex flex-wrap gap-2">
@@ -223,8 +277,6 @@ const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSe
                 ))}
               </div>
             </div>
-
-            {/* Trading Platform (optional) */}
             <div>
               <label className="text-xs text-muted-foreground block mb-1">Trading Platform <span className="text-muted-foreground/60">(optional)</span></label>
               <input
@@ -234,8 +286,6 @@ const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSe
                 className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
               />
             </div>
-
-            {/* Bubble Colour */}
             <div>
               <label className="text-xs text-muted-foreground block mb-1">Bubble Colour</label>
               <div className="flex flex-wrap gap-2">
@@ -253,12 +303,46 @@ const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSe
                 ))}
               </div>
             </div>
-          </div>
+            <button
+              onClick={handleLockStep1}
+              disabled={!platformName.trim()}
+              className="w-full flex items-center justify-center gap-1.5 px-5 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              Save & Lock
+            </button>
+          </>
         )}
+      </StepSection>
 
-        {currentStep === 1 && (
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">{STEPS[1].description}</p>
+      {/* Step 2: Purpose */}
+      <StepSection
+        stepNumber={2}
+        title="Purpose"
+        emoji="🎯"
+        open={step2Open}
+        onOpenChange={setStep2Open}
+        completed={step2Locked}
+      >
+        {step2Locked ? (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3 bg-muted/50 border border-border rounded-lg px-4 py-3">
+              <Lock className="w-4 h-4 text-muted-foreground shrink-0" />
+              <span className="text-sm text-foreground">
+                {accountPurposes.length > 0 ? accountPurposes.join(", ") : "No purpose selected (skipped)"}
+              </span>
+            </div>
+            <button
+              onClick={() => setStep2Locked(false)}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border border-border text-muted-foreground hover:text-foreground hover:border-primary/20 transition-colors"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              Unlock to Edit
+            </button>
+          </div>
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">What will you use this account for?</p>
             <div className="grid grid-cols-2 gap-2">
               {PURPOSE_OPTIONS.map((purpose) => (
                 <button
@@ -281,135 +365,28 @@ const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSe
               ))}
             </div>
             <p className="text-xs text-muted-foreground text-center">Select one or more, or skip to continue</p>
-          </div>
-        )}
-
-        {currentStep === 2 && (
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">{STEPS[2].description}</p>
-            <div
-              className="flex items-center gap-2 px-3 py-2 rounded-lg border mb-1"
-              style={bubbleColor ? {
-                backgroundColor: `hsl(${bubbleColor} / 0.1)`,
-                borderColor: `hsl(${bubbleColor} / 0.3)`,
-              } : undefined}
+            <button
+              onClick={handleLockStep2}
+              className="w-full flex items-center justify-center gap-1.5 px-5 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
             >
-              <span
-                className="w-2.5 h-2.5 rounded-full shrink-0"
-                style={{ backgroundColor: bubbleColor ? `hsl(${bubbleColor})` : 'hsl(var(--primary))' }}
-              />
-              <span className="text-sm font-medium text-foreground">{platformName}</span>
-              {tradingPlatform && <span className="text-xs text-muted-foreground ml-auto">{tradingPlatform}</span>}
-            </div>
-
-            {/* Currency Selector */}
-            <div>
-              <label className="text-xs text-muted-foreground block mb-1">Account Currency</label>
-              <div className="flex flex-wrap gap-2">
-                {allCurrencies.map((c) => (
-                  <button
-                    key={c.code}
-                    type="button"
-                    onClick={() => setCurrency(c.code)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
-                      currency === c.code
-                        ? "bg-primary/10 border-primary/30 text-primary"
-                        : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
-                    }`}
-                  >
-                    {c.symbol} {c.code}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setShowAddCurrency(!showAddCurrency)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all border border-dashed border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
-                >
-                  + Add
-                </button>
-              </div>
-              {showAddCurrency && (
-                <div className="flex items-center gap-2 mt-2">
-                  <input
-                    value={newCurrencyCode}
-                    onChange={(e) => setNewCurrencyCode(e.target.value.toUpperCase())}
-                    placeholder="Code (e.g. THB)"
-                    maxLength={5}
-                    className="w-28 bg-muted border border-border rounded-lg px-3 py-1.5 text-foreground text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-                  />
-                  <input
-                    value={newCurrencySymbol}
-                    onChange={(e) => setNewCurrencySymbol(e.target.value)}
-                    placeholder="Symbol (e.g. ฿)"
-                    maxLength={4}
-                    className="w-24 bg-muted border border-border rounded-lg px-3 py-1.5 text-foreground text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (newCurrencyCode.trim() && !allCurrencies.find((c) => c.code === newCurrencyCode.trim())) {
-                        const newC = { code: newCurrencyCode.trim(), symbol: newCurrencySymbol.trim() || newCurrencyCode.trim(), name: newCurrencyCode.trim() };
-                        setCustomCurrencies((prev) => [...prev, newC]);
-                        setCurrency(newC.code);
-                        setNewCurrencyCode("");
-                        setNewCurrencySymbol("");
-                        setShowAddCurrency(false);
-                      }
-                    }}
-                    disabled={!newCurrencyCode.trim()}
-                    className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
-                  >
-                    Add
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div>
-              <label className="text-xs text-muted-foreground block mb-1">Starting Balance ({selectedCurrency.symbol})</label>
-              <input
-                type="number"
-                value={capitalInput}
-                onChange={(e) => setCapitalInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleNext()}
-                placeholder="10000"
-                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-                autoFocus
-              />
-            </div>
-
-            {/* Capital Date */}
-            <div>
-              <label className="text-xs text-muted-foreground block mb-1">Date of Capital Added</label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className={cn(
-                      "w-full justify-start text-left font-normal bg-muted border-border",
-                      !capitalDate && "text-muted-foreground"
-                    )}
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {capitalDate ? format(capitalDate, "PPP") : <span>Pick a date</span>}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={capitalDate}
-                    onSelect={(date) => date && setCapitalDate(date)}
-                    initialFocus
-                    className={cn("p-3 pointer-events-auto")}
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
-          </div>
+              <Lock className="w-3.5 h-3.5" />
+              Save & Lock
+            </button>
+          </>
         )}
+      </StepSection>
 
-        {currentStep === 3 && (
-          <div className="space-y-4 py-4">
+      {/* Step 3: Set Capital */}
+      <StepSection
+        stepNumber={3}
+        title="Set Capital"
+        emoji="💰"
+        open={step3Open}
+        onOpenChange={setStep3Open}
+        completed={accountCreated}
+      >
+        {accountCreated ? (
+          <div className="space-y-4 py-2">
             <div className="text-center space-y-2">
               <div className="w-12 h-12 rounded-full bg-profit/10 border border-profit/20 flex items-center justify-center mx-auto">
                 <Check className="w-6 h-6 text-profit" />
@@ -509,63 +486,162 @@ const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSe
             <p className="text-xs text-muted-foreground text-center">
               You can manage capital deposits & withdrawals in the Capital Management section.
             </p>
-          </div>
-        )}
 
-        {/* Actions */}
-        <div className="flex gap-2 mt-4">
-          {currentStep < 3 && (
             <button
-              onClick={handleBack}
-              className="flex items-center gap-1.5 px-4 py-2 bg-muted text-muted-foreground rounded-lg text-sm font-medium hover:text-foreground transition-colors"
+              onClick={handleReset}
+              className="w-full px-5 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              {currentStep === 0 ? "Cancel" : "Back"}
+              Set Up Another Account
             </button>
-          )}
-          {currentStep < 3 ? (
+          </div>
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">Set your starting account balance</p>
+            {platformName && (
+              <div
+                className="flex items-center gap-2 px-3 py-2 rounded-lg border mb-1"
+                style={bubbleColor ? {
+                  backgroundColor: `hsl(${bubbleColor} / 0.1)`,
+                  borderColor: `hsl(${bubbleColor} / 0.3)`,
+                } : undefined}
+              >
+                <span
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  style={{ backgroundColor: bubbleColor ? `hsl(${bubbleColor})` : 'hsl(var(--primary))' }}
+                />
+                <span className="text-sm font-medium text-foreground">{platformName}</span>
+                {tradingPlatform && <span className="text-xs text-muted-foreground ml-auto">{tradingPlatform}</span>}
+              </div>
+            )}
+
+            {/* Currency Selector */}
+            <div>
+              <label className="text-xs text-muted-foreground block mb-1">Account Currency</label>
+              <div className="flex flex-wrap gap-2">
+                {allCurrencies.map((c) => (
+                  <button
+                    key={c.code}
+                    type="button"
+                    onClick={() => setCurrency(c.code)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
+                      currency === c.code
+                        ? "bg-primary/10 border-primary/30 text-primary"
+                        : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+                    }`}
+                  >
+                    {c.symbol} {c.code}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setShowAddCurrency(!showAddCurrency)}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all border border-dashed border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+                >
+                  + Add
+                </button>
+              </div>
+              {showAddCurrency && (
+                <div className="flex items-center gap-2 mt-2">
+                  <input
+                    value={newCurrencyCode}
+                    onChange={(e) => setNewCurrencyCode(e.target.value.toUpperCase())}
+                    placeholder="Code (e.g. THB)"
+                    maxLength={5}
+                    className="w-28 bg-muted border border-border rounded-lg px-3 py-1.5 text-foreground text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                  />
+                  <input
+                    value={newCurrencySymbol}
+                    onChange={(e) => setNewCurrencySymbol(e.target.value)}
+                    placeholder="Symbol (e.g. ฿)"
+                    maxLength={4}
+                    className="w-24 bg-muted border border-border rounded-lg px-3 py-1.5 text-foreground text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (newCurrencyCode.trim() && !allCurrencies.find((c) => c.code === newCurrencyCode.trim())) {
+                        const newC = { code: newCurrencyCode.trim(), symbol: newCurrencySymbol.trim() || newCurrencyCode.trim(), name: newCurrencyCode.trim() };
+                        setCustomCurrencies((prev) => [...prev, newC]);
+                        setCurrency(newC.code);
+                        setNewCurrencyCode("");
+                        setNewCurrencySymbol("");
+                        setShowAddCurrency(false);
+                      }
+                    }}
+                    disabled={!newCurrencyCode.trim()}
+                    className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+                  >
+                    Add
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className="text-xs text-muted-foreground block mb-1">Starting Balance ({selectedCurrency.symbol})</label>
+              <input
+                type="number"
+                value={capitalInput}
+                onChange={(e) => setCapitalInput(e.target.value)}
+                placeholder="10000"
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              />
+            </div>
+
+            {/* Capital Date */}
+            <div>
+              <label className="text-xs text-muted-foreground block mb-1">Date of Capital Added</label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className={cn(
+                      "w-full justify-start text-left font-normal bg-muted border-border",
+                      !capitalDate && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {capitalDate ? format(capitalDate, "PPP") : <span>Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={capitalDate}
+                    onSelect={(date) => date && setCapitalDate(date)}
+                    initialFocus
+                    className={cn("p-3 pointer-events-auto")}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+
             <button
-              onClick={handleNext}
-              disabled={
-                isSubmitting ||
-                (currentStep === 0 && !platformName.trim()) ||
-                (currentStep === 2 && (!capitalInput || parseFloat(capitalInput) <= 0))
-              }
-              className="flex-1 flex items-center justify-center gap-1.5 px-5 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+              onClick={handleCreateAccount}
+              disabled={isSubmitting || !capitalInput || parseFloat(capitalInput) <= 0}
+              className="w-full flex items-center justify-center gap-1.5 px-5 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isSubmitting ? (
-                "Creating..."
-              ) : currentStep === 2 ? (
+              {isSubmitting ? "Creating..." : (
                 <>
                   <Lock className="w-3.5 h-3.5" />
                   Create & Lock
                 </>
-              ) : (
-                <>
-                  Next
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </>
               )}
             </button>
-          ) : (
-            <button
-              onClick={() => {
-                setPlatformName("");
-                setCapitalInput("");
-                setTradingPlatform("");
-                setAccountPurposes([]);
-                setBubbleColor("");
-                setCurrency("USD");
-                setCustomCurrencies([]);
-                setCurrentStep(0);
-              }}
-              className="flex-1 px-5 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
-            >
-              Done
-            </button>
-          )}
-        </div>
-      </div>
+          </>
+        )}
+      </StepSection>
+
+      {/* Cancel button */}
+      {!accountCreated && (
+        <button
+          onClick={onCancel}
+          className="w-full flex items-center justify-center gap-1.5 px-4 py-2 bg-muted text-muted-foreground rounded-lg text-sm font-medium hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Cancel
+        </button>
+      )}
     </div>
   );
 };
