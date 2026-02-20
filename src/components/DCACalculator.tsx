@@ -43,14 +43,14 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
   const [frequency, setFrequency] = useState<Frequency>("weekly");
   const [startDate, setStartDate] = useState<Date>();
   const [contributionLocked, setContributionLocked] = useState(false);
-  const [contributionExpanded, setContributionExpanded] = useState(true);
+  const [contributionExpanded, setContributionExpanded] = useState(false);
   const [alertDaysBefore, setAlertDaysBefore] = useState<number>(3);
   const [alertOnDay, setAlertOnDay] = useState(true);
   const [pushEnabled, setPushEnabled] = useState(false);
   const [settingsId, setSettingsId] = useState<string | null>(null);
   const [selectedAsset, setSelectedAsset] = useState<string | null>(null);
-  const [assetsExpanded, setAssetsExpanded] = useState(true);
-  const [step1Expanded, setStep1Expanded] = useState(true);
+  const [assetsExpanded, setAssetsExpanded] = useState(false);
+  const [step1Expanded, setStep1Expanded] = useState(false);
 
   // Load existing DCA settings
   useEffect(() => {
