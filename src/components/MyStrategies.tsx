@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ChevronDown, Lock, Unlock, PlusCircle, Trash2, Lightbulb, CheckSquare, ArrowLeft } from "lucide-react";
+import { ChevronDown, Lock, Unlock, PlusCircle, Trash2, Lightbulb, CheckSquare, ArrowLeft, Pencil, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -46,6 +46,9 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
   const [step2Open, setStep2Open] = useState(false);
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState<"list" | "create" | "view">("list");
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editLabel, setEditLabel] = useState("");
+  const [editNotes, setEditNotes] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -191,6 +194,25 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
       await supabase.from("strategy_checklist_items").update({ step_number: item.step_number }).eq("id", item.id);
     }
     toast.success("Step removed");
+  };
+
+  const startEditItem = (item: ChecklistItem) => {
+    setEditingItemId(item.id);
+    setEditLabel(item.label);
+    setEditNotes(item.notes || "");
+  };
+
+  const saveEditItem = async () => {
+    if (!editingItemId || !editLabel.trim()) return;
+    await supabase
+      .from("strategy_checklist_items")
+      .update({ label: editLabel.trim(), notes: editNotes.trim() })
+      .eq("id", editingItemId);
+    setChecklistItems(checklistItems.map((i) =>
+      i.id === editingItemId ? { ...i, label: editLabel.trim(), notes: editNotes.trim() } : i
+    ));
+    setEditingItemId(null);
+    toast.success("Step updated");
   };
 
   const handleSetAndLockStep2 = async () => {
@@ -374,19 +396,49 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
                       key={item.id}
                       className="p-2.5 rounded-lg bg-muted/50 border border-border space-y-1"
                     >
-                      <div className="flex items-center gap-3">
-                        <CheckSquare className="w-4 h-4 text-primary shrink-0" />
-                        <span className="text-sm font-medium text-foreground flex-1">
-                          Step {item.step_number}: {item.label}
-                        </span>
-                        {!isStep2Locked && (
-                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleRemoveChecklistItem(item.id)}>
-                            <Trash2 className="w-3.5 h-3.5 text-destructive" />
-                          </Button>
-                        )}
-                      </div>
-                      {item.notes && (
-                        <p className="text-xs text-muted-foreground ml-7">{item.notes}</p>
+                      {editingItemId === item.id ? (
+                        <div className="space-y-2">
+                          <div className="flex gap-2">
+                            <Input
+                              value={editLabel}
+                              onChange={(e) => setEditLabel(e.target.value)}
+                              onKeyDown={(e) => e.key === "Enter" && saveEditItem()}
+                              className="text-sm"
+                            />
+                            <Button size="icon" className="h-9 w-9 shrink-0" onClick={saveEditItem} title="Save">
+                              <Check className="w-4 h-4" />
+                            </Button>
+                          </div>
+                          <Textarea
+                            placeholder="Notes for this step (optional)..."
+                            value={editNotes}
+                            onChange={(e) => setEditNotes(e.target.value)}
+                            rows={2}
+                            className="text-sm"
+                          />
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-3">
+                            <CheckSquare className="w-4 h-4 text-primary shrink-0" />
+                            <span className="text-sm font-medium text-foreground flex-1">
+                              Step {item.step_number}: {item.label}
+                            </span>
+                            {!isStep2Locked && (
+                              <div className="flex gap-1">
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEditItem(item)} title="Edit step">
+                                  <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
+                                </Button>
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleRemoveChecklistItem(item.id)}>
+                                  <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                          {item.notes && (
+                            <p className="text-xs text-muted-foreground ml-7">{item.notes}</p>
+                          )}
+                        </>
                       )}
                     </div>
                   ))}
