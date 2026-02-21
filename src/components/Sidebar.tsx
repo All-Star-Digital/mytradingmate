@@ -1,18 +1,24 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Flame } from "lucide-react";
 import NotificationBell from "@/components/NotificationBell";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 import type { TradingAccount } from "@/hooks/useTradeData";
 
 const navItems = [
-{ id: "dashboard", label: "Dashboard", icon: BarChart3 },
-{ id: "position", label: "Account Management", icon: Calculator, hasSubmenu: true },
-{ id: "riskreward", label: "Calculators", icon: Target },
-{ id: "journal", label: "Trade Journal", icon: BookOpen },
-{ id: "goals", label: "My Goals", icon: Trophy, hasGoalsSubmenu: true },
-{ id: "budget", label: "My Budget", icon: PiggyBank }];
+  { id: "dashboard", label: "Dashboard", icon: BarChart3 },
+  { id: "position", label: "Account Management", icon: Calculator, hasSubmenu: true },
+  { id: "riskreward", label: "Calculators", icon: Target },
+  { id: "journal", label: "Trade Journal", icon: BookOpen },
+  { id: "goals", label: "My Goals", icon: Trophy, hasGoalsSubmenu: true },
+  { id: "budget", label: "My Budget", icon: PiggyBank },
+];
 
+interface StrategyItem {
+  id: string;
+  name: string;
+}
 
 interface SidebarProps {
   activeTab: string;
@@ -24,223 +30,255 @@ interface SidebarProps {
 }
 
 const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSelectAccount, onNewAccountSetup }: SidebarProps) => {
-  const { signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [accountsOpen, setAccountsOpen] = useState(activeTab === "position" || activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || activeTab === "strategies");
+  const [accountsOpen, setAccountsOpen] = useState(activeTab === "position" || activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || activeTab.startsWith("strategies"));
   const [myAccountsOpen, setMyAccountsOpen] = useState(activeTab === "myaccounts" || activeTab === "capital");
   const [goalsOpen, setGoalsOpen] = useState(activeTab === "goals" || activeTab === "firemeup");
+  const [strategiesOpen, setStrategiesOpen] = useState(activeTab.startsWith("strategies"));
+  const [savedStrategies, setSavedStrategies] = useState<StrategyItem[]>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    loadStrategies();
+  }, [user]);
+
+  const loadStrategies = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("strategies")
+      .select("id, name")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
+    if (data) setSavedStrategies(data);
+  };
+
+  // Refresh strategies when tab changes back to strategies
+  useEffect(() => {
+    if (activeTab.startsWith("strategies")) {
+      loadStrategies();
+    }
+  }, [activeTab]);
 
   const handleTabChange = (tab: string) => {
     onTabChange(tab);
     setMobileOpen(false);
   };
 
-  const sidebarContent =
-  <>
+  const isStrategiesActive = activeTab.startsWith("strategies");
+
+  const sidebarContent = (
+    <>
       <div className={cn("p-4 border-b border-border", collapsed && "px-2")}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center glow-primary shrink-0">
               <TrendingUp className="w-5 h-5 text-primary" />
             </div>
-            {!collapsed &&
-          <div className="min-w-0">
+            {!collapsed && (
+              <div className="min-w-0">
                 <h1 className="font-bold text-lg leading-tight text-white text-center">My Trading Mate</h1>
-                <p className="text-[10px] font-semibold text-muted-foreground leading-tight text-center">Smart Tools For Traders<br /><span className="text-xs font-bold">"Transform The Way You Trade"</span></p>
+                <p className="text-[10px] font-semibold text-muted-foreground leading-tight text-center">
+                  Smart Tools For Traders<br />
+                  <span className="text-xs font-bold">"Transform The Way You Trade"</span>
+                </p>
               </div>
-          }
+            )}
           </div>
           {!collapsed && <NotificationBell />}
         </div>
       </div>
       <nav className="flex-1 p-2 space-y-1">
-        {navItems.map((item) =>
-      <div key={item.id}>
+        {navItems.map((item) => (
+          <div key={item.id}>
             <button
-          onClick={() => {
-            if (item.hasSubmenu && !collapsed) {
-              setAccountsOpen((prev) => !prev);
-            } else if ((item as any).hasGoalsSubmenu && !collapsed) {
-              setGoalsOpen((prev) => !prev);
-            } else {
-              handleTabChange(item.id);
-            }
-          }}
-          title={collapsed ? item.label : undefined}
-          className={cn(
-            "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
-            collapsed && "justify-center px-0",
-            activeTab === item.id || (item.id === "position" && (activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || activeTab === "strategies")) || (item.id === "goals" && activeTab === "firemeup") ?
-            "bg-primary/10 text-primary glow-primary" :
-            "text-muted-foreground hover:text-foreground hover:bg-accent"
-          )}>
-
+              onClick={() => {
+                if (item.hasSubmenu && !collapsed) {
+                  setAccountsOpen((prev) => !prev);
+                } else if ((item as any).hasGoalsSubmenu && !collapsed) {
+                  setGoalsOpen((prev) => !prev);
+                } else {
+                  handleTabChange(item.id);
+                }
+              }}
+              title={collapsed ? item.label : undefined}
+              className={cn(
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
+                collapsed && "justify-center px-0",
+                activeTab === item.id || (item.id === "position" && (activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || isStrategiesActive)) || (item.id === "goals" && activeTab === "firemeup")
+                  ? "bg-primary/10 text-primary glow-primary"
+                  : "text-muted-foreground hover:text-foreground hover:bg-accent"
+              )}
+            >
               <item.icon className="w-4 h-4 shrink-0" />
-              {!collapsed &&
-          <>
+              {!collapsed && (
+                <>
                   <span className="flex-1 text-left">{item.label}</span>
-                  {item.hasSubmenu &&
-            <ChevronDown
-              className={cn(
-                "w-3.5 h-3.5 transition-transform duration-200",
-                accountsOpen ? "rotate-180" : ""
-              )} />
-            }
-                  {(item as any).hasGoalsSubmenu &&
-            <ChevronDown
-              className={cn(
-                "w-3.5 h-3.5 transition-transform duration-200",
-                goalsOpen ? "rotate-180" : ""
-              )} />
-            }
+                  {item.hasSubmenu && (
+                    <ChevronDown className={cn("w-3.5 h-3.5 transition-transform duration-200", accountsOpen ? "rotate-180" : "")} />
+                  )}
+                  {(item as any).hasGoalsSubmenu && (
+                    <ChevronDown className={cn("w-3.5 h-3.5 transition-transform duration-200", goalsOpen ? "rotate-180" : "")} />
+                  )}
                 </>
-           }
+              )}
             </button>
 
             {/* Account Management submenu */}
-            {item.hasSubmenu && !collapsed && accountsOpen &&
-        <div className="ml-5 mt-1 space-y-0.5 border-l-2 border-border pl-3">
-                {/* Account Settings */}
+            {item.hasSubmenu && !collapsed && accountsOpen && (
+              <div className="ml-5 mt-1 space-y-0.5 border-l-2 border-border pl-3">
+                {/* Customise Profile */}
                 <button
-            onClick={() => handleTabChange("settings")}
-            className={cn(
-              "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-              activeTab === "settings" ?
-              "text-primary bg-primary/5" :
-              "text-muted-foreground hover:text-foreground hover:bg-accent"
-            )}>
-
-                   <Settings className="w-3.5 h-3.5 shrink-0" />
-                   <span>Customise Profile</span>
-                 </button>
+                  onClick={() => handleTabChange("settings")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "settings" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
+                  <Settings className="w-3.5 h-3.5 shrink-0" />
+                  <span>Customise Profile</span>
+                </button>
                 {/* New Account Setup */}
                 <button
-            onClick={() => {
-              onNewAccountSetup?.();
-              handleTabChange("position");
-            }}
-            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all text-muted-foreground hover:text-foreground hover:bg-accent">
-
+                  onClick={() => {
+                    onNewAccountSetup?.();
+                    handleTabChange("position");
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all text-muted-foreground hover:text-foreground hover:bg-accent"
+                >
                   <PlusCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>New Account Setup</span>
-                 </button>
-                {/* My Strategies */}
-                <button
-            onClick={() => handleTabChange("strategies")}
-            className={cn(
-              "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-              activeTab === "strategies" ?
-              "text-primary bg-primary/5" :
-              "text-muted-foreground hover:text-foreground hover:bg-accent"
-            )}>
-                   <Lightbulb className="w-3.5 h-3.5 shrink-0" />
-                   <span>My Strategies</span>
-                 </button>
+                </button>
+                {/* Create Strategies - with submenu */}
+                <div>
+                  <button
+                    onClick={() => {
+                      setStrategiesOpen((prev) => !prev);
+                      if (!isStrategiesActive) {
+                        handleTabChange("strategies");
+                      }
+                    }}
+                    className={cn(
+                      "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                      isStrategiesActive ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                    )}
+                  >
+                    <Lightbulb className="w-3.5 h-3.5 shrink-0" />
+                    <span className="flex-1 text-left">Create Strategies</span>
+                    {savedStrategies.length > 0 && (
+                      <ChevronDown className={cn("w-3 h-3 transition-transform duration-200", strategiesOpen ? "rotate-180" : "")} />
+                    )}
+                  </button>
+                  {strategiesOpen && savedStrategies.length > 0 && (
+                    <div className="ml-4 mt-0.5 space-y-0.5 border-l-2 border-border pl-3">
+                      {savedStrategies.map((s) => (
+                        <button
+                          key={s.id}
+                          onClick={() => handleTabChange(`strategies:${s.id}`)}
+                          className={cn(
+                            "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                            activeTab === `strategies:${s.id}` ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                          )}
+                        >
+                          <Lightbulb className="w-3 h-3 shrink-0" />
+                          <span className="truncate">{s.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
                 {/* My Accounts - with submenu */}
                 <div>
                   <button
-              onClick={() => {
-                setMyAccountsOpen((prev) => !prev);
-                if (activeTab !== "myaccounts" && activeTab !== "capital") {
-                  handleTabChange("myaccounts");
-                }
-              }}
-              className={cn(
-                "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-                activeTab === "myaccounts" || activeTab === "capital" ?
-                "text-primary bg-primary/5" :
-                "text-muted-foreground hover:text-foreground hover:bg-accent"
-              )}>
-
+                    onClick={() => {
+                      setMyAccountsOpen((prev) => !prev);
+                      if (activeTab !== "myaccounts" && activeTab !== "capital") {
+                        handleTabChange("myaccounts");
+                      }
+                    }}
+                    className={cn(
+                      "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                      activeTab === "myaccounts" || activeTab === "capital" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                    )}
+                  >
                     <Wallet className="w-3.5 h-3.5 shrink-0" />
                     <span className="flex-1 text-left">My Accounts</span>
-                    <ChevronDown
-                className={cn(
-                  "w-3 h-3 transition-transform duration-200",
-                  myAccountsOpen ? "rotate-180" : ""
-                )} />
-
+                    <ChevronDown className={cn("w-3 h-3 transition-transform duration-200", myAccountsOpen ? "rotate-180" : "")} />
                   </button>
-                  {myAccountsOpen &&
-            <div className="ml-4 mt-0.5 space-y-0.5 border-l-2 border-border pl-3">
+                  {myAccountsOpen && (
+                    <div className="ml-4 mt-0.5 space-y-0.5 border-l-2 border-border pl-3">
                       <button
-                onClick={() => handleTabChange("capital")}
-                className={cn(
-                  "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-                  activeTab === "capital" ?
-                  "text-primary bg-primary/5" :
-                  "text-muted-foreground hover:text-foreground hover:bg-accent"
-                )}>
-
+                        onClick={() => handleTabChange("capital")}
+                        className={cn(
+                          "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                          activeTab === "capital" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                        )}
+                      >
                         <Banknote className="w-3.5 h-3.5 shrink-0" />
                         <span>Capital Management</span>
                       </button>
                     </div>
-            }
+                  )}
                 </div>
-                {/* DCA sub-item */}
+                {/* DCA */}
                 <button
-            onClick={() => handleTabChange("dca")}
-            className={cn(
-              "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-              activeTab === "dca" ?
-              "text-primary bg-primary/5" :
-              "text-muted-foreground hover:text-foreground hover:bg-accent"
-            )}>
-
+                  onClick={() => handleTabChange("dca")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "dca" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
                   <Layers className="w-3.5 h-3.5 shrink-0" />
                   <span>DCA</span>
                 </button>
               </div>
-        }
+            )}
 
             {/* Goals submenu */}
-            {(item as any).hasGoalsSubmenu && !collapsed && goalsOpen &&
-        <div className="ml-5 mt-1 space-y-0.5 border-l-2 border-border pl-3">
+            {(item as any).hasGoalsSubmenu && !collapsed && goalsOpen && (
+              <div className="ml-5 mt-1 space-y-0.5 border-l-2 border-border pl-3">
                 <button
-            onClick={() => handleTabChange("goals")}
-            className={cn(
-              "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-              activeTab === "goals" ?
-              "text-primary bg-primary/5" :
-              "text-muted-foreground hover:text-foreground hover:bg-accent"
-            )}>
-                   <Trophy className="w-3.5 h-3.5 shrink-0" />
-                   <span>My Goals</span>
-                 </button>
+                  onClick={() => handleTabChange("goals")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "goals" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
+                  <Trophy className="w-3.5 h-3.5 shrink-0" />
+                  <span>My Goals</span>
+                </button>
                 <button
-            onClick={() => handleTabChange("firemeup")}
-            className={cn(
-              "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-              activeTab === "firemeup" ?
-              "text-primary bg-primary/5" :
-              "text-muted-foreground hover:text-foreground hover:bg-accent"
-            )}>
-                   <Flame className="w-3.5 h-3.5 shrink-0" />
-                   <span>Fire Me Up Goals</span>
-                 </button>
+                  onClick={() => handleTabChange("firemeup")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "firemeup" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
+                  <Flame className="w-3.5 h-3.5 shrink-0" />
+                  <span>Fire Me Up Goals</span>
+                </button>
               </div>
-        }
+            )}
           </div>
-      )}
+        ))}
       </nav>
       <div className={cn("p-4 border-t border-border", collapsed && "p-2")}>
         <button
-        onClick={signOut}
-        title={collapsed ? "Sign Out" : undefined}
-        className={cn(
-          "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-loss hover:bg-loss/10 transition-colors",
-          collapsed && "justify-center px-0"
-        )}>
-
+          onClick={signOut}
+          title={collapsed ? "Sign Out" : undefined}
+          className={cn(
+            "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-loss hover:bg-loss/10 transition-colors",
+            collapsed && "justify-center px-0"
+          )}
+        >
           <LogOut className="w-4 h-4 shrink-0" />
           {!collapsed && "Sign Out"}
         </button>
         {!collapsed && <p className="text-xs text-muted-foreground text-center mt-2">v1.0 • My Trading Mate</p>}
       </div>
-    </>;
-
+    </>
+  );
 
   return (
     <>
@@ -259,8 +297,8 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
       </div>
 
       {/* Mobile overlay */}
-      {mobileOpen &&
-      <div className="lg:hidden fixed inset-0 z-50">
+      {mobileOpen && (
+        <div className="lg:hidden fixed inset-0 z-50">
           <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
           <aside className="absolute left-0 top-0 bottom-0 w-64 bg-card border-r border-border flex flex-col animate-slide-up">
             <div className="flex justify-end p-2">
@@ -271,26 +309,28 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
             {sidebarContent}
           </aside>
         </div>
-      }
+      )}
 
       {/* Desktop sidebar */}
-      <aside className={cn(
-        "hidden lg:flex flex-col h-screen sticky top-0 border-r border-border bg-card transition-all duration-300",
-        collapsed ? "w-16" : "w-60"
-      )}>
+      <aside
+        className={cn(
+          "hidden lg:flex flex-col h-screen sticky top-0 border-r border-border bg-card transition-all duration-300",
+          collapsed ? "w-16" : "w-60"
+        )}
+      >
         <div className="flex justify-end p-2">
           <button
             onClick={() => setCollapsed(!collapsed)}
             className="text-muted-foreground hover:text-foreground p-1.5 rounded-md hover:bg-accent transition-colors"
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
-
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
             {collapsed ? <PanelLeft className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
           </button>
         </div>
         {sidebarContent}
       </aside>
-    </>);
-
+    </>
+  );
 };
 
 export default Sidebar;

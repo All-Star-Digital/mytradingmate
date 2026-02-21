@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ChevronDown, Lock, Unlock, PlusCircle, Trash2, Lightbulb, CheckSquare } from "lucide-react";
+import { ChevronDown, Lock, Unlock, PlusCircle, Trash2, Lightbulb, CheckSquare, ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -23,57 +23,98 @@ interface ChecklistItem {
   strategy_id: string;
   step_number: number;
   label: string;
+  notes: string;
 }
 
-const MyStrategies = () => {
+interface MyStrategiesProps {
+  viewStrategyId?: string | null;
+  onStrategySaved?: () => void;
+}
+
+const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) => {
   const { user } = useAuth();
-  const [strategy, setStrategy] = useState<Strategy | null>(null);
+  const [strategies, setStrategies] = useState<Strategy[]>([]);
+  const [activeStrategy, setActiveStrategy] = useState<Strategy | null>(null);
   const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
   const [isStep1Locked, setIsStep1Locked] = useState(false);
   const [isStep2Locked, setIsStep2Locked] = useState(false);
   const [newItemLabel, setNewItemLabel] = useState("");
+  const [newItemNotes, setNewItemNotes] = useState("");
   const [step1Open, setStep1Open] = useState(true);
   const [step2Open, setStep2Open] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [mode, setMode] = useState<"list" | "create" | "view">("list");
 
   useEffect(() => {
     if (!user) return;
-    const load = async () => {
-      const { data: strats } = await supabase
-        .from("strategies")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(1);
-
-      if (strats && strats.length > 0) {
-        const s = strats[0];
-        setStrategy(s as Strategy);
-        setName(s.name);
-        setNotes(s.notes);
-        setIsStep1Locked(s.is_locked);
-
-        // Load checklist
-        const { data: items } = await supabase
-          .from("strategy_checklist_items")
-          .select("*")
-          .eq("strategy_id", s.id)
-          .order("step_number");
-        if (items) {
-          setChecklistItems(items as ChecklistItem[]);
-          if (items.length > 0) setIsStep2Locked(true);
-        }
-        if (s.is_locked) {
-          setStep1Open(false);
-          setStep2Open(true);
-        }
-      }
-      setLoading(false);
-    };
-    load();
+    loadStrategies();
   }, [user]);
+
+  // If viewStrategyId changes, load that strategy
+  useEffect(() => {
+    if (viewStrategyId) {
+      const s = strategies.find((s) => s.id === viewStrategyId);
+      if (s) {
+        openStrategyView(s);
+      }
+    }
+  }, [viewStrategyId, strategies]);
+
+  const loadStrategies = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("strategies")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
+    if (data) setStrategies(data as Strategy[]);
+    setLoading(false);
+  };
+
+  const openStrategyView = async (s: Strategy) => {
+    setActiveStrategy(s);
+    setName(s.name);
+    setNotes(s.notes);
+    setIsStep1Locked(s.is_locked);
+    setMode("view");
+    setStep1Open(true);
+    setStep2Open(true);
+
+    const { data: items } = await supabase
+      .from("strategy_checklist_items")
+      .select("*")
+      .eq("strategy_id", s.id)
+      .order("step_number");
+    if (items) {
+      setChecklistItems(items as ChecklistItem[]);
+      setIsStep2Locked(items.length > 0);
+    } else {
+      setChecklistItems([]);
+      setIsStep2Locked(false);
+    }
+  };
+
+  const startNewStrategy = () => {
+    setActiveStrategy(null);
+    setName("");
+    setNotes("");
+    setChecklistItems([]);
+    setNewItemLabel("");
+    setNewItemNotes("");
+    setIsStep1Locked(false);
+    setIsStep2Locked(false);
+    setStep1Open(true);
+    setStep2Open(false);
+    setMode("create");
+  };
+
+  const goBackToList = () => {
+    setMode("list");
+    setActiveStrategy(null);
+    loadStrategies();
+  };
 
   const handleSetAndLockStep1 = async () => {
     if (!user || !name.trim()) {
@@ -81,19 +122,19 @@ const MyStrategies = () => {
       return;
     }
 
-    if (strategy) {
+    if (activeStrategy) {
       await supabase
         .from("strategies")
         .update({ name: name.trim(), notes, is_locked: true, updated_at: new Date().toISOString() })
-        .eq("id", strategy.id);
-      setStrategy({ ...strategy, name: name.trim(), notes, is_locked: true });
+        .eq("id", activeStrategy.id);
+      setActiveStrategy({ ...activeStrategy, name: name.trim(), notes, is_locked: true });
     } else {
       const { data } = await supabase
         .from("strategies")
         .insert({ user_id: user.id, name: name.trim(), notes, is_locked: true })
         .select()
         .single();
-      if (data) setStrategy(data as Strategy);
+      if (data) setActiveStrategy(data as Strategy);
     }
 
     setIsStep1Locked(true);
@@ -103,18 +144,18 @@ const MyStrategies = () => {
   };
 
   const handleUnlockStep1 = async () => {
-    if (!strategy) return;
+    if (!activeStrategy) return;
     await supabase
       .from("strategies")
       .update({ is_locked: false, updated_at: new Date().toISOString() })
-      .eq("id", strategy.id);
+      .eq("id", activeStrategy.id);
     setIsStep1Locked(false);
     setStep1Open(true);
     toast.info("Strategy unlocked for editing");
   };
 
   const handleAddChecklistItem = async () => {
-    if (!user || !strategy || !newItemLabel.trim()) {
+    if (!user || !activeStrategy || !newItemLabel.trim()) {
       toast.error("Please enter a checklist step");
       return;
     }
@@ -124,10 +165,11 @@ const MyStrategies = () => {
     const { data } = await supabase
       .from("strategy_checklist_items")
       .insert({
-        strategy_id: strategy.id,
+        strategy_id: activeStrategy.id,
         user_id: user.id,
         step_number: nextStep,
         label: newItemLabel.trim(),
+        notes: newItemNotes.trim(),
       })
       .select()
       .single();
@@ -135,6 +177,7 @@ const MyStrategies = () => {
     if (data) {
       setChecklistItems([...checklistItems, data as ChecklistItem]);
       setNewItemLabel("");
+      setNewItemNotes("");
       toast.success(`Step ${nextStep} added`);
     }
   };
@@ -144,7 +187,6 @@ const MyStrategies = () => {
     await supabase.from("strategy_checklist_items").delete().eq("id", id);
     const updated = checklistItems.filter((i) => i.id !== id).map((item, idx) => ({ ...item, step_number: idx + 1 }));
     setChecklistItems(updated);
-    // Update step numbers in DB
     for (const item of updated) {
       await supabase.from("strategy_checklist_items").update({ step_number: item.step_number }).eq("id", item.id);
     }
@@ -158,13 +200,24 @@ const MyStrategies = () => {
     }
     setIsStep2Locked(true);
     setStep2Open(false);
-    toast.success("Checklist locked!");
+    toast.success("Checklist locked! Strategy saved.");
+    onStrategySaved?.();
+    loadStrategies();
   };
 
   const handleUnlockStep2 = () => {
     setIsStep2Locked(false);
     setStep2Open(true);
     toast.info("Checklist unlocked for editing");
+  };
+
+  const handleDeleteStrategy = async (id: string) => {
+    await supabase.from("strategy_checklist_items").delete().eq("strategy_id", id);
+    await supabase.from("strategies").delete().eq("id", id);
+    toast.success("Strategy deleted");
+    loadStrategies();
+    onStrategySaved?.();
+    if (activeStrategy?.id === id) goBackToList();
   };
 
   if (loading) {
@@ -175,17 +228,74 @@ const MyStrategies = () => {
     );
   }
 
+  // List view
+  if (mode === "list") {
+    return (
+      <div className="space-y-6 max-w-2xl mx-auto">
+        <div className="text-center space-y-1">
+          <h2 className="text-2xl font-bold text-foreground flex items-center justify-center gap-2">
+            <Lightbulb className="w-6 h-6 text-primary" />
+            Create Strategies
+          </h2>
+          <p className="text-sm text-muted-foreground">Create and manage your trading strategies</p>
+        </div>
+
+        <div className="flex justify-center">
+          <Button onClick={startNewStrategy} className="gap-2">
+            <PlusCircle className="w-4 h-4" /> New Strategy
+          </Button>
+        </div>
+
+        {strategies.length === 0 ? (
+          <p className="text-center text-muted-foreground text-sm">No strategies created yet. Click "New Strategy" to get started.</p>
+        ) : (
+          <div className="space-y-3">
+            {strategies.map((s) => (
+              <Card key={s.id} className="border-primary/20 cursor-pointer hover:border-primary/40 transition-colors" onClick={() => openStrategyView(s)}>
+                <CardContent className="flex items-center justify-between p-4">
+                  <div className="flex items-center gap-3">
+                    <Lightbulb className="w-5 h-5 text-primary" />
+                    <div>
+                      <p className="font-semibold text-foreground">{s.name}</p>
+                      {s.notes && <p className="text-xs text-muted-foreground line-clamp-1">{s.notes}</p>}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {s.is_locked && <Lock className="w-4 h-4 text-primary" />}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteStrategy(s.id);
+                      }}
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Create / View mode
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
-      <div className="text-center space-y-1">
-        <h2 className="text-2xl font-bold text-foreground flex items-center justify-center gap-2">
-          <Lightbulb className="w-6 h-6 text-primary" />
-          My Strategies
+      <div className="flex items-center gap-3">
+        <Button variant="ghost" size="sm" onClick={goBackToList} className="gap-1">
+          <ArrowLeft className="w-4 h-4" /> Back
+        </Button>
+        <h2 className="text-xl font-bold text-foreground">
+          {mode === "create" ? "New Strategy" : activeStrategy?.name}
         </h2>
-        <p className="text-sm text-muted-foreground">Define your trading strategy and build your checklist</p>
       </div>
 
-      {/* Step 1: Create Strategy */}
+      {/* Step 1: Create My Strategy */}
       <Collapsible open={step1Open} onOpenChange={setStep1Open}>
         <Card className="border-primary/20">
           <CollapsibleTrigger asChild>
@@ -193,7 +303,7 @@ const MyStrategies = () => {
               <CardTitle className="text-lg flex items-center justify-between">
                 <span className="flex items-center gap-2">
                   <span className="w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">1</span>
-                  Create Strategy
+                  Create My Strategy
                   {isStep1Locked && <Lock className="w-4 h-4 text-primary" />}
                 </span>
                 <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", step1Open && "rotate-180")} />
@@ -239,7 +349,7 @@ const MyStrategies = () => {
         </Card>
       </Collapsible>
 
-      {/* Step 2: Create Checklist */}
+      {/* Step 2: Create My Checklist */}
       <Collapsible open={step2Open} onOpenChange={setStep2Open}>
         <Card className={cn("border-primary/20", !isStep1Locked && "opacity-50 pointer-events-none")}>
           <CollapsibleTrigger asChild>
@@ -247,7 +357,7 @@ const MyStrategies = () => {
               <CardTitle className="text-lg flex items-center justify-between">
                 <span className="flex items-center gap-2">
                   <span className="w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">2</span>
-                  Create Checklist{strategy ? ` — ${strategy.name}` : ""}
+                  Create My Checklist{activeStrategy ? ` — ${activeStrategy.name}` : ""}
                   {isStep2Locked && <Lock className="w-4 h-4 text-primary" />}
                 </span>
                 <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", step2Open && "rotate-180")} />
@@ -262,16 +372,21 @@ const MyStrategies = () => {
                   {checklistItems.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center gap-3 p-2.5 rounded-lg bg-muted/50 border border-border"
+                      className="p-2.5 rounded-lg bg-muted/50 border border-border space-y-1"
                     >
-                      <CheckSquare className="w-4 h-4 text-primary shrink-0" />
-                      <span className="text-sm font-medium text-foreground flex-1">
-                        Step {item.step_number}: {item.label}
-                      </span>
-                      {!isStep2Locked && (
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleRemoveChecklistItem(item.id)}>
-                          <Trash2 className="w-3.5 h-3.5 text-destructive" />
-                        </Button>
+                      <div className="flex items-center gap-3">
+                        <CheckSquare className="w-4 h-4 text-primary shrink-0" />
+                        <span className="text-sm font-medium text-foreground flex-1">
+                          Step {item.step_number}: {item.label}
+                        </span>
+                        {!isStep2Locked && (
+                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleRemoveChecklistItem(item.id)}>
+                            <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                          </Button>
+                        )}
+                      </div>
+                      {item.notes && (
+                        <p className="text-xs text-muted-foreground ml-7">{item.notes}</p>
                       )}
                     </div>
                   ))}
@@ -280,16 +395,25 @@ const MyStrategies = () => {
 
               {/* Add new item */}
               {!isStep2Locked && (
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Enter checklist step..."
-                    value={newItemLabel}
-                    onChange={(e) => setNewItemLabel(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && handleAddChecklistItem()}
+                <div className="space-y-2">
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Enter checklist step..."
+                      value={newItemLabel}
+                      onChange={(e) => setNewItemLabel(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleAddChecklistItem()}
+                    />
+                    <Button size="icon" onClick={handleAddChecklistItem} title="Add step">
+                      <PlusCircle className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  <Textarea
+                    placeholder="Notes for this step (optional)..."
+                    value={newItemNotes}
+                    onChange={(e) => setNewItemNotes(e.target.value)}
+                    rows={2}
+                    className="text-sm"
                   />
-                  <Button size="icon" onClick={handleAddChecklistItem} title="Add step">
-                    <PlusCircle className="w-4 h-4" />
-                  </Button>
                 </div>
               )}
 

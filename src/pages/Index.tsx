@@ -179,9 +179,14 @@ const Index = () => {
       case "converter": return <RiskRewardCalculator accountSize={currentAccountSize} activeAccountCurrency={activeAccount?.currency || profileDefaultCurrency} />;
       case "goals": return <MyGoals defaultCurrency={activeAccount?.currency || profileDefaultCurrency} />;
       case "settings": return <AccountSettings onDefaultCurrencyChange={setProfileDefaultCurrency} />;
-      case "strategies": return <MyStrategies />;
+      case "strategies": return <MyStrategies onStrategySaved={() => {}} />;
       case "firemeup": return <FireMeUpGoals />;
-      default: return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} activeAccountId={activeAccountId} onNavigateToJournal={() => setActiveTab("journal")} defaultCurrency={profileDefaultCurrency} />;
+      default:
+        if (activeTab.startsWith("strategies:")) {
+          const stratId = activeTab.split(":")[1];
+          return <MyStrategies viewStrategyId={stratId} onStrategySaved={() => {}} />;
+        }
+        return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} activeAccountId={activeAccountId} onNavigateToJournal={() => setActiveTab("journal")} defaultCurrency={profileDefaultCurrency} />;
     }
   };
 

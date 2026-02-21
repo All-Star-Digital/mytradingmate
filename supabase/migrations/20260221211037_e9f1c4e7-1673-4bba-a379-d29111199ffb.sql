@@ -1,0 +1,1 @@
+ALTER TABLE public.strategy_checklist_items ADD COLUMN notes text NOT NULL DEFAULT '';
