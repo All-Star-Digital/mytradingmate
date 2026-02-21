@@ -181,6 +181,7 @@ const Index = () => {
       case "settings": return <AccountSettings onDefaultCurrencyChange={setProfileDefaultCurrency} />;
       case "strategies": return <MyStrategies onStrategySaved={() => {}} />;
       case "firemeup": return <FireMeUpGoals />;
+      case "budget": return <div className="text-center text-muted-foreground py-20 text-lg">My Budget — Coming Soon 🐷</div>;
       default:
         if (activeTab.startsWith("strategies:")) {
           const stratId = activeTab.split(":")[1];
