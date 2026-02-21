@@ -558,6 +558,7 @@ export type Database = {
           created_at: string
           id: string
           label: string
+          notes: string
           step_number: number
           strategy_id: string
           user_id: string
@@ -566,6 +567,7 @@ export type Database = {
           created_at?: string
           id?: string
           label: string
+          notes?: string
           step_number: number
           strategy_id: string
           user_id: string
@@ -574,6 +576,7 @@ export type Database = {
           created_at?: string
           id?: string
           label?: string
+          notes?: string
           step_number?: number
           strategy_id?: string
           user_id?: string
