@@ -370,6 +370,33 @@ export type Database = {
         }
         Relationships: []
       }
+      goal_thoughts: {
+        Row: {
+          added_at: string
+          created_at: string
+          id: string
+          locked: boolean
+          text: string
+          user_id: string
+        }
+        Insert: {
+          added_at?: string
+          created_at?: string
+          id?: string
+          locked?: boolean
+          text: string
+          user_id: string
+        }
+        Update: {
+          added_at?: string
+          created_at?: string
+          id?: string
+          locked?: boolean
+          text?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           account_id: string | null

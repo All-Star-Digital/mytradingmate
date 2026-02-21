@@ -136,12 +136,33 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
       await supabase.from("goal_settings" as any).insert(payload);
     }
   };
-  const [thoughts, setThoughts] = useState<{ text: string; addedAt: string; locked: boolean }[]>([]);
+  const [thoughts, setThoughts] = useState<{ id?: string; text: string; addedAt: string; locked: boolean }[]>([]);
   const [newThought, setNewThought] = useState("");
   const newThoughtRef = useRef("");
   const [editingThoughtIdx, setEditingThoughtIdx] = useState<number | null>(null);
   const [editingThoughtText, setEditingThoughtText] = useState("");
   const [confirmDeleteThoughtIdx, setConfirmDeleteThoughtIdx] = useState<number | null>(null);
+
+  // Load thoughts from database
+  useEffect(() => {
+    if (!user) return;
+    const loadThoughts = async () => {
+      const { data } = await supabase
+        .from("goal_thoughts" as any)
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: true });
+      if (data && (data as any[]).length > 0) {
+        setThoughts((data as any[]).map((d: any) => ({
+          id: d.id,
+          text: d.text,
+          addedAt: d.added_at,
+          locked: d.locked,
+        })));
+      }
+    };
+    loadThoughts();
+  }, [user]);
   const [quarterlyGoals, setQuarterlyGoals] = useState<[string, string, string]>(["", "", ""]);
   const [weeklyItems, setWeeklyItems] = useState<ActionItem[]>([]);
   const [dailyItems, setDailyItems] = useState<ActionItem[]>([]);
@@ -477,7 +498,11 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                   />
                   <div className="flex gap-2 justify-end">
                     <Button size="sm" variant="ghost" onClick={() => setEditingThoughtIdx(null)}>Cancel</Button>
-                    <Button size="sm" onClick={() => {
+                    <Button size="sm" onClick={async () => {
+                      const thought = thoughts[idx];
+                      if (thought?.id) {
+                        await supabase.from("goal_thoughts" as any).update({ text: editingThoughtText, locked: true }).eq("id", thought.id);
+                      }
                       setThoughts(prev => prev.map((th, i) => i === idx ? { ...th, text: editingThoughtText, locked: true } : th));
                       setEditingThoughtIdx(null);
                       toast.success("Thought saved & locked ✏️🔒");
@@ -492,7 +517,11 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                   <p className="text-sm text-muted-foreground">Are you sure you want to remove this thought? 🤔</p>
                   <div className="flex gap-2 justify-end">
                     <Button size="sm" variant="ghost" onClick={() => setConfirmDeleteThoughtIdx(null)}>Keep it</Button>
-                    <Button size="sm" variant="destructive" onClick={() => {
+                    <Button size="sm" variant="destructive" onClick={async () => {
+                      const thought = thoughts[idx];
+                      if (thought?.id) {
+                        await supabase.from("goal_thoughts" as any).delete().eq("id", thought.id);
+                      }
                       setThoughts(prev => prev.filter((_, i) => i !== idx));
                       setConfirmDeleteThoughtIdx(null);
                       toast.success("Thought removed");
@@ -513,7 +542,11 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                     </div>
                     <div className="flex gap-1">
                       <button
-                        onClick={() => {
+                        onClick={async () => {
+                          const thought = thoughts[idx];
+                          if (thought?.id) {
+                            await supabase.from("goal_thoughts" as any).update({ locked: false }).eq("id", thought.id);
+                          }
                           setThoughts(prev => prev.map((th, i) => i === idx ? { ...th, locked: false } : th));
                           toast("Thought unlocked for editing 🔓");
                         }}
@@ -554,7 +587,11 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button
-                        onClick={() => {
+                        onClick={async () => {
+                          const thought = thoughts[idx];
+                          if (thought?.id) {
+                            await supabase.from("goal_thoughts" as any).update({ locked: true }).eq("id", thought.id);
+                          }
                           setThoughts(prev => prev.map((th, i) => i === idx ? { ...th, locked: true } : th));
                           toast.success("Thought saved & locked 🔒");
                         }}
@@ -587,10 +624,16 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
             <Button
               size="sm"
               disabled={!newThought.trim()}
-              onClick={() => {
+              onClick={async () => {
                 const val = newThoughtRef.current.trim();
-                if (!val) return;
-                setThoughts(prev => [...prev, { text: val, addedAt: new Date().toISOString(), locked: true }]);
+                if (!val || !user) return;
+                const addedAt = new Date().toISOString();
+                const { data: inserted } = await supabase
+                  .from("goal_thoughts" as any)
+                  .insert({ user_id: user.id, text: val, added_at: addedAt, locked: true })
+                  .select("id")
+                  .single();
+                setThoughts(prev => [...prev, { id: (inserted as any)?.id, text: val, addedAt, locked: true }]);
                 setNewThought("");
                 newThoughtRef.current = "";
                 toast.success("Thought saved & locked! 💭🔒");
