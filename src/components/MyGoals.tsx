@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -138,6 +138,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   };
   const [thoughts, setThoughts] = useState<{ text: string; addedAt: string; locked: boolean }[]>([]);
   const [newThought, setNewThought] = useState("");
+  const newThoughtRef = useRef("");
   const [editingThoughtIdx, setEditingThoughtIdx] = useState<number | null>(null);
   const [editingThoughtText, setEditingThoughtText] = useState("");
   const [confirmDeleteThoughtIdx, setConfirmDeleteThoughtIdx] = useState<number | null>(null);
@@ -580,15 +581,18 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
             <Textarea
               placeholder="Write freely... e.g. I'd finally quit my 9-5, spend mornings with my kids, travel whenever I want, never worry about bills again... 🌟"
               value={newThought}
-              onChange={e => setNewThought(e.target.value)}
+              onChange={e => { setNewThought(e.target.value); newThoughtRef.current = e.target.value; }}
               className="bg-muted border-border min-h-[100px] text-sm"
             />
             <Button
               size="sm"
               disabled={!newThought.trim()}
               onClick={() => {
-                setThoughts(prev => [...prev, { text: newThought.trim(), addedAt: new Date().toISOString(), locked: true }]);
+                const val = newThoughtRef.current.trim();
+                if (!val) return;
+                setThoughts(prev => [...prev, { text: val, addedAt: new Date().toISOString(), locked: true }]);
                 setNewThought("");
+                newThoughtRef.current = "";
                 toast.success("Thought saved & locked! 💭🔒");
               }}
               className="w-full"
@@ -602,7 +606,6 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
       </Card>
 
       {/* Action Breakdown Card */}
-      {thoughts.length > 0 && (
         <Card className="border-emerald-500/20 bg-gradient-to-br from-emerald-500/5 to-green-500/10">
           <CardHeader className="cursor-pointer select-none" onClick={() => setActionBreakdownOpen(!actionBreakdownOpen)}>
             <div className="flex items-center justify-between">
@@ -865,7 +868,6 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
           </CardContent>
           )}
         </Card>
-      )}
 
       {/* Motivational Footer */}
       <div className="text-center py-6 space-y-2">
