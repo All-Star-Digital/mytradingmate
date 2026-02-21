@@ -17,6 +17,7 @@ import AccountSwitcher from "@/components/AccountSwitcher";
 import PasswordChangeReminder from "@/components/PasswordChangeReminder";
 import MyGoals from "@/components/MyGoals";
 import MyStrategies from "@/components/MyStrategies";
+import FireMeUpGoals from "@/components/FireMeUpGoals";
 
 export interface Trade {
   id: number;
@@ -179,6 +180,7 @@ const Index = () => {
       case "goals": return <MyGoals defaultCurrency={activeAccount?.currency || profileDefaultCurrency} />;
       case "settings": return <AccountSettings onDefaultCurrencyChange={setProfileDefaultCurrency} />;
       case "strategies": return <MyStrategies />;
+      case "firemeup": return <FireMeUpGoals />;
       default: return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} activeAccountId={activeAccountId} onNavigateToJournal={() => setActiveTab("journal")} defaultCurrency={profileDefaultCurrency} />;
     }
   };

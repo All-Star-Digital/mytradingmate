@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb } from "lucide-react";
+import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Flame } from "lucide-react";
 import NotificationBell from "@/components/NotificationBell";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -10,7 +10,7 @@ const navItems = [
 { id: "position", label: "Account Management", icon: Calculator, hasSubmenu: true },
 { id: "riskreward", label: "Calculators", icon: Target },
 { id: "journal", label: "Trade Journal", icon: BookOpen },
-{ id: "goals", label: "My Goals", icon: Trophy },
+{ id: "goals", label: "My Goals", icon: Trophy, hasGoalsSubmenu: true },
 { id: "budget", label: "My Budget", icon: PiggyBank }];
 
 
@@ -29,6 +29,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountsOpen, setAccountsOpen] = useState(activeTab === "position" || activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || activeTab === "strategies");
   const [myAccountsOpen, setMyAccountsOpen] = useState(activeTab === "myaccounts" || activeTab === "capital");
+  const [goalsOpen, setGoalsOpen] = useState(activeTab === "goals" || activeTab === "firemeup");
 
   const handleTabChange = (tab: string) => {
     onTabChange(tab);
@@ -60,8 +61,8 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
           onClick={() => {
             if (item.hasSubmenu && !collapsed) {
               setAccountsOpen((prev) => !prev);
-            } else if (!item.hasSubmenu) {
-              handleTabChange(item.id);
+            } else if ((item as any).hasGoalsSubmenu && !collapsed) {
+              setGoalsOpen((prev) => !prev);
             } else {
               handleTabChange(item.id);
             }
@@ -70,7 +71,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
           className={cn(
             "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
             collapsed && "justify-center px-0",
-            activeTab === item.id || item.id === "position" && (activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || activeTab === "strategies") ?
+            activeTab === item.id || (item.id === "position" && (activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || activeTab === "strategies")) || (item.id === "goals" && activeTab === "firemeup") ?
             "bg-primary/10 text-primary glow-primary" :
             "text-muted-foreground hover:text-foreground hover:bg-accent"
           )}>
@@ -85,10 +86,16 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                 "w-3.5 h-3.5 transition-transform duration-200",
                 accountsOpen ? "rotate-180" : ""
               )} />
-
+            }
+                  {(item as any).hasGoalsSubmenu &&
+            <ChevronDown
+              className={cn(
+                "w-3.5 h-3.5 transition-transform duration-200",
+                goalsOpen ? "rotate-180" : ""
+              )} />
             }
                 </>
-          }
+           }
             </button>
 
             {/* Account Management submenu */}
@@ -185,6 +192,34 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   <Layers className="w-3.5 h-3.5 shrink-0" />
                   <span>DCA</span>
                 </button>
+              </div>
+        }
+
+            {/* Goals submenu */}
+            {(item as any).hasGoalsSubmenu && !collapsed && goalsOpen &&
+        <div className="ml-5 mt-1 space-y-0.5 border-l-2 border-border pl-3">
+                <button
+            onClick={() => handleTabChange("goals")}
+            className={cn(
+              "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+              activeTab === "goals" ?
+              "text-primary bg-primary/5" :
+              "text-muted-foreground hover:text-foreground hover:bg-accent"
+            )}>
+                   <Trophy className="w-3.5 h-3.5 shrink-0" />
+                   <span>My Goals</span>
+                 </button>
+                <button
+            onClick={() => handleTabChange("firemeup")}
+            className={cn(
+              "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+              activeTab === "firemeup" ?
+              "text-primary bg-primary/5" :
+              "text-muted-foreground hover:text-foreground hover:bg-accent"
+            )}>
+                   <Flame className="w-3.5 h-3.5 shrink-0" />
+                   <span>Fire Me Up Goals</span>
+                 </button>
               </div>
         }
           </div>
