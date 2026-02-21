@@ -16,6 +16,7 @@ import AccountSwitcher from "@/components/AccountSwitcher";
 // CurrencyConverter now embedded in RiskRewardCalculator
 import PasswordChangeReminder from "@/components/PasswordChangeReminder";
 import MyGoals from "@/components/MyGoals";
+import MyStrategies from "@/components/MyStrategies";
 
 export interface Trade {
   id: number;
@@ -177,6 +178,7 @@ const Index = () => {
       case "converter": return <RiskRewardCalculator accountSize={currentAccountSize} activeAccountCurrency={activeAccount?.currency || profileDefaultCurrency} />;
       case "goals": return <MyGoals defaultCurrency={activeAccount?.currency || profileDefaultCurrency} />;
       case "settings": return <AccountSettings onDefaultCurrencyChange={setProfileDefaultCurrency} />;
+      case "strategies": return <MyStrategies />;
       default: return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} activeAccountId={activeAccountId} onNavigateToJournal={() => setActiveTab("journal")} defaultCurrency={profileDefaultCurrency} />;
     }
   };
