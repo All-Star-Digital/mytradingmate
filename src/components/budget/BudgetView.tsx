@@ -4,7 +4,6 @@ import BudgetTab from '@/components/budget/BudgetTab';
 import GoalsTab from '@/components/budget/GoalsTab';
 import DebtSnowballTab from '@/components/budget/DebtSnowballTab';
 import SubscriptionsTab from '@/components/budget/SubscriptionsTab';
-import DataBackup from '@/components/budget/DataBackup';
 
 interface BudgetViewProps {
   initialTab?: string;
@@ -25,12 +24,7 @@ export default function BudgetView({ initialTab = 'dashboard', autoAddTransactio
 
   return (
     <BudgetProvider>
-      <div className="space-y-4">
-        <div className="flex justify-end">
-          <DataBackup />
-        </div>
-        {renderTab()}
-      </div>
+      {renderTab()}
     </BudgetProvider>
   );
 }
