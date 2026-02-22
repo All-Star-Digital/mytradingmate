@@ -33,10 +33,10 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
   const { user, signOut } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [accountsOpen, setAccountsOpen] = useState(activeTab === "position" || activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || activeTab.startsWith("strategies"));
+  const [accountsOpen, setAccountsOpen] = useState(activeTab === "position" || activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || activeTab.startsWith("strategies") || activeTab === "mystrategies");
   const [myAccountsOpen, setMyAccountsOpen] = useState(activeTab === "myaccounts" || activeTab === "capital");
   const [goalsOpen, setGoalsOpen] = useState(activeTab === "goals" || activeTab === "firemeup");
-  const [strategiesOpen, setStrategiesOpen] = useState(activeTab.startsWith("strategies"));
+  const [strategiesOpen, setStrategiesOpen] = useState(activeTab.startsWith("strategies") || activeTab === "mystrategies");
   const [savedStrategies, setSavedStrategies] = useState<StrategyItem[]>([]);
 
   useEffect(() => {
@@ -66,7 +66,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
     setMobileOpen(false);
   };
 
-  const isStrategiesActive = activeTab.startsWith("strategies");
+  const isStrategiesActive = activeTab.startsWith("strategies") || activeTab === "mystrategies";
 
   const sidebarContent = (
     <>
@@ -169,21 +169,35 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                       <ChevronDown className={cn("w-3 h-3 transition-transform duration-200", strategiesOpen ? "rotate-180" : "")} />
                     )}
                   </button>
-                  {strategiesOpen && savedStrategies.length > 0 && (
+                  {strategiesOpen && (
                     <div className="ml-4 mt-0.5 space-y-0.5 border-l-2 border-border pl-3">
-                      {savedStrategies.map((s) => (
-                        <button
-                          key={s.id}
-                          onClick={() => handleTabChange(`strategies:${s.id}`)}
-                          className={cn(
-                            "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-                            activeTab === `strategies:${s.id}` ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
-                          )}
-                        >
-                          <Lightbulb className="w-3 h-3 shrink-0" />
-                          <span className="truncate">{s.name}</span>
-                        </button>
-                      ))}
+                      <button
+                        onClick={() => handleTabChange("mystrategies")}
+                        className={cn(
+                          "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                          activeTab === "mystrategies" || activeTab.startsWith("strategies:") ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                        )}
+                      >
+                        <Layers className="w-3 h-3 shrink-0" />
+                        <span>My Strategies</span>
+                      </button>
+                      {(activeTab === "mystrategies" || activeTab.startsWith("strategies:")) && savedStrategies.length > 0 && (
+                        <div className="ml-4 mt-0.5 space-y-0.5 border-l-2 border-border pl-3">
+                          {savedStrategies.map((s) => (
+                            <button
+                              key={s.id}
+                              onClick={() => handleTabChange(`strategies:${s.id}`)}
+                              className={cn(
+                                "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                                activeTab === `strategies:${s.id}` ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                              )}
+                            >
+                              <Lightbulb className="w-3 h-3 shrink-0" />
+                              <span className="truncate">{s.name}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
