@@ -49,6 +49,7 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editLabel, setEditLabel] = useState("");
   const [editNotes, setEditNotes] = useState("");
+  const [expandedChecklistItems, setExpandedChecklistItems] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (!user) return;
@@ -340,7 +341,7 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
               </div>
             )}
             <div className="flex justify-end">
-              <Button variant="outline" size="sm" onClick={handleUnlockStep1} className="gap-1">
+              <Button variant="outline" size="sm" onClick={() => { setMode("create"); setIsStep1Locked(false); setStep1Open(true); setStep2Open(false); }} className="gap-1">
                 <Pencil className="w-3.5 h-3.5" /> Edit Strategy
               </Button>
             </div>
@@ -361,19 +362,40 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
               <p className="text-sm text-muted-foreground">No checklist items yet.</p>
             ) : (
               <div className="space-y-2">
-                {checklistItems.map((item) => (
-                  <div key={item.id} className="p-2.5 rounded-lg bg-muted/50 border border-border space-y-1">
-                    <div className="flex items-center gap-3">
-                      <CheckSquare className="w-4 h-4 text-primary shrink-0" />
-                      <span className="text-sm font-medium text-foreground">
-                        Step {item.step_number}: {item.label}
-                      </span>
+                {checklistItems.map((item) => {
+                  const isItemExpanded = expandedChecklistItems.has(item.id);
+                  return (
+                    <div
+                      key={item.id}
+                      className="rounded-lg bg-muted/50 border border-border overflow-hidden"
+                    >
+                      <button
+                        onClick={() => {
+                          setExpandedChecklistItems(prev => {
+                            const next = new Set(prev);
+                            if (next.has(item.id)) next.delete(item.id);
+                            else next.add(item.id);
+                            return next;
+                          });
+                        }}
+                        className="w-full flex items-center gap-3 p-2.5 text-left hover:bg-accent/30 transition-colors"
+                      >
+                        <CheckSquare className="w-4 h-4 text-primary shrink-0" />
+                        <span className="text-sm font-medium text-foreground flex-1">
+                          Step {item.step_number}: {item.label}
+                        </span>
+                        {item.notes && (
+                          <ChevronDown className={cn("w-3.5 h-3.5 text-muted-foreground transition-transform duration-200", isItemExpanded && "rotate-180")} />
+                        )}
+                      </button>
+                      {isItemExpanded && item.notes && (
+                        <div className="px-2.5 pb-2.5 pt-0">
+                          <p className="text-xs text-muted-foreground ml-7">{item.notes}</p>
+                        </div>
+                      )}
                     </div>
-                    {item.notes && (
-                      <p className="text-xs text-muted-foreground ml-7">{item.notes}</p>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
             <div className="flex justify-end">
