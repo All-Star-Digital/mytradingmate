@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Flame } from "lucide-react";
+import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Flame, Lock, HeartPulse } from "lucide-react";
 import NotificationBell from "@/components/NotificationBell";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -35,7 +35,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountsOpen, setAccountsOpen] = useState(activeTab === "position" || activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || activeTab.startsWith("strategies") || activeTab === "mystrategies");
   const [myAccountsOpen, setMyAccountsOpen] = useState(activeTab === "myaccounts" || activeTab === "capital");
-  const [goalsOpen, setGoalsOpen] = useState(activeTab === "goals" || activeTab === "firemeup");
+  const [goalsOpen, setGoalsOpen] = useState(activeTab === "goals" || activeTab === "firemeup" || activeTab === "healthgoals");
   const [strategiesOpen, setStrategiesOpen] = useState(activeTab.startsWith("strategies") || activeTab === "mystrategies");
   const [savedStrategies, setSavedStrategies] = useState<StrategyItem[]>([]);
 
@@ -105,7 +105,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
                 collapsed && "justify-center px-0",
-                activeTab === item.id || (item.id === "position" && (activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || isStrategiesActive)) || (item.id === "goals" && activeTab === "firemeup")
+                activeTab === item.id || (item.id === "position" && (activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || isStrategiesActive)) || (item.id === "goals" && (activeTab === "firemeup" || activeTab === "healthgoals"))
                   ? "bg-primary/10 text-primary glow-primary"
                   : "text-muted-foreground hover:text-foreground hover:bg-accent"
               )}
@@ -253,6 +253,17 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                 >
                   <Flame className="w-3.5 h-3.5 shrink-0" />
                   <span>Fire Me Up Goals</span>
+                </button>
+                <button
+                  onClick={() => handleTabChange("healthgoals")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "healthgoals" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
+                  <HeartPulse className="w-3.5 h-3.5 shrink-0" />
+                  <span className="flex-1 text-left">My Health Goals</span>
+                  <Lock className="w-3 h-3 shrink-0 text-muted-foreground" />
                 </button>
               </div>
             )}

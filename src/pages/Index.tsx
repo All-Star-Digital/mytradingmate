@@ -182,6 +182,15 @@ const Index = () => {
       case "strategies": return <MyStrategies onStrategySaved={() => {}} />;
       case "mystrategies": return <MyStrategies onStrategySaved={() => {}} />;
       case "firemeup": return <FireMeUpGoals />;
+      case "healthgoals": return (
+        <div className="flex flex-col items-center justify-center py-20 space-y-4">
+          <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h2 className="text-xl font-bold text-foreground">🔒 Premium Feature</h2>
+          <p className="text-muted-foreground text-center max-w-md">You Need To Upgrade For This Section</p>
+        </div>
+      );
       case "budget": return <div className="text-center text-muted-foreground py-20 text-lg">My Budget — Coming Soon 🐷</div>;
       default:
         if (activeTab.startsWith("strategies:")) {
