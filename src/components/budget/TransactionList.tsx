@@ -1,0 +1,134 @@
+import { useBudget } from '@/context/BudgetContext';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Plus, Trash2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { TransactionType, EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '@/types/budget';
+
+const formatCurrency = (n: number) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+
+interface TransactionListProps {
+  preselectedAccountId?: string;
+}
+
+export default function TransactionList({ preselectedAccountId }: TransactionListProps) {
+  const { transactions, addTransaction, deleteTransaction, accounts } = useBudget();
+  const [open, setOpen] = useState(false);
+  const [type, setType] = useState<TransactionType>('expense');
+  const [amount, setAmount] = useState('');
+  const [category, setCategory] = useState('');
+  const [description, setDescription] = useState('');
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [filter, setFilter] = useState<'all' | TransactionType>('all');
+  const [accountId, setAccountId] = useState('');
+
+  useEffect(() => {
+    if (preselectedAccountId) setAccountId(preselectedAccountId);
+  }, [preselectedAccountId]);
+
+  const categories = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!amount || !category) return;
+    addTransaction({ type, amount: parseFloat(amount), category, description, date, accountId: accountId || undefined });
+    setAmount(''); setCategory(''); setDescription('');
+    setDate(new Date().toISOString().slice(0, 10));
+    if (!preselectedAccountId) setAccountId('');
+    setOpen(false);
+  };
+
+  const displayTransactions = preselectedAccountId
+    ? transactions.filter(t => t.accountId === preselectedAccountId)
+    : transactions;
+
+  const filtered = filter === 'all' ? displayTransactions : displayTransactions.filter(t => t.type === filter);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex gap-2">
+          {(['all', 'income', 'expense'] as const).map(f => (
+            <Button key={f} variant={filter === f ? 'default' : 'outline'} size="sm" onClick={() => setFilter(f)} className="capitalize">{f}</Button>
+          ))}
+        </div>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm" className="gap-1.5"><Plus className="h-3.5 w-3.5" /> Transaction</Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader><DialogTitle>New Transaction</DialogTitle></DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-2 gap-2">
+                <Button type="button" variant={type === 'income' ? 'default' : 'outline'} onClick={() => { setType('income'); setCategory(''); }}>Income</Button>
+                <Button type="button" variant={type === 'expense' ? 'default' : 'outline'} onClick={() => { setType('expense'); setCategory(''); }}>Expense</Button>
+              </div>
+              <div className="space-y-2">
+                <Label>Amount</Label>
+                <Input type="number" step="0.01" min="0" placeholder="0.00" value={amount} onChange={e => setAmount(e.target.value)} required />
+              </div>
+              <div className="space-y-2">
+                <Label>Category</Label>
+                <Select value={category} onValueChange={setCategory}>
+                  <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+                  <SelectContent>
+                    {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Input placeholder="What was this for?" value={description} onChange={e => setDescription(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Date</Label>
+                <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
+              </div>
+              {!preselectedAccountId && (
+                <div className="space-y-2">
+                  <Label>Account (optional)</Label>
+                  <Select value={accountId} onValueChange={setAccountId}>
+                    <SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger>
+                    <SelectContent>
+                      {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              <Button type="submit" className="w-full">Add Transaction</Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+        <CardContent className="pt-4">
+          <div className="space-y-1">
+            {filtered.map(t => (
+              <div key={t.id} className="flex items-center justify-between py-3 px-2 rounded-lg hover:bg-muted/50 transition-colors group">
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{t.description || t.category}</p>
+                  <p className="text-xs text-muted-foreground">{t.category} · {t.date}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className={`font-mono font-semibold ${t.type === 'income' ? 'text-profit' : 'text-loss'}`}>
+                    {t.type === 'income' ? '+' : '-'}{formatCurrency(t.amount)}
+                  </span>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive" onClick={() => deleteTransaction(t.id)}>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+            {filtered.length === 0 && <p className="text-muted-foreground text-center py-12">No transactions found</p>}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

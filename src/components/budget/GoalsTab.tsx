@@ -1,0 +1,181 @@
+import { useBudget } from '@/context/BudgetContext';
+import { GOAL_SUGGESTIONS, FinancialGoal } from '@/types/budget';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Plus, Trash2, Pencil, Target, DollarSign, Lightbulb } from 'lucide-react';
+import { useState } from 'react';
+
+const formatCurrency = (n: number) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+
+const COLORS = [
+  'hsl(160, 60%, 36%)', 'hsl(200, 70%, 50%)', 'hsl(36, 90%, 55%)',
+  'hsl(280, 60%, 55%)', 'hsl(340, 65%, 55%)', 'hsl(15, 80%, 55%)',
+  'hsl(220, 60%, 50%)', 'hsl(142, 60%, 40%)',
+];
+
+export default function GoalsTab() {
+  const { goals, addGoal, updateGoal, deleteGoal } = useBudget();
+  const [open, setOpen] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const [icon, setIcon] = useState('🎯');
+  const [targetAmount, setTargetAmount] = useState('');
+  const [savedAmount, setSavedAmount] = useState('');
+  const [deadline, setDeadline] = useState('');
+  const [color, setColor] = useState(COLORS[0]);
+  const [addFundsGoalId, setAddFundsGoalId] = useState<string | null>(null);
+  const [fundsAmount, setFundsAmount] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name || !targetAmount) return;
+    const data = { name, icon, targetAmount: parseFloat(targetAmount), savedAmount: parseFloat(savedAmount || '0'), deadline: deadline || undefined, color };
+    if (editId) updateGoal({ id: editId, ...data });
+    else addGoal(data);
+    resetForm();
+  };
+  const resetForm = () => { setName(''); setIcon('🎯'); setTargetAmount(''); setSavedAmount(''); setDeadline(''); setColor(COLORS[0]); setEditId(null); setOpen(false); };
+  const startEdit = (g: FinancialGoal) => { setEditId(g.id); setName(g.name); setIcon(g.icon); setTargetAmount(String(g.targetAmount)); setSavedAmount(String(g.savedAmount)); setDeadline(g.deadline || ''); setColor(g.color); setOpen(true); };
+  const useSuggestion = (s: typeof GOAL_SUGGESTIONS[0]) => { setName(s.name); setIcon(s.icon); setTargetAmount(String(s.targetAmount)); setColor(s.color); setSavedAmount('0'); setDeadline(''); setShowSuggestions(false); setOpen(true); };
+  const handleAddFunds = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!addFundsGoalId || !fundsAmount) return;
+    const goal = goals.find(g => g.id === addFundsGoalId);
+    if (goal) updateGoal({ ...goal, savedAmount: goal.savedAmount + parseFloat(fundsAmount) });
+    setAddFundsGoalId(null); setFundsAmount('');
+  };
+
+  const totalTarget = goals.reduce((s, g) => s + g.targetAmount, 0);
+  const totalSaved = goals.reduce((s, g) => s + g.savedAmount, 0);
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold flex items-center gap-2"><Target className="h-8 w-8 text-primary" /> Goals</h1>
+          <p className="text-muted-foreground">Set targets and track your progress</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" className="gap-2" onClick={() => setShowSuggestions(true)}><Lightbulb className="h-4 w-4" /> Ideas</Button>
+          <Dialog open={open} onOpenChange={(v) => { if (!v) resetForm(); setOpen(v); }}>
+            <DialogTrigger asChild><Button className="gap-2"><Plus className="h-4 w-4" /> New Goal</Button></DialogTrigger>
+            <DialogContent>
+              <DialogHeader><DialogTitle>{editId ? 'Edit' : 'Create'} Goal</DialogTitle></DialogHeader>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="flex gap-3">
+                  <div className="space-y-2"><Label>Icon</Label><Input value={icon} onChange={e => setIcon(e.target.value)} maxLength={2} className="w-16 text-center text-xl" /></div>
+                  <div className="space-y-2 flex-1"><Label>Goal Name</Label><Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Emergency Fund" required /></div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2"><Label>Target Amount</Label><Input type="number" step="0.01" min="1" value={targetAmount} onChange={e => setTargetAmount(e.target.value)} placeholder="10,000" required /></div>
+                  <div className="space-y-2"><Label>Already Saved</Label><Input type="number" step="0.01" min="0" value={savedAmount} onChange={e => setSavedAmount(e.target.value)} placeholder="0" /></div>
+                </div>
+                <div className="space-y-2"><Label>Target Date (optional)</Label><Input type="date" value={deadline} onChange={e => setDeadline(e.target.value)} /></div>
+                <div className="space-y-2">
+                  <Label>Color</Label>
+                  <div className="flex gap-2 flex-wrap">
+                    {COLORS.map(c => <button key={c} type="button" onClick={() => setColor(c)} className={`h-8 w-8 rounded-full border-2 transition-transform ${color === c ? 'border-foreground scale-110' : 'border-transparent'}`} style={{ backgroundColor: c }} />)}
+                  </div>
+                </div>
+                <Button type="submit" className="w-full">{editId ? 'Update' : 'Create'} Goal</Button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Total Goals</p><p className="text-2xl font-bold tracking-tight font-mono text-primary">{goals.length}</p></CardContent></Card>
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Total Saved</p><p className="text-2xl font-bold tracking-tight font-mono text-profit">{formatCurrency(totalSaved)}</p></CardContent></Card>
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm col-span-2 lg:col-span-1"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Overall Progress</p><p className="text-2xl font-bold tracking-tight font-mono">{totalTarget > 0 ? ((totalSaved / totalTarget) * 100).toFixed(1) : 0}%</p></CardContent></Card>
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-4">
+        {goals.map(goal => {
+          const pct = goal.targetAmount > 0 ? (goal.savedAmount / goal.targetAmount) * 100 : 0;
+          const remaining = Math.max(goal.targetAmount - goal.savedAmount, 0);
+          const isComplete = pct >= 100;
+          return (
+            <Card key={goal.id} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group overflow-hidden">
+              <div className="h-1.5" style={{ backgroundColor: goal.color }} />
+              <CardContent className="pt-4 pb-4">
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-center gap-3">
+                    <span className="text-3xl">{goal.icon}</span>
+                    <div>
+                      <p className="font-semibold">{goal.name}</p>
+                      {goal.deadline && <p className="text-xs text-muted-foreground">Target: {new Date(goal.deadline).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</p>}
+                    </div>
+                  </div>
+                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(goal)}><Pencil className="h-3.5 w-3.5" /></Button>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteGoal(goal.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="font-mono font-semibold" style={{ color: goal.color }}>{formatCurrency(goal.savedAmount)}</span>
+                    <span className="text-muted-foreground">{formatCurrency(goal.targetAmount)}</span>
+                  </div>
+                  <div className="relative h-3 rounded-full bg-muted overflow-hidden">
+                    <div className="absolute inset-y-0 left-0 rounded-full transition-all duration-500" style={{ width: `${Math.min(pct, 100)}%`, backgroundColor: goal.color }} />
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className={`text-xs font-medium ${isComplete ? 'text-profit' : 'text-muted-foreground'}`}>{isComplete ? '🎉 Goal reached!' : `${formatCurrency(remaining)} to go`}</span>
+                    <span className="text-xs font-mono text-muted-foreground">{pct.toFixed(0)}%</span>
+                  </div>
+                </div>
+                {!isComplete && (
+                  <div className="mt-3">
+                    {addFundsGoalId === goal.id ? (
+                      <form onSubmit={handleAddFunds} className="flex gap-2">
+                        <Input type="number" step="0.01" min="0.01" placeholder="Amount" value={fundsAmount} onChange={e => setFundsAmount(e.target.value)} className="h-8 text-sm" autoFocus />
+                        <Button type="submit" size="sm" className="h-8 px-3">Save</Button>
+                        <Button type="button" variant="ghost" size="sm" className="h-8 px-2" onClick={() => setAddFundsGoalId(null)}>✕</Button>
+                      </form>
+                    ) : (
+                      <Button variant="outline" size="sm" className="w-full gap-2 h-8 text-xs" onClick={() => { setAddFundsGoalId(goal.id); setFundsAmount(''); }}><DollarSign className="h-3 w-3" /> Add Funds</Button>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      {goals.length === 0 && (
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+          <CardContent className="py-16 text-center">
+            <Target className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+            <p className="text-lg font-medium mb-2">No goals yet</p>
+            <p className="text-muted-foreground mb-4">Start by creating a goal or browse our suggestions</p>
+            <Button variant="outline" onClick={() => setShowSuggestions(true)} className="gap-2"><Lightbulb className="h-4 w-4" /> Browse Goal Ideas</Button>
+          </CardContent>
+        </Card>
+      )}
+
+      <Dialog open={showSuggestions} onOpenChange={setShowSuggestions}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><Lightbulb className="h-5 w-5 text-warning" /> Goal Ideas</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">Pick a suggestion to get started — you can customize it after.</p>
+          <div className="grid gap-2 max-h-[400px] overflow-y-auto pr-1">
+            {GOAL_SUGGESTIONS.map((s, i) => (
+              <button key={i} onClick={() => useSuggestion(s)} className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors text-left">
+                <span className="text-2xl">{s.icon}</span>
+                <div className="flex-1 min-w-0"><p className="font-medium text-sm">{s.name}</p><p className="text-xs text-muted-foreground">Suggested: {formatCurrency(s.targetAmount)}</p></div>
+                <div className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
+              </button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

@@ -18,6 +18,7 @@ import PasswordChangeReminder from "@/components/PasswordChangeReminder";
 import MyGoals from "@/components/MyGoals";
 import MyStrategies from "@/components/MyStrategies";
 import FireMeUpGoals from "@/components/FireMeUpGoals";
+import BudgetView from "@/components/budget/BudgetView";
 
 export interface Trade {
   id: number;
@@ -191,7 +192,7 @@ const Index = () => {
           <p className="text-muted-foreground text-center max-w-md">You Need To Upgrade For This Section</p>
         </div>
       );
-      case "budget": return <div className="text-center text-muted-foreground py-20 text-lg">My Budget — Coming Soon 🐷</div>;
+      case "budget": return <BudgetView />;
       default:
         if (activeTab.startsWith("strategies:")) {
           const stratId = activeTab.split(":")[1];
