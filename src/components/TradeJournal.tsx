@@ -1,4 +1,4 @@
-import { Plus, X, Clock, Settings, Trash2, CalendarIcon, ArrowRightLeft, Pencil } from "lucide-react";
+import { Plus, X, Clock, Settings, Trash2, CalendarIcon, ArrowRightLeft, Pencil, ChevronDown } from "lucide-react";
 import LiveCryptoBanner from "@/components/LiveCryptoBanner";
 import LiveStockBanner from "@/components/LiveStockBanner";
 import LiveForexBanner from "@/components/LiveForexBanner";
@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -137,10 +138,16 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
   const [tradeOutcome, setTradeOutcome] = useState<"" | "Win" | "Loss" | "Rolled">("");
   const [emotionalState, setEmotionalState] = useState("");
   const [selfReflection, setSelfReflection] = useState("");
-  // Strategies
+  // Strategies (option_strategies)
   const [strategies, setStrategies] = useState<OptionStrategy[]>([]);
   const [newStrategyInput, setNewStrategyInput] = useState("");
   const [showAddStrategy, setShowAddStrategy] = useState(false);
+
+  // My Strategies (strategies table) for regular trades
+  const [myStrategies, setMyStrategies] = useState<{ id: string; name: string }[]>([]);
+  const [selectedMyStrategyId, setSelectedMyStrategyId] = useState("");
+  const [strategyChecklist, setStrategyChecklist] = useState<{ id: string; label: string; notes: string; step_number: number }[]>([]);
+  const [checkedChecklistItems, setCheckedChecklistItems] = useState<Set<string>>(new Set());
 
   // Crypto swap/buy state
   const [cryptoMode, setCryptoMode] = useState<"normal" | "buy" | "swap">("normal");
@@ -170,6 +177,27 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
   }, [activeAccountId]);
 
   // Load strategies
+  // Load My Strategies (strategies table)
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("strategies").select("id, name").eq("user_id", user.id).order("name").then(({ data }) => {
+      if (data) setMyStrategies(data);
+    });
+  }, [user]);
+
+  // Load checklist items when a strategy is selected
+  useEffect(() => {
+    if (!selectedMyStrategyId) {
+      setStrategyChecklist([]);
+      setCheckedChecklistItems(new Set());
+      return;
+    }
+    supabase.from("strategy_checklist_items").select("id, label, notes, step_number").eq("strategy_id", selectedMyStrategyId).order("step_number").then(({ data }) => {
+      if (data) setStrategyChecklist(data);
+    });
+    setCheckedChecklistItems(new Set());
+  }, [selectedMyStrategyId]);
+
   useEffect(() => {
     if (!user) return;
     supabase.from("option_strategies").select("*").eq("user_id", user.id).order("name").then(({ data }) => {
@@ -478,6 +506,9 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
     setCommissionType("dollar");
     setRiskedCapital("");
     setRiskedCapitalType("dollar");
+    setSelectedMyStrategyId("");
+    setStrategyChecklist([]);
+    setCheckedChecklistItems(new Set());
     resetOptionsForm();
     setCryptoMode("normal");
     setShowForm(false);
@@ -759,11 +790,61 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
                 />
               )}
             </div>
-            {/* Date & Time */}
+            {/* Strategy (from My Strategies) */}
+            <div>
+              <label className={labelClass}>Strategy</label>
+              <select
+                value={selectedMyStrategyId}
+                onChange={(e) => setSelectedMyStrategyId(e.target.value)}
+                className={selectClass}
+              >
+                <option value="">No strategy</option>
+                {myStrategies.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </select>
+            </div>
+            {/* Strategy Checklist */}
+            {selectedMyStrategyId && strategyChecklist.length > 0 && (
+              <div className="col-span-1 sm:col-span-2 md:col-span-3">
+                <div className="bg-accent/20 border border-border rounded-lg p-3 space-y-2">
+                  <p className="text-xs font-medium text-muted-foreground mb-2">📋 Strategy Checklist</p>
+                  {strategyChecklist.map((item) => {
+                    const isChecked = checkedChecklistItems.has(item.id);
+                    return (
+                      <div key={item.id} className="space-y-1">
+                        <label className="flex items-start gap-2 cursor-pointer group">
+                          <Checkbox
+                            checked={isChecked}
+                            onCheckedChange={(checked) => {
+                              setCheckedChecklistItems(prev => {
+                                const next = new Set(prev);
+                                if (checked) next.add(item.id);
+                                else next.delete(item.id);
+                                return next;
+                              });
+                            }}
+                            className="mt-0.5"
+                          />
+                          <span className={cn("text-sm transition-colors", isChecked ? "text-muted-foreground line-through" : "text-foreground")}>
+                            Step {item.step_number}: {item.label}
+                          </span>
+                        </label>
+                        {item.notes && (
+                          <p className="text-xs text-muted-foreground ml-6">{item.notes}</p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {/* Date */}
             <div>
               <label className={labelClass}>Date</label>
               <input type="date" value={formDate} onChange={(e) => setFormDate(e.target.value)} className={`${inputClass} font-mono`} />
             </div>
+            {/* Time */}
             <div>
               <label className={labelClass}>Time ({TIMEZONE_LABELS[timezone]})</label>
               <input type="time" value={formTime} onChange={(e) => setFormTime(e.target.value)} className={`${inputClass} font-mono`} />
@@ -1338,13 +1419,6 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
               <React.Fragment key="regular">
                 {/* Regular trade fields */}
                 <div>
-                  <label className={labelClass}>Direction</label>
-                  <select value={form.direction} onChange={(e) => setForm({ ...form, direction: e.target.value as "Long" | "Short" })} className={selectClass}>
-                    <option value="Long">Long</option>
-                    <option value="Short">Short</option>
-                  </select>
-                </div>
-                <div>
                   <label className={labelClass}>Risked Capital</label>
                   <div className="flex gap-0.5">
                     <input value={riskedCapital} onChange={(e) => setRiskedCapital(e.target.value)} placeholder={riskedCapitalType === "dollar" ? "100.00" : "2"} className={`${inputClass} font-mono placeholder:text-muted-foreground flex-1`} />
@@ -1358,6 +1432,13 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
                       = ${(currentBalance * parseFloat(riskedCapital) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </p>
                   )}
+                </div>
+                <div>
+                  <label className={labelClass}>Direction</label>
+                  <select value={form.direction} onChange={(e) => setForm({ ...form, direction: e.target.value as "Long" | "Short" })} className={selectClass}>
+                    <option value="Long">Long</option>
+                    <option value="Short">Short</option>
+                  </select>
                 </div>
                 {/* Entry, Stop Loss, Exit in one row */}
                 <div className="col-span-1 sm:col-span-2 md:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
