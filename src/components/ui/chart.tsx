@@ -58,6 +58,18 @@ const ChartContainer = React.forwardRef<
 });
 ChartContainer.displayName = "Chart";
 
+// Validates CSS color values to prevent injection via config
+const sanitizeCSSValue = (value: string): string | null => {
+  if (!value || typeof value !== "string") return null;
+  // Allow only safe CSS color formats: hex, rgb, hsl, named colors, oklch
+  const safeColorPattern = /^(#[0-9a-fA-F]{3,8}|rgba?\([^)]+\)|hsla?\([^)]+\)|oklch\([^)]+\)|[a-zA-Z]+|[0-9.]+(%|deg|[a-z]*)(\s+[0-9.]+(%|deg|[a-z]*))*)\s*$/;
+  return safeColorPattern.test(value.trim()) ? value.trim() : null;
+};
+
+const sanitizeCSSIdentifier = (value: string): string => {
+  return value.replace(/[^a-zA-Z0-9_-]/g, "");
+};
+
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(([_, config]) => config.theme || config.color);
 
@@ -65,17 +77,21 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
     return null;
   }
 
+  const safeId = sanitizeCSSIdentifier(id);
+
   return (
     <style
       dangerouslySetInnerHTML={{
         __html: Object.entries(THEMES)
           .map(
             ([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
+${prefix} [data-chart=${safeId}] {
 ${colorConfig
   .map(([key, itemConfig]) => {
     const color = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color;
-    return color ? `  --color-${key}: ${color};` : null;
+    const safeColor = color ? sanitizeCSSValue(color) : null;
+    const safeKey = sanitizeCSSIdentifier(key);
+    return safeColor ? `  --color-${safeKey}: ${safeColor};` : null;
   })
   .join("\n")}
 }
