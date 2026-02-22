@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { getCurrencySymbol } from "@/lib/currencyUtils";
-import { TrendingUp, TrendingDown, Plus, Minus, Wallet, Pencil, Trash2, Check, X, ChevronDown, ChevronRight, CalendarClock, CalendarIcon, Bell, Lock, Unlock, BellRing, Share2, UserPlus } from "lucide-react";
+import { TrendingUp, TrendingDown, Plus, Minus, Wallet, Pencil, Trash2, Check, X, ChevronDown, ChevronRight, CalendarClock, CalendarIcon, Bell, Lock, Unlock, BellRing, Share2, UserPlus, Eye, EyeOff } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import ShareAccountDialog from "@/components/ShareAccountDialog";
 import SharedAccountsBanner from "@/components/SharedAccountsBanner";
@@ -114,6 +114,7 @@ const MyAccounts = ({
   // All accounts summaries
   const [accountSummaries, setAccountSummaries] = useState<AccountSummary[]>([]);
   const [expandedAccounts, setExpandedAccounts] = useState<Set<string>>(new Set());
+  const [hiddenAccounts, setHiddenAccounts] = useState<Set<string>>(new Set());
   const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
   const [editAccountName, setEditAccountName] = useState("");
   const [editAccountCapital, setEditAccountCapital] = useState("");
@@ -352,11 +353,30 @@ const MyAccounts = ({
                             )}
                           </p>
                           <p className={`text-2xl font-bold font-mono ${isSummaryProfit ? "text-profit" : "text-loss"}`}>
-                            {getCurrencySymbol(summary.currency)}{summary.accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            {hiddenAccounts.has(summary.accountId)
+                              ? "••••••"
+                              : `${getCurrencySymbol(summary.currency)}${summary.accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                           </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setHiddenAccounts(prev => {
+                              const next = new Set(prev);
+                              if (next.has(summary.accountId)) next.delete(summary.accountId);
+                              else next.add(summary.accountId);
+                              return next;
+                            });
+                          }}
+                          className="p-1 rounded hover:bg-accent/40 transition-colors text-muted-foreground hover:text-foreground"
+                          title={hiddenAccounts.has(summary.accountId) ? "Show balance" : "Hide balance"}
+                        >
+                          {hiddenAccounts.has(summary.accountId)
+                            ? <EyeOff className="w-4 h-4" />
+                            : <Eye className="w-4 h-4" />}
+                        </button>
                         {isActive && (
                           <span className="text-[10px] text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full font-medium">Active</span>
                         )}
@@ -480,18 +500,20 @@ const MyAccounts = ({
                       <div className="grid grid-cols-3 gap-3 text-center">
                         <div className="bg-background/50 rounded-lg p-2">
                           <p className="text-[10px] text-muted-foreground uppercase">Initial</p>
-                          <p className="font-mono text-sm font-medium text-foreground">{getCurrencySymbol(summary.currency)}{summary.initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                          <p className="font-mono text-sm font-medium text-foreground">
+                            {hiddenAccounts.has(summary.accountId) ? "••••" : `${getCurrencySymbol(summary.currency)}${summary.initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                          </p>
                         </div>
                         <div className="bg-background/50 rounded-lg p-2">
                           <p className="text-[10px] text-muted-foreground uppercase">Deposits/Withdrawals</p>
                           <p className={`font-mono text-sm font-medium ${summary.totalAdjustments >= 0 ? "text-profit" : "text-loss"}`}>
-                            {summary.totalAdjustments >= 0 ? "+" : ""}{getCurrencySymbol(summary.currency)}{Math.abs(summary.totalAdjustments).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                            {hiddenAccounts.has(summary.accountId) ? "••••" : `${summary.totalAdjustments >= 0 ? "+" : ""}${getCurrencySymbol(summary.currency)}${Math.abs(summary.totalAdjustments).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
                           </p>
                         </div>
                         <div className="bg-background/50 rounded-lg p-2">
                           <p className="text-[10px] text-muted-foreground uppercase">Trade P&L</p>
                           <p className={`font-mono text-sm font-medium ${summary.totalPnl >= 0 ? "text-profit" : "text-loss"}`}>
-                            {summary.totalPnl >= 0 ? "+" : ""}{getCurrencySymbol(summary.currency)}{Math.abs(summary.totalPnl).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                            {hiddenAccounts.has(summary.accountId) ? "••••" : `${summary.totalPnl >= 0 ? "+" : ""}${getCurrencySymbol(summary.currency)}${Math.abs(summary.totalPnl).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
                           </p>
                         </div>
                       </div>
