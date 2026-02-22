@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { getCurrencySymbol } from "@/lib/currencyUtils";
 import { TrendingUp, TrendingDown, Plus, Minus, Wallet, Pencil, Trash2, Check, X, ChevronDown, ChevronRight, CalendarClock, CalendarIcon, Bell, Lock, Unlock, BellRing, Share2, UserPlus } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import ShareAccountDialog from "@/components/ShareAccountDialog";
 import SharedAccountsBanner from "@/components/SharedAccountsBanner";
 import { format } from "date-fns";
@@ -112,6 +113,7 @@ const MyAccounts = ({
 
   // All accounts summaries
   const [accountSummaries, setAccountSummaries] = useState<AccountSummary[]>([]);
+  const [expandedAccounts, setExpandedAccounts] = useState<Set<string>>(new Set());
   const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
   const [editAccountName, setEditAccountName] = useState("");
   const [editAccountCapital, setEditAccountCapital] = useState("");
@@ -313,22 +315,57 @@ const MyAccounts = ({
           {accountSummaries.map((summary) => {
             const isSummaryProfit = summary.accountSize >= summary.initialCapital;
             const isActive = summary.accountId === activeAccountId;
+            const isExpanded = expandedAccounts.has(summary.accountId);
+            const toggleExpanded = () => {
+              setExpandedAccounts(prev => {
+                const next = new Set(prev);
+                if (next.has(summary.accountId)) next.delete(summary.accountId);
+                else next.add(summary.accountId);
+                return next;
+              });
+              onSelectAccount(summary.accountId);
+            };
             return (
-              <div
-                key={summary.accountId}
-                className={`border rounded-lg p-5 transition-all ${
-                  isSummaryProfit ? "bg-profit/5 border-profit/20" : "bg-loss/5 border-loss/20"
-                } ${isActive ? "ring-2 ring-primary/40" : "opacity-80"}`}
-                style={summary.bubbleColor ? {
-                  borderColor: `hsl(${summary.bubbleColor} / 0.5)`,
-                  backgroundColor: `hsl(${summary.bubbleColor} / 0.12)`,
-                  ...(isActive ? { boxShadow: `0 0 0 2px hsl(${summary.bubbleColor} / 0.6)` } : {}),
-                } : undefined}
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-3">
-                    {isSummaryProfit ? <TrendingUp className="w-5 h-5 text-profit" /> : <TrendingDown className="w-5 h-5 text-loss" />}
-                    <div>
+              <Collapsible key={summary.accountId} open={isExpanded} onOpenChange={toggleExpanded}>
+                <div
+                  className={`border rounded-lg transition-all ${
+                    isSummaryProfit ? "bg-profit/5 border-profit/20" : "bg-loss/5 border-loss/20"
+                  } ${isActive ? "ring-2 ring-primary/40" : "opacity-80"}`}
+                  style={summary.bubbleColor ? {
+                    borderColor: `hsl(${summary.bubbleColor} / 0.5)`,
+                    backgroundColor: `hsl(${summary.bubbleColor} / 0.12)`,
+                    ...(isActive ? { boxShadow: `0 0 0 2px hsl(${summary.bubbleColor} / 0.6)` } : {}),
+                  } : undefined}
+                >
+                  <CollapsibleTrigger asChild>
+                    <div className="flex items-center justify-between p-5 cursor-pointer hover:bg-accent/20 transition-colors rounded-lg">
+                      <div className="flex items-center gap-3">
+                        {isSummaryProfit ? <TrendingUp className="w-5 h-5 text-profit" /> : <TrendingDown className="w-5 h-5 text-loss" />}
+                        <div>
+                          <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                            {summary.name}
+                            <span className="text-xs text-muted-foreground font-normal">({summary.currency})</span>
+                            {sharedAccountIds.has(summary.accountId) && (
+                              <span className="inline-flex items-center gap-0.5 text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-medium">
+                                <Share2 className="w-2.5 h-2.5" /> Shared
+                              </span>
+                            )}
+                          </p>
+                          <p className={`text-2xl font-bold font-mono ${isSummaryProfit ? "text-profit" : "text-loss"}`}>
+                            {getCurrencySymbol(summary.currency)}{summary.accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {isActive && (
+                          <span className="text-[10px] text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full font-medium">Active</span>
+                        )}
+                        <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform duration-200", isExpanded && "rotate-180")} />
+                      </div>
+                    </div>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <div className="px-5 pb-5 space-y-3">
                       {editingAccountId === summary.accountId ? (
                         <div className="space-y-2">
                           <div>
@@ -378,7 +415,6 @@ const MyAccounts = ({
                               ))}
                             </select>
                           </div>
-                          {/* Share button in edit mode */}
                           <button
                             onClick={() => {
                               setShareAccountId(summary.accountId);
@@ -413,73 +449,56 @@ const MyAccounts = ({
                           </div>
                         </div>
                       ) : (
-                        <>
-                          <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-                            {summary.name}
-                            <span className="text-xs text-muted-foreground font-normal">({summary.currency})</span>
-                            {sharedAccountIds.has(summary.accountId) && (
-                              <span className="inline-flex items-center gap-0.5 text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-medium">
-                                <Share2 className="w-2.5 h-2.5" /> Shared
-                              </span>
-                            )}
-                          </p>
-                          <p className={`text-2xl font-bold font-mono ${isSummaryProfit ? "text-profit" : "text-loss"}`}>
-                            {getCurrencySymbol(summary.currency)}{summary.accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </p>
-                        </>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => {
+                              setEditingAccountId(summary.accountId);
+                              setEditAccountName(summary.name);
+                              setEditAccountCapital(summary.initialCapital.toString());
+                              setEditAccountColor(summary.bubbleColor);
+                              setEditAccountCurrency(summary.currency);
+                            }}
+                            className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                            title="Edit account"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          {accounts.length > 1 && (
+                            <button
+                              onClick={async () => {
+                                await onDeleteAccount(summary.accountId);
+                                loadAccountSummaries();
+                              }}
+                              className="p-1.5 text-muted-foreground hover:text-loss hover:bg-loss/10 rounded-lg transition-colors"
+                              title="Delete account"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
                       )}
+                      <div className="grid grid-cols-3 gap-3 text-center">
+                        <div className="bg-background/50 rounded-lg p-2">
+                          <p className="text-[10px] text-muted-foreground uppercase">Initial</p>
+                          <p className="font-mono text-sm font-medium text-foreground">{getCurrencySymbol(summary.currency)}{summary.initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                        </div>
+                        <div className="bg-background/50 rounded-lg p-2">
+                          <p className="text-[10px] text-muted-foreground uppercase">Deposits/Withdrawals</p>
+                          <p className={`font-mono text-sm font-medium ${summary.totalAdjustments >= 0 ? "text-profit" : "text-loss"}`}>
+                            {summary.totalAdjustments >= 0 ? "+" : ""}{getCurrencySymbol(summary.currency)}{Math.abs(summary.totalAdjustments).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                          </p>
+                        </div>
+                        <div className="bg-background/50 rounded-lg p-2">
+                          <p className="text-[10px] text-muted-foreground uppercase">Trade P&L</p>
+                          <p className={`font-mono text-sm font-medium ${summary.totalPnl >= 0 ? "text-profit" : "text-loss"}`}>
+                            {summary.totalPnl >= 0 ? "+" : ""}{getCurrencySymbol(summary.currency)}{Math.abs(summary.totalPnl).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                          </p>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {isActive && (
-                      <span className="text-[10px] text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full font-medium">Active</span>
-                    )}
-                    <button
-                      onClick={() => {
-                        setEditingAccountId(summary.accountId);
-                        setEditAccountName(summary.name);
-                        setEditAccountCapital(summary.initialCapital.toString());
-                        setEditAccountColor(summary.bubbleColor);
-                        setEditAccountCurrency(summary.currency);
-                      }}
-                      className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
-                      title="Rename account"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                    {accounts.length > 1 && (
-                      <button
-                        onClick={async () => {
-                          await onDeleteAccount(summary.accountId);
-                          loadAccountSummaries();
-                        }}
-                        className="p-1.5 text-muted-foreground hover:text-loss hover:bg-loss/10 rounded-lg transition-colors"
-                        title="Delete account"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
+                  </CollapsibleContent>
                 </div>
-                <div className="grid grid-cols-3 gap-3 text-center">
-                  <div className="bg-background/50 rounded-lg p-2">
-                    <p className="text-[10px] text-muted-foreground uppercase">Initial</p>
-                    <p className="font-mono text-sm font-medium text-foreground">{getCurrencySymbol(summary.currency)}{summary.initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
-                  </div>
-                  <div className="bg-background/50 rounded-lg p-2">
-                    <p className="text-[10px] text-muted-foreground uppercase">Deposits/Withdrawals</p>
-                    <p className={`font-mono text-sm font-medium ${summary.totalAdjustments >= 0 ? "text-profit" : "text-loss"}`}>
-                      {summary.totalAdjustments >= 0 ? "+" : ""}{getCurrencySymbol(summary.currency)}{Math.abs(summary.totalAdjustments).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                    </p>
-                  </div>
-                  <div className="bg-background/50 rounded-lg p-2">
-                    <p className="text-[10px] text-muted-foreground uppercase">Trade P&L</p>
-                    <p className={`font-mono text-sm font-medium ${summary.totalPnl >= 0 ? "text-profit" : "text-loss"}`}>
-                      {summary.totalPnl >= 0 ? "+" : ""}{getCurrencySymbol(summary.currency)}{Math.abs(summary.totalPnl).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                    </p>
-                  </div>
-                </div>
-              </div>
+              </Collapsible>
             );
           })}
         </div>
