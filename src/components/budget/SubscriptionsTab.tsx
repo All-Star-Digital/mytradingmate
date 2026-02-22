@@ -67,6 +67,11 @@ export default function SubscriptionsTab() {
 
   useEffect(() => { checkNotifications(); }, [checkNotifications]);
 
+  const CURRENCY_COLORS: Record<string, string> = {
+    AUD: 'text-green-400',
+    USD: 'text-blue-400',
+  };
+
   const totalsByCurrency = useMemo(() => {
     const map: Record<string, number> = {};
     subscriptions.filter(s => s.active).forEach(s => { const cur = s.currency || 'USD'; map[cur] = (map[cur] || 0) + getMonthlyEquivalent(s.amount, s.billingCycle); });
@@ -159,8 +164,8 @@ export default function SubscriptionsTab() {
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-4 pb-4 text-center"><p className="text-xs text-muted-foreground mb-1">Monthly Cost</p>{totalsByCurrency.length === 0 && <p className="text-2xl font-bold font-mono text-loss">{formatAmount(0)}</p>}{totalsByCurrency.map(([cur, amt]) => <p key={cur} className="text-lg font-bold font-mono text-loss">{formatAmount(amt, cur as Currency)}</p>)}</CardContent></Card>
-        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-4 pb-4 text-center"><p className="text-xs text-muted-foreground mb-1">Yearly Cost</p>{totalsByCurrency.length === 0 && <p className="text-2xl font-bold font-mono text-loss">{formatAmount(0)}</p>}{totalsByCurrency.map(([cur, amt]) => <p key={cur} className="text-lg font-bold font-mono text-loss">{formatAmount(amt * 12, cur as Currency)}</p>)}</CardContent></Card>
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-4 pb-4 text-center"><p className="text-xs text-muted-foreground mb-1">Monthly Cost</p>{totalsByCurrency.length === 0 && <p className="text-2xl font-bold font-mono text-loss">{formatAmount(0)}</p>}{totalsByCurrency.map(([cur, amt]) => <p key={cur} className="text-lg font-bold font-mono text-loss"><span className={`${CURRENCY_COLORS[cur] || 'text-yellow-400'} font-extrabold`}>{cur}</span> {formatAmount(amt, cur as Currency).replace(/^[A-Z$]+\s?/, '')}</p>)}</CardContent></Card>
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-4 pb-4 text-center"><p className="text-xs text-muted-foreground mb-1">Yearly Cost</p>{totalsByCurrency.length === 0 && <p className="text-2xl font-bold font-mono text-loss">{formatAmount(0)}</p>}{totalsByCurrency.map(([cur, amt]) => <p key={cur} className="text-lg font-bold font-mono text-loss"><span className={`${CURRENCY_COLORS[cur] || 'text-yellow-400'} font-extrabold`}>{cur}</span> {formatAmount(amt * 12, cur as Currency).replace(/^[A-Z$]+\s?/, '')}</p>)}</CardContent></Card>
         <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-4 pb-4 text-center"><p className="text-xs text-muted-foreground mb-1">Active</p><p className="text-2xl font-bold font-mono text-profit">{activeCount}</p></CardContent></Card>
         <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-4 pb-4 text-center"><p className="text-xs text-muted-foreground mb-1">Paused</p><p className="text-2xl font-bold font-mono text-muted-foreground">{pausedCount}</p></CardContent></Card>
       </div>
