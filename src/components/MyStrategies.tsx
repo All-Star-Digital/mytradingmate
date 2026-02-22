@@ -305,7 +305,96 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
     );
   }
 
-  // Create / View mode
+  // View mode — read-only details of a saved strategy
+  if (mode === "view" && activeStrategy) {
+    return (
+      <div className="space-y-6 max-w-2xl mx-auto">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="sm" onClick={goBackToList} className="gap-1">
+            <ArrowLeft className="w-4 h-4" /> Back
+          </Button>
+          <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+            <Lightbulb className="w-5 h-5 text-primary" />
+            {activeStrategy.name}
+          </h2>
+          {isStep1Locked && <Lock className="w-4 h-4 text-primary" />}
+        </div>
+
+        {/* Strategy Details */}
+        <Card className="border-primary/20">
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Lightbulb className="w-5 h-5 text-primary" />
+              Strategy Details
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-1">
+              <Label className="text-muted-foreground text-xs">Strategy Name</Label>
+              <p className="text-sm font-medium text-foreground">{activeStrategy.name}</p>
+            </div>
+            {activeStrategy.notes && (
+              <div className="space-y-1">
+                <Label className="text-muted-foreground text-xs">Notes</Label>
+                <p className="text-sm text-foreground whitespace-pre-wrap">{activeStrategy.notes}</p>
+              </div>
+            )}
+            <div className="flex justify-end">
+              <Button variant="outline" size="sm" onClick={handleUnlockStep1} className="gap-1">
+                <Pencil className="w-3.5 h-3.5" /> Edit Strategy
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Checklist Details */}
+        <Card className="border-primary/20">
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <CheckSquare className="w-5 h-5 text-primary" />
+              Checklist
+              {isStep2Locked && <Lock className="w-4 h-4 text-primary" />}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {checklistItems.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No checklist items yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {checklistItems.map((item) => (
+                  <div key={item.id} className="p-2.5 rounded-lg bg-muted/50 border border-border space-y-1">
+                    <div className="flex items-center gap-3">
+                      <CheckSquare className="w-4 h-4 text-primary shrink-0" />
+                      <span className="text-sm font-medium text-foreground">
+                        Step {item.step_number}: {item.label}
+                      </span>
+                    </div>
+                    {item.notes && (
+                      <p className="text-xs text-muted-foreground ml-7">{item.notes}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="flex justify-end">
+              <Button variant="outline" size="sm" onClick={() => { setMode("create"); setIsStep1Locked(true); setStep1Open(false); setStep2Open(true); handleUnlockStep2(); }} className="gap-1">
+                <Pencil className="w-3.5 h-3.5" /> Edit Checklist
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Delete */}
+        <div className="flex justify-center">
+          <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1" onClick={() => handleDeleteStrategy(activeStrategy.id)}>
+            <Trash2 className="w-3.5 h-3.5" /> Delete Strategy
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // Create mode
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
       <div className="flex items-center gap-3">
@@ -313,7 +402,7 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
           <ArrowLeft className="w-4 h-4" /> Back
         </Button>
         <h2 className="text-xl font-bold text-foreground">
-          {mode === "create" ? "New Strategy" : activeStrategy?.name}
+          {activeStrategy ? `Editing: ${activeStrategy.name}` : "New Strategy"}
         </h2>
       </div>
 
@@ -388,14 +477,10 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
           </CollapsibleTrigger>
           <CollapsibleContent>
             <CardContent className="space-y-4">
-              {/* Existing items */}
               {checklistItems.length > 0 && (
                 <div className="space-y-2">
                   {checklistItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className="p-2.5 rounded-lg bg-muted/50 border border-border space-y-1"
-                    >
+                    <div key={item.id} className="p-2.5 rounded-lg bg-muted/50 border border-border space-y-1">
                       {editingItemId === item.id ? (
                         <div className="space-y-2">
                           <div className="flex gap-2">
@@ -445,7 +530,6 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
                 </div>
               )}
 
-              {/* Add new item */}
               {!isStep2Locked && (
                 <div className="space-y-2">
                   <div className="flex gap-2">
@@ -464,7 +548,6 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
                     value={newItemNotes}
                     onChange={(e) => setNewItemNotes(e.target.value)}
                     rows={2}
-                    className="text-sm"
                   />
                 </div>
               )}
@@ -475,7 +558,7 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
                     <Unlock className="w-4 h-4 mr-1" /> Unlock & Edit
                   </Button>
                 ) : (
-                  <Button onClick={handleSetAndLockStep2} className="gap-1">
+                  <Button onClick={handleSetAndLockStep2} className="gap-1" disabled={checklistItems.length === 0}>
                     <Lock className="w-4 h-4" /> Set & Lock
                   </Button>
                 )}
