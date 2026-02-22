@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Flame, Lock, HeartPulse } from "lucide-react";
+import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Flame, Lock, HeartPulse, LayoutDashboard, PieChart, CalendarClock, Snowflake, Plus } from "lucide-react";
 import NotificationBell from "@/components/NotificationBell";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -12,7 +12,7 @@ const navItems = [
   { id: "riskreward", label: "Calculators", icon: Target },
   { id: "journal", label: "Trade Journal", icon: BookOpen },
   { id: "goals", label: "My Goals", icon: Trophy, hasGoalsSubmenu: true },
-  { id: "budget", label: "My Budget", icon: PiggyBank },
+  { id: "budget", label: "My Budget", icon: PiggyBank, hasBudgetSubmenu: true },
 ];
 
 interface StrategyItem {
@@ -36,6 +36,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
   const [accountsOpen, setAccountsOpen] = useState(activeTab === "position" || activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || activeTab.startsWith("strategies") || activeTab === "mystrategies");
   const [myAccountsOpen, setMyAccountsOpen] = useState(activeTab === "myaccounts" || activeTab === "capital");
   const [goalsOpen, setGoalsOpen] = useState(activeTab === "goals" || activeTab === "firemeup" || activeTab === "healthgoals");
+  const [budgetOpen, setBudgetOpen] = useState(activeTab.startsWith("budget"));
   const [strategiesOpen, setStrategiesOpen] = useState(activeTab.startsWith("strategies") || activeTab === "mystrategies");
   const [savedStrategies, setSavedStrategies] = useState<StrategyItem[]>([]);
 
@@ -97,6 +98,8 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   setAccountsOpen((prev) => !prev);
                 } else if ((item as any).hasGoalsSubmenu && !collapsed) {
                   setGoalsOpen((prev) => !prev);
+                } else if ((item as any).hasBudgetSubmenu && !collapsed) {
+                  setBudgetOpen((prev) => !prev);
                 } else {
                   handleTabChange(item.id);
                 }
@@ -105,7 +108,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
                 collapsed && "justify-center px-0",
-                activeTab === item.id || (item.id === "position" && (activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || isStrategiesActive)) || (item.id === "goals" && (activeTab === "firemeup" || activeTab === "healthgoals"))
+                activeTab === item.id || (item.id === "position" && (activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || isStrategiesActive)) || (item.id === "goals" && (activeTab === "firemeup" || activeTab === "healthgoals")) || (item.id === "budget" && activeTab.startsWith("budget"))
                   ? "bg-primary/10 text-primary glow-primary"
                   : "text-muted-foreground hover:text-foreground hover:bg-accent"
               )}
@@ -119,6 +122,9 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   )}
                   {(item as any).hasGoalsSubmenu && (
                     <ChevronDown className={cn("w-3.5 h-3.5 transition-transform duration-200", goalsOpen ? "rotate-180" : "")} />
+                  )}
+                  {(item as any).hasBudgetSubmenu && (
+                    <ChevronDown className={cn("w-3.5 h-3.5 transition-transform duration-200", budgetOpen ? "rotate-180" : "")} />
                   )}
                 </>
               )}
@@ -264,6 +270,72 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   <HeartPulse className="w-3.5 h-3.5 shrink-0" />
                   <span className="flex-1 text-left">My Health Goals</span>
                   <Lock className="w-3 h-3 shrink-0 text-muted-foreground" />
+                </button>
+              </div>
+            )}
+
+            {/* Budget submenu */}
+            {(item as any).hasBudgetSubmenu && !collapsed && budgetOpen && (
+              <div className="ml-5 mt-1 space-y-0.5 border-l-2 border-border pl-3">
+                <button
+                  onClick={() => handleTabChange("budget-dashboard")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "budget-dashboard" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
+                  <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
+                  <span>Dashboard</span>
+                </button>
+                <button
+                  onClick={() => handleTabChange("budget-budget")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "budget-budget" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
+                  <PieChart className="w-3.5 h-3.5 shrink-0" />
+                  <span>Budget</span>
+                </button>
+                <button
+                  onClick={() => handleTabChange("budget-subscriptions")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "budget-subscriptions" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
+                  <CalendarClock className="w-3.5 h-3.5 shrink-0" />
+                  <span>Subscriptions</span>
+                </button>
+                <button
+                  onClick={() => handleTabChange("budget-goals")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "budget-goals" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
+                  <Target className="w-3.5 h-3.5 shrink-0" />
+                  <span>Goals</span>
+                </button>
+                <button
+                  onClick={() => handleTabChange("budget-debt")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "budget-debt" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
+                  <Snowflake className="w-3.5 h-3.5 shrink-0" />
+                  <span>Debt Snowball</span>
+                </button>
+                <button
+                  onClick={() => handleTabChange("budget-addtx")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "budget-addtx" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
+                  <Plus className="w-3.5 h-3.5 shrink-0" />
+                  <span>Add Transaction</span>
                 </button>
               </div>
             )}

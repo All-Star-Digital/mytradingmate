@@ -33,10 +33,10 @@ const getMonthlyAmount = (amount: number, cycle: string) => {
 };
 
 interface DashboardTabProps {
-  onNavigate: (tab: string) => void;
+  onNavigate?: (tab: string) => void;
 }
 
-export default function DashboardTab({ onNavigate }: DashboardTabProps) {
+export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProps) {
   const { transactions, budgetCategories, goals, debts, extraPayment, subscriptions, accounts } = useBudget();
 
   const stats = useMemo(() => {
