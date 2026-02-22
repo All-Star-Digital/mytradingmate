@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils';
 const formatCurrency = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
 
-export default function BudgetTab() {
+export default function BudgetTab({ autoAddTransaction = false }: { autoAddTransaction?: boolean }) {
   const { budgetCategories, transactions, addBudgetCategory, updateBudgetCategory, deleteBudgetCategory, accounts, addAccount, updateAccount, deleteAccount, transferFunds, accountTypes, addAccountType, updateAccountType, deleteAccountType, addTransaction, incomeCategories, addIncomeCategory, recurringIncomes, addRecurringIncome, updateRecurringIncome, deleteRecurringIncome } = useBudget();
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -379,7 +379,7 @@ export default function BudgetTab() {
       {/* All Transactions */}
       <div>
         <h2 className="text-xl font-bold mb-4">Transactions</h2>
-        <TransactionList />
+        <TransactionList autoOpen={autoAddTransaction} />
       </div>
 
       {/* Account Transactions Sheet */}

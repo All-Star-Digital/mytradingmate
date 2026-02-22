@@ -192,7 +192,12 @@ const Index = () => {
           <p className="text-muted-foreground text-center max-w-md">You Need To Upgrade For This Section</p>
         </div>
       );
-      case "budget": return <BudgetView />;
+      case "budget-dashboard": return <BudgetView initialTab="dashboard" />;
+      case "budget-budget": return <BudgetView initialTab="budget" />;
+      case "budget-subscriptions": return <BudgetView initialTab="subscriptions" />;
+      case "budget-goals": return <BudgetView initialTab="goals" />;
+      case "budget-debt": return <BudgetView initialTab="debt" />;
+      case "budget-addtx": return <BudgetView initialTab="budget" autoAddTransaction />;
       default:
         if (activeTab.startsWith("strategies:")) {
           const stratId = activeTab.split(":")[1];

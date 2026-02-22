@@ -14,11 +14,12 @@ const formatCurrency = (n: number) =>
 
 interface TransactionListProps {
   preselectedAccountId?: string;
+  autoOpen?: boolean;
 }
 
-export default function TransactionList({ preselectedAccountId }: TransactionListProps) {
+export default function TransactionList({ preselectedAccountId, autoOpen = false }: TransactionListProps) {
   const { transactions, addTransaction, deleteTransaction, accounts } = useBudget();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(autoOpen);
   const [type, setType] = useState<TransactionType>('expense');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
