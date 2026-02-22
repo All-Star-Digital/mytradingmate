@@ -1,0 +1,151 @@
+import { useBudget } from '@/context/BudgetContext';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Slider } from '@/components/ui/slider';
+import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar } from 'lucide-react';
+import { useState, useMemo } from 'react';
+
+const formatCurrency = (n: number) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+
+interface SnowballStep { month: number; debtName: string; payment: number; remainingBalance: number; totalRemaining: number; }
+
+function calcSnowball(debts: { name: string; balance: number; minimumPayment: number; interestRate: number }[], extraPayment: number) {
+  if (debts.length === 0) return { steps: [] as SnowballStep[], totalMonths: 0, totalInterest: 0 };
+  let remaining = debts.map(d => ({ ...d, currentBalance: d.balance })).sort((a, b) => a.currentBalance - b.currentBalance);
+  const steps: SnowballStep[] = [];
+  let month = 0; let totalInterest = 0; let extra = extraPayment;
+
+  while (remaining.some(d => d.currentBalance > 0) && month < 600) {
+    month++; let availableExtra = extra;
+    remaining.forEach(d => { if (d.currentBalance > 0) { const interest = (d.interestRate / 100 / 12) * d.currentBalance; d.currentBalance += interest; totalInterest += interest; } });
+    remaining.forEach(d => { if (d.currentBalance > 0) { const payment = Math.min(d.minimumPayment, d.currentBalance); d.currentBalance -= payment; } });
+    for (const d of remaining) {
+      if (d.currentBalance > 0 && availableExtra > 0) {
+        const payment = Math.min(availableExtra, d.currentBalance);
+        d.currentBalance -= payment; availableExtra -= payment;
+        if (d.currentBalance <= 0.01) { d.currentBalance = 0; extra += d.minimumPayment; }
+        break;
+      }
+    }
+    const totalRemaining = remaining.reduce((s, d) => s + Math.max(d.currentBalance, 0), 0);
+    if (month % 3 === 0 || remaining.some(d => d.currentBalance === 0) || totalRemaining === 0) {
+      steps.push({ month, debtName: remaining.find(d => d.currentBalance > 0)?.name || 'All paid!', payment: 0, remainingBalance: 0, totalRemaining: Math.max(totalRemaining, 0) });
+    }
+    if (totalRemaining <= 0) break;
+  }
+  return { steps, totalMonths: month, totalInterest };
+}
+
+export default function DebtSnowballTab() {
+  const { debts, addDebt, updateDebt, deleteDebt, extraPayment, setExtraPayment } = useBudget();
+  const [open, setOpen] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const [balance, setBalance] = useState('');
+  const [minPayment, setMinPayment] = useState('');
+  const [rate, setRate] = useState('');
+
+  const snowball = useMemo(() => calcSnowball(debts, extraPayment), [debts, extraPayment]);
+  const totalDebt = debts.reduce((s, d) => s + d.balance, 0);
+  const totalMinPayments = debts.reduce((s, d) => s + d.minimumPayment, 0);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name || !balance || !minPayment || !rate) return;
+    const data = { name, balance: parseFloat(balance), minimumPayment: parseFloat(minPayment), interestRate: parseFloat(rate) };
+    if (editId) updateDebt({ id: editId, ...data });
+    else addDebt(data);
+    resetForm();
+  };
+  const resetForm = () => { setName(''); setBalance(''); setMinPayment(''); setRate(''); setEditId(null); setOpen(false); };
+  const startEdit = (d: typeof debts[0]) => { setEditId(d.id); setName(d.name); setBalance(String(d.balance)); setMinPayment(String(d.minimumPayment)); setRate(String(d.interestRate)); setOpen(true); };
+  const sortedDebts = [...debts].sort((a, b) => a.balance - b.balance);
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold flex items-center gap-2"><Snowflake className="h-8 w-8 text-primary" /> Debt Snowball</h1>
+          <p className="text-muted-foreground">Pay off debt fast, smallest balance first</p>
+        </div>
+        <Dialog open={open} onOpenChange={(v) => { if (!v) resetForm(); setOpen(v); }}>
+          <DialogTrigger asChild><Button className="gap-2"><Plus className="h-4 w-4" /> Add Debt</Button></DialogTrigger>
+          <DialogContent>
+            <DialogHeader><DialogTitle>{editId ? 'Edit' : 'Add'} Debt</DialogTitle></DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2"><Label>Debt Name</Label><Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Credit Card" required /></div>
+              <div className="space-y-2"><Label>Current Balance</Label><Input type="number" step="0.01" min="0" value={balance} onChange={e => setBalance(e.target.value)} placeholder="0.00" required /></div>
+              <div className="space-y-2"><Label>Minimum Monthly Payment</Label><Input type="number" step="0.01" min="0" value={minPayment} onChange={e => setMinPayment(e.target.value)} placeholder="0.00" required /></div>
+              <div className="space-y-2"><Label>Interest Rate (%)</Label><Input type="number" step="0.01" min="0" value={rate} onChange={e => setRate(e.target.value)} placeholder="0.00" required /></div>
+              <Button type="submit" className="w-full">{editId ? 'Update' : 'Add'} Debt</Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Total Debt</p><p className="text-2xl font-bold tracking-tight font-mono text-loss">{formatCurrency(totalDebt)}</p></CardContent></Card>
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Monthly Min</p><p className="text-2xl font-bold tracking-tight font-mono">{formatCurrency(totalMinPayments)}</p></CardContent></Card>
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><div className="flex items-center gap-1 mb-1"><Calendar className="h-3 w-3 text-muted-foreground" /><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Debt-Free In</p></div><p className="text-2xl font-bold tracking-tight font-mono text-primary">{snowball.totalMonths > 0 ? `${Math.floor(snowball.totalMonths / 12)}y ${snowball.totalMonths % 12}m` : '—'}</p></CardContent></Card>
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><div className="flex items-center gap-1 mb-1"><TrendingDown className="h-3 w-3 text-muted-foreground" /><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Interest Paid</p></div><p className="text-2xl font-bold tracking-tight font-mono text-warning">{formatCurrency(snowball.totalInterest)}</p></CardContent></Card>
+      </div>
+
+      <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+        <CardContent className="pt-5 pb-4">
+          <div className="flex items-center justify-between mb-3"><Label className="text-sm font-medium">Extra Monthly Payment</Label><span className="font-mono font-semibold text-primary">{formatCurrency(extraPayment)}</span></div>
+          <Slider value={[extraPayment]} onValueChange={([v]) => setExtraPayment(v)} min={0} max={2000} step={25} className="w-full" />
+          <div className="flex justify-between mt-1"><span className="text-xs text-muted-foreground">$0</span><span className="text-xs text-muted-foreground">$2,000</span></div>
+        </CardContent>
+      </Card>
+
+      <div className="space-y-3">
+        <h2 className="text-lg font-semibold">Payoff Order (Smallest → Largest)</h2>
+        {sortedDebts.map((d, i) => (
+          <Card key={d.id} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group">
+            <CardContent className="pt-4 pb-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm">{i + 1}</div>
+                  <div><p className="font-medium">{d.name}</p><p className="text-xs text-muted-foreground">{d.interestRate}% APR · Min: {formatCurrency(d.minimumPayment)}/mo</p></div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <p className="font-mono font-semibold text-lg">{formatCurrency(d.balance)}</p>
+                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => startEdit(d)}><Pencil className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => deleteDebt(d.id)}><Trash2 className="h-4 w-4" /></Button>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {snowball.steps.length > 0 && (
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+          <CardHeader className="pb-2"><CardTitle className="text-base">Payoff Timeline</CardTitle></CardHeader>
+          <CardContent>
+            <div className="relative">
+              <div className="absolute left-5 top-0 bottom-0 w-px bg-border" />
+              <div className="space-y-4">
+                {snowball.steps.map((step, i) => (
+                  <div key={i} className="flex items-center gap-4 relative">
+                    <div className={`z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step.totalRemaining === 0 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>{step.month}</div>
+                    <div className="flex-1 flex items-center justify-between">
+                      <div><p className="text-sm font-medium">Month {step.month}</p><p className="text-xs text-muted-foreground">{step.totalRemaining === 0 ? '🎉 Debt free!' : `Focusing on: ${step.debtName}`}</p></div>
+                      <span className="font-mono text-sm font-medium">{formatCurrency(step.totalRemaining)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

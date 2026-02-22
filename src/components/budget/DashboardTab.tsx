@@ -1,0 +1,367 @@
+import { useBudget } from '@/context/BudgetContext';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { TrendingUp, TrendingDown, Wallet, PiggyBank, Target, CreditCard, CalendarClock, Snowflake, ArrowRight } from 'lucide-react';
+import { Progress } from '@/components/ui/progress';
+import AffirmationCard from '@/components/budget/AffirmationCard';
+import {
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell, LineChart, Line, CartesianGrid, Legend,
+  RadialBarChart, RadialBar,
+} from 'recharts';
+import { useMemo } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { CURRENCIES } from '@/types/budget';
+
+const formatCurrency = (n: number) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+
+const COLORS = [
+  'hsl(210, 100%, 50%)', 'hsl(45, 100%, 55%)', 'hsl(195, 90%, 50%)',
+  'hsl(310, 75%, 55%)', 'hsl(0, 85%, 55%)', 'hsl(145, 80%, 42%)',
+  'hsl(30, 90%, 55%)', 'hsl(170, 70%, 45%)',
+];
+
+const getMonthlyAmount = (amount: number, cycle: string) => {
+  switch (cycle) {
+    case 'weekly': return amount * 4.33;
+    case 'biweekly': return amount * 2.17;
+    case 'monthly': return amount;
+    case 'quarterly': return amount / 3;
+    case 'yearly': return amount / 12;
+    default: return amount;
+  }
+};
+
+interface DashboardTabProps {
+  onNavigate: (tab: string) => void;
+}
+
+export default function DashboardTab({ onNavigate }: DashboardTabProps) {
+  const { transactions, budgetCategories, goals, debts, extraPayment, subscriptions, accounts } = useBudget();
+
+  const stats = useMemo(() => {
+    const income = transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+    const expenses = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+    return { income, expenses, net: income - expenses, savingsRate: income > 0 ? ((income - expenses) / income) * 100 : 0 };
+  }, [transactions]);
+
+  const categorySpending = useMemo(() => {
+    const map: Record<string, number> = {};
+    transactions.filter(t => t.type === 'expense').forEach(t => { map[t.category] = (map[t.category] || 0) + t.amount; });
+    return Object.entries(map).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+  }, [transactions]);
+
+  const budgetVsActual = useMemo(() => {
+    const spendingMap: Record<string, number> = {};
+    transactions.filter(t => t.type === 'expense').forEach(t => { spendingMap[t.category] = (spendingMap[t.category] || 0) + t.amount; });
+    return budgetCategories.map(c => ({ name: c.name, budgeted: c.budgeted, spent: spendingMap[c.name] || 0 }));
+  }, [transactions, budgetCategories]);
+
+  const monthlyTrend = useMemo(() => {
+    const map: Record<string, { income: number; expense: number }> = {};
+    transactions.forEach(t => {
+      const month = t.date.slice(0, 7);
+      if (!map[month]) map[month] = { income: 0, expense: 0 };
+      map[month][t.type] += t.amount;
+    });
+    return Object.entries(map).sort(([a], [b]) => a.localeCompare(b)).slice(-12).map(([month, data]) => ({
+      month: new Date(month + '-01').toLocaleDateString('en-US', { month: 'short', year: '2-digit' }),
+      Income: data.income, Expenses: data.expense,
+    }));
+  }, [transactions]);
+
+  const subscriptionsByCategory = useMemo(() => {
+    const active = subscriptions.filter(s => s.active);
+    const map: Record<string, number> = {};
+    active.forEach(s => { const monthly = getMonthlyAmount(s.amount, s.billingCycle); map[s.category] = (map[s.category] || 0) + monthly; });
+    return Object.entries(map).map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 })).sort((a, b) => b.value - a.value);
+  }, [subscriptions]);
+
+  const totalMonthlySubscriptions = subscriptionsByCategory.reduce((s, c) => s + c.value, 0);
+
+  const upcomingSubs = useMemo(() => {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    return subscriptions.filter(s => s.active).map(s => {
+      const next = new Date(s.nextBillingDate);
+      const diffDays = Math.ceil((next.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      return { ...s, diffDays };
+    }).filter(s => s.diffDays >= 0 && s.diffDays <= 14).sort((a, b) => a.diffDays - b.diffDays);
+  }, [subscriptions]);
+
+  const debtData = useMemo(() => debts.map(d => ({ name: d.name, balance: d.balance, rate: d.interestRate, minPayment: d.minimumPayment })).sort((a, b) => a.balance - b.balance), [debts]);
+  const totalDebt = debts.reduce((s, d) => s + d.balance, 0);
+  const totalMinPayments = debts.reduce((s, d) => s + d.minimumPayment, 0);
+
+  const goalsRadialData = useMemo(() => goals.map((g, i) => ({
+    name: g.name, icon: g.icon, value: g.targetAmount > 0 ? Math.round((g.savedAmount / g.targetAmount) * 100) : 0,
+    saved: g.savedAmount, target: g.targetAmount, fill: g.color || COLORS[i % COLORS.length],
+  })), [goals]);
+
+  const totalAccountBalance = accounts.reduce((s, a) => s + a.balance, 0);
+
+  const statCards = [
+    { label: 'Total Income', value: stats.income, icon: TrendingUp, className: 'text-profit' },
+    { label: 'Total Expenses', value: stats.expenses, icon: TrendingDown, className: 'text-loss' },
+    { label: 'Net Balance', value: stats.net, icon: Wallet, className: 'text-primary' },
+    { label: 'Savings Rate', value: stats.savingsRate, icon: PiggyBank, className: 'text-primary', isSuffix: '%' },
+  ];
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <div>
+        <h1 className="text-3xl font-bold">Dashboard</h1>
+        <p className="text-muted-foreground">Your financial overview at a glance</p>
+      </div>
+      <AffirmationCard />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {statCards.map(s => (
+          <Card key={s.label} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+            <CardContent className="pt-5 pb-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{s.label}</span>
+                <s.icon className={`h-4 w-4 ${s.className}`} />
+              </div>
+              <p className={`text-2xl font-bold tracking-tight font-mono ${s.className}`}>
+                {s.isSuffix ? `${s.value.toFixed(1)}${s.isSuffix}` : formatCurrency(s.value)}
+              </p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+          <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('budget')}>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base">Budget vs Actual</CardTitle>
+              <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            {budgetVsActual.length > 0 ? (
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={budgetVsActual} barGap={2}>
+                  <XAxis dataKey="name" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
+                  <Bar dataKey="budgeted" fill="hsl(210, 100%, 50%)" radius={[4, 4, 0, 0]} opacity={0.3} />
+                  <Bar dataKey="spent" fill="hsl(210, 100%, 50%)" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : <p className="text-muted-foreground text-center py-20">No budget categories yet</p>}
+          </CardContent>
+        </Card>
+
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+          <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('budget')}>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base">Spending by Category</CardTitle>
+              <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
+            </div>
+          </CardHeader>
+          <CardContent className="flex items-center justify-center">
+            {categorySpending.length > 0 ? (
+              <ResponsiveContainer width="100%" height={280}>
+                <PieChart>
+                  <Pie data={categorySpending} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={3} dataKey="value">
+                    {categorySpending.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                  </Pie>
+                  <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : <p className="text-muted-foreground py-20">No expenses yet</p>}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+        <CardHeader className="pb-2"><CardTitle className="text-base">Monthly Income vs Expenses</CardTitle></CardHeader>
+        <CardContent>
+          {monthlyTrend.length > 0 ? (
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={monthlyTrend}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="month" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
+                <Legend />
+                <Line type="monotone" dataKey="Income" stroke="hsl(145, 80%, 42%)" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+                <Line type="monotone" dataKey="Expenses" stroke="hsl(0, 85%, 55%)" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          ) : <p className="text-muted-foreground text-center py-16">Add transactions to see trends</p>}
+        </CardContent>
+      </Card>
+
+      {/* Subscriptions */}
+      <div className="grid lg:grid-cols-2 gap-6">
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+          <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('subscriptions')}>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" /> Subscriptions</CardTitle>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-mono text-muted-foreground">{formatCurrency(totalMonthlySubscriptions)}/mo</span>
+                <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="flex items-center justify-center">
+            {subscriptionsByCategory.length > 0 ? (
+              <div className="w-full flex items-center gap-4">
+                <ResponsiveContainer width="50%" height={220}>
+                  <PieChart>
+                    <Pie data={subscriptionsByCategory} cx="50%" cy="50%" innerRadius={45} outerRadius={80} paddingAngle={3} dataKey="value">
+                      {subscriptionsByCategory.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                    </Pie>
+                    <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="flex-1 space-y-1.5">
+                  {subscriptionsByCategory.map((cat, i) => (
+                    <div key={cat.name} className="flex items-center justify-between text-sm">
+                      <div className="flex items-center gap-2">
+                        <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
+                        <span className="text-xs">{cat.name}</span>
+                      </div>
+                      <span className="text-xs font-mono text-muted-foreground">{formatCurrency(cat.value)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : <p className="text-muted-foreground py-16 text-sm">No active subscriptions</p>}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Upcoming Subscriptions */}
+      {upcomingSubs.length > 0 && (
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+          <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('subscriptions')}>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" /> Upcoming Payments</CardTitle>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">Next 14 days</span>
+                <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {upcomingSubs.map(s => {
+                const currencyInfo = CURRENCIES.find(c => c.value === s.currency) || CURRENCIES[0];
+                const isUrgent = s.diffDays <= 3;
+                return (
+                  <div key={s.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <span className="text-lg">{s.icon}</span>
+                      <div>
+                        <p className="text-sm font-medium">{s.name}</p>
+                        <p className="text-xs text-muted-foreground">{s.category} · {s.billingCycle}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-mono font-semibold">{currencyInfo.symbol}{s.amount.toFixed(2)}</span>
+                      <Badge variant={isUrgent ? 'destructive' : 'secondary'} className="text-[10px] px-1.5">
+                        {s.diffDays === 0 ? 'Today' : s.diffDays === 1 ? 'Tomorrow' : `${s.diffDays}d`}
+                      </Badge>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Debt Overview */}
+      <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+        <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('debt')}>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base flex items-center gap-2"><Snowflake className="h-4 w-4 text-primary" /> Debt Snowball</CardTitle>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-mono text-muted-foreground">{formatCurrency(totalDebt)} total</span>
+              <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {debtData.length > 0 ? (
+            <div className="space-y-4">
+              <ResponsiveContainer width="100%" height={160}>
+                <BarChart data={debtData} layout="vertical" barSize={18}>
+                  <XAxis type="number" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={90} />
+                  <Tooltip formatter={(value: number, name: string) => [formatCurrency(value), name === 'balance' ? 'Balance' : 'Min Payment']} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
+                  <Bar dataKey="balance" fill="hsl(0, 85%, 55%)" radius={[0, 4, 4, 0]} opacity={0.8} />
+                </BarChart>
+              </ResponsiveContainer>
+              <div className="flex items-center justify-between text-xs text-muted-foreground pt-1 border-t border-border/50">
+                <span>Min payments: {formatCurrency(totalMinPayments)}/mo</span>
+                <span>Extra: {formatCurrency(extraPayment)}/mo</span>
+              </div>
+            </div>
+          ) : <p className="text-muted-foreground text-center py-16 text-sm">No debts tracked</p>}
+        </CardContent>
+      </Card>
+
+      {/* Goals Progress */}
+      {goals.length > 0 && (
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+          <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('goals')}>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base flex items-center gap-2"><Target className="h-4 w-4 text-profit" /> Savings Goals</CardTitle>
+              <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid sm:grid-cols-2 gap-4">
+              {goalsRadialData.map(g => (
+                <div key={g.name} className="flex items-center gap-4 p-3 rounded-lg bg-muted/30">
+                  <div className="relative h-16 w-16 flex-shrink-0">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <RadialBarChart innerRadius="70%" outerRadius="100%" data={[{ value: g.value, fill: g.fill }]} startAngle={90} endAngle={-270}>
+                        <RadialBar dataKey="value" background={{ fill: 'hsl(var(--muted))' }} cornerRadius={10} />
+                      </RadialBarChart>
+                    </ResponsiveContainer>
+                    <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold">{g.value}%</span>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">{g.icon} {g.name}</p>
+                    <p className="text-xs text-muted-foreground font-mono">{formatCurrency(g.saved)} / {formatCurrency(g.target)}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Account Balances */}
+      {accounts.length > 0 && (
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+          <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('budget')}>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base flex items-center gap-2"><CreditCard className="h-4 w-4 text-primary" /> Account Balances</CardTitle>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-mono text-muted-foreground">{formatCurrency(totalAccountBalance)} total</span>
+                <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={accounts.map(a => ({ name: a.name, balance: a.balance, icon: a.icon }))}>
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
+                <Bar dataKey="balance" radius={[4, 4, 0, 0]}>
+                  {accounts.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
