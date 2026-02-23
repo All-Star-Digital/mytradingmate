@@ -23,7 +23,7 @@ const formatCurrency = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
 
 export default function BudgetTab({ autoAddTransaction = false }: { autoAddTransaction?: boolean }) {
-  const { budgetCategories, transactions, addBudgetCategory, updateBudgetCategory, deleteBudgetCategory, accounts, addAccount, updateAccount, deleteAccount, transferFunds, accountTypes, addAccountType, updateAccountType, deleteAccountType, addTransaction, incomeCategories, addIncomeCategory, recurringIncomes, addRecurringIncome, updateRecurringIncome, deleteRecurringIncome } = useBudget();
+  const { budgetCategories, transactions, addBudgetCategory, updateBudgetCategory, deleteBudgetCategory, accounts, addAccount, updateAccount, deleteAccount, transferFunds, accountTypes, addAccountType, updateAccountType, deleteAccountType, addTransaction, incomeCategories, addIncomeCategory, recurringIncomes, addRecurringIncome, updateRecurringIncome, deleteRecurringIncome, subscriptions } = useBudget();
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -66,17 +66,43 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [editTypeLabel, setEditTypeLabel] = useState('');
   const [editTypeIcon, setEditTypeIcon] = useState('');
 
+  // Helper to normalize subscription amount to monthly
+  const getMonthlySubAmount = (amount: number, cycle: string) => {
+    switch (cycle) {
+      case 'weekly': return amount * 4.33;
+      case 'biweekly': return amount * 2.17;
+      case 'monthly': return amount;
+      case 'quarterly': return amount / 3;
+      case 'yearly': return amount / 12;
+      default: return amount;
+    }
+  };
+
+  const activeSubscriptions = useMemo(() => subscriptions.filter(s => s.active), [subscriptions]);
+
   const spendingMap = useMemo(() => {
     const map: Record<string, number> = {};
     transactions.filter(t => t.type === 'expense').forEach(t => { map[t.category] = (map[t.category] || 0) + t.amount; });
+    // Add active subscriptions to their categories
+    activeSubscriptions.forEach(s => {
+      const monthly = getMonthlySubAmount(s.amount, s.billingCycle);
+      map[s.category] = (map[s.category] || 0) + monthly;
+    });
     return map;
-  }, [transactions]);
+  }, [transactions, activeSubscriptions]);
 
   const accountSpendingMap = useMemo(() => {
     const map: Record<string, number> = {};
     transactions.filter(t => t.type === 'expense' && t.accountId).forEach(t => { map[t.accountId!] = (map[t.accountId!] || 0) + t.amount; });
+    // Add active subscriptions to their linked accounts
+    activeSubscriptions.forEach(s => {
+      if (s.accountId) {
+        const monthly = getMonthlySubAmount(s.amount, s.billingCycle);
+        map[s.accountId] = (map[s.accountId] || 0) + monthly;
+      }
+    });
     return map;
-  }, [transactions]);
+  }, [transactions, activeSubscriptions]);
 
   const totalBudgeted = budgetCategories.reduce((s, c) => s + c.budgeted, 0);
   const totalSpent = Object.values(spendingMap).reduce((s, v) => s + v, 0);
