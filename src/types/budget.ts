@@ -16,6 +16,8 @@ export interface BudgetCategory {
   name: string;
   budgeted: number;
   icon: string;
+  currency?: Currency;
+  accountId?: string;
 }
 
 export interface Debt {

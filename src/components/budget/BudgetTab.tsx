@@ -31,6 +31,8 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [name, setName] = useState('');
   const [budgeted, setBudgeted] = useState('');
   const [icon, setIcon] = useState('📦');
+  const [catCurrency, setCatCurrency] = useState<Currency>('USD');
+  const [catAccountId, setCatAccountId] = useState('');
 
   const [incomeOpen, setIncomeOpen] = useState(false);
   const [incomeAmount, setIncomeAmount] = useState('');
@@ -113,12 +115,12 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !budgeted) return;
-    if (editId) updateBudgetCategory({ id: editId, name, budgeted: parseFloat(budgeted), icon });
-    else addBudgetCategory({ name, budgeted: parseFloat(budgeted), icon });
+    if (editId) updateBudgetCategory({ id: editId, name, budgeted: parseFloat(budgeted), icon, currency: catCurrency, accountId: catAccountId && catAccountId !== 'none' ? catAccountId : undefined });
+    else addBudgetCategory({ name, budgeted: parseFloat(budgeted), icon, currency: catCurrency, accountId: catAccountId && catAccountId !== 'none' ? catAccountId : undefined });
     resetForm();
   };
-  const resetForm = () => { setName(''); setBudgeted(''); setIcon('📦'); setEditId(null); setOpen(false); };
-  const startEdit = (cat: typeof budgetCategories[0]) => { setEditId(cat.id); setName(cat.name); setBudgeted(String(cat.budgeted)); setIcon(cat.icon); setOpen(true); };
+  const resetForm = () => { setName(''); setBudgeted(''); setIcon('📦'); setEditId(null); setCatCurrency('USD'); setCatAccountId(''); setOpen(false); };
+  const startEdit = (cat: typeof budgetCategories[0]) => { setEditId(cat.id); setName(cat.name); setBudgeted(String(cat.budgeted)); setIcon(cat.icon); setCatCurrency(cat.currency || 'USD'); setCatAccountId(cat.accountId || ''); setOpen(true); };
 
   const handleIncomeSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -221,7 +223,14 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2"><Label>Icon</Label><BudgetEmojiPicker value={icon} onChange={setIcon} /></div>
                 <div className="space-y-2"><Label>Name</Label><Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Groceries" required /></div>
-                <div className="space-y-2"><Label>Monthly Budget</Label><Input type="number" step="0.01" min="0" value={budgeted} onChange={e => setBudgeted(e.target.value)} placeholder="0.00" required /></div>
+                <div className="flex gap-3">
+                  <div className="space-y-2 flex-1"><Label>Monthly Budget</Label><Input type="number" step="0.01" min="0" value={budgeted} onChange={e => setBudgeted(e.target.value)} placeholder="0.00" required /></div>
+                  <div className="space-y-2"><Label>Currency</Label><Select value={catCurrency} onValueChange={(v) => setCatCurrency(v as Currency)}><SelectTrigger className="w-24"><SelectValue /></SelectTrigger><SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent></Select></div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Linked Account</Label>
+                  <Select value={catAccountId} onValueChange={setCatAccountId}><SelectTrigger><SelectValue placeholder="None (optional)" /></SelectTrigger><SelectContent><SelectItem value="none">None</SelectItem>{accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}</SelectContent></Select>
+                </div>
                 <Button type="submit" className="w-full">{editId ? 'Update' : 'Add'} Category</Button>
               </form>
             </DialogContent>
@@ -389,14 +398,17 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
           const pct = cat.budgeted > 0 ? (spent / cat.budgeted) * 100 : 0;
           const isOver = pct > 100;
           return (
-            <Card key={cat.id} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group">
+             <Card key={cat.id} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group">
               <CardContent className="pt-4 pb-4">
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-3">
                     <span className="text-2xl">{cat.icon}</span>
                     <div>
                       <p className="font-medium text-sm">{cat.name}</p>
-                      <p className="text-xs text-muted-foreground">{formatCurrency(spent)} of {formatCurrency(cat.budgeted)}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {(() => { const sym = CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol || '$'; return `${sym}${spent.toFixed(2)} of ${sym}${cat.budgeted.toFixed(2)}`; })()}
+                      </p>
+                      {cat.accountId && (() => { const acct = accounts.find(a => a.id === cat.accountId); return acct ? <p className="text-[10px] text-muted-foreground">{acct.icon} {acct.name}</p> : null; })()}
                     </div>
                   </div>
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -407,7 +419,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                 <Progress value={Math.min(pct, 100)} className={`h-2 ${isOver ? '[&>div]:bg-destructive' : ''}`} />
                 <div className="flex justify-between mt-1.5">
                   <span className={`text-xs font-medium ${isOver ? 'text-destructive' : 'text-muted-foreground'}`}>{pct.toFixed(0)}%</span>
-                  <span className="text-xs text-muted-foreground">{formatCurrency(Math.max(cat.budgeted - spent, 0))} left</span>
+                  <span className="text-xs text-muted-foreground">{(() => { const sym = CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol || '$'; return `${sym}${Math.max(cat.budgeted - spent, 0).toFixed(2)} left`; })()}</span>
                 </div>
               </CardContent>
             </Card>

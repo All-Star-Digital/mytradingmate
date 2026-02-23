@@ -193,24 +193,30 @@ export type Database = {
       }
       budget_categories: {
         Row: {
+          account_id: string | null
           budgeted: number
           created_at: string
+          currency: string
           icon: string
           id: string
           name: string
           user_id: string
         }
         Insert: {
+          account_id?: string | null
           budgeted?: number
           created_at?: string
+          currency?: string
           icon?: string
           id?: string
           name?: string
           user_id: string
         }
         Update: {
+          account_id?: string | null
           budgeted?: number
           created_at?: string
+          currency?: string
           icon?: string
           id?: string
           name?: string
