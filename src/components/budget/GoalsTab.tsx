@@ -1,5 +1,5 @@
 import { useBudget } from '@/context/BudgetContext';
-import { GOAL_SUGGESTIONS, FinancialGoal, Currency, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
+import { GOAL_SUGGESTIONS, FinancialGoal, Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } from '@/types/budget';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,9 +7,12 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Trash2, Pencil, Target, DollarSign, Lightbulb, Lock, Unlock } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Plus, Trash2, Pencil, Target, DollarSign, Lightbulb, Lock, Unlock, CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 import { useDisplayName } from '@/hooks/useDisplayName';
+import { useToast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
 
 const formatCurrencyAmount = (n: number, cur: Currency = 'USD') => {
   const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
@@ -23,8 +26,9 @@ const COLORS = [
 ];
 
 export default function GoalsTab() {
-  const { goals, addGoal, updateGoal, deleteGoal } = useBudget();
+  const { goals, addGoal, updateGoal, deleteGoal, addTransaction, addBudgetCategory, budgetCategories } = useBudget();
   const displayName = useDisplayName();
+  const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -37,6 +41,14 @@ export default function GoalsTab() {
   const [goalCurrency, setGoalCurrency] = useState<Currency>('USD');
   const [addFundsGoalId, setAddFundsGoalId] = useState<string | null>(null);
   const [fundsAmount, setFundsAmount] = useState('');
+  const [fundsIsRecurring, setFundsIsRecurring] = useState(false);
+  const [fundsFrequency, setFundsFrequency] = useState<BillingCycle>('monthly');
+  const [fundsNextDate, setFundsNextDate] = useState(new Date().toISOString().slice(0, 10));
+  const [confirmFundsGoalId, setConfirmFundsGoalId] = useState<string | null>(null);
+  const [pendingFundsAmount, setPendingFundsAmount] = useState(0);
+  const [pendingFundsRecurring, setPendingFundsRecurring] = useState(false);
+  const [pendingFundsFrequency, setPendingFundsFrequency] = useState<BillingCycle>('monthly');
+  const [pendingFundsNextDate, setPendingFundsNextDate] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,12 +61,61 @@ export default function GoalsTab() {
   const resetForm = () => { setName(''); setIcon('🎯'); setTargetAmount(''); setSavedAmount(''); setDeadline(''); setColor(COLORS[0]); setEditId(null); setOpen(false); setGoalCurrency('USD'); };
   const startEdit = (g: FinancialGoal) => { setEditId(g.id); setName(g.name); setIcon(g.icon); setTargetAmount(String(g.targetAmount)); setSavedAmount(String(g.savedAmount)); setDeadline(g.deadline || ''); setColor(g.color); setGoalCurrency(g.currency || 'USD'); setOpen(true); };
   const useSuggestion = (s: typeof GOAL_SUGGESTIONS[0]) => { setName(s.name); setIcon(s.icon); setTargetAmount(String(s.targetAmount)); setColor(s.color); setSavedAmount('0'); setDeadline(''); setShowSuggestions(false); setGoalCurrency('USD'); setOpen(true); };
+
   const handleAddFunds = (e: React.FormEvent) => {
     e.preventDefault();
     if (!addFundsGoalId || !fundsAmount) return;
-    const goal = goals.find(g => g.id === addFundsGoalId);
-    if (goal) updateGoal({ ...goal, savedAmount: goal.savedAmount + parseFloat(fundsAmount) });
-    setAddFundsGoalId(null); setFundsAmount('');
+    // Stage for confirmation
+    setPendingFundsAmount(parseFloat(fundsAmount));
+    setPendingFundsRecurring(fundsIsRecurring);
+    setPendingFundsFrequency(fundsFrequency);
+    setPendingFundsNextDate(fundsNextDate);
+    setConfirmFundsGoalId(addFundsGoalId);
+  };
+
+  const confirmAddFunds = () => {
+    if (!confirmFundsGoalId) return;
+    const goal = goals.find(g => g.id === confirmFundsGoalId);
+    if (!goal) return;
+
+    // Update goal saved amount
+    updateGoal({ ...goal, savedAmount: goal.savedAmount + pendingFundsAmount });
+
+    // Log as income transaction
+    addTransaction({
+      type: 'expense',
+      amount: pendingFundsAmount,
+      category: 'Savings',
+      description: `${goal.name} - goal contribution`,
+      date: new Date().toISOString().split('T')[0],
+      currency: goal.currency,
+    });
+
+    // If recurring, create a budget category for tracking
+    if (pendingFundsRecurring) {
+      const existingCat = budgetCategories.find(c => c.name === `Goal: ${goal.name}`);
+      if (!existingCat) {
+        addBudgetCategory({
+          name: `Goal: ${goal.name}`,
+          budgeted: pendingFundsAmount,
+          icon: goal.icon,
+          currency: goal.currency,
+          isRecurring: true,
+          paymentFrequency: pendingFundsFrequency,
+          nextPaymentDate: pendingFundsNextDate,
+        });
+      }
+      toast({ title: '✅ Funds added & recurring set', description: `${formatCurrencyAmount(pendingFundsAmount, goal.currency)} added to ${goal.name}. Recurring ${BILLING_CYCLES.find(b => b.value === pendingFundsFrequency)?.label} payment created.` });
+    } else {
+      toast({ title: '✅ Funds added', description: `${formatCurrencyAmount(pendingFundsAmount, goal.currency)} added to ${goal.name}` });
+    }
+
+    setConfirmFundsGoalId(null);
+    setAddFundsGoalId(null);
+    setFundsAmount('');
+    setFundsIsRecurring(false);
+    setFundsFrequency('monthly');
+    setFundsNextDate(new Date().toISOString().slice(0, 10));
   };
 
   const totalTarget = goals.reduce((s, g) => s + g.targetAmount, 0);
@@ -145,13 +206,28 @@ export default function GoalsTab() {
                 {!isComplete && (
                   <div className="mt-3">
                     {addFundsGoalId === goal.id ? (
-                      <form onSubmit={handleAddFunds} className="flex gap-2">
+                      <form onSubmit={handleAddFunds} className="space-y-2">
                         <Input type="number" step="0.01" min="0.01" placeholder="Amount" value={fundsAmount} onChange={e => setFundsAmount(e.target.value)} className="h-8 text-sm" autoFocus />
-                        <Button type="submit" size="sm" className="h-8 px-3">Save</Button>
-                        <Button type="button" variant="ghost" size="sm" className="h-8 px-2" onClick={() => setAddFundsGoalId(null)}>✕</Button>
+                        <div className="flex items-center space-x-2 p-2 rounded-lg bg-muted/50">
+                          <Checkbox id={`funds-recurring-${goal.id}`} checked={fundsIsRecurring} onCheckedChange={(v) => setFundsIsRecurring(v === true)} />
+                          <label htmlFor={`funds-recurring-${goal.id}`} className="text-xs font-medium leading-none cursor-pointer">Set as recurring contribution</label>
+                        </div>
+                        {fundsIsRecurring && (
+                          <div className="grid grid-cols-2 gap-2">
+                            <Select value={fundsFrequency} onValueChange={(v) => setFundsFrequency(v as BillingCycle)}>
+                              <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                              <SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
+                            </Select>
+                            <Input type="date" value={fundsNextDate} onChange={e => setFundsNextDate(e.target.value)} className="h-8 text-xs" />
+                          </div>
+                        )}
+                        <div className="flex gap-2">
+                          <Button type="submit" size="sm" className="h-8 px-3 flex-1">{fundsIsRecurring ? 'Set Recurring' : 'Add One-Off'}</Button>
+                          <Button type="button" variant="ghost" size="sm" className="h-8 px-2" onClick={() => { setAddFundsGoalId(null); setFundsIsRecurring(false); }}>✕</Button>
+                        </div>
                       </form>
                     ) : (
-                      <Button variant="outline" size="sm" className="w-full gap-2 h-8 text-xs" onClick={() => { setAddFundsGoalId(goal.id); setFundsAmount(''); }}><DollarSign className="h-3 w-3" /> Add Funds</Button>
+                      <Button variant="outline" size="sm" className="w-full gap-2 h-8 text-xs" onClick={() => { setAddFundsGoalId(goal.id); setFundsAmount(''); setFundsIsRecurring(false); setFundsNextDate(new Date().toISOString().slice(0, 10)); }}><DollarSign className="h-3 w-3" /> Add Funds</Button>
                     )}
                   </div>
                 )}
@@ -171,6 +247,35 @@ export default function GoalsTab() {
           </CardContent>
         </Card>
       )}
+
+      {/* Confirmation Dialog for Adding Funds */}
+      <Dialog open={!!confirmFundsGoalId} onOpenChange={(v) => { if (!v) setConfirmFundsGoalId(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Confirm Contribution</DialogTitle></DialogHeader>
+          {(() => {
+            const goal = goals.find(g => g.id === confirmFundsGoalId);
+            if (!goal) return null;
+            return (
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Add <strong>{formatCurrencyAmount(pendingFundsAmount, goal.currency)}</strong> to <strong>{goal.icon} {goal.name}</strong>?
+                </p>
+                {pendingFundsRecurring && (
+                  <div className="p-3 rounded-lg bg-muted/50">
+                    <p className="text-xs text-muted-foreground">
+                      This will also create a <strong>{BILLING_CYCLES.find(b => b.value === pendingFundsFrequency)?.label}</strong> recurring payment starting <strong>{pendingFundsNextDate}</strong>.
+                    </p>
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <Button className="flex-1 gap-2" onClick={confirmAddFunds}><CheckCircle2 className="h-4 w-4" /> Confirm</Button>
+                  <Button variant="outline" className="flex-1" onClick={() => setConfirmFundsGoalId(null)}>Cancel</Button>
+                </div>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={showSuggestions} onOpenChange={setShowSuggestions}>
         <DialogContent className="max-w-lg">

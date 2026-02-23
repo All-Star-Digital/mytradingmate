@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { TransactionType, EXPENSE_CATEGORIES, INCOME_CATEGORIES, Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } from '@/types/budget';
 import PersonPicker from '@/components/budget/PersonPicker';
@@ -33,6 +33,8 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurringFrequency, setRecurringFrequency] = useState<BillingCycle>('monthly');
   const [personId, setPersonId] = useState('');
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   useEffect(() => {
     if (preselectedAccountId) setAccountId(preselectedAccountId);
@@ -47,8 +49,12 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!amount || !category) return;
+    // Show confirmation dialog
+    setConfirmOpen(true);
+  };
+
+  const confirmTransaction = () => {
     addTransaction({ type, amount: parseFloat(amount), category, description, date, accountId: accountId || undefined, currency, personId: personId && personId !== 'none' ? personId : undefined });
-    // If recurring expense, also create a budget category for tracking
     if (isRecurring && type === 'expense') {
       const existingCat = budgetCategories.find(c => c.name === category);
       if (!existingCat) {
@@ -62,7 +68,15 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
     setRecurringFrequency('monthly');
     setPersonId('');
     if (!preselectedAccountId) setAccountId('');
+    setConfirmOpen(false);
     setOpen(false);
+  };
+
+  const confirmDelete = () => {
+    if (deleteConfirmId) {
+      deleteTransaction(deleteConfirmId);
+      setDeleteConfirmId(null);
+    }
   };
 
   const displayTransactions = preselectedAccountId
@@ -142,11 +156,68 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
                   </Select>
                 </div>
               )}
-              <Button type="submit" className="w-full">Add Transaction</Button>
+              <Button type="submit" className="w-full">Review Transaction</Button>
             </form>
           </DialogContent>
         </Dialog>
       </div>
+
+      {/* Transaction Confirmation Dialog */}
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Confirm Transaction</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div className="p-4 rounded-lg bg-muted/50 space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Type</span>
+                <span className={`font-medium capitalize ${type === 'income' ? 'text-profit' : 'text-loss'}`}>{type}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Amount</span>
+                <span className="font-mono font-semibold">{CURRENCIES.find(c => c.value === currency)?.symbol}{amount}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Category</span>
+                <span>{category}</span>
+              </div>
+              {description && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Description</span>
+                  <span>{description}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Date</span>
+                <span>{date}</span>
+              </div>
+              {isRecurring && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Recurring</span>
+                  <span>{BILLING_CYCLES.find(b => b.value === recurringFrequency)?.label}</span>
+                </div>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button className="flex-1 gap-2" onClick={confirmTransaction}><CheckCircle2 className="h-4 w-4" /> Confirm</Button>
+              <Button variant="outline" className="flex-1" onClick={() => setConfirmOpen(false)}>Cancel</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={!!deleteConfirmId} onOpenChange={(v) => { if (!v) setDeleteConfirmId(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Delete Transaction</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">Are you sure you want to delete this transaction? This cannot be undone.</p>
+            <div className="flex gap-2">
+              <Button variant="destructive" className="flex-1" onClick={confirmDelete}>Delete</Button>
+              <Button variant="outline" className="flex-1" onClick={() => setDeleteConfirmId(null)}>Cancel</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
         <CardContent className="pt-4">
@@ -161,7 +232,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
                   <span className={`font-mono font-semibold ${t.type === 'income' ? 'text-profit' : 'text-loss'} ${CURRENCY_COLORS[t.currency || 'USD'] || ''}`}>
                     {t.type === 'income' ? '+' : '-'}{CURRENCIES.find(c => c.value === (t.currency || 'USD'))?.symbol}{t.amount.toFixed(2)}
                   </span>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive" onClick={() => deleteTransaction(t.id)}>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive" onClick={() => setDeleteConfirmId(t.id)}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
