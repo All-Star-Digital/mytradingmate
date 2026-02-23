@@ -150,6 +150,285 @@ export type Database = {
           },
         ]
       }
+      budget_bank_accounts: {
+        Row: {
+          balance: number
+          created_at: string
+          icon: string
+          id: string
+          name: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          created_at?: string
+          icon?: string
+          id?: string
+          name?: string
+          type?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          icon?: string
+          id?: string
+          name?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      budget_categories: {
+        Row: {
+          budgeted: number
+          created_at: string
+          icon: string
+          id: string
+          name: string
+          user_id: string
+        }
+        Insert: {
+          budgeted?: number
+          created_at?: string
+          icon?: string
+          id?: string
+          name?: string
+          user_id: string
+        }
+        Update: {
+          budgeted?: number
+          created_at?: string
+          icon?: string
+          id?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      budget_debts: {
+        Row: {
+          balance: number
+          created_at: string
+          id: string
+          interest_rate: number
+          minimum_payment: number
+          name: string
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          created_at?: string
+          id?: string
+          interest_rate?: number
+          minimum_payment?: number
+          name?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          id?: string
+          interest_rate?: number
+          minimum_payment?: number
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      budget_goals: {
+        Row: {
+          color: string
+          created_at: string
+          deadline: string | null
+          icon: string
+          id: string
+          name: string
+          saved_amount: number
+          target_amount: number
+          user_id: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          deadline?: string | null
+          icon?: string
+          id?: string
+          name?: string
+          saved_amount?: number
+          target_amount?: number
+          user_id: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          deadline?: string | null
+          icon?: string
+          id?: string
+          name?: string
+          saved_amount?: number
+          target_amount?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      budget_recurring_incomes: {
+        Row: {
+          amount: number
+          budget_account_id: string
+          category: string
+          created_at: string
+          frequency: string
+          icon: string
+          id: string
+          locked: boolean
+          name: string
+          next_pay_date: string
+          recurring: boolean
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          budget_account_id?: string
+          category?: string
+          created_at?: string
+          frequency?: string
+          icon?: string
+          id?: string
+          locked?: boolean
+          name?: string
+          next_pay_date?: string
+          recurring?: boolean
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          budget_account_id?: string
+          category?: string
+          created_at?: string
+          frequency?: string
+          icon?: string
+          id?: string
+          locked?: boolean
+          name?: string
+          next_pay_date?: string
+          recurring?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
+      budget_subscriptions: {
+        Row: {
+          active: boolean
+          amount: number
+          billing_cycle: string
+          budget_account_id: string | null
+          category: string
+          created_at: string
+          currency: string
+          icon: string
+          id: string
+          name: string
+          next_billing_date: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          amount?: number
+          billing_cycle?: string
+          budget_account_id?: string | null
+          category?: string
+          created_at?: string
+          currency?: string
+          icon?: string
+          id?: string
+          name?: string
+          next_billing_date?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          amount?: number
+          billing_cycle?: string
+          budget_account_id?: string | null
+          category?: string
+          created_at?: string
+          currency?: string
+          icon?: string
+          id?: string
+          name?: string
+          next_billing_date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      budget_transactions: {
+        Row: {
+          amount: number
+          budget_account_id: string | null
+          category: string
+          created_at: string
+          date: string
+          description: string
+          id: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          budget_account_id?: string | null
+          category?: string
+          created_at?: string
+          date?: string
+          description?: string
+          id?: string
+          type?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          budget_account_id?: string | null
+          category?: string
+          created_at?: string
+          date?: string
+          description?: string
+          id?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      budget_user_settings: {
+        Row: {
+          account_types: Json
+          created_at: string
+          extra_payment: number
+          id: string
+          income_categories: Json
+          subscription_categories: Json
+          user_id: string
+        }
+        Insert: {
+          account_types?: Json
+          created_at?: string
+          extra_payment?: number
+          id?: string
+          income_categories?: Json
+          subscription_categories?: Json
+          user_id: string
+        }
+        Update: {
+          account_types?: Json
+          created_at?: string
+          extra_payment?: number
+          id?: string
+          income_categories?: Json
+          subscription_categories?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
       capital_adjustments: {
         Row: {
           account_id: string | null

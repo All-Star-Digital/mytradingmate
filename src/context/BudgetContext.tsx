@@ -1,5 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { Transaction, BudgetCategory, Debt, FinancialGoal, BankAccount, Subscription, RecurringIncome } from '@/types/budget';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 
 interface BudgetContextType {
   transactions: Transaction[];
@@ -13,6 +15,7 @@ interface BudgetContextType {
   incomeCategories: string[];
   recurringIncomes: RecurringIncome[];
   accountTypes: { value: string; label: string; icon: string }[];
+  loading: boolean;
   addTransaction: (t: Omit<Transaction, 'id'>) => void;
   deleteTransaction: (id: string) => void;
   addBudgetCategory: (c: Omit<BudgetCategory, 'id'>) => void;
@@ -47,165 +50,316 @@ interface BudgetContextType {
 
 const BudgetContext = createContext<BudgetContextType | null>(null);
 
-function loadFromStorage<T>(key: string, fallback: T): T {
-  try {
-    const stored = localStorage.getItem(key);
-    return stored ? JSON.parse(stored) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-const uid = () => Math.random().toString(36).slice(2, 10);
-
-const defaultCategories: BudgetCategory[] = [
-  { id: uid(), name: 'Housing', budgeted: 1500, icon: '🏠' },
-  { id: uid(), name: 'Food', budgeted: 600, icon: '🍔' },
-  { id: uid(), name: 'Transportation', budgeted: 400, icon: '🚗' },
-  { id: uid(), name: 'Utilities', budgeted: 200, icon: '⚡' },
-  { id: uid(), name: 'Entertainment', budgeted: 150, icon: '🎬' },
-  { id: uid(), name: 'Shopping', budgeted: 200, icon: '🛍️' },
-  { id: uid(), name: 'Healthcare', budgeted: 100, icon: '🏥' },
-  { id: uid(), name: 'Personal', budgeted: 100, icon: '💅' },
-];
-
-const sampleTransactions: Omit<Transaction, 'id'>[] = [
-  { type: 'income', amount: 4200, category: 'Salary', description: 'Monthly salary', date: '2026-02-01' },
-  { type: 'expense', amount: 1400, category: 'Housing', description: 'Rent payment', date: '2026-02-01' },
-  { type: 'expense', amount: 85, category: 'Utilities', description: 'Electric bill', date: '2026-02-03' },
-  { type: 'expense', amount: 120, category: 'Food', description: 'Grocery run', date: '2026-02-04' },
-  { type: 'expense', amount: 45, category: 'Transportation', description: 'Gas', date: '2026-02-05' },
-  { type: 'expense', amount: 65, category: 'Entertainment', description: 'Concert tickets', date: '2026-02-06' },
-  { type: 'income', amount: 350, category: 'Freelance', description: 'Side project', date: '2026-02-07' },
-  { type: 'expense', amount: 95, category: 'Food', description: 'Dinner out', date: '2026-02-08' },
-  { type: 'expense', amount: 200, category: 'Shopping', description: 'New shoes', date: '2026-02-09' },
-];
-
-const defaultDebts: Debt[] = [
-  { id: uid(), name: 'Credit Card', balance: 3200, minimumPayment: 80, interestRate: 19.99 },
-  { id: uid(), name: 'Car Loan', balance: 12000, minimumPayment: 350, interestRate: 5.5 },
-  { id: uid(), name: 'Student Loan', balance: 25000, minimumPayment: 280, interestRate: 4.5 },
-];
-
-const defaultGoals: FinancialGoal[] = [
-  { id: uid(), name: '6-Month Emergency Fund', icon: '🛡️', targetAmount: 15000, savedAmount: 3200, color: 'hsl(160, 60%, 36%)' },
-  { id: uid(), name: 'Dream Vacation', icon: '✈️', targetAmount: 5000, savedAmount: 1800, color: 'hsl(200, 70%, 50%)' },
-];
-
-const defaultAccounts: BankAccount[] = [
-  { id: uid(), name: 'Main Checking', type: 'checking', balance: 2850, icon: '🏦' },
-  { id: uid(), name: 'Bills Account', type: 'bills', balance: 1400, icon: '📄' },
-  { id: uid(), name: 'Savings', type: 'savings', balance: 5200, icon: '💰' },
+const defaultSubCategories = ['Streaming', 'Music', 'Software', 'Cloud Storage', 'News', 'Fitness', 'Insurance', 'Utilities', 'Membership', 'Other'];
+const defaultIncomeCategories = ['Salary', 'Freelance', 'Investments', 'Rental', 'Business', 'Other'];
+const defaultAccountTypes = [
+  { value: 'checking', label: 'Checking', icon: '🏦' },
+  { value: 'savings', label: 'Savings', icon: '💰' },
+  { value: 'bills', label: 'Bills', icon: '📄' },
+  { value: 'credit', label: 'Credit Card', icon: '💳' },
+  { value: 'other', label: 'Other', icon: '🏧' },
 ];
 
 export function BudgetProvider({ children }: { children: ReactNode }) {
-  const [transactions, setTransactions] = useState<Transaction[]>(() =>
-    loadFromStorage('budget_transactions', sampleTransactions.map(t => ({ ...t, id: uid() })))
-  );
-  const [budgetCategories, setBudgetCategories] = useState<BudgetCategory[]>(() =>
-    loadFromStorage('budget_categories', defaultCategories)
-  );
-  const [debts, setDebts] = useState<Debt[]>(() =>
-    loadFromStorage('budget_debts', defaultDebts)
-  );
-  const [extraPayment, setExtraPayment] = useState<number>(() =>
-    loadFromStorage('budget_extra_payment', 200)
-  );
-  const [goals, setGoals] = useState<FinancialGoal[]>(() =>
-    loadFromStorage('budget_goals', defaultGoals)
-  );
-  const [accounts, setAccounts] = useState<BankAccount[]>(() =>
-    loadFromStorage('budget_accounts', defaultAccounts)
-  );
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>(() =>
-    loadFromStorage('budget_subscriptions', [])
-  );
-  const [subscriptionCategories, setSubscriptionCategories] = useState<string[]>(() =>
-    loadFromStorage('budget_sub_categories', ['Streaming', 'Music', 'Software', 'Cloud Storage', 'News', 'Fitness', 'Insurance', 'Utilities', 'Membership', 'Other'])
-  );
-  const [incomeCategories, setIncomeCategories] = useState<string[]>(() =>
-    loadFromStorage('budget_income_categories', ['Salary', 'Freelance', 'Investments', 'Rental', 'Business', 'Other'])
-  );
-  const [recurringIncomes, setRecurringIncomes] = useState<RecurringIncome[]>(() =>
-    loadFromStorage('budget_recurring_incomes', [])
-  );
-  const [accountTypes, setAccountTypes] = useState<{ value: string; label: string; icon: string }[]>(() =>
-    loadFromStorage('budget_account_types', [
-      { value: 'checking', label: 'Checking', icon: '🏦' },
-      { value: 'savings', label: 'Savings', icon: '💰' },
-      { value: 'bills', label: 'Bills', icon: '📄' },
-      { value: 'credit', label: 'Credit Card', icon: '💳' },
-      { value: 'other', label: 'Other', icon: '🏧' },
-    ])
-  );
+  const { user } = useAuth();
+  const userId = user?.id;
 
-  useEffect(() => { localStorage.setItem('budget_transactions', JSON.stringify(transactions)); }, [transactions]);
-  useEffect(() => { localStorage.setItem('budget_categories', JSON.stringify(budgetCategories)); }, [budgetCategories]);
-  useEffect(() => { localStorage.setItem('budget_debts', JSON.stringify(debts)); }, [debts]);
-  useEffect(() => { localStorage.setItem('budget_extra_payment', JSON.stringify(extraPayment)); }, [extraPayment]);
-  useEffect(() => { localStorage.setItem('budget_goals', JSON.stringify(goals)); }, [goals]);
-  useEffect(() => { localStorage.setItem('budget_accounts', JSON.stringify(accounts)); }, [accounts]);
-  useEffect(() => { localStorage.setItem('budget_subscriptions', JSON.stringify(subscriptions)); }, [subscriptions]);
-  useEffect(() => { localStorage.setItem('budget_sub_categories', JSON.stringify(subscriptionCategories)); }, [subscriptionCategories]);
-  useEffect(() => { localStorage.setItem('budget_income_categories', JSON.stringify(incomeCategories)); }, [incomeCategories]);
-  useEffect(() => { localStorage.setItem('budget_recurring_incomes', JSON.stringify(recurringIncomes)); }, [recurringIncomes]);
-  useEffect(() => { localStorage.setItem('budget_account_types', JSON.stringify(accountTypes)); }, [accountTypes]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [budgetCategories, setBudgetCategories] = useState<BudgetCategory[]>([]);
+  const [debts, setDebts] = useState<Debt[]>([]);
+  const [extraPayment, setExtraPaymentState] = useState(200);
+  const [goals, setGoals] = useState<FinancialGoal[]>([]);
+  const [accounts, setAccounts] = useState<BankAccount[]>([]);
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+  const [subscriptionCategories, setSubscriptionCategories] = useState<string[]>(defaultSubCategories);
+  const [incomeCategories, setIncomeCategories] = useState<string[]>(defaultIncomeCategories);
+  const [recurringIncomes, setRecurringIncomes] = useState<RecurringIncome[]>([]);
+  const [accountTypes, setAccountTypes] = useState<{ value: string; label: string; icon: string }[]>(defaultAccountTypes);
+  const [loading, setLoading] = useState(true);
+  const [settingsId, setSettingsId] = useState<string | null>(null);
 
-  const addTransaction = (t: Omit<Transaction, 'id'>) => setTransactions(prev => [{ ...t, id: uid() }, ...prev]);
-  const deleteTransaction = (id: string) => setTransactions(prev => prev.filter(t => t.id !== id));
-  const addBudgetCategory = (c: Omit<BudgetCategory, 'id'>) => setBudgetCategories(prev => [...prev, { ...c, id: uid() }]);
-  const updateBudgetCategory = (c: BudgetCategory) => setBudgetCategories(prev => prev.map(x => x.id === c.id ? c : x));
-  const deleteBudgetCategory = (id: string) => setBudgetCategories(prev => prev.filter(c => c.id !== id));
-  const addDebt = (d: Omit<Debt, 'id'>) => setDebts(prev => [...prev, { ...d, id: uid() }]);
-  const updateDebt = (d: Debt) => setDebts(prev => prev.map(x => x.id === d.id ? d : x));
-  const deleteDebt = (id: string) => setDebts(prev => prev.filter(d => d.id !== id));
-  const addGoal = (g: Omit<FinancialGoal, 'id'>) => setGoals(prev => [...prev, { ...g, id: uid() }]);
-  const updateGoal = (g: FinancialGoal) => setGoals(prev => prev.map(x => x.id === g.id ? g : x));
-  const deleteGoal = (id: string) => setGoals(prev => prev.filter(g => g.id !== id));
-  const addAccount = (a: Omit<BankAccount, 'id'>) => setAccounts(prev => [...prev, { ...a, id: uid() }]);
-  const updateAccount = (a: BankAccount) => setAccounts(prev => prev.map(x => x.id === a.id ? a : x));
-  const deleteAccount = (id: string) => setAccounts(prev => prev.filter(a => a.id !== id));
-  const transferFunds = (fromId: string, toId: string, amount: number, description?: string, category?: string) => {
+  // Fetch all data when user is available
+  const fetchAll = useCallback(async () => {
+    if (!userId) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const [txRes, catRes, debtRes, goalRes, accRes, subRes, riRes, settRes] = await Promise.all([
+        supabase.from('budget_transactions').select('*').eq('user_id', userId).order('date', { ascending: false }),
+        supabase.from('budget_categories').select('*').eq('user_id', userId),
+        supabase.from('budget_debts').select('*').eq('user_id', userId),
+        supabase.from('budget_goals').select('*').eq('user_id', userId),
+        supabase.from('budget_bank_accounts').select('*').eq('user_id', userId),
+        supabase.from('budget_subscriptions').select('*').eq('user_id', userId),
+        supabase.from('budget_recurring_incomes').select('*').eq('user_id', userId),
+        supabase.from('budget_user_settings').select('*').eq('user_id', userId).maybeSingle(),
+      ]);
+
+      if (txRes.data) setTransactions(txRes.data.map(r => ({
+        id: r.id, type: r.type as 'income' | 'expense', amount: Number(r.amount),
+        category: r.category, description: r.description, date: r.date, accountId: r.budget_account_id || undefined,
+      })));
+      if (catRes.data) setBudgetCategories(catRes.data.map(r => ({ id: r.id, name: r.name, budgeted: Number(r.budgeted), icon: r.icon })));
+      if (debtRes.data) setDebts(debtRes.data.map(r => ({ id: r.id, name: r.name, balance: Number(r.balance), minimumPayment: Number(r.minimum_payment), interestRate: Number(r.interest_rate) })));
+      if (goalRes.data) setGoals(goalRes.data.map(r => ({ id: r.id, name: r.name, icon: r.icon, targetAmount: Number(r.target_amount), savedAmount: Number(r.saved_amount), deadline: r.deadline || undefined, color: r.color })));
+      if (accRes.data) setAccounts(accRes.data.map(r => ({ id: r.id, name: r.name, type: r.type, balance: Number(r.balance), icon: r.icon })));
+      if (subRes.data) setSubscriptions(subRes.data.map(r => ({
+        id: r.id, name: r.name, amount: Number(r.amount), billingCycle: r.billing_cycle as any,
+        category: r.category, icon: r.icon, nextBillingDate: r.next_billing_date,
+        accountId: r.budget_account_id || undefined, active: r.active, currency: r.currency as any,
+      })));
+      if (riRes.data) setRecurringIncomes(riRes.data.map(r => ({
+        id: r.id, name: r.name, amount: Number(r.amount), category: r.category,
+        frequency: r.frequency as any, nextPayDate: r.next_pay_date, recurring: r.recurring,
+        accountId: r.budget_account_id, icon: r.icon, locked: r.locked,
+      })));
+      if (settRes.data) {
+        setSettingsId(settRes.data.id);
+        setExtraPaymentState(Number(settRes.data.extra_payment));
+        setSubscriptionCategories(settRes.data.subscription_categories as string[]);
+        setIncomeCategories(settRes.data.income_categories as string[]);
+        setAccountTypes(settRes.data.account_types as any[]);
+      } else {
+        // Create default settings
+        const { data } = await supabase.from('budget_user_settings').insert({ user_id: userId }).select().single();
+        if (data) setSettingsId(data.id);
+      }
+    } catch (err) {
+      console.error('Budget fetch error:', err);
+    }
+    setLoading(false);
+  }, [userId]);
+
+  useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  // Helper to update settings
+  const updateSettings = useCallback(async (updates: Record<string, any>) => {
+    if (!userId) return;
+    if (settingsId) {
+      await supabase.from('budget_user_settings').update(updates).eq('id', settingsId);
+    }
+  }, [userId, settingsId]);
+
+  // --- Transactions ---
+  const addTransaction = async (t: Omit<Transaction, 'id'>) => {
+    if (!userId) return;
+    const { data } = await supabase.from('budget_transactions').insert({
+      user_id: userId, type: t.type, amount: t.amount, category: t.category,
+      description: t.description, date: t.date, budget_account_id: t.accountId || null,
+    }).select().single();
+    if (data) setTransactions(prev => [{ id: data.id, type: data.type as any, amount: Number(data.amount), category: data.category, description: data.description, date: data.date, accountId: data.budget_account_id || undefined }, ...prev]);
+  };
+  const deleteTransaction = async (id: string) => {
+    await supabase.from('budget_transactions').delete().eq('id', id);
+    setTransactions(prev => prev.filter(t => t.id !== id));
+  };
+
+  // --- Budget Categories ---
+  const addBudgetCategory = async (c: Omit<BudgetCategory, 'id'>) => {
+    if (!userId) return;
+    const { data } = await supabase.from('budget_categories').insert({ user_id: userId, name: c.name, budgeted: c.budgeted, icon: c.icon }).select().single();
+    if (data) setBudgetCategories(prev => [...prev, { id: data.id, name: data.name, budgeted: Number(data.budgeted), icon: data.icon }]);
+  };
+  const updateBudgetCategory = async (c: BudgetCategory) => {
+    await supabase.from('budget_categories').update({ name: c.name, budgeted: c.budgeted, icon: c.icon }).eq('id', c.id);
+    setBudgetCategories(prev => prev.map(x => x.id === c.id ? c : x));
+  };
+  const deleteBudgetCategory = async (id: string) => {
+    await supabase.from('budget_categories').delete().eq('id', id);
+    setBudgetCategories(prev => prev.filter(c => c.id !== id));
+  };
+
+  // --- Debts ---
+  const addDebt = async (d: Omit<Debt, 'id'>) => {
+    if (!userId) return;
+    const { data } = await supabase.from('budget_debts').insert({ user_id: userId, name: d.name, balance: d.balance, minimum_payment: d.minimumPayment, interest_rate: d.interestRate }).select().single();
+    if (data) setDebts(prev => [...prev, { id: data.id, name: data.name, balance: Number(data.balance), minimumPayment: Number(data.minimum_payment), interestRate: Number(data.interest_rate) }]);
+  };
+  const updateDebt = async (d: Debt) => {
+    await supabase.from('budget_debts').update({ name: d.name, balance: d.balance, minimum_payment: d.minimumPayment, interest_rate: d.interestRate }).eq('id', d.id);
+    setDebts(prev => prev.map(x => x.id === d.id ? d : x));
+  };
+  const deleteDebt = async (id: string) => {
+    await supabase.from('budget_debts').delete().eq('id', id);
+    setDebts(prev => prev.filter(d => d.id !== id));
+  };
+  const setExtraPayment = async (amount: number) => {
+    setExtraPaymentState(amount);
+    await updateSettings({ extra_payment: amount });
+  };
+
+  // --- Goals ---
+  const addGoal = async (g: Omit<FinancialGoal, 'id'>) => {
+    if (!userId) return;
+    const { data } = await supabase.from('budget_goals').insert({ user_id: userId, name: g.name, icon: g.icon, target_amount: g.targetAmount, saved_amount: g.savedAmount, deadline: g.deadline || null, color: g.color }).select().single();
+    if (data) setGoals(prev => [...prev, { id: data.id, name: data.name, icon: data.icon, targetAmount: Number(data.target_amount), savedAmount: Number(data.saved_amount), deadline: data.deadline || undefined, color: data.color }]);
+  };
+  const updateGoal = async (g: FinancialGoal) => {
+    await supabase.from('budget_goals').update({ name: g.name, icon: g.icon, target_amount: g.targetAmount, saved_amount: g.savedAmount, deadline: g.deadline || null, color: g.color }).eq('id', g.id);
+    setGoals(prev => prev.map(x => x.id === g.id ? g : x));
+  };
+  const deleteGoal = async (id: string) => {
+    await supabase.from('budget_goals').delete().eq('id', id);
+    setGoals(prev => prev.filter(g => g.id !== id));
+  };
+
+  // --- Accounts ---
+  const addAccount = async (a: Omit<BankAccount, 'id'>) => {
+    if (!userId) return;
+    const { data } = await supabase.from('budget_bank_accounts').insert({ user_id: userId, name: a.name, type: a.type, balance: a.balance, icon: a.icon }).select().single();
+    if (data) setAccounts(prev => [...prev, { id: data.id, name: data.name, type: data.type, balance: Number(data.balance), icon: data.icon }]);
+  };
+  const updateAccount = async (a: BankAccount) => {
+    await supabase.from('budget_bank_accounts').update({ name: a.name, type: a.type, balance: a.balance, icon: a.icon }).eq('id', a.id);
+    setAccounts(prev => prev.map(x => x.id === a.id ? a : x));
+  };
+  const deleteAccount = async (id: string) => {
+    await supabase.from('budget_bank_accounts').delete().eq('id', id);
+    setAccounts(prev => prev.filter(a => a.id !== id));
+  };
+  const transferFunds = async (fromId: string, toId: string, amount: number, description?: string, category?: string) => {
+    if (!userId) return;
+    // Update both accounts
+    const fromAcc = accounts.find(a => a.id === fromId);
+    const toAcc = accounts.find(a => a.id === toId);
+    if (!fromAcc || !toAcc) return;
+
+    await Promise.all([
+      supabase.from('budget_bank_accounts').update({ balance: fromAcc.balance - amount }).eq('id', fromId),
+      supabase.from('budget_bank_accounts').update({ balance: toAcc.balance + amount }).eq('id', toId),
+    ]);
     setAccounts(prev => prev.map(a => {
       if (a.id === fromId) return { ...a, balance: a.balance - amount };
       if (a.id === toId) return { ...a, balance: a.balance + amount };
       return a;
     }));
+
     const d = new Date().toISOString().slice(0, 10);
-    const fromName = accounts.find(a => a.id === fromId)?.name || 'Account';
-    const toName = accounts.find(a => a.id === toId)?.name || 'Account';
-    const desc = description || `Transfer to ${toName}`;
+    const desc = description || `Transfer to ${toAcc.name}`;
     const cat = category || 'Transfer';
-    setTransactions(prev => [
-      { id: uid(), type: 'expense' as const, amount, category: cat, description: desc, date: d, accountId: fromId },
-      { id: uid(), type: 'income' as const, amount, category: cat, description: `Transfer from ${fromName}`, date: d, accountId: toId },
-      ...prev,
-    ]);
+    const { data: txData } = await supabase.from('budget_transactions').insert([
+      { user_id: userId, type: 'expense', amount, category: cat, description: desc, date: d, budget_account_id: fromId },
+      { user_id: userId, type: 'income', amount, category: cat, description: `Transfer from ${fromAcc.name}`, date: d, budget_account_id: toId },
+    ]).select();
+    if (txData) {
+      const mapped = txData.map(r => ({ id: r.id, type: r.type as any, amount: Number(r.amount), category: r.category, description: r.description, date: r.date, accountId: r.budget_account_id || undefined }));
+      setTransactions(prev => [...mapped, ...prev]);
+    }
   };
-  const addSubscription = (s: Omit<Subscription, 'id'>) => setSubscriptions(prev => [...prev, { ...s, id: uid() }]);
-  const updateSubscription = (s: Subscription) => setSubscriptions(prev => prev.map(x => x.id === s.id ? s : x));
-  const deleteSubscription = (id: string) => setSubscriptions(prev => prev.filter(s => s.id !== id));
-  const addSubscriptionCategory = (name: string) => setSubscriptionCategories(prev => prev.includes(name) ? prev : [...prev, name]);
-  const updateSubscriptionCategory = (oldName: string, newName: string) => {
-    setSubscriptionCategories(prev => prev.map(c => c === oldName ? newName : c));
+
+  // --- Subscriptions ---
+  const addSubscription = async (s: Omit<Subscription, 'id'>) => {
+    if (!userId) return;
+    const { data } = await supabase.from('budget_subscriptions').insert({
+      user_id: userId, name: s.name, amount: s.amount, billing_cycle: s.billingCycle,
+      category: s.category, icon: s.icon, next_billing_date: s.nextBillingDate,
+      budget_account_id: s.accountId || null, active: s.active, currency: s.currency,
+    }).select().single();
+    if (data) setSubscriptions(prev => [...prev, {
+      id: data.id, name: data.name, amount: Number(data.amount), billingCycle: data.billing_cycle as any,
+      category: data.category, icon: data.icon, nextBillingDate: data.next_billing_date,
+      accountId: data.budget_account_id || undefined, active: data.active, currency: data.currency as any,
+    }]);
+  };
+  const updateSubscription = async (s: Subscription) => {
+    await supabase.from('budget_subscriptions').update({
+      name: s.name, amount: s.amount, billing_cycle: s.billingCycle, category: s.category,
+      icon: s.icon, next_billing_date: s.nextBillingDate, budget_account_id: s.accountId || null,
+      active: s.active, currency: s.currency,
+    }).eq('id', s.id);
+    setSubscriptions(prev => prev.map(x => x.id === s.id ? s : x));
+  };
+  const deleteSubscription = async (id: string) => {
+    await supabase.from('budget_subscriptions').delete().eq('id', id);
+    setSubscriptions(prev => prev.filter(s => s.id !== id));
+  };
+
+  // --- Settings-based lists ---
+  const addSubscriptionCategory = async (name: string) => {
+    const updated = subscriptionCategories.includes(name) ? subscriptionCategories : [...subscriptionCategories, name];
+    setSubscriptionCategories(updated);
+    await updateSettings({ subscription_categories: updated });
+  };
+  const updateSubscriptionCategory = async (oldName: string, newName: string) => {
+    const updated = subscriptionCategories.map(c => c === oldName ? newName : c);
+    setSubscriptionCategories(updated);
+    await updateSettings({ subscription_categories: updated });
+    // Also update subscriptions with old category
+    const toUpdate = subscriptions.filter(s => s.category === oldName);
+    for (const s of toUpdate) {
+      await supabase.from('budget_subscriptions').update({ category: newName }).eq('id', s.id);
+    }
     setSubscriptions(prev => prev.map(s => s.category === oldName ? { ...s, category: newName } : s));
   };
-  const deleteSubscriptionCategory = (name: string) => setSubscriptionCategories(prev => prev.filter(c => c !== name));
-  const addIncomeCategory = (name: string) => setIncomeCategories(prev => prev.includes(name) ? prev : [...prev, name]);
-  const deleteIncomeCategory = (name: string) => setIncomeCategories(prev => prev.filter(c => c !== name));
-  const addRecurringIncome = (r: Omit<RecurringIncome, 'id'>) => setRecurringIncomes(prev => [...prev, { ...r, id: uid() }]);
-  const updateRecurringIncome = (r: RecurringIncome) => setRecurringIncomes(prev => prev.map(x => x.id === r.id ? r : x));
-  const deleteRecurringIncome = (id: string) => setRecurringIncomes(prev => prev.filter(r => r.id !== id));
-  const addAccountType = (t: { value: string; label: string; icon: string }) => setAccountTypes(prev => prev.some(x => x.value === t.value) ? prev : [...prev, t]);
-  const updateAccountType = (oldValue: string, t: { value: string; label: string; icon: string }) => {
-    setAccountTypes(prev => prev.map(x => x.value === oldValue ? t : x));
+  const deleteSubscriptionCategory = async (name: string) => {
+    const updated = subscriptionCategories.filter(c => c !== name);
+    setSubscriptionCategories(updated);
+    await updateSettings({ subscription_categories: updated });
+  };
+  const addIncomeCategory = async (name: string) => {
+    const updated = incomeCategories.includes(name) ? incomeCategories : [...incomeCategories, name];
+    setIncomeCategories(updated);
+    await updateSettings({ income_categories: updated });
+  };
+  const deleteIncomeCategory = async (name: string) => {
+    const updated = incomeCategories.filter(c => c !== name);
+    setIncomeCategories(updated);
+    await updateSettings({ income_categories: updated });
+  };
+
+  // --- Recurring Incomes ---
+  const addRecurringIncome = async (r: Omit<RecurringIncome, 'id'>) => {
+    if (!userId) return;
+    const { data } = await supabase.from('budget_recurring_incomes').insert({
+      user_id: userId, name: r.name, amount: r.amount, category: r.category,
+      frequency: r.frequency, next_pay_date: r.nextPayDate, recurring: r.recurring,
+      budget_account_id: r.accountId, icon: r.icon, locked: r.locked,
+    }).select().single();
+    if (data) setRecurringIncomes(prev => [...prev, {
+      id: data.id, name: data.name, amount: Number(data.amount), category: data.category,
+      frequency: data.frequency as any, nextPayDate: data.next_pay_date, recurring: data.recurring,
+      accountId: data.budget_account_id, icon: data.icon, locked: data.locked,
+    }]);
+  };
+  const updateRecurringIncome = async (r: RecurringIncome) => {
+    await supabase.from('budget_recurring_incomes').update({
+      name: r.name, amount: r.amount, category: r.category, frequency: r.frequency,
+      next_pay_date: r.nextPayDate, recurring: r.recurring, budget_account_id: r.accountId,
+      icon: r.icon, locked: r.locked,
+    }).eq('id', r.id);
+    setRecurringIncomes(prev => prev.map(x => x.id === r.id ? r : x));
+  };
+  const deleteRecurringIncome = async (id: string) => {
+    await supabase.from('budget_recurring_incomes').delete().eq('id', id);
+    setRecurringIncomes(prev => prev.filter(r => r.id !== id));
+  };
+
+  // --- Account Types ---
+  const addAccountType = async (t: { value: string; label: string; icon: string }) => {
+    const updated = accountTypes.some(x => x.value === t.value) ? accountTypes : [...accountTypes, t];
+    setAccountTypes(updated);
+    await updateSettings({ account_types: updated });
+  };
+  const updateAccountType = async (oldValue: string, t: { value: string; label: string; icon: string }) => {
+    const updated = accountTypes.map(x => x.value === oldValue ? t : x);
+    setAccountTypes(updated);
+    await updateSettings({ account_types: updated });
+    // Update accounts with old type
+    const toUpdate = accounts.filter(a => a.type === oldValue);
+    for (const a of toUpdate) {
+      await supabase.from('budget_bank_accounts').update({ type: t.value }).eq('id', a.id);
+    }
     setAccounts(prev => prev.map(a => a.type === oldValue ? { ...a, type: t.value } : a));
   };
-  const deleteAccountType = (value: string) => setAccountTypes(prev => prev.filter(t => t.value !== value));
+  const deleteAccountType = async (value: string) => {
+    const updated = accountTypes.filter(t => t.value !== value);
+    setAccountTypes(updated);
+    await updateSettings({ account_types: updated });
+  };
 
   return (
     <BudgetContext.Provider value={{
-      transactions, budgetCategories, debts, extraPayment, goals, accounts, subscriptions, subscriptionCategories, incomeCategories, recurringIncomes, accountTypes,
+      transactions, budgetCategories, debts, extraPayment, goals, accounts, subscriptions,
+      subscriptionCategories, incomeCategories, recurringIncomes, accountTypes, loading,
       addTransaction, deleteTransaction,
       addBudgetCategory, updateBudgetCategory, deleteBudgetCategory,
       addDebt, updateDebt, deleteDebt, setExtraPayment,
