@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Check, ChevronDown, Lock, Plus, Trash2, Users, UserPlus, DollarSign, CalendarIcon } from 'lucide-react';
+import { Check, ChevronDown, Lock, Plus, Trash2, Users, UserPlus, DollarSign, CalendarIcon, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -70,7 +70,7 @@ const StepSection = ({ stepNumber, title, emoji, open, onOpenChange, completed, 
   </Collapsible>
 );
 
-export default function BudgetSetupWizard() {
+export default function BudgetSetupWizard({ onNavigate }: { onNavigate?: (tab: string) => void }) {
   const { user } = useAuth();
   const { accounts, addAccount, accountTypes, addAccountType, incomeCategories, addIncomeCategory, addRecurringIncome, addTransaction } = useBudget();
 
@@ -115,6 +115,7 @@ export default function BudgetSetupWizard() {
     amount: '', category: 'Salary', description: '', frequency: 'monthly' as IncomeFrequency,
     nextDate: undefined as Date | undefined, recurring: false, icon: '💵', currency: 'USD' as Currency, oneOff: false, personId: '',
   });
+  const [setupComplete, setSetupComplete] = useState(false);
   const [showNewCatInput, setShowNewCatInput] = useState(false);
   const [newIncomeCat, setNewIncomeCat] = useState('');
 
@@ -562,10 +563,15 @@ export default function BudgetSetupWizard() {
               <Button onClick={handleAnotherAccount} className="flex-1 gap-2">
                 <Plus className="w-4 h-4" /> Add Another Account
               </Button>
-              <Button variant="outline" className="flex-1" onClick={() => toast.success('All done! Your accounts are set up.')}>
+              <Button variant="outline" className="flex-1" onClick={() => { setSetupComplete(true); toast.success('All done! Your accounts are set up.'); }}>
                 No More Accounts
               </Button>
             </div>
+            {setupComplete && (
+              <Button onClick={() => onNavigate?.('budget-budget')} className="w-full gap-2 mt-2">
+                Next <ArrowRight className="w-4 h-4" /> My Budget
+              </Button>
+            )}
           </div>
 
           {/* Display all created accounts */}
