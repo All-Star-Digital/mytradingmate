@@ -20,6 +20,7 @@ export interface BudgetCategory {
   accountId?: string;
   dueDate?: number | null;
   isRecurring?: boolean;
+  locked?: boolean;
 }
 
 export interface Debt {
@@ -29,6 +30,7 @@ export interface Debt {
   minimumPayment: number;
   interestRate: number;
   currency?: Currency;
+  locked?: boolean;
 }
 
 export interface FinancialGoal {
@@ -40,6 +42,7 @@ export interface FinancialGoal {
   deadline?: string;
   color: string;
   currency?: Currency;
+  locked?: boolean;
 }
 
 export interface BankAccount {
@@ -87,6 +90,7 @@ export interface Subscription {
   accountId?: string;
   active: boolean;
   currency: Currency;
+  locked?: boolean;
 }
 
 export const BILLING_CYCLES: { value: BillingCycle; label: string }[] = [

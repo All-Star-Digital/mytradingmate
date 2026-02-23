@@ -99,14 +99,15 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
         category: r.category, description: r.description, date: r.date, accountId: r.budget_account_id || undefined,
         currency: (r as any).currency || 'USD',
       })));
-      if (catRes.data) setBudgetCategories(catRes.data.map(r => ({ id: r.id, name: r.name, budgeted: Number(r.budgeted), icon: r.icon, currency: (r as any).currency || 'USD', accountId: (r as any).account_id || undefined, dueDate: (r as any).due_date ?? null, isRecurring: (r as any).is_recurring ?? false })));
-      if (debtRes.data) setDebts(debtRes.data.map(r => ({ id: r.id, name: r.name, balance: Number(r.balance), minimumPayment: Number(r.minimum_payment), interestRate: Number(r.interest_rate), currency: (r as any).currency || 'USD' })));
-      if (goalRes.data) setGoals(goalRes.data.map(r => ({ id: r.id, name: r.name, icon: r.icon, targetAmount: Number(r.target_amount), savedAmount: Number(r.saved_amount), deadline: r.deadline || undefined, color: r.color, currency: (r as any).currency || 'USD' })));
+      if (catRes.data) setBudgetCategories(catRes.data.map(r => ({ id: r.id, name: r.name, budgeted: Number(r.budgeted), icon: r.icon, currency: (r as any).currency || 'USD', accountId: (r as any).account_id || undefined, dueDate: (r as any).due_date ?? null, isRecurring: (r as any).is_recurring ?? false, locked: (r as any).locked ?? true })));
+      if (debtRes.data) setDebts(debtRes.data.map(r => ({ id: r.id, name: r.name, balance: Number(r.balance), minimumPayment: Number(r.minimum_payment), interestRate: Number(r.interest_rate), currency: (r as any).currency || 'USD', locked: (r as any).locked ?? true })));
+      if (goalRes.data) setGoals(goalRes.data.map(r => ({ id: r.id, name: r.name, icon: r.icon, targetAmount: Number(r.target_amount), savedAmount: Number(r.saved_amount), deadline: r.deadline || undefined, color: r.color, currency: (r as any).currency || 'USD', locked: (r as any).locked ?? true })));
       if (accRes.data) setAccounts(accRes.data.map(r => ({ id: r.id, name: r.name, type: r.type, balance: Number(r.balance), icon: r.icon })));
       if (subRes.data) setSubscriptions(subRes.data.map(r => ({
         id: r.id, name: r.name, amount: Number(r.amount), billingCycle: r.billing_cycle as any,
         category: r.category, icon: r.icon, nextBillingDate: r.next_billing_date,
         accountId: r.budget_account_id || undefined, active: r.active, currency: r.currency as any,
+        locked: (r as any).locked ?? true,
       })));
       if (riRes.data) setRecurringIncomes(riRes.data.map(r => ({
         id: r.id, name: r.name, amount: Number(r.amount), category: r.category,
@@ -158,11 +159,11 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
   // --- Budget Categories ---
   const addBudgetCategory = async (c: Omit<BudgetCategory, 'id'>) => {
     if (!userId) return;
-    const { data } = await supabase.from('budget_categories').insert({ user_id: userId, name: c.name, budgeted: c.budgeted, icon: c.icon, currency: c.currency || 'USD', account_id: c.accountId || null, due_date: c.dueDate ?? null, is_recurring: c.isRecurring ?? false } as any).select().single();
-    if (data) setBudgetCategories(prev => [...prev, { id: data.id, name: data.name, budgeted: Number(data.budgeted), icon: data.icon, currency: (data as any).currency || 'USD', accountId: (data as any).account_id || undefined, dueDate: (data as any).due_date ?? null, isRecurring: (data as any).is_recurring ?? false }]);
+    const { data } = await supabase.from('budget_categories').insert({ user_id: userId, name: c.name, budgeted: c.budgeted, icon: c.icon, currency: c.currency || 'USD', account_id: c.accountId || null, due_date: c.dueDate ?? null, is_recurring: c.isRecurring ?? false, locked: true } as any).select().single();
+    if (data) setBudgetCategories(prev => [...prev, { id: data.id, name: data.name, budgeted: Number(data.budgeted), icon: data.icon, currency: (data as any).currency || 'USD', accountId: (data as any).account_id || undefined, dueDate: (data as any).due_date ?? null, isRecurring: (data as any).is_recurring ?? false, locked: true }]);
   };
   const updateBudgetCategory = async (c: BudgetCategory) => {
-    await supabase.from('budget_categories').update({ name: c.name, budgeted: c.budgeted, icon: c.icon, currency: c.currency || 'USD', account_id: c.accountId || null, due_date: c.dueDate ?? null, is_recurring: c.isRecurring ?? false } as any).eq('id', c.id);
+    await supabase.from('budget_categories').update({ name: c.name, budgeted: c.budgeted, icon: c.icon, currency: c.currency || 'USD', account_id: c.accountId || null, due_date: c.dueDate ?? null, is_recurring: c.isRecurring ?? false, locked: c.locked ?? true } as any).eq('id', c.id);
     setBudgetCategories(prev => prev.map(x => x.id === c.id ? c : x));
   };
   const deleteBudgetCategory = async (id: string) => {
@@ -173,11 +174,11 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
   // --- Debts ---
   const addDebt = async (d: Omit<Debt, 'id'>) => {
     if (!userId) return;
-    const { data } = await supabase.from('budget_debts').insert({ user_id: userId, name: d.name, balance: d.balance, minimum_payment: d.minimumPayment, interest_rate: d.interestRate, currency: d.currency || 'USD' } as any).select().single();
-    if (data) setDebts(prev => [...prev, { id: data.id, name: data.name, balance: Number(data.balance), minimumPayment: Number(data.minimum_payment), interestRate: Number(data.interest_rate), currency: (data as any).currency || 'USD' }]);
+    const { data } = await supabase.from('budget_debts').insert({ user_id: userId, name: d.name, balance: d.balance, minimum_payment: d.minimumPayment, interest_rate: d.interestRate, currency: d.currency || 'USD', locked: true } as any).select().single();
+    if (data) setDebts(prev => [...prev, { id: data.id, name: data.name, balance: Number(data.balance), minimumPayment: Number(data.minimum_payment), interestRate: Number(data.interest_rate), currency: (data as any).currency || 'USD', locked: true }]);
   };
   const updateDebt = async (d: Debt) => {
-    await supabase.from('budget_debts').update({ name: d.name, balance: d.balance, minimum_payment: d.minimumPayment, interest_rate: d.interestRate, currency: d.currency || 'USD' } as any).eq('id', d.id);
+    await supabase.from('budget_debts').update({ name: d.name, balance: d.balance, minimum_payment: d.minimumPayment, interest_rate: d.interestRate, currency: d.currency || 'USD', locked: d.locked ?? true } as any).eq('id', d.id);
     setDebts(prev => prev.map(x => x.id === d.id ? d : x));
   };
   const deleteDebt = async (id: string) => {
@@ -192,11 +193,11 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
   // --- Goals ---
   const addGoal = async (g: Omit<FinancialGoal, 'id'>) => {
     if (!userId) return;
-    const { data } = await supabase.from('budget_goals').insert({ user_id: userId, name: g.name, icon: g.icon, target_amount: g.targetAmount, saved_amount: g.savedAmount, deadline: g.deadline || null, color: g.color, currency: g.currency || 'USD' } as any).select().single();
-    if (data) setGoals(prev => [...prev, { id: data.id, name: data.name, icon: data.icon, targetAmount: Number(data.target_amount), savedAmount: Number(data.saved_amount), deadline: data.deadline || undefined, color: data.color, currency: (data as any).currency || 'USD' }]);
+    const { data } = await supabase.from('budget_goals').insert({ user_id: userId, name: g.name, icon: g.icon, target_amount: g.targetAmount, saved_amount: g.savedAmount, deadline: g.deadline || null, color: g.color, currency: g.currency || 'USD', locked: true } as any).select().single();
+    if (data) setGoals(prev => [...prev, { id: data.id, name: data.name, icon: data.icon, targetAmount: Number(data.target_amount), savedAmount: Number(data.saved_amount), deadline: data.deadline || undefined, color: data.color, currency: (data as any).currency || 'USD', locked: true }]);
   };
   const updateGoal = async (g: FinancialGoal) => {
-    await supabase.from('budget_goals').update({ name: g.name, icon: g.icon, target_amount: g.targetAmount, saved_amount: g.savedAmount, deadline: g.deadline || null, color: g.color, currency: g.currency || 'USD' } as any).eq('id', g.id);
+    await supabase.from('budget_goals').update({ name: g.name, icon: g.icon, target_amount: g.targetAmount, saved_amount: g.savedAmount, deadline: g.deadline || null, color: g.color, currency: g.currency || 'USD', locked: g.locked ?? true } as any).eq('id', g.id);
     setGoals(prev => prev.map(x => x.id === g.id ? g : x));
   };
   const deleteGoal = async (id: string) => {
@@ -255,19 +256,21 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
       user_id: userId, name: s.name, amount: s.amount, billing_cycle: s.billingCycle,
       category: s.category, icon: s.icon, next_billing_date: s.nextBillingDate,
       budget_account_id: s.accountId || null, active: s.active, currency: s.currency,
-    }).select().single();
+      locked: true,
+    } as any).select().single();
     if (data) setSubscriptions(prev => [...prev, {
       id: data.id, name: data.name, amount: Number(data.amount), billingCycle: data.billing_cycle as any,
       category: data.category, icon: data.icon, nextBillingDate: data.next_billing_date,
       accountId: data.budget_account_id || undefined, active: data.active, currency: data.currency as any,
+      locked: true,
     }]);
   };
   const updateSubscription = async (s: Subscription) => {
     await supabase.from('budget_subscriptions').update({
       name: s.name, amount: s.amount, billing_cycle: s.billingCycle, category: s.category,
       icon: s.icon, next_billing_date: s.nextBillingDate, budget_account_id: s.accountId || null,
-      active: s.active, currency: s.currency,
-    }).eq('id', s.id);
+      active: s.active, currency: s.currency, locked: s.locked ?? true,
+    } as any).eq('id', s.id);
     setSubscriptions(prev => prev.map(x => x.id === s.id ? s : x));
   };
   const deleteSubscription = async (id: string) => {

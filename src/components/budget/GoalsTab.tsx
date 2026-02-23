@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Trash2, Pencil, Target, DollarSign, Lightbulb } from 'lucide-react';
+import { Plus, Trash2, Pencil, Target, DollarSign, Lightbulb, Lock, Unlock } from 'lucide-react';
 import { useState } from 'react';
 import { useDisplayName } from '@/hooks/useDisplayName';
 
@@ -119,13 +119,14 @@ export default function GoalsTab() {
                   <div className="flex items-center gap-3">
                     <span className="text-3xl">{goal.icon}</span>
                     <div>
-                      <p className="font-semibold">{goal.name}</p>
+                      <p className="font-semibold flex items-center gap-1.5">{goal.name}{goal.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
                       {goal.deadline && <p className="text-xs text-muted-foreground">Target: {new Date(goal.deadline).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</p>}
                     </div>
                   </div>
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(goal)}><Pencil className="h-3.5 w-3.5" /></Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteGoal(goal.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateGoal({ ...goal, locked: !goal.locked })}>{goal.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
+                    {!goal.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(goal)}><Pencil className="h-3.5 w-3.5" /></Button>}
+                    {!goal.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteGoal(goal.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
                   </div>
                 </div>
                 <div className="space-y-2">

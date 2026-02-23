@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock } from 'lucide-react';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Subscription, BillingCycle, Currency, BILLING_CYCLES, CURRENCIES } from '@/types/budget';
 import { useToast } from '@/hooks/use-toast';
@@ -185,7 +185,7 @@ export default function SubscriptionsTab() {
                     <span className="text-2xl">{sub.icon}</span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className="font-medium text-sm truncate">{sub.name}</p>
+                        <p className="font-medium text-sm truncate flex items-center gap-1.5">{sub.name}{sub.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
                         {sub.active && daysUntil <= 3 && daysUntil >= 0 && <Badge variant={daysUntil === 0 ? 'destructive' : 'secondary'} className="text-[10px] px-1.5 py-0">{daysUntil === 0 ? 'Due today' : `${daysUntil}d left`}</Badge>}
                       </div>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -201,9 +201,10 @@ export default function SubscriptionsTab() {
                       {sub.billingCycle !== 'monthly' && <p className="text-xs text-muted-foreground">{formatAmount(monthly, sub.currency)}/mo</p>}
                     </div>
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateSubscription({ ...sub, locked: !sub.locked })} title={sub.locked ? 'Unlock' : 'Lock'}>{sub.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => toggleActive(sub)} title={sub.active ? 'Pause' : 'Resume'}>{sub.active ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}</Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(sub)}><Pencil className="h-3.5 w-3.5" /></Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteSubscription(sub.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                      {!sub.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(sub)}><Pencil className="h-3.5 w-3.5" /></Button>}
+                      {!sub.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteSubscription(sub.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
                     </div>
                   </div>
                 </div>
