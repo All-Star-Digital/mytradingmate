@@ -916,6 +916,36 @@ export type Database = {
         }
         Relationships: []
       }
+      quote_catalogue: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          is_active: boolean
+          locked: boolean
+          quote: string
+          user_id: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          locked?: boolean
+          quote?: string
+          user_id: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          locked?: boolean
+          quote?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       strategies: {
         Row: {
           account_id: string | null
@@ -1161,6 +1191,7 @@ export type Database = {
       }
       user_quotes: {
         Row: {
+          color: string
           created_at: string
           id: string
           quote: string
@@ -1169,6 +1200,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          color?: string
           created_at?: string
           id?: string
           quote?: string
@@ -1177,6 +1209,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          color?: string
           created_at?: string
           id?: string
           quote?: string
