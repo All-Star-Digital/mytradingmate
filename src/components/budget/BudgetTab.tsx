@@ -42,6 +42,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [catNextPayDate, setCatNextPayDate] = useState('');
   const [catPersonId, setCatPersonId] = useState('');
   const [dueConfirmId, setDueConfirmId] = useState<string | null>(null);
+  const [dueConfirmDate, setDueConfirmDate] = useState(new Date().toISOString().slice(0, 10));
   const [editBalanceId, setEditBalanceId] = useState<string | null>(null);
   const [editBalanceVal, setEditBalanceVal] = useState('');
 
@@ -142,23 +143,35 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const handleConfirmPaid = (catId: string) => {
     const cat = budgetCategories.find(c => c.id === catId);
     if (!cat) return;
-    // Log transaction
-    addTransaction({ type: 'expense', amount: cat.budgeted, category: cat.name, description: `${cat.name} - recurring payment`, date: new Date().toISOString().split('T')[0], accountId: cat.accountId, currency: cat.currency });
+    // Log transaction with selected date
+    addTransaction({ type: 'expense', amount: cat.budgeted, category: cat.name, description: `${cat.name} - recurring payment`, date: dueConfirmDate, accountId: cat.accountId, currency: cat.currency });
+    // Deduct from linked bank account
+    if (cat.accountId) {
+      const acct = accounts.find(a => a.id === cat.accountId);
+      if (acct) updateAccount({ ...acct, balance: acct.balance - cat.budgeted });
+    }
     // Auto-advance next payment date
     const nextDate = getNextDate(cat.nextPaymentDate, cat.paymentFrequency as BillingCycle);
     updateBudgetCategory({ ...cat, nextPaymentDate: nextDate });
-    toast({ title: '✅ Payment recorded', description: `${cat.name} marked as paid. Next due: ${nextDate}` });
+    toast({ title: '✅ Payment recorded', description: `${cat.name} marked as paid on ${dueConfirmDate}. Next due: ${nextDate}` });
     setDueConfirmId(null);
+    setDueConfirmDate(new Date().toISOString().slice(0, 10));
   };
 
   const handleConfirmSubPaid = (subId: string) => {
     const sub = subscriptions.find(s => s.id === subId);
     if (!sub) return;
-    addTransaction({ type: 'expense', amount: sub.amount, category: sub.category, description: `${sub.name} - subscription payment`, date: new Date().toISOString().split('T')[0], accountId: sub.accountId, currency: sub.currency });
+    addTransaction({ type: 'expense', amount: sub.amount, category: sub.category, description: `${sub.name} - subscription payment`, date: dueConfirmDate, accountId: sub.accountId, currency: sub.currency });
+    // Deduct from linked bank account
+    if (sub.accountId) {
+      const acct = accounts.find(a => a.id === sub.accountId);
+      if (acct) updateAccount({ ...acct, balance: acct.balance - sub.amount });
+    }
     const nextDate = getNextDate(sub.nextBillingDate, sub.billingCycle);
     updateSubscription({ ...sub, nextBillingDate: nextDate });
-    toast({ title: '✅ Payment recorded', description: `${sub.name} marked as paid. Next due: ${nextDate}` });
+    toast({ title: '✅ Payment recorded', description: `${sub.name} marked as paid on ${dueConfirmDate}. Next due: ${nextDate}` });
     setDueConfirmId(null);
+    setDueConfirmDate(new Date().toISOString().slice(0, 10));
   };
 
   const accountSpendingMap = useMemo(() => {
@@ -562,13 +575,18 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
       <Dialog open={!!dueConfirmId} onOpenChange={(v) => { if (!v) setDueConfirmId(null); }}>
         <DialogContent>
           <DialogHeader><DialogTitle>Confirm Payment</DialogTitle></DialogHeader>
-          {(() => { const cat = budgetCategories.find(c => c.id === dueConfirmId); if (!cat) return null; const sym = CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol || '$'; return (
+          {(() => { const cat = budgetCategories.find(c => c.id === dueConfirmId); if (!cat) return null; const sym = CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol || '$'; const linkedAcct = cat.accountId ? accounts.find(a => a.id === cat.accountId) : null; return (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">Has <strong>{cat.name}</strong> ({sym}{cat.budgeted.toFixed(2)}) been paid?</p>
+              <div className="space-y-2">
+                <Label>Payment Date</Label>
+                <Input type="date" value={dueConfirmDate} onChange={e => setDueConfirmDate(e.target.value)} />
+              </div>
+              {linkedAcct && <p className="text-xs text-muted-foreground">💳 {linkedAcct.icon} {linkedAcct.name} balance will be updated ({sym}{linkedAcct.balance.toFixed(2)} → {sym}{(linkedAcct.balance - cat.budgeted).toFixed(2)})</p>}
               <p className="text-xs text-muted-foreground">Next payment date will auto-advance to the next {BILLING_CYCLES.find(b => b.value === cat.paymentFrequency)?.label?.toLowerCase() || 'monthly'} cycle.</p>
               <div className="flex gap-2">
                 <Button className="flex-1 gap-2" onClick={() => handleConfirmPaid(cat.id)}><CheckCircle2 className="h-4 w-4" /> Yes, Mark as Paid</Button>
-                <Button variant="outline" className="flex-1" onClick={() => setDueConfirmId(null)}>Not Yet</Button>
+                <Button variant="outline" className="flex-1" onClick={() => { setDueConfirmId(null); setDueConfirmDate(new Date().toISOString().slice(0, 10)); }}>Not Yet</Button>
               </div>
             </div>
           ); })()}
