@@ -25,6 +25,7 @@ export interface BudgetCategory {
   paymentFrequency?: BillingCycle;
   nextPaymentDate?: string;
   personId?: string;
+  paused?: boolean;
 }
 
 export interface Debt {

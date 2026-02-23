@@ -6,9 +6,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock } from 'lucide-react';
+import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock, CheckCircle2 } from 'lucide-react';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Subscription, BillingCycle, Currency, BILLING_CYCLES, CURRENCIES } from '@/types/budget';
+import { addWeeks, addMonths, format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { useDisplayName } from '@/hooks/useDisplayName';
@@ -34,9 +35,10 @@ function getDaysUntil(dateStr: string): number {
 }
 
 export default function SubscriptionsTab() {
-  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory, people } = useBudget();
+  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory, people, addTransaction } = useBudget();
   const displayName = useDisplayName();
   const { toast } = useToast();
+  const [confirmSubId, setConfirmSubId] = useState<string | null>(null);
 
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -93,6 +95,28 @@ export default function SubscriptionsTab() {
   const resetForm = () => { setName(''); setAmount(''); setBillingCycle('monthly'); setCategory(''); setIcon('📺'); setNextBillingDate(new Date().toISOString().slice(0, 10)); setAccountId(''); setCurrency('USD'); setPersonId(''); setEditId(null); setOpen(false); };
   const startEdit = (s: Subscription) => { setEditId(s.id); setName(s.name); setAmount(String(s.amount)); setBillingCycle(s.billingCycle); setCategory(s.category); setIcon(s.icon); setNextBillingDate(s.nextBillingDate); setAccountId(s.accountId || ''); setCurrency(s.currency || 'USD'); setPersonId(s.personId || ''); setOpen(true); };
   const toggleActive = (s: Subscription) => updateSubscription({ ...s, active: !s.active });
+
+  const getNextDate = (currentDate: string, frequency: BillingCycle): string => {
+    const base = new Date(currentDate);
+    switch (frequency) {
+      case 'weekly': return format(addWeeks(base, 1), 'yyyy-MM-dd');
+      case 'biweekly': return format(addWeeks(base, 2), 'yyyy-MM-dd');
+      case 'monthly': return format(addMonths(base, 1), 'yyyy-MM-dd');
+      case 'quarterly': return format(addMonths(base, 3), 'yyyy-MM-dd');
+      case 'yearly': return format(addMonths(base, 12), 'yyyy-MM-dd');
+      default: return format(addMonths(base, 1), 'yyyy-MM-dd');
+    }
+  };
+
+  const handleConfirmSubPaid = (subId: string) => {
+    const sub = subscriptions.find(s => s.id === subId);
+    if (!sub) return;
+    addTransaction({ type: 'expense', amount: sub.amount, category: sub.category, description: `${sub.name} - subscription payment`, date: new Date().toISOString().split('T')[0], accountId: sub.accountId, currency: sub.currency });
+    const nextDate = getNextDate(sub.nextBillingDate, sub.billingCycle);
+    updateSubscription({ ...sub, nextBillingDate: nextDate });
+    toast({ title: '✅ Payment recorded', description: `${sub.name} marked as paid. Next due: ${nextDate}` });
+    setConfirmSubId(null);
+  };
   const handleAddCategory = () => { if (!newCatName.trim()) return; addSubscriptionCategory(newCatName.trim()); setNewCatName(''); };
   const handleUpdateCategory = (oldName: string) => { if (!editCatName.trim()) return; updateSubscriptionCategory(oldName, editCatName.trim()); setEditingCat(null); setEditCatName(''); };
 
@@ -204,6 +228,7 @@ export default function SubscriptionsTab() {
                       {sub.billingCycle !== 'monthly' && <p className="text-xs text-muted-foreground">{formatAmount(monthly, sub.currency)}/mo</p>}
                     </div>
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {sub.active && <Button variant="ghost" size="icon" className="h-7 w-7 text-primary" onClick={() => setConfirmSubId(sub.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /></Button>}
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateSubscription({ ...sub, locked: !sub.locked })} title={sub.locked ? 'Unlock' : 'Lock'}>{sub.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => toggleActive(sub)} title={sub.active ? 'Pause' : 'Resume'}>{sub.active ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}</Button>
                       {!sub.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(sub)}><Pencil className="h-3.5 w-3.5" /></Button>}
@@ -225,6 +250,22 @@ export default function SubscriptionsTab() {
           </Card>
         )}
       </div>
+      {/* Confirm Payment Dialog */}
+      <Dialog open={!!confirmSubId} onOpenChange={(v) => { if (!v) setConfirmSubId(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Confirm Payment</DialogTitle></DialogHeader>
+          {(() => { const sub = subscriptions.find(s => s.id === confirmSubId); if (!sub) return null; return (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">Has <strong>{sub.name}</strong> ({formatAmount(sub.amount, sub.currency)}) been paid?</p>
+              <p className="text-xs text-muted-foreground">Next payment date will auto-advance to the next {sub.billingCycle} cycle.</p>
+              <div className="flex gap-2">
+                <Button className="flex-1 gap-2" onClick={() => handleConfirmSubPaid(sub.id)}><CheckCircle2 className="h-4 w-4" /> Yes, Mark as Paid</Button>
+                <Button variant="outline" className="flex-1" onClick={() => setConfirmSubId(null)}>Not Yet</Button>
+              </div>
+            </div>
+          ); })()}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
