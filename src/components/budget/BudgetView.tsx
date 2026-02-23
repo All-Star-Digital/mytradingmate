@@ -4,6 +4,7 @@ import BudgetTab from '@/components/budget/BudgetTab';
 import GoalsTab from '@/components/budget/GoalsTab';
 import DebtSnowballTab from '@/components/budget/DebtSnowballTab';
 import SubscriptionsTab from '@/components/budget/SubscriptionsTab';
+import BudgetSetupWizard from '@/components/budget/BudgetSetupWizard';
 
 interface BudgetViewProps {
   initialTab?: string;
@@ -13,6 +14,7 @@ interface BudgetViewProps {
 export default function BudgetView({ initialTab = 'dashboard', autoAddTransaction = false }: BudgetViewProps) {
   const renderTab = () => {
     switch (initialTab) {
+      case 'setup': return <BudgetSetupWizard />;
       case 'dashboard': return <DashboardTab />;
       case 'budget': return <BudgetTab autoAddTransaction={autoAddTransaction} />;
       case 'subscriptions': return <SubscriptionsTab />;

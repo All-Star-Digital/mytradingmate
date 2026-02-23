@@ -157,6 +157,7 @@ export type Database = {
           icon: string
           id: string
           name: string
+          person_id: string | null
           type: string
           user_id: string
         }
@@ -166,6 +167,7 @@ export type Database = {
           icon?: string
           id?: string
           name?: string
+          person_id?: string | null
           type?: string
           user_id: string
         }
@@ -175,10 +177,19 @@ export type Database = {
           icon?: string
           id?: string
           name?: string
+          person_id?: string | null
           type?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "budget_bank_accounts_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "budget_people"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       budget_categories: {
         Row: {
@@ -279,6 +290,30 @@ export type Database = {
         }
         Relationships: []
       }
+      budget_people: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          relationship: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name?: string
+          relationship?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          relationship?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       budget_recurring_incomes: {
         Row: {
           amount: number
@@ -292,6 +327,7 @@ export type Database = {
           locked: boolean
           name: string
           next_pay_date: string
+          person_id: string | null
           recurring: boolean
           user_id: string
         }
@@ -307,6 +343,7 @@ export type Database = {
           locked?: boolean
           name?: string
           next_pay_date?: string
+          person_id?: string | null
           recurring?: boolean
           user_id: string
         }
@@ -322,6 +359,7 @@ export type Database = {
           locked?: boolean
           name?: string
           next_pay_date?: string
+          person_id?: string | null
           recurring?: boolean
           user_id?: string
         }
@@ -414,6 +452,7 @@ export type Database = {
       budget_user_settings: {
         Row: {
           account_types: Json
+          budget_tab_order: Json | null
           created_at: string
           extra_payment: number
           id: string
@@ -423,6 +462,7 @@ export type Database = {
         }
         Insert: {
           account_types?: Json
+          budget_tab_order?: Json | null
           created_at?: string
           extra_payment?: number
           id?: string
@@ -432,6 +472,7 @@ export type Database = {
         }
         Update: {
           account_types?: Json
+          budget_tab_order?: Json | null
           created_at?: string
           extra_payment?: number
           id?: string
