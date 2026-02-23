@@ -197,8 +197,10 @@ export type Database = {
           budgeted: number
           created_at: string
           currency: string
+          due_date: number | null
           icon: string
           id: string
+          is_recurring: boolean
           name: string
           user_id: string
         }
@@ -207,8 +209,10 @@ export type Database = {
           budgeted?: number
           created_at?: string
           currency?: string
+          due_date?: number | null
           icon?: string
           id?: string
+          is_recurring?: boolean
           name?: string
           user_id: string
         }
@@ -217,8 +221,10 @@ export type Database = {
           budgeted?: number
           created_at?: string
           currency?: string
+          due_date?: number | null
           icon?: string
           id?: string
+          is_recurring?: boolean
           name?: string
           user_id?: string
         }

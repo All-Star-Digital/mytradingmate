@@ -33,6 +33,8 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [icon, setIcon] = useState('📦');
   const [catCurrency, setCatCurrency] = useState<Currency>('USD');
   const [catAccountId, setCatAccountId] = useState('');
+  const [catDueDate, setCatDueDate] = useState('');
+  const [catRecurring, setCatRecurring] = useState(false);
 
   const [incomeOpen, setIncomeOpen] = useState(false);
   const [incomeAmount, setIncomeAmount] = useState('');
@@ -115,12 +117,13 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !budgeted) return;
-    if (editId) updateBudgetCategory({ id: editId, name, budgeted: parseFloat(budgeted), icon, currency: catCurrency, accountId: catAccountId && catAccountId !== 'none' ? catAccountId : undefined });
-    else addBudgetCategory({ name, budgeted: parseFloat(budgeted), icon, currency: catCurrency, accountId: catAccountId && catAccountId !== 'none' ? catAccountId : undefined });
+    const dueDateVal = catDueDate && catDueDate !== 'none' ? parseInt(catDueDate) : null;
+    if (editId) updateBudgetCategory({ id: editId, name, budgeted: parseFloat(budgeted), icon, currency: catCurrency, accountId: catAccountId && catAccountId !== 'none' ? catAccountId : undefined, dueDate: dueDateVal, isRecurring: catRecurring });
+    else addBudgetCategory({ name, budgeted: parseFloat(budgeted), icon, currency: catCurrency, accountId: catAccountId && catAccountId !== 'none' ? catAccountId : undefined, dueDate: dueDateVal, isRecurring: catRecurring });
     resetForm();
   };
-  const resetForm = () => { setName(''); setBudgeted(''); setIcon('📦'); setEditId(null); setCatCurrency('USD'); setCatAccountId(''); setOpen(false); };
-  const startEdit = (cat: typeof budgetCategories[0]) => { setEditId(cat.id); setName(cat.name); setBudgeted(String(cat.budgeted)); setIcon(cat.icon); setCatCurrency(cat.currency || 'USD'); setCatAccountId(cat.accountId || ''); setOpen(true); };
+  const resetForm = () => { setName(''); setBudgeted(''); setIcon('📦'); setEditId(null); setCatCurrency('USD'); setCatAccountId(''); setCatDueDate(''); setCatRecurring(false); setOpen(false); };
+  const startEdit = (cat: typeof budgetCategories[0]) => { setEditId(cat.id); setName(cat.name); setBudgeted(String(cat.budgeted)); setIcon(cat.icon); setCatCurrency(cat.currency || 'USD'); setCatAccountId(cat.accountId || ''); setCatDueDate(cat.dueDate ? String(cat.dueDate) : ''); setCatRecurring(cat.isRecurring || false); setOpen(true); };
 
   const handleIncomeSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -231,6 +234,26 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                   <Label>Linked Account</Label>
                   <Select value={catAccountId} onValueChange={setCatAccountId}><SelectTrigger><SelectValue placeholder="None (optional)" /></SelectTrigger><SelectContent><SelectItem value="none">None</SelectItem>{accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}</SelectContent></Select>
                 </div>
+                <div className="flex gap-3">
+                  <div className="space-y-2 flex-1">
+                    <Label>Due Date (day of month)</Label>
+                    <Select value={catDueDate} onValueChange={setCatDueDate}>
+                      <SelectTrigger><SelectValue placeholder="None (optional)" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">None</SelectItem>
+                        {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
+                          <SelectItem key={d} value={String(d)}>{d}{d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                {catDueDate && catDueDate !== 'none' && (
+                  <div className="flex items-center space-x-2 p-3 rounded-lg bg-muted/50">
+                    <Checkbox id="cat-recurring" checked={catRecurring} onCheckedChange={(v) => setCatRecurring(v === true)} />
+                    <label htmlFor="cat-recurring" className="text-sm font-medium leading-none cursor-pointer">Recurring monthly payment</label>
+                  </div>
+                )}
                 <Button type="submit" className="w-full">{editId ? 'Update' : 'Add'} Category</Button>
               </form>
             </DialogContent>
@@ -409,6 +432,13 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                         {(() => { const sym = CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol || '$'; return `${sym}${spent.toFixed(2)} of ${sym}${cat.budgeted.toFixed(2)}`; })()}
                       </p>
                       {cat.accountId && (() => { const acct = accounts.find(a => a.id === cat.accountId); return acct ? <p className="text-[10px] text-muted-foreground">{acct.icon} {acct.name}</p> : null; })()}
+                      {cat.dueDate && (
+                        <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                          <CalendarIcon className="h-2.5 w-2.5" />
+                          Due: {cat.dueDate}{cat.dueDate === 1 ? 'st' : cat.dueDate === 2 ? 'nd' : cat.dueDate === 3 ? 'rd' : 'th'} of month
+                          {cat.isRecurring && <Badge variant="outline" className="text-[8px] h-3.5 px-1 ml-1">Recurring</Badge>}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">

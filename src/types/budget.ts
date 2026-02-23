@@ -18,6 +18,8 @@ export interface BudgetCategory {
   icon: string;
   currency?: Currency;
   accountId?: string;
+  dueDate?: number | null;
+  isRecurring?: boolean;
 }
 
 export interface Debt {
