@@ -295,7 +295,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   )}
                 >
                   <PieChart className="w-3.5 h-3.5 shrink-0" />
-                  <span>Budget</span>
+                  <span>My Budget</span>
                 </button>
                 <button
                   onClick={() => handleTabChange("budget-subscriptions")}
@@ -305,7 +305,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   )}
                 >
                   <CalendarClock className="w-3.5 h-3.5 shrink-0" />
-                  <span>Subscriptions</span>
+                  <span>My Subscriptions</span>
                 </button>
                 <button
                   onClick={() => handleTabChange("budget-goals")}
@@ -315,7 +315,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   )}
                 >
                   <Target className="w-3.5 h-3.5 shrink-0" />
-                  <span>Goals</span>
+                  <span>My Goals</span>
                 </button>
                 <button
                   onClick={() => handleTabChange("budget-debt")}

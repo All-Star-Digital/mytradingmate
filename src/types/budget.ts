@@ -8,6 +8,7 @@ export interface Transaction {
   description: string;
   date: string;
   accountId?: string;
+  currency?: Currency;
 }
 
 export interface BudgetCategory {
@@ -23,6 +24,7 @@ export interface Debt {
   balance: number;
   minimumPayment: number;
   interestRate: number;
+  currency?: Currency;
 }
 
 export interface FinancialGoal {
@@ -33,6 +35,7 @@ export interface FinancialGoal {
   savedAmount: number;
   deadline?: string;
   color: string;
+  currency?: Currency;
 }
 
 export interface BankAccount {
@@ -127,4 +130,10 @@ export interface RecurringIncome {
   accountId: string;
   icon: string;
   locked: boolean;
+  currency?: Currency;
 }
+
+export const CURRENCY_COLORS: Record<string, string> = {
+  AUD: 'text-green-400',
+  USD: 'text-blue-400',
+};

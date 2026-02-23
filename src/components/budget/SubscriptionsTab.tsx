@@ -99,7 +99,7 @@ export default function SubscriptionsTab() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h1 className="text-3xl font-bold">Subscriptions</h1>
+          <h1 className="text-3xl font-bold">My Subscriptions</h1>
           <p className="text-muted-foreground">Track your recurring payments</p>
         </div>
         <div className="flex gap-2">

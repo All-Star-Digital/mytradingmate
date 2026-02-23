@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from '@/components/ui/label';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { TransactionType, EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '@/types/budget';
+import { TransactionType, EXPENSE_CATEGORIES, INCOME_CATEGORIES, Currency, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
 
 const formatCurrency = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
@@ -27,6 +27,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [filter, setFilter] = useState<'all' | TransactionType>('all');
   const [accountId, setAccountId] = useState('');
+  const [currency, setCurrency] = useState<Currency>('USD');
 
   useEffect(() => {
     if (preselectedAccountId) setAccountId(preselectedAccountId);
@@ -37,9 +38,10 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!amount || !category) return;
-    addTransaction({ type, amount: parseFloat(amount), category, description, date, accountId: accountId || undefined });
+    addTransaction({ type, amount: parseFloat(amount), category, description, date, accountId: accountId || undefined, currency });
     setAmount(''); setCategory(''); setDescription('');
     setDate(new Date().toISOString().slice(0, 10));
+    setCurrency('USD');
     if (!preselectedAccountId) setAccountId('');
     setOpen(false);
   };
@@ -71,7 +73,13 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
               </div>
               <div className="space-y-2">
                 <Label>Amount</Label>
-                <Input type="number" step="0.01" min="0" placeholder="0.00" value={amount} onChange={e => setAmount(e.target.value)} required />
+                <div className="flex gap-2">
+                  <Input type="number" step="0.01" min="0" placeholder="0.00" value={amount} onChange={e => setAmount(e.target.value)} required className="flex-1" />
+                  <Select value={currency} onValueChange={(v) => setCurrency(v as Currency)}>
+                    <SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
+                    <SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
               </div>
               <div className="space-y-2">
                 <Label>Category</Label>
@@ -117,8 +125,8 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
                   <p className="text-xs text-muted-foreground">{t.category} · {t.date}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className={`font-mono font-semibold ${t.type === 'income' ? 'text-profit' : 'text-loss'}`}>
-                    {t.type === 'income' ? '+' : '-'}{formatCurrency(t.amount)}
+                  <span className={`font-mono font-semibold ${t.type === 'income' ? 'text-profit' : 'text-loss'} ${CURRENCY_COLORS[t.currency || 'USD'] || ''}`}>
+                    {t.type === 'income' ? '+' : '-'}{CURRENCIES.find(c => c.value === (t.currency || 'USD'))?.symbol}{t.amount.toFixed(2)}
                   </span>
                   <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive" onClick={() => deleteTransaction(t.id)}>
                     <Trash2 className="h-4 w-4" />
