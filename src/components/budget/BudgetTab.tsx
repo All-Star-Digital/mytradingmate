@@ -18,12 +18,14 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import TransactionList from '@/components/budget/TransactionList';
 import BudgetEmojiPicker from '@/components/budget/BudgetEmojiPicker';
 import { cn } from '@/lib/utils';
+import { useDisplayName } from '@/hooks/useDisplayName';
 
 const formatCurrency = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
 
 export default function BudgetTab({ autoAddTransaction = false }: { autoAddTransaction?: boolean }) {
   const { budgetCategories, transactions, addBudgetCategory, updateBudgetCategory, deleteBudgetCategory, accounts, addAccount, updateAccount, deleteAccount, transferFunds, accountTypes, addAccountType, updateAccountType, deleteAccountType, addTransaction, incomeCategories, addIncomeCategory, recurringIncomes, addRecurringIncome, updateRecurringIncome, deleteRecurringIncome, subscriptions } = useBudget();
+  const displayName = useDisplayName();
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -160,7 +162,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h1 className="text-3xl font-bold">My Budget</h1>
+          <h1 className="text-3xl font-bold">{displayName ? `${displayName}'s Budget` : "My Budget"}</h1>
           <p className="text-muted-foreground">Plan and track your monthly spending</p>
         </div>
         <div className="flex gap-2 flex-wrap">

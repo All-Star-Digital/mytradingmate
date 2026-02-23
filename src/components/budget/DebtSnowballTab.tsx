@@ -9,6 +9,7 @@ import { Slider } from '@/components/ui/slider';
 import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { Currency, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
+import { useDisplayName } from '@/hooks/useDisplayName';
 
 const formatCurrencyAmount = (n: number, cur: Currency = 'USD') => {
   const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
@@ -46,6 +47,7 @@ function calcSnowball(debts: { name: string; balance: number; minimumPayment: nu
 
 export default function DebtSnowballTab() {
   const { debts, addDebt, updateDebt, deleteDebt, extraPayment, setExtraPayment } = useBudget();
+  const displayName = useDisplayName();
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -73,7 +75,7 @@ export default function DebtSnowballTab() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2"><Snowflake className="h-8 w-8 text-primary" /> Debt Snowball</h1>
+          <h1 className="text-3xl font-bold flex items-center gap-2"><Snowflake className="h-8 w-8 text-primary" /> {displayName ? `${displayName}'s Debt Snowball` : "Debt Snowball"}</h1>
           <p className="text-muted-foreground">Pay off debt fast, smallest balance first</p>
         </div>
         <Dialog open={open} onOpenChange={(v) => { if (!v) resetForm(); setOpen(v); }}>

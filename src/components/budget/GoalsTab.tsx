@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Trash2, Pencil, Target, DollarSign, Lightbulb } from 'lucide-react';
 import { useState } from 'react';
+import { useDisplayName } from '@/hooks/useDisplayName';
 
 const formatCurrencyAmount = (n: number, cur: Currency = 'USD') => {
   const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
@@ -23,6 +24,7 @@ const COLORS = [
 
 export default function GoalsTab() {
   const { goals, addGoal, updateGoal, deleteGoal } = useBudget();
+  const displayName = useDisplayName();
   const [open, setOpen] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -62,7 +64,7 @@ export default function GoalsTab() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2"><Target className="h-8 w-8 text-primary" /> My Goals</h1>
+          <h1 className="text-3xl font-bold flex items-center gap-2"><Target className="h-8 w-8 text-primary" /> {displayName ? `${displayName}'s Goals` : "My Goals"}</h1>
           <p className="text-muted-foreground">Set targets and track your progress</p>
         </div>
         <div className="flex gap-2">

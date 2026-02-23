@@ -32,19 +32,6 @@ interface SidebarProps {
 const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSelectAccount, onNewAccountSetup }: SidebarProps) => {
   const { user, signOut } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
-  const [displayName, setDisplayName] = useState<string>("");
-
-  useEffect(() => {
-    if (!user) return;
-    supabase
-      .from("profiles")
-      .select("display_name")
-      .eq("user_id", user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data?.display_name) setDisplayName(data.display_name);
-      });
-  }, [user]);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountsOpen, setAccountsOpen] = useState(activeTab === "position" || activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || activeTab.startsWith("strategies") || activeTab === "mystrategies");
   const [myAccountsOpen, setMyAccountsOpen] = useState(activeTab === "myaccounts" || activeTab === "capital");
@@ -309,7 +296,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   )}
                 >
                   <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
-                  <span>{displayName ? `${displayName}'s Dashboard` : "My Dashboard"}</span>
+                  <span>Dashboard</span>
                 </button>
                 <button
                   onClick={() => handleTabChange("budget-budget")}
@@ -319,7 +306,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   )}
                 >
                   <PieChart className="w-3.5 h-3.5 shrink-0" />
-                  <span>{displayName ? `${displayName}'s Budget` : "My Budget"}</span>
+                  <span>My Budget</span>
                 </button>
                 <button
                   onClick={() => handleTabChange("budget-subscriptions")}
@@ -329,7 +316,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   )}
                 >
                   <CalendarClock className="w-3.5 h-3.5 shrink-0" />
-                  <span>{displayName ? `${displayName}'s Subscriptions` : "My Subscriptions"}</span>
+                  <span>My Subscriptions</span>
                 </button>
                 <button
                   onClick={() => handleTabChange("budget-goals")}
@@ -339,7 +326,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   )}
                 >
                   <Target className="w-3.5 h-3.5 shrink-0" />
-                  <span>{displayName ? `${displayName}'s Goals` : "My Goals"}</span>
+                  <span>My Goals</span>
                 </button>
                 <button
                   onClick={() => handleTabChange("budget-debt")}
@@ -349,7 +336,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   )}
                 >
                   <Snowflake className="w-3.5 h-3.5 shrink-0" />
-                  <span>{displayName ? `${displayName}'s Debt Snowball` : "Debt Snowball"}</span>
+                  <span>Debt Snowball</span>
                 </button>
                 <button
                   onClick={() => handleTabChange("budget-addtx")}

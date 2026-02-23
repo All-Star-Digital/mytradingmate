@@ -11,6 +11,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Subscription, BillingCycle, Currency, BILLING_CYCLES, CURRENCIES } from '@/types/budget';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
+import { useDisplayName } from '@/hooks/useDisplayName';
 
 const formatAmount = (n: number, currency: Currency = 'USD') =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(n);
@@ -33,6 +34,7 @@ function getDaysUntil(dateStr: string): number {
 
 export default function SubscriptionsTab() {
   const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory } = useBudget();
+  const displayName = useDisplayName();
   const { toast } = useToast();
 
   const [open, setOpen] = useState(false);
@@ -99,7 +101,7 @@ export default function SubscriptionsTab() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h1 className="text-3xl font-bold">My Subscriptions</h1>
+          <h1 className="text-3xl font-bold">{displayName ? `${displayName}'s Subscriptions` : "My Subscriptions"}</h1>
           <p className="text-muted-foreground">Track your recurring payments</p>
         </div>
         <div className="flex gap-2">

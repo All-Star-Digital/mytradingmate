@@ -11,6 +11,7 @@ import {
 import { useMemo } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { CURRENCIES } from '@/types/budget';
+import { useDisplayName } from '@/hooks/useDisplayName';
 
 const formatCurrency = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
@@ -38,6 +39,7 @@ interface DashboardTabProps {
 
 export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProps) {
   const { transactions, budgetCategories, goals, debts, extraPayment, subscriptions, accounts } = useBudget();
+  const displayName = useDisplayName();
 
   const stats = useMemo(() => {
     const income = transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
@@ -109,7 +111,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
-        <h1 className="text-3xl font-bold">My Budget Dashboard</h1>
+        <h1 className="text-3xl font-bold">{displayName ? `${displayName}'s Dashboard` : "My Budget Dashboard"}</h1>
         <p className="text-muted-foreground">Your financial overview at a glance</p>
       </div>
       <AffirmationCard />
