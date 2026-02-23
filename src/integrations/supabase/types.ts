@@ -211,6 +211,7 @@ export type Database = {
         Row: {
           balance: number
           created_at: string
+          currency: string
           id: string
           interest_rate: number
           minimum_payment: number
@@ -220,6 +221,7 @@ export type Database = {
         Insert: {
           balance?: number
           created_at?: string
+          currency?: string
           id?: string
           interest_rate?: number
           minimum_payment?: number
@@ -229,6 +231,7 @@ export type Database = {
         Update: {
           balance?: number
           created_at?: string
+          currency?: string
           id?: string
           interest_rate?: number
           minimum_payment?: number
@@ -241,6 +244,7 @@ export type Database = {
         Row: {
           color: string
           created_at: string
+          currency: string
           deadline: string | null
           icon: string
           id: string
@@ -252,6 +256,7 @@ export type Database = {
         Insert: {
           color?: string
           created_at?: string
+          currency?: string
           deadline?: string | null
           icon?: string
           id?: string
@@ -263,6 +268,7 @@ export type Database = {
         Update: {
           color?: string
           created_at?: string
+          currency?: string
           deadline?: string | null
           icon?: string
           id?: string
@@ -279,6 +285,7 @@ export type Database = {
           budget_account_id: string
           category: string
           created_at: string
+          currency: string
           frequency: string
           icon: string
           id: string
@@ -293,6 +300,7 @@ export type Database = {
           budget_account_id?: string
           category?: string
           created_at?: string
+          currency?: string
           frequency?: string
           icon?: string
           id?: string
@@ -307,6 +315,7 @@ export type Database = {
           budget_account_id?: string
           category?: string
           created_at?: string
+          currency?: string
           frequency?: string
           icon?: string
           id?: string
@@ -369,6 +378,7 @@ export type Database = {
           budget_account_id: string | null
           category: string
           created_at: string
+          currency: string
           date: string
           description: string
           id: string
@@ -380,6 +390,7 @@ export type Database = {
           budget_account_id?: string | null
           category?: string
           created_at?: string
+          currency?: string
           date?: string
           description?: string
           id?: string
@@ -391,6 +402,7 @@ export type Database = {
           budget_account_id?: string | null
           category?: string
           created_at?: string
+          currency?: string
           date?: string
           description?: string
           id?: string

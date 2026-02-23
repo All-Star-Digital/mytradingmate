@@ -1,16 +1,19 @@
 import { useBudget } from '@/context/BudgetContext';
-import { GOAL_SUGGESTIONS, FinancialGoal } from '@/types/budget';
+import { GOAL_SUGGESTIONS, FinancialGoal, Currency, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Trash2, Pencil, Target, DollarSign, Lightbulb } from 'lucide-react';
 import { useState } from 'react';
 
-const formatCurrency = (n: number) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+const formatCurrencyAmount = (n: number, cur: Currency = 'USD') => {
+  const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
+  return `${sym}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
 
 const COLORS = [
   'hsl(160, 60%, 36%)', 'hsl(200, 70%, 50%)', 'hsl(36, 90%, 55%)',
@@ -29,20 +32,21 @@ export default function GoalsTab() {
   const [savedAmount, setSavedAmount] = useState('');
   const [deadline, setDeadline] = useState('');
   const [color, setColor] = useState(COLORS[0]);
+  const [goalCurrency, setGoalCurrency] = useState<Currency>('USD');
   const [addFundsGoalId, setAddFundsGoalId] = useState<string | null>(null);
   const [fundsAmount, setFundsAmount] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !targetAmount) return;
-    const data = { name, icon, targetAmount: parseFloat(targetAmount), savedAmount: parseFloat(savedAmount || '0'), deadline: deadline || undefined, color };
+    const data = { name, icon, targetAmount: parseFloat(targetAmount), savedAmount: parseFloat(savedAmount || '0'), deadline: deadline || undefined, color, currency: goalCurrency };
     if (editId) updateGoal({ id: editId, ...data });
     else addGoal(data);
     resetForm();
   };
-  const resetForm = () => { setName(''); setIcon('🎯'); setTargetAmount(''); setSavedAmount(''); setDeadline(''); setColor(COLORS[0]); setEditId(null); setOpen(false); };
-  const startEdit = (g: FinancialGoal) => { setEditId(g.id); setName(g.name); setIcon(g.icon); setTargetAmount(String(g.targetAmount)); setSavedAmount(String(g.savedAmount)); setDeadline(g.deadline || ''); setColor(g.color); setOpen(true); };
-  const useSuggestion = (s: typeof GOAL_SUGGESTIONS[0]) => { setName(s.name); setIcon(s.icon); setTargetAmount(String(s.targetAmount)); setColor(s.color); setSavedAmount('0'); setDeadline(''); setShowSuggestions(false); setOpen(true); };
+  const resetForm = () => { setName(''); setIcon('🎯'); setTargetAmount(''); setSavedAmount(''); setDeadline(''); setColor(COLORS[0]); setEditId(null); setOpen(false); setGoalCurrency('USD'); };
+  const startEdit = (g: FinancialGoal) => { setEditId(g.id); setName(g.name); setIcon(g.icon); setTargetAmount(String(g.targetAmount)); setSavedAmount(String(g.savedAmount)); setDeadline(g.deadline || ''); setColor(g.color); setGoalCurrency(g.currency || 'USD'); setOpen(true); };
+  const useSuggestion = (s: typeof GOAL_SUGGESTIONS[0]) => { setName(s.name); setIcon(s.icon); setTargetAmount(String(s.targetAmount)); setColor(s.color); setSavedAmount('0'); setDeadline(''); setShowSuggestions(false); setGoalCurrency('USD'); setOpen(true); };
   const handleAddFunds = (e: React.FormEvent) => {
     e.preventDefault();
     if (!addFundsGoalId || !fundsAmount) return;
@@ -58,7 +62,7 @@ export default function GoalsTab() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2"><Target className="h-8 w-8 text-primary" /> Goals</h1>
+          <h1 className="text-3xl font-bold flex items-center gap-2"><Target className="h-8 w-8 text-primary" /> My Goals</h1>
           <p className="text-muted-foreground">Set targets and track your progress</p>
         </div>
         <div className="flex gap-2">
@@ -78,6 +82,10 @@ export default function GoalsTab() {
                 </div>
                 <div className="space-y-2"><Label>Target Date (optional)</Label><Input type="date" value={deadline} onChange={e => setDeadline(e.target.value)} /></div>
                 <div className="space-y-2">
+                  <Label>Currency</Label>
+                  <Select value={goalCurrency} onValueChange={(v) => setGoalCurrency(v as Currency)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent></Select>
+                </div>
+                <div className="space-y-2">
                   <Label>Color</Label>
                   <div className="flex gap-2 flex-wrap">
                     {COLORS.map(c => <button key={c} type="button" onClick={() => setColor(c)} className={`h-8 w-8 rounded-full border-2 transition-transform ${color === c ? 'border-foreground scale-110' : 'border-transparent'}`} style={{ backgroundColor: c }} />)}
@@ -92,7 +100,7 @@ export default function GoalsTab() {
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Total Goals</p><p className="text-2xl font-bold tracking-tight font-mono text-primary">{goals.length}</p></CardContent></Card>
-        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Total Saved</p><p className="text-2xl font-bold tracking-tight font-mono text-profit">{formatCurrency(totalSaved)}</p></CardContent></Card>
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Total Saved</p><p className="text-2xl font-bold tracking-tight font-mono text-profit">{formatCurrencyAmount(totalSaved)}</p></CardContent></Card>
         <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm col-span-2 lg:col-span-1"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Overall Progress</p><p className="text-2xl font-bold tracking-tight font-mono">{totalTarget > 0 ? ((totalSaved / totalTarget) * 100).toFixed(1) : 0}%</p></CardContent></Card>
       </div>
 
@@ -120,14 +128,14 @@ export default function GoalsTab() {
                 </div>
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span className="font-mono font-semibold" style={{ color: goal.color }}>{formatCurrency(goal.savedAmount)}</span>
-                    <span className="text-muted-foreground">{formatCurrency(goal.targetAmount)}</span>
+                    <span className={`font-mono font-semibold ${CURRENCY_COLORS[goal.currency || 'USD'] || ''}`} style={{ color: !CURRENCY_COLORS[goal.currency || 'USD'] ? goal.color : undefined }}>{formatCurrencyAmount(goal.savedAmount, goal.currency || 'USD')}</span>
+                    <span className="text-muted-foreground">{formatCurrencyAmount(goal.targetAmount, goal.currency || 'USD')}</span>
                   </div>
                   <div className="relative h-3 rounded-full bg-muted overflow-hidden">
                     <div className="absolute inset-y-0 left-0 rounded-full transition-all duration-500" style={{ width: `${Math.min(pct, 100)}%`, backgroundColor: goal.color }} />
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className={`text-xs font-medium ${isComplete ? 'text-profit' : 'text-muted-foreground'}`}>{isComplete ? '🎉 Goal reached!' : `${formatCurrency(remaining)} to go`}</span>
+                    <span className={`text-xs font-medium ${isComplete ? 'text-profit' : 'text-muted-foreground'}`}>{isComplete ? '🎉 Goal reached!' : `${formatCurrencyAmount(remaining, goal.currency || 'USD')} to go`}</span>
                     <span className="text-xs font-mono text-muted-foreground">{pct.toFixed(0)}%</span>
                   </div>
                 </div>
@@ -169,7 +177,7 @@ export default function GoalsTab() {
             {GOAL_SUGGESTIONS.map((s, i) => (
               <button key={i} onClick={() => useSuggestion(s)} className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors text-left">
                 <span className="text-2xl">{s.icon}</span>
-                <div className="flex-1 min-w-0"><p className="font-medium text-sm">{s.name}</p><p className="text-xs text-muted-foreground">Suggested: {formatCurrency(s.targetAmount)}</p></div>
+                <div className="flex-1 min-w-0"><p className="font-medium text-sm">{s.name}</p><p className="text-xs text-muted-foreground">Suggested: {formatCurrencyAmount(s.targetAmount)}</p></div>
                 <div className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
               </button>
             ))}

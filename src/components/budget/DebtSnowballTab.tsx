@@ -4,12 +4,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar } from 'lucide-react';
 import { useState, useMemo } from 'react';
+import { Currency, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
 
-const formatCurrency = (n: number) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+const formatCurrencyAmount = (n: number, cur: Currency = 'USD') => {
+  const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
+  return `${sym}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
 
 interface SnowballStep { month: number; debtName: string; payment: number; remainingBalance: number; totalRemaining: number; }
 
@@ -48,7 +52,7 @@ export default function DebtSnowballTab() {
   const [balance, setBalance] = useState('');
   const [minPayment, setMinPayment] = useState('');
   const [rate, setRate] = useState('');
-
+  const [debtCurrency, setDebtCurrency] = useState<Currency>('USD');
   const snowball = useMemo(() => calcSnowball(debts, extraPayment), [debts, extraPayment]);
   const totalDebt = debts.reduce((s, d) => s + d.balance, 0);
   const totalMinPayments = debts.reduce((s, d) => s + d.minimumPayment, 0);
@@ -56,13 +60,13 @@ export default function DebtSnowballTab() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !balance || !minPayment || !rate) return;
-    const data = { name, balance: parseFloat(balance), minimumPayment: parseFloat(minPayment), interestRate: parseFloat(rate) };
+    const data = { name, balance: parseFloat(balance), minimumPayment: parseFloat(minPayment), interestRate: parseFloat(rate), currency: debtCurrency };
     if (editId) updateDebt({ id: editId, ...data });
     else addDebt(data);
     resetForm();
   };
-  const resetForm = () => { setName(''); setBalance(''); setMinPayment(''); setRate(''); setEditId(null); setOpen(false); };
-  const startEdit = (d: typeof debts[0]) => { setEditId(d.id); setName(d.name); setBalance(String(d.balance)); setMinPayment(String(d.minimumPayment)); setRate(String(d.interestRate)); setOpen(true); };
+  const resetForm = () => { setName(''); setBalance(''); setMinPayment(''); setRate(''); setEditId(null); setOpen(false); setDebtCurrency('USD'); };
+  const startEdit = (d: typeof debts[0]) => { setEditId(d.id); setName(d.name); setBalance(String(d.balance)); setMinPayment(String(d.minimumPayment)); setRate(String(d.interestRate)); setDebtCurrency(d.currency || 'USD'); setOpen(true); };
   const sortedDebts = [...debts].sort((a, b) => a.balance - b.balance);
 
   return (
@@ -81,6 +85,10 @@ export default function DebtSnowballTab() {
               <div className="space-y-2"><Label>Current Balance</Label><Input type="number" step="0.01" min="0" value={balance} onChange={e => setBalance(e.target.value)} placeholder="0.00" required /></div>
               <div className="space-y-2"><Label>Minimum Monthly Payment</Label><Input type="number" step="0.01" min="0" value={minPayment} onChange={e => setMinPayment(e.target.value)} placeholder="0.00" required /></div>
               <div className="space-y-2"><Label>Interest Rate (%)</Label><Input type="number" step="0.01" min="0" value={rate} onChange={e => setRate(e.target.value)} placeholder="0.00" required /></div>
+              <div className="space-y-2">
+                <Label>Currency</Label>
+                <Select value={debtCurrency} onValueChange={(v) => setDebtCurrency(v as Currency)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent></Select>
+              </div>
               <Button type="submit" className="w-full">{editId ? 'Update' : 'Add'} Debt</Button>
             </form>
           </DialogContent>
@@ -88,15 +96,15 @@ export default function DebtSnowballTab() {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Total Debt</p><p className="text-2xl font-bold tracking-tight font-mono text-loss">{formatCurrency(totalDebt)}</p></CardContent></Card>
-        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Monthly Min</p><p className="text-2xl font-bold tracking-tight font-mono">{formatCurrency(totalMinPayments)}</p></CardContent></Card>
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Total Debt</p><p className="text-2xl font-bold tracking-tight font-mono text-loss">{formatCurrencyAmount(totalDebt)}</p></CardContent></Card>
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Monthly Min</p><p className="text-2xl font-bold tracking-tight font-mono">{formatCurrencyAmount(totalMinPayments)}</p></CardContent></Card>
         <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><div className="flex items-center gap-1 mb-1"><Calendar className="h-3 w-3 text-muted-foreground" /><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Debt-Free In</p></div><p className="text-2xl font-bold tracking-tight font-mono text-primary">{snowball.totalMonths > 0 ? `${Math.floor(snowball.totalMonths / 12)}y ${snowball.totalMonths % 12}m` : '—'}</p></CardContent></Card>
-        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><div className="flex items-center gap-1 mb-1"><TrendingDown className="h-3 w-3 text-muted-foreground" /><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Interest Paid</p></div><p className="text-2xl font-bold tracking-tight font-mono text-warning">{formatCurrency(snowball.totalInterest)}</p></CardContent></Card>
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><div className="flex items-center gap-1 mb-1"><TrendingDown className="h-3 w-3 text-muted-foreground" /><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Interest Paid</p></div><p className="text-2xl font-bold tracking-tight font-mono text-warning">{formatCurrencyAmount(snowball.totalInterest)}</p></CardContent></Card>
       </div>
 
       <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
         <CardContent className="pt-5 pb-4">
-          <div className="flex items-center justify-between mb-3"><Label className="text-sm font-medium">Extra Monthly Payment</Label><span className="font-mono font-semibold text-primary">{formatCurrency(extraPayment)}</span></div>
+          <div className="flex items-center justify-between mb-3"><Label className="text-sm font-medium">Extra Monthly Payment</Label><span className="font-mono font-semibold text-primary">{formatCurrencyAmount(extraPayment)}</span></div>
           <Slider value={[extraPayment]} onValueChange={([v]) => setExtraPayment(v)} min={0} max={2000} step={25} className="w-full" />
           <div className="flex justify-between mt-1"><span className="text-xs text-muted-foreground">$0</span><span className="text-xs text-muted-foreground">$2,000</span></div>
         </CardContent>
@@ -110,10 +118,10 @@ export default function DebtSnowballTab() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm">{i + 1}</div>
-                  <div><p className="font-medium">{d.name}</p><p className="text-xs text-muted-foreground">{d.interestRate}% APR · Min: {formatCurrency(d.minimumPayment)}/mo</p></div>
+                  <div><p className="font-medium">{d.name}</p><p className="text-xs text-muted-foreground">{d.interestRate}% APR · Min: {formatCurrencyAmount(d.minimumPayment, d.currency || 'USD')}/mo</p></div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <p className="font-mono font-semibold text-lg">{formatCurrency(d.balance)}</p>
+                  <p className={`font-mono font-semibold text-lg ${CURRENCY_COLORS[d.currency || 'USD'] || 'text-loss'}`}>{formatCurrencyAmount(d.balance, d.currency || 'USD')}</p>
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => startEdit(d)}><Pencil className="h-4 w-4" /></Button>
                     <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => deleteDebt(d.id)}><Trash2 className="h-4 w-4" /></Button>
@@ -137,7 +145,7 @@ export default function DebtSnowballTab() {
                     <div className={`z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step.totalRemaining === 0 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>{step.month}</div>
                     <div className="flex-1 flex items-center justify-between">
                       <div><p className="text-sm font-medium">Month {step.month}</p><p className="text-xs text-muted-foreground">{step.totalRemaining === 0 ? '🎉 Debt free!' : `Focusing on: ${step.debtName}`}</p></div>
-                      <span className="font-mono text-sm font-medium">{formatCurrency(step.totalRemaining)}</span>
+                      <span className="font-mono text-sm font-medium">{formatCurrencyAmount(step.totalRemaining)}</span>
                     </div>
                   </div>
                 ))}
