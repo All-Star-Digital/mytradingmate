@@ -18,7 +18,7 @@ interface TransactionListProps {
 }
 
 export default function TransactionList({ preselectedAccountId, autoOpen = false }: TransactionListProps) {
-  const { transactions, addTransaction, deleteTransaction, accounts } = useBudget();
+  const { transactions, addTransaction, deleteTransaction, accounts, budgetCategories } = useBudget();
   const [open, setOpen] = useState(autoOpen);
   const [type, setType] = useState<TransactionType>('expense');
   const [amount, setAmount] = useState('');
@@ -33,7 +33,11 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
     if (preselectedAccountId) setAccountId(preselectedAccountId);
   }, [preselectedAccountId]);
 
-  const categories = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const defaultCategories = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const budgetCatNames = budgetCategories.map(c => c.name);
+  const categories = type === 'expense'
+    ? [...new Set([...budgetCatNames, ...defaultCategories])]
+    : [...defaultCategories];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
