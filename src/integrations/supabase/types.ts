@@ -207,6 +207,7 @@ export type Database = {
           locked: boolean
           name: string
           next_payment_date: string | null
+          paused: boolean
           payment_frequency: string
           person_id: string | null
           user_id: string
@@ -223,6 +224,7 @@ export type Database = {
           locked?: boolean
           name?: string
           next_payment_date?: string | null
+          paused?: boolean
           payment_frequency?: string
           person_id?: string | null
           user_id: string
@@ -239,6 +241,7 @@ export type Database = {
           locked?: boolean
           name?: string
           next_payment_date?: string | null
+          paused?: boolean
           payment_frequency?: string
           person_id?: string | null
           user_id?: string

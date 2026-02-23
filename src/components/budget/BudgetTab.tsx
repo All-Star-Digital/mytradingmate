@@ -10,10 +10,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Pencil, Trash2, Landmark, ArrowRight, ArrowLeftRight, Settings2, DollarSign, CalendarIcon, Lock, Unlock, CheckCircle2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Landmark, ArrowRight, ArrowLeftRight, Settings2, DollarSign, CalendarIcon, Lock, Unlock, CheckCircle2, Pause, Play } from 'lucide-react';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { format, differenceInDays } from 'date-fns';
+import { format, differenceInDays, addDays, addWeeks, addMonths } from 'date-fns';
 import { BankAccount, INCOME_FREQUENCIES, IncomeFrequency, Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } from '@/types/budget';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import TransactionList from '@/components/budget/TransactionList';
@@ -26,7 +26,7 @@ const formatCurrency = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
 
 export default function BudgetTab({ autoAddTransaction = false }: { autoAddTransaction?: boolean }) {
-  const { budgetCategories, transactions, addBudgetCategory, updateBudgetCategory, deleteBudgetCategory, accounts, addAccount, updateAccount, deleteAccount, transferFunds, accountTypes, addAccountType, updateAccountType, deleteAccountType, addTransaction, incomeCategories, addIncomeCategory, recurringIncomes, addRecurringIncome, updateRecurringIncome, deleteRecurringIncome, subscriptions, people } = useBudget();
+  const { budgetCategories, transactions, addBudgetCategory, updateBudgetCategory, deleteBudgetCategory, accounts, addAccount, updateAccount, deleteAccount, transferFunds, accountTypes, addAccountType, updateAccountType, deleteAccountType, addTransaction, incomeCategories, addIncomeCategory, recurringIncomes, addRecurringIncome, updateRecurringIncome, deleteRecurringIncome, subscriptions, updateSubscription, people } = useBudget();
   const displayName = useDisplayName();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -127,11 +127,37 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
 
   useEffect(() => { checkDueNotifications(); }, [checkDueNotifications]);
 
+  const getNextDate = (currentDate: string | undefined, frequency: BillingCycle | undefined): string => {
+    const base = currentDate ? new Date(currentDate) : new Date();
+    switch (frequency) {
+      case 'weekly': return format(addWeeks(base, 1), 'yyyy-MM-dd');
+      case 'biweekly': return format(addWeeks(base, 2), 'yyyy-MM-dd');
+      case 'monthly': return format(addMonths(base, 1), 'yyyy-MM-dd');
+      case 'quarterly': return format(addMonths(base, 3), 'yyyy-MM-dd');
+      case 'yearly': return format(addMonths(base, 12), 'yyyy-MM-dd');
+      default: return format(addMonths(base, 1), 'yyyy-MM-dd');
+    }
+  };
+
   const handleConfirmPaid = (catId: string) => {
     const cat = budgetCategories.find(c => c.id === catId);
     if (!cat) return;
+    // Log transaction
     addTransaction({ type: 'expense', amount: cat.budgeted, category: cat.name, description: `${cat.name} - recurring payment`, date: new Date().toISOString().split('T')[0], accountId: cat.accountId, currency: cat.currency });
-    toast({ title: '✅ Payment recorded', description: `${cat.name} marked as paid` });
+    // Auto-advance next payment date
+    const nextDate = getNextDate(cat.nextPaymentDate, cat.paymentFrequency as BillingCycle);
+    updateBudgetCategory({ ...cat, nextPaymentDate: nextDate });
+    toast({ title: '✅ Payment recorded', description: `${cat.name} marked as paid. Next due: ${nextDate}` });
+    setDueConfirmId(null);
+  };
+
+  const handleConfirmSubPaid = (subId: string) => {
+    const sub = subscriptions.find(s => s.id === subId);
+    if (!sub) return;
+    addTransaction({ type: 'expense', amount: sub.amount, category: sub.category, description: `${sub.name} - subscription payment`, date: new Date().toISOString().split('T')[0], accountId: sub.accountId, currency: sub.currency });
+    const nextDate = getNextDate(sub.nextBillingDate, sub.billingCycle);
+    updateSubscription({ ...sub, nextBillingDate: nextDate });
+    toast({ title: '✅ Payment recorded', description: `${sub.name} marked as paid. Next due: ${nextDate}` });
     setDueConfirmId(null);
   };
 
@@ -148,7 +174,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
     return map;
   }, [transactions, activeSubscriptions]);
 
-  const totalBudgeted = budgetCategories.reduce((s, c) => s + c.budgeted, 0);
+  const totalBudgeted = budgetCategories.filter(c => !c.paused).reduce((s, c) => s + c.budgeted, 0);
   const totalSpent = Object.values(spendingMap).reduce((s, v) => s + v, 0);
   const totalAccountBalance = accounts.reduce((s, a) => s + a.balance, 0);
 
@@ -475,7 +501,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
           const pct = cat.budgeted > 0 ? (spent / cat.budgeted) * 100 : 0;
           const isOver = pct > 100;
           return (
-             <Card key={cat.id} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group">
+             <Card key={cat.id} className={`bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group transition-opacity ${cat.paused ? 'opacity-60' : ''}`}>
               <CardContent className="pt-4 pb-4">
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-3">
@@ -500,13 +526,19 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                       )}
                     </div>
                   </div>
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    {cat.isRecurring && (
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateBudgetCategory({ ...cat, paused: !cat.paused })} title={cat.paused ? 'Resume' : 'Pause'}>{cat.paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}</Button>
+                    )}
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateBudgetCategory({ ...cat, locked: !cat.locked })}>{cat.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
                     {!cat.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(cat)}><Pencil className="h-3.5 w-3.5" /></Button>}
                     {!cat.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteBudgetCategory(cat.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
                   </div>
                 </div>
-                {cat.isRecurring && cat.dueDate === new Date().getDate() && (
+                {cat.paused && (
+                  <Badge variant="secondary" className="mb-2 text-xs">⏸ Paused</Badge>
+                )}
+                {cat.isRecurring && !cat.paused && (
                   <Button variant="outline" size="sm" className="w-full gap-2 mb-2 text-xs border-primary/50" onClick={() => setDueConfirmId(cat.id)}><CheckCircle2 className="h-3.5 w-3.5" /> Confirm Paid</Button>
                 )}
                 <Progress value={Math.min(pct, 100)} className={`h-2 ${isOver ? '[&>div]:bg-destructive' : ''}`} />
@@ -533,6 +565,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
           {(() => { const cat = budgetCategories.find(c => c.id === dueConfirmId); if (!cat) return null; const sym = CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol || '$'; return (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">Has <strong>{cat.name}</strong> ({sym}{cat.budgeted.toFixed(2)}) been paid?</p>
+              <p className="text-xs text-muted-foreground">Next payment date will auto-advance to the next {BILLING_CYCLES.find(b => b.value === cat.paymentFrequency)?.label?.toLowerCase() || 'monthly'} cycle.</p>
               <div className="flex gap-2">
                 <Button className="flex-1 gap-2" onClick={() => handleConfirmPaid(cat.id)}><CheckCircle2 className="h-4 w-4" /> Yes, Mark as Paid</Button>
                 <Button variant="outline" className="flex-1" onClick={() => setDueConfirmId(null)}>Not Yet</Button>
