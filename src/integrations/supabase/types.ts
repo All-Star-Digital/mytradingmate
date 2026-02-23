@@ -156,6 +156,7 @@ export type Database = {
           created_at: string
           icon: string
           id: string
+          locked: boolean
           name: string
           person_id: string | null
           type: string
@@ -166,6 +167,7 @@ export type Database = {
           created_at?: string
           icon?: string
           id?: string
+          locked?: boolean
           name?: string
           person_id?: string | null
           type?: string
@@ -176,6 +178,7 @@ export type Database = {
           created_at?: string
           icon?: string
           id?: string
+          locked?: boolean
           name?: string
           person_id?: string | null
           type?: string
@@ -203,6 +206,9 @@ export type Database = {
           is_recurring: boolean
           locked: boolean
           name: string
+          next_payment_date: string | null
+          payment_frequency: string
+          person_id: string | null
           user_id: string
         }
         Insert: {
@@ -216,6 +222,9 @@ export type Database = {
           is_recurring?: boolean
           locked?: boolean
           name?: string
+          next_payment_date?: string | null
+          payment_frequency?: string
+          person_id?: string | null
           user_id: string
         }
         Update: {
@@ -229,6 +238,9 @@ export type Database = {
           is_recurring?: boolean
           locked?: boolean
           name?: string
+          next_payment_date?: string | null
+          payment_frequency?: string
+          person_id?: string | null
           user_id?: string
         }
         Relationships: []
@@ -243,6 +255,7 @@ export type Database = {
           locked: boolean
           minimum_payment: number
           name: string
+          person_id: string | null
           user_id: string
         }
         Insert: {
@@ -254,6 +267,7 @@ export type Database = {
           locked?: boolean
           minimum_payment?: number
           name?: string
+          person_id?: string | null
           user_id: string
         }
         Update: {
@@ -265,6 +279,7 @@ export type Database = {
           locked?: boolean
           minimum_payment?: number
           name?: string
+          person_id?: string | null
           user_id?: string
         }
         Relationships: []
@@ -400,6 +415,7 @@ export type Database = {
           locked: boolean
           name: string
           next_billing_date: string
+          person_id: string | null
           user_id: string
         }
         Insert: {
@@ -415,6 +431,7 @@ export type Database = {
           locked?: boolean
           name?: string
           next_billing_date?: string
+          person_id?: string | null
           user_id: string
         }
         Update: {
@@ -430,6 +447,7 @@ export type Database = {
           locked?: boolean
           name?: string
           next_billing_date?: string
+          person_id?: string | null
           user_id?: string
         }
         Relationships: []
@@ -444,6 +462,7 @@ export type Database = {
           date: string
           description: string
           id: string
+          person_id: string | null
           type: string
           user_id: string
         }
@@ -456,6 +475,7 @@ export type Database = {
           date?: string
           description?: string
           id?: string
+          person_id?: string | null
           type?: string
           user_id: string
         }
@@ -468,6 +488,7 @@ export type Database = {
           date?: string
           description?: string
           id?: string
+          person_id?: string | null
           type?: string
           user_id?: string
         }

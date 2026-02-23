@@ -10,6 +10,7 @@ import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock }
 import { useState, useMemo } from 'react';
 import { Currency, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
 import { useDisplayName } from '@/hooks/useDisplayName';
+import PersonPicker from '@/components/budget/PersonPicker';
 
 const formatCurrencyAmount = (n: number, cur: Currency = 'USD') => {
   const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
@@ -46,7 +47,7 @@ function calcSnowball(debts: { name: string; balance: number; minimumPayment: nu
 }
 
 export default function DebtSnowballTab() {
-  const { debts, addDebt, updateDebt, deleteDebt, extraPayment, setExtraPayment } = useBudget();
+  const { debts, addDebt, updateDebt, deleteDebt, extraPayment, setExtraPayment, people } = useBudget();
   const displayName = useDisplayName();
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -55,6 +56,7 @@ export default function DebtSnowballTab() {
   const [minPayment, setMinPayment] = useState('');
   const [rate, setRate] = useState('');
   const [debtCurrency, setDebtCurrency] = useState<Currency>('USD');
+  const [debtPersonId, setDebtPersonId] = useState('');
   const snowball = useMemo(() => calcSnowball(debts, extraPayment), [debts, extraPayment]);
   const totalDebt = debts.reduce((s, d) => s + d.balance, 0);
   const totalMinPayments = debts.reduce((s, d) => s + d.minimumPayment, 0);
@@ -62,13 +64,13 @@ export default function DebtSnowballTab() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !balance || !minPayment || !rate) return;
-    const data = { name, balance: parseFloat(balance), minimumPayment: parseFloat(minPayment), interestRate: parseFloat(rate), currency: debtCurrency };
+    const data = { name, balance: parseFloat(balance), minimumPayment: parseFloat(minPayment), interestRate: parseFloat(rate), currency: debtCurrency, personId: debtPersonId && debtPersonId !== 'none' ? debtPersonId : undefined };
     if (editId) updateDebt({ id: editId, ...data });
     else addDebt(data);
     resetForm();
   };
-  const resetForm = () => { setName(''); setBalance(''); setMinPayment(''); setRate(''); setEditId(null); setOpen(false); setDebtCurrency('USD'); };
-  const startEdit = (d: typeof debts[0]) => { setEditId(d.id); setName(d.name); setBalance(String(d.balance)); setMinPayment(String(d.minimumPayment)); setRate(String(d.interestRate)); setDebtCurrency(d.currency || 'USD'); setOpen(true); };
+  const resetForm = () => { setName(''); setBalance(''); setMinPayment(''); setRate(''); setEditId(null); setOpen(false); setDebtCurrency('USD'); setDebtPersonId(''); };
+  const startEdit = (d: typeof debts[0]) => { setEditId(d.id); setName(d.name); setBalance(String(d.balance)); setMinPayment(String(d.minimumPayment)); setRate(String(d.interestRate)); setDebtCurrency(d.currency || 'USD'); setDebtPersonId(d.personId || ''); setOpen(true); };
   const sortedDebts = [...debts].sort((a, b) => a.balance - b.balance);
 
   return (
@@ -91,6 +93,7 @@ export default function DebtSnowballTab() {
                 <Label>Currency</Label>
                 <Select value={debtCurrency} onValueChange={(v) => setDebtCurrency(v as Currency)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent></Select>
               </div>
+              <PersonPicker value={debtPersonId} onChange={setDebtPersonId} />
               <Button type="submit" className="w-full">{editId ? 'Update' : 'Add'} Debt</Button>
             </form>
           </DialogContent>

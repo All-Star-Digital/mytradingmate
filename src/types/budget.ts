@@ -9,6 +9,7 @@ export interface Transaction {
   date: string;
   accountId?: string;
   currency?: Currency;
+  personId?: string;
 }
 
 export interface BudgetCategory {
@@ -21,6 +22,9 @@ export interface BudgetCategory {
   dueDate?: number | null;
   isRecurring?: boolean;
   locked?: boolean;
+  paymentFrequency?: BillingCycle;
+  nextPaymentDate?: string;
+  personId?: string;
 }
 
 export interface Debt {
@@ -31,6 +35,7 @@ export interface Debt {
   interestRate: number;
   currency?: Currency;
   locked?: boolean;
+  personId?: string;
 }
 
 export interface FinancialGoal {
@@ -51,6 +56,7 @@ export interface BankAccount {
   type: string;
   balance: number;
   icon: string;
+  locked?: boolean;
 }
 
 export type BillingCycle = 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly';
@@ -91,6 +97,7 @@ export interface Subscription {
   active: boolean;
   currency: Currency;
   locked?: boolean;
+  personId?: string;
 }
 
 export const BILLING_CYCLES: { value: BillingCycle; label: string }[] = [
