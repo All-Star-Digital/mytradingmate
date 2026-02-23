@@ -1,4 +1,5 @@
 import { useBudget } from '@/context/BudgetContext';
+import { convertCurrency } from '@/lib/currencyConversion';
 import { GOAL_SUGGESTIONS, FinancialGoal, Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } from '@/types/budget';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -76,7 +77,7 @@ export default function GoalsTab() {
     setConfirmFundsGoalId(addFundsGoalId);
   };
 
-  const confirmAddFunds = () => {
+  const confirmAddFunds = async () => {
     if (!confirmFundsGoalId) return;
     const goal = goals.find(g => g.id === confirmFundsGoalId);
     if (!goal) return;
@@ -98,7 +99,12 @@ export default function GoalsTab() {
     // Deduct from linked bank account
     if (pendingFundsAccountId) {
       const acct = accounts.find(a => a.id === pendingFundsAccountId);
-      if (acct) updateAccount({ ...acct, balance: acct.balance - pendingFundsAmount });
+      if (acct) {
+        const acctCur = acct.currency || 'USD';
+        const goalCur = goal.currency || 'USD';
+        const deductAmount = acctCur !== goalCur ? await convertCurrency(pendingFundsAmount, goalCur, acctCur) : pendingFundsAmount;
+        updateAccount({ ...acct, balance: acct.balance - deductAmount });
+      }
     }
 
     // If recurring, create a budget category for tracking

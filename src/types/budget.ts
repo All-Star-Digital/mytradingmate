@@ -58,6 +58,7 @@ export interface BankAccount {
   balance: number;
   icon: string;
   locked?: boolean;
+  currency?: Currency;
 }
 
 export type BillingCycle = 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly';

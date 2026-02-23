@@ -10,6 +10,7 @@ import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlo
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Subscription, BillingCycle, Currency, BILLING_CYCLES, CURRENCIES } from '@/types/budget';
 import { addWeeks, addMonths, format } from 'date-fns';
+import { convertCurrency } from '@/lib/currencyConversion';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { useDisplayName } from '@/hooks/useDisplayName';
@@ -109,14 +110,19 @@ export default function SubscriptionsTab() {
     }
   };
 
-  const handleConfirmSubPaid = (subId: string) => {
+  const handleConfirmSubPaid = async (subId: string) => {
     const sub = subscriptions.find(s => s.id === subId);
     if (!sub) return;
     addTransaction({ type: 'expense', amount: sub.amount, category: sub.category, description: `${sub.name} - subscription payment`, date: confirmSubDate, accountId: sub.accountId, currency: sub.currency });
-    // Deduct from linked bank account
+    // Deduct from linked bank account (with currency conversion if needed)
     if (sub.accountId) {
       const acct = accounts.find(a => a.id === sub.accountId);
-      if (acct) updateAccount({ ...acct, balance: acct.balance - sub.amount });
+      if (acct) {
+        const acctCur = acct.currency || 'USD';
+        const subCur = sub.currency || 'USD';
+        const deductAmount = acctCur !== subCur ? await convertCurrency(sub.amount, subCur, acctCur) : sub.amount;
+        updateAccount({ ...acct, balance: acct.balance - deductAmount });
+      }
     }
     const nextDate = getNextDate(sub.nextBillingDate, sub.billingCycle);
     updateSubscription({ ...sub, nextBillingDate: nextDate });
