@@ -490,7 +490,12 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                         <p className="text-[10px] text-muted-foreground flex items-center gap-1">
                           <CalendarIcon className="h-2.5 w-2.5" />
                           Due: {cat.dueDate}{cat.dueDate === 1 ? 'st' : cat.dueDate === 2 ? 'nd' : cat.dueDate === 3 ? 'rd' : 'th'} of month
-                          {cat.isRecurring && <Badge variant="outline" className="text-[8px] h-3.5 px-1 ml-1">Recurring</Badge>}
+                        </p>
+                      )}
+                      {cat.isRecurring && (
+                        <p className="text-[10px] text-muted-foreground flex items-center gap-1 flex-wrap">
+                          {cat.nextPaymentDate && <><CalendarIcon className="h-2.5 w-2.5" /> Next: {cat.nextPaymentDate}</>}
+                          <Badge variant="outline" className="text-[8px] h-3.5 px-1">{BILLING_CYCLES.find(b => b.value === cat.paymentFrequency)?.label || 'Recurring'}</Badge>
                         </p>
                       )}
                     </div>
