@@ -47,11 +47,29 @@ export interface BankAccount {
 }
 
 export type BillingCycle = 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly';
-export type Currency = 'USD' | 'AUD';
+export type Currency = 'USD' | 'AUD' | 'EUR' | 'GBP' | 'CAD' | 'JPY' | 'CHF' | 'NZD' | 'SGD' | 'HKD' | 'INR' | 'BRL' | 'ZAR' | 'KRW' | 'MXN' | 'SEK' | 'NOK' | 'CNY' | 'THB' | 'PHP';
 
 export const CURRENCIES: { value: Currency; label: string; symbol: string }[] = [
   { value: 'USD', label: 'USD', symbol: '$' },
   { value: 'AUD', label: 'AUD', symbol: 'A$' },
+  { value: 'EUR', label: 'EUR', symbol: '€' },
+  { value: 'GBP', label: 'GBP', symbol: '£' },
+  { value: 'CAD', label: 'CAD', symbol: 'C$' },
+  { value: 'JPY', label: 'JPY', symbol: '¥' },
+  { value: 'CHF', label: 'CHF', symbol: 'Fr' },
+  { value: 'NZD', label: 'NZD', symbol: 'NZ$' },
+  { value: 'SGD', label: 'SGD', symbol: 'S$' },
+  { value: 'HKD', label: 'HKD', symbol: 'HK$' },
+  { value: 'INR', label: 'INR', symbol: '₹' },
+  { value: 'BRL', label: 'BRL', symbol: 'R$' },
+  { value: 'ZAR', label: 'ZAR', symbol: 'R' },
+  { value: 'KRW', label: 'KRW', symbol: '₩' },
+  { value: 'MXN', label: 'MXN', symbol: 'Mex$' },
+  { value: 'SEK', label: 'SEK', symbol: 'kr' },
+  { value: 'NOK', label: 'NOK', symbol: 'kr' },
+  { value: 'CNY', label: 'CNY', symbol: '¥' },
+  { value: 'THB', label: 'THB', symbol: '฿' },
+  { value: 'PHP', label: 'PHP', symbol: '₱' },
 ];
 
 export interface Subscription {
@@ -136,4 +154,22 @@ export interface RecurringIncome {
 export const CURRENCY_COLORS: Record<string, string> = {
   AUD: 'text-green-400',
   USD: 'text-blue-400',
+  EUR: 'text-yellow-400',
+  GBP: 'text-purple-400',
+  CAD: 'text-red-400',
+  JPY: 'text-orange-400',
+  CHF: 'text-teal-400',
+  NZD: 'text-lime-400',
+  SGD: 'text-cyan-400',
+  HKD: 'text-pink-400',
+  INR: 'text-amber-400',
+  BRL: 'text-emerald-400',
+  ZAR: 'text-rose-400',
+  KRW: 'text-violet-400',
+  MXN: 'text-fuchsia-400',
+  SEK: 'text-sky-400',
+  NOK: 'text-indigo-400',
+  CNY: 'text-orange-300',
+  THB: 'text-teal-300',
+  PHP: 'text-cyan-300',
 };
