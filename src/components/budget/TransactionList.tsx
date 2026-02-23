@@ -5,9 +5,11 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { TransactionType, EXPENSE_CATEGORIES, INCOME_CATEGORIES, Currency, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
+import { TransactionType, EXPENSE_CATEGORIES, INCOME_CATEGORIES, Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } from '@/types/budget';
+import PersonPicker from '@/components/budget/PersonPicker';
 
 const formatCurrency = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
@@ -18,7 +20,7 @@ interface TransactionListProps {
 }
 
 export default function TransactionList({ preselectedAccountId, autoOpen = false }: TransactionListProps) {
-  const { transactions, addTransaction, deleteTransaction, accounts, budgetCategories } = useBudget();
+  const { transactions, addTransaction, deleteTransaction, accounts, budgetCategories, addBudgetCategory } = useBudget();
   const [open, setOpen] = useState(autoOpen);
   const [type, setType] = useState<TransactionType>('expense');
   const [amount, setAmount] = useState('');
@@ -28,6 +30,9 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const [filter, setFilter] = useState<'all' | TransactionType>('all');
   const [accountId, setAccountId] = useState('');
   const [currency, setCurrency] = useState<Currency>('USD');
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [recurringFrequency, setRecurringFrequency] = useState<BillingCycle>('monthly');
+  const [personId, setPersonId] = useState('');
 
   useEffect(() => {
     if (preselectedAccountId) setAccountId(preselectedAccountId);
@@ -42,10 +47,20 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!amount || !category) return;
-    addTransaction({ type, amount: parseFloat(amount), category, description, date, accountId: accountId || undefined, currency });
+    addTransaction({ type, amount: parseFloat(amount), category, description, date, accountId: accountId || undefined, currency, personId: personId && personId !== 'none' ? personId : undefined });
+    // If recurring expense, also create a budget category for tracking
+    if (isRecurring && type === 'expense') {
+      const existingCat = budgetCategories.find(c => c.name === category);
+      if (!existingCat) {
+        addBudgetCategory({ name: category, budgeted: parseFloat(amount), icon: '🔄', currency, accountId: accountId || undefined, isRecurring: true, paymentFrequency: recurringFrequency, nextPaymentDate: date, personId: personId && personId !== 'none' ? personId : undefined });
+      }
+    }
     setAmount(''); setCategory(''); setDescription('');
     setDate(new Date().toISOString().slice(0, 10));
     setCurrency('USD');
+    setIsRecurring(false);
+    setRecurringFrequency('monthly');
+    setPersonId('');
     if (!preselectedAccountId) setAccountId('');
     setOpen(false);
   };
@@ -102,6 +117,20 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
                 <Label>Date</Label>
                 <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
               </div>
+              <div className="flex items-center space-x-2 p-3 rounded-lg bg-muted/50">
+                <Checkbox id="tx-recurring" checked={isRecurring} onCheckedChange={(v) => setIsRecurring(v === true)} />
+                <label htmlFor="tx-recurring" className="text-sm font-medium leading-none cursor-pointer">Recurring payment</label>
+              </div>
+              {isRecurring && (
+                <div className="space-y-2">
+                  <Label>Frequency</Label>
+                  <Select value={recurringFrequency} onValueChange={(v) => setRecurringFrequency(v as BillingCycle)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+              )}
+              <PersonPicker value={personId} onChange={setPersonId} />
               {!preselectedAccountId && (
                 <div className="space-y-2">
                   <Label>Account (optional)</Label>

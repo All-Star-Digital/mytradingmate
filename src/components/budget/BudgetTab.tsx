@@ -271,11 +271,15 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                 </div>
                 <div className="space-y-2">
                   <Label>Payment Frequency</Label>
-                  <Select value={catFrequency} onValueChange={(v) => setCatFrequency(v as BillingCycle)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent></Select>
+                  <Select value={catFrequency} onValueChange={(v) => { setCatFrequency(v as BillingCycle); setCatRecurring(true); }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent></Select>
                 </div>
                 <div className="space-y-2">
                   <Label>Next Payment Date</Label>
-                  <Input type="date" value={catNextPayDate} onChange={e => setCatNextPayDate(e.target.value)} />
+                  <Input type="date" value={catNextPayDate} onChange={e => { setCatNextPayDate(e.target.value); if (e.target.value) setCatRecurring(true); }} />
+                </div>
+                <div className="flex items-center space-x-2 p-3 rounded-lg bg-muted/50">
+                  <Checkbox id="cat-recurring-main" checked={catRecurring} onCheckedChange={(v) => setCatRecurring(v === true)} />
+                  <label htmlFor="cat-recurring-main" className="text-sm font-medium leading-none cursor-pointer">Recurring payment</label>
                 </div>
                 <div className="space-y-2">
                   <Label>Linked Account</Label>
@@ -295,12 +299,6 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                     </Select>
                   </div>
                 </div>
-                {catDueDate && catDueDate !== 'none' && (
-                  <div className="flex items-center space-x-2 p-3 rounded-lg bg-muted/50">
-                    <Checkbox id="cat-recurring" checked={catRecurring} onCheckedChange={(v) => setCatRecurring(v === true)} />
-                    <label htmlFor="cat-recurring" className="text-sm font-medium leading-none cursor-pointer">Recurring payment</label>
-                  </div>
-                )}
                 <PersonPicker value={catPersonId} onChange={setCatPersonId} />
                 <Button type="submit" className="w-full">{editId ? 'Update' : 'Add'} Category</Button>
               </form>
