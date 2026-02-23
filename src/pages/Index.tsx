@@ -19,6 +19,7 @@ import MyGoals from "@/components/MyGoals";
 import MyStrategies from "@/components/MyStrategies";
 import FireMeUpGoals from "@/components/FireMeUpGoals";
 import BudgetView from "@/components/budget/BudgetView";
+import { BalanceVisibilityProvider } from "@/context/BalanceVisibilityContext";
 
 export interface Trade {
   id: number;
@@ -208,35 +209,37 @@ const Index = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <Sidebar activeTab={activeTab} onTabChange={setActiveTab} accounts={accounts} activeAccountId={activeAccountId} onSelectAccount={setActiveAccountId} onNewAccountSetup={() => { setTriggerNewAccount(true); setActiveTab("position"); }} />
-      <main className="flex-1 p-4 pt-[4.5rem] lg:pt-8 lg:p-8 overflow-auto">
-        {dataLoading ? (
-          <div className="flex items-center justify-center h-64">
-            <p className="text-muted-foreground">Loading your data...</p>
-          </div>
-        ) : (
-          <div className="space-y-6">
-             <PasswordChangeReminder onGoToSettings={() => setActiveTab("settings")} />
-             <AccountSwitcher
-               accounts={accounts}
-               activeAccountId={activeAccountId}
-               onSelectAccount={setActiveAccountId}
-               onAddAccount={addAccount}
-               onRenameAccount={renameAccount}
-               onDeleteAccount={deleteAccount}
-               onNavigateToAccountManagement={() => setActiveTab("position")}
-               activeTab={activeTab}
-               onSetInitialCapital={setInitialCapital}
-               onSetIsLocked={setIsLocked}
-               triggerNewAccount={triggerNewAccount}
-               onTriggerNewAccountHandled={() => setTriggerNewAccount(false)}
-             />
-            {renderView()}
-          </div>
-        )}
-      </main>
-    </div>
+    <BalanceVisibilityProvider accountIds={accounts.map(a => a.id)}>
+      <div className="flex min-h-screen bg-background">
+        <Sidebar activeTab={activeTab} onTabChange={setActiveTab} accounts={accounts} activeAccountId={activeAccountId} onSelectAccount={setActiveAccountId} onNewAccountSetup={() => { setTriggerNewAccount(true); setActiveTab("position"); }} />
+        <main className="flex-1 p-4 pt-[4.5rem] lg:pt-8 lg:p-8 overflow-auto">
+          {dataLoading ? (
+            <div className="flex items-center justify-center h-64">
+              <p className="text-muted-foreground">Loading your data...</p>
+            </div>
+          ) : (
+            <div className="space-y-6">
+               <PasswordChangeReminder onGoToSettings={() => setActiveTab("settings")} />
+               <AccountSwitcher
+                 accounts={accounts}
+                 activeAccountId={activeAccountId}
+                 onSelectAccount={setActiveAccountId}
+                 onAddAccount={addAccount}
+                 onRenameAccount={renameAccount}
+                 onDeleteAccount={deleteAccount}
+                 onNavigateToAccountManagement={() => setActiveTab("position")}
+                 activeTab={activeTab}
+                 onSetInitialCapital={setInitialCapital}
+                 onSetIsLocked={setIsLocked}
+                 triggerNewAccount={triggerNewAccount}
+                 onTriggerNewAccountHandled={() => setTriggerNewAccount(false)}
+               />
+              {renderView()}
+            </div>
+          )}
+        </main>
+      </div>
+    </BalanceVisibilityProvider>
   );
 };
 

@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
-import { Eye } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
+import { useBalanceVisibility } from "@/context/BalanceVisibilityContext";
 import { TrendingUp, TrendingDown, DollarSign, Activity, BarChart2, CheckCircle, XCircle, Layers } from "lucide-react";
 import {
   LineChart, Line, AreaChart, Area, BarChart, Bar,
@@ -598,6 +599,7 @@ const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, f
   const [allTrades, setAllTrades] = useState<TradeWithAccount[]>([]);
   const [allAdjustments, setAllAdjustments] = useState<AdjustmentWithAccount[]>([]);
   const [loadingAll, setLoadingAll] = useState(false);
+  const { isHidden, toggleVisibility, allHidden, hideAll, showAll } = useBalanceVisibility();
 
   useEffect(() => {
     if (showAllPlatforms) {
@@ -611,6 +613,8 @@ const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, f
   }, [showAllPlatforms, trades, fetchAllAccountsData, fetchAllAdjustments]);
 
   const stats = useMemo(() => computeStats(trades), [trades]);
+
+  const balanceHidden = activeAccountId ? isHidden(activeAccountId) : false;
 
   return (
     <div className="space-y-6">
@@ -659,11 +663,22 @@ const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, f
           <p className="text-muted-foreground text-sm mt-1">Your trading overview at a glance</p>
         </div>
         {!showAllPlatforms && (
-          <div className="bg-card border border-border rounded-lg px-6 py-4 animate-slide-up">
-            <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Account Balance</p>
-            <p className={`text-3xl font-bold font-mono mt-1 ${accountBalance >= 0 ? "text-profit" : "text-loss"}`}>
-              {currencySymbol}{accountBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </p>
+          <div className="bg-card border border-border rounded-lg px-6 py-4 animate-slide-up flex items-center gap-3">
+            <div>
+              <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Account Balance</p>
+              <p className={`text-3xl font-bold font-mono mt-1 ${accountBalance >= 0 ? "text-profit" : "text-loss"}`}>
+                {balanceHidden ? "••••••" : `${currencySymbol}${accountBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              </p>
+            </div>
+            {activeAccountId && (
+              <button
+                onClick={() => toggleVisibility(activeAccountId)}
+                className="p-1.5 rounded hover:bg-accent/40 transition-colors text-muted-foreground hover:text-foreground"
+                title={balanceHidden ? "Show balance" : "Hide balance"}
+              >
+                {balanceHidden ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -692,6 +707,7 @@ interface AllPlatformsViewProps {
 }
 
 const AllPlatformsView = ({ accounts, allTrades, allAdjustments, onSelectAccount }: AllPlatformsViewProps) => {
+  const { isHidden, toggleVisibility, allHidden, hideAll, showAll } = useBalanceVisibility();
   const fmtPnlWithSymbol = (v: number, sym: string) => `${v >= 0 ? "+" : ""}${sym}${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   const accountStats = useMemo(() => {
@@ -722,17 +738,27 @@ const AllPlatformsView = ({ accounts, allTrades, allAdjustments, onSelectAccount
     <div className="space-y-6">
       {/* Total Balance + Platform Breakdown side by side */}
       <div className="flex flex-col lg:flex-row gap-4">
-        <div className="bg-card border border-border rounded-lg px-6 py-4 animate-slide-up shrink-0">
-          <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Total Balance</p>
-          <p className={`text-3xl font-bold font-mono mt-1 ${totals.totalBalance >= 0 ? "text-profit" : "text-loss"}`}>
-            ${totals.totalBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-          </p>
+        <div className="bg-card border border-border rounded-lg px-6 py-4 animate-slide-up shrink-0 flex items-center gap-3">
+          <div>
+            <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Total Balance</p>
+            <p className={`text-3xl font-bold font-mono mt-1 ${totals.totalBalance >= 0 ? "text-profit" : "text-loss"}`}>
+              {allHidden ? "••••••" : `$${totals.totalBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+            </p>
+          </div>
+          <button
+            onClick={() => allHidden ? showAll() : hideAll()}
+            className="p-1.5 rounded hover:bg-accent/40 transition-colors text-muted-foreground hover:text-foreground"
+            title={allHidden ? "Show all balances" : "Hide all balances"}
+          >
+            {allHidden ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          </button>
         </div>
         <div className="flex-1">
           <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Platform Breakdown</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {accountStats.map(({ account, tradeCount, totalPnl, balance, winRate }) => {
               const sym = getCurrencySymbol(account.currency);
+              const hidden = isHidden(account.id);
               return (
               <div key={account.id} onClick={() => onSelectAccount?.(account.id)} className="bg-card border border-border rounded-lg p-4 space-y-2 animate-slide-up cursor-pointer hover:border-primary/50 hover:shadow-md transition-all">
                 <div className="flex items-center justify-between">
@@ -740,21 +766,30 @@ const AllPlatformsView = ({ accounts, allTrades, allAdjustments, onSelectAccount
                     <h4 className="font-semibold text-foreground text-sm">{account.name}</h4>
                     <span className="text-[10px] text-muted-foreground">{account.currency || "USD"}</span>
                   </div>
-                  <span className={`text-xs px-2 py-0.5 rounded font-medium ${totalPnl >= 0 ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"}`}>
-                    {fmtPnlWithSymbol(totalPnl, sym)}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`text-xs px-2 py-0.5 rounded font-medium ${totalPnl >= 0 ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"}`}>
+                      {hidden ? "••••" : fmtPnlWithSymbol(totalPnl, sym)}
+                    </span>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); toggleVisibility(account.id); }}
+                      className="p-1 rounded hover:bg-accent/40 transition-colors text-muted-foreground hover:text-foreground"
+                      title={hidden ? "Show balance" : "Hide balance"}
+                    >
+                      {hidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>
                     <p className="text-muted-foreground">Balance</p>
                     <p className={`font-mono font-medium ${balance >= 0 ? "text-profit" : "text-loss"}`}>
-                      {sym}{balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {hidden ? "••••" : `${sym}${balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                     </p>
                   </div>
                   <div>
                     <p className="text-muted-foreground">Initial Capital</p>
                     <p className="font-mono font-medium text-foreground">
-                      {sym}{account.initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {hidden ? "••••" : `${sym}${account.initialCapital.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                     </p>
                   </div>
                   <div>
