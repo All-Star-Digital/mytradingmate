@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
-import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar } from 'lucide-react';
+import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { Currency, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
 import { useDisplayName } from '@/hooks/useDisplayName';
@@ -120,13 +120,14 @@ export default function DebtSnowballTab() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm">{i + 1}</div>
-                  <div><p className="font-medium">{d.name}</p><p className="text-xs text-muted-foreground">{d.interestRate}% APR · Min: {formatCurrencyAmount(d.minimumPayment, d.currency || 'USD')}/mo</p></div>
+                  <div><p className="font-medium flex items-center gap-1.5">{d.name}{d.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p><p className="text-xs text-muted-foreground">{d.interestRate}% APR · Min: {formatCurrencyAmount(d.minimumPayment, d.currency || 'USD')}/mo</p></div>
                 </div>
                 <div className="flex items-center gap-3">
                   <p className={`font-mono font-semibold text-lg ${CURRENCY_COLORS[d.currency || 'USD'] || 'text-loss'}`}>{formatCurrencyAmount(d.balance, d.currency || 'USD')}</p>
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => startEdit(d)}><Pencil className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => deleteDebt(d.id)}><Trash2 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => updateDebt({ ...d, locked: !d.locked })}>{d.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
+                    {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => startEdit(d)}><Pencil className="h-4 w-4" /></Button>}
+                    {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => deleteDebt(d.id)}><Trash2 className="h-4 w-4" /></Button>}
                   </div>
                 </div>
               </div>

@@ -201,6 +201,7 @@ export type Database = {
           icon: string
           id: string
           is_recurring: boolean
+          locked: boolean
           name: string
           user_id: string
         }
@@ -213,6 +214,7 @@ export type Database = {
           icon?: string
           id?: string
           is_recurring?: boolean
+          locked?: boolean
           name?: string
           user_id: string
         }
@@ -225,6 +227,7 @@ export type Database = {
           icon?: string
           id?: string
           is_recurring?: boolean
+          locked?: boolean
           name?: string
           user_id?: string
         }
@@ -237,6 +240,7 @@ export type Database = {
           currency: string
           id: string
           interest_rate: number
+          locked: boolean
           minimum_payment: number
           name: string
           user_id: string
@@ -247,6 +251,7 @@ export type Database = {
           currency?: string
           id?: string
           interest_rate?: number
+          locked?: boolean
           minimum_payment?: number
           name?: string
           user_id: string
@@ -257,6 +262,7 @@ export type Database = {
           currency?: string
           id?: string
           interest_rate?: number
+          locked?: boolean
           minimum_payment?: number
           name?: string
           user_id?: string
@@ -271,6 +277,7 @@ export type Database = {
           deadline: string | null
           icon: string
           id: string
+          locked: boolean
           name: string
           saved_amount: number
           target_amount: number
@@ -283,6 +290,7 @@ export type Database = {
           deadline?: string | null
           icon?: string
           id?: string
+          locked?: boolean
           name?: string
           saved_amount?: number
           target_amount?: number
@@ -295,6 +303,7 @@ export type Database = {
           deadline?: string | null
           icon?: string
           id?: string
+          locked?: boolean
           name?: string
           saved_amount?: number
           target_amount?: number
@@ -388,6 +397,7 @@ export type Database = {
           currency: string
           icon: string
           id: string
+          locked: boolean
           name: string
           next_billing_date: string
           user_id: string
@@ -402,6 +412,7 @@ export type Database = {
           currency?: string
           icon?: string
           id?: string
+          locked?: boolean
           name?: string
           next_billing_date?: string
           user_id: string
@@ -416,6 +427,7 @@ export type Database = {
           currency?: string
           icon?: string
           id?: string
+          locked?: boolean
           name?: string
           next_billing_date?: string
           user_id?: string

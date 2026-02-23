@@ -10,8 +10,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Pencil, Trash2, Landmark, ArrowRight, ArrowLeftRight, Settings2, DollarSign, CalendarIcon, Lock, Unlock } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { Plus, Pencil, Trash2, Landmark, ArrowRight, ArrowLeftRight, Settings2, DollarSign, CalendarIcon, Lock, Unlock, CheckCircle2 } from 'lucide-react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useToast } from '@/hooks/use-toast';
 import { format, differenceInDays } from 'date-fns';
 import { BankAccount, INCOME_FREQUENCIES, IncomeFrequency, Currency, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -26,6 +27,7 @@ const formatCurrency = (n: number) =>
 export default function BudgetTab({ autoAddTransaction = false }: { autoAddTransaction?: boolean }) {
   const { budgetCategories, transactions, addBudgetCategory, updateBudgetCategory, deleteBudgetCategory, accounts, addAccount, updateAccount, deleteAccount, transferFunds, accountTypes, addAccountType, updateAccountType, deleteAccountType, addTransaction, incomeCategories, addIncomeCategory, recurringIncomes, addRecurringIncome, updateRecurringIncome, deleteRecurringIncome, subscriptions } = useBudget();
   const displayName = useDisplayName();
+  const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -35,6 +37,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [catAccountId, setCatAccountId] = useState('');
   const [catDueDate, setCatDueDate] = useState('');
   const [catRecurring, setCatRecurring] = useState(false);
+  const [dueConfirmId, setDueConfirmId] = useState<string | null>(null);
 
   const [incomeOpen, setIncomeOpen] = useState(false);
   const [incomeAmount, setIncomeAmount] = useState('');
@@ -89,13 +92,42 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const spendingMap = useMemo(() => {
     const map: Record<string, number> = {};
     transactions.filter(t => t.type === 'expense').forEach(t => { map[t.category] = (map[t.category] || 0) + t.amount; });
-    // Add active subscriptions to their categories
     activeSubscriptions.forEach(s => {
       const monthly = getMonthlySubAmount(s.amount, s.billingCycle);
       map[s.category] = (map[s.category] || 0) + monthly;
     });
     return map;
   }, [transactions, activeSubscriptions]);
+
+  // Check for recurring categories due today
+  const dueTodayCategories = useMemo(() => {
+    const today = new Date().getDate();
+    return budgetCategories.filter(c => c.isRecurring && c.dueDate === today && c.locked);
+  }, [budgetCategories]);
+
+  const checkDueNotifications = useCallback(() => {
+    const notifiedKey = 'budget_cat_due_notified';
+    const notified: Record<string, string[]> = JSON.parse(localStorage.getItem(notifiedKey) || '{}');
+    const today = new Date().toISOString().slice(0, 10);
+    if (!notified[today]) notified[today] = [];
+    dueTodayCategories.forEach(cat => {
+      if (!notified[today].includes(cat.id)) {
+        toast({ title: `🔔 ${cat.name} is due today!`, description: `Has this payment been made?`, variant: 'destructive' });
+        notified[today].push(cat.id);
+      }
+    });
+    localStorage.setItem(notifiedKey, JSON.stringify({ [today]: notified[today] }));
+  }, [dueTodayCategories, toast]);
+
+  useEffect(() => { checkDueNotifications(); }, [checkDueNotifications]);
+
+  const handleConfirmPaid = (catId: string) => {
+    const cat = budgetCategories.find(c => c.id === catId);
+    if (!cat) return;
+    addTransaction({ type: 'expense', amount: cat.budgeted, category: cat.name, description: `${cat.name} - recurring payment`, date: new Date().toISOString().split('T')[0], accountId: cat.accountId, currency: cat.currency });
+    toast({ title: '✅ Payment recorded', description: `${cat.name} marked as paid` });
+    setDueConfirmId(null);
+  };
 
   const accountSpendingMap = useMemo(() => {
     const map: Record<string, number> = {};
@@ -427,7 +459,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                   <div className="flex items-center gap-3">
                     <span className="text-2xl">{cat.icon}</span>
                     <div>
-                      <p className="font-medium text-sm">{cat.name}</p>
+                      <p className="font-medium text-sm flex items-center gap-1.5">{cat.name}{cat.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
                       <p className="text-xs text-muted-foreground">
                         {(() => { const sym = CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol || '$'; return `${sym}${spent.toFixed(2)} of ${sym}${cat.budgeted.toFixed(2)}`; })()}
                       </p>
@@ -442,10 +474,14 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                     </div>
                   </div>
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(cat)}><Pencil className="h-3.5 w-3.5" /></Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteBudgetCategory(cat.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateBudgetCategory({ ...cat, locked: !cat.locked })}>{cat.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
+                    {!cat.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(cat)}><Pencil className="h-3.5 w-3.5" /></Button>}
+                    {!cat.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteBudgetCategory(cat.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
                   </div>
                 </div>
+                {cat.isRecurring && cat.dueDate === new Date().getDate() && (
+                  <Button variant="outline" size="sm" className="w-full gap-2 mb-2 text-xs border-primary/50" onClick={() => setDueConfirmId(cat.id)}><CheckCircle2 className="h-3.5 w-3.5" /> Confirm Paid</Button>
+                )}
                 <Progress value={Math.min(pct, 100)} className={`h-2 ${isOver ? '[&>div]:bg-destructive' : ''}`} />
                 <div className="flex justify-between mt-1.5">
                   <span className={`text-xs font-medium ${isOver ? 'text-destructive' : 'text-muted-foreground'}`}>{pct.toFixed(0)}%</span>
@@ -460,8 +496,24 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
       {/* All Transactions */}
       <div>
         <h2 className="text-xl font-bold mb-4">Transactions</h2>
-        <TransactionList autoOpen={autoAddTransaction} />
+      <TransactionList autoOpen={autoAddTransaction} />
       </div>
+
+      {/* Due Payment Confirmation Dialog */}
+      <Dialog open={!!dueConfirmId} onOpenChange={(v) => { if (!v) setDueConfirmId(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Confirm Payment</DialogTitle></DialogHeader>
+          {(() => { const cat = budgetCategories.find(c => c.id === dueConfirmId); if (!cat) return null; const sym = CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol || '$'; return (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">Has <strong>{cat.name}</strong> ({sym}{cat.budgeted.toFixed(2)}) been paid?</p>
+              <div className="flex gap-2">
+                <Button className="flex-1 gap-2" onClick={() => handleConfirmPaid(cat.id)}><CheckCircle2 className="h-4 w-4" /> Yes, Mark as Paid</Button>
+                <Button variant="outline" className="flex-1" onClick={() => setDueConfirmId(null)}>Not Yet</Button>
+              </div>
+            </div>
+          ); })()}
+        </DialogContent>
+      </Dialog>
 
       {/* Account Transactions Sheet */}
       <Sheet open={!!selectedAccount} onOpenChange={(v) => { if (!v) setSelectedAccount(null); }}>
