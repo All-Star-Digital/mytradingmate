@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
-import { Transaction, BudgetCategory, Debt, FinancialGoal, BankAccount, Subscription, RecurringIncome, BillingCycle } from '@/types/budget';
+import { Transaction, BudgetCategory, Debt, FinancialGoal, BankAccount, Subscription, RecurringIncome, BillingCycle, Currency } from '@/types/budget';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -32,7 +32,7 @@ interface BudgetContextType {
   addAccount: (a: Omit<BankAccount, 'id'>) => void;
   updateAccount: (a: BankAccount) => void;
   deleteAccount: (id: string) => void;
-  transferFunds: (fromId: string, toId: string, amount: number, description?: string, category?: string) => void;
+  transferFunds: (fromId: string, toId: string, amount: number, description?: string, category?: string, convertedAmount?: number) => void;
   addSubscription: (s: Omit<Subscription, 'id'>) => void;
   updateSubscription: (s: Subscription) => void;
   deleteSubscription: (id: string) => void;
@@ -106,7 +106,7 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
       if (catRes.data) setBudgetCategories(catRes.data.map(r => ({ id: r.id, name: r.name, budgeted: Number(r.budgeted), icon: r.icon, currency: (r as any).currency || 'USD', accountId: (r as any).account_id || undefined, dueDate: (r as any).due_date ?? null, isRecurring: (r as any).is_recurring ?? false, locked: (r as any).locked ?? true, paymentFrequency: (r as any).payment_frequency || 'monthly', nextPaymentDate: (r as any).next_payment_date || undefined, personId: (r as any).person_id || undefined, paused: (r as any).paused ?? false })));
       if (debtRes.data) setDebts(debtRes.data.map(r => ({ id: r.id, name: r.name, balance: Number(r.balance), minimumPayment: Number(r.minimum_payment), interestRate: Number(r.interest_rate), currency: (r as any).currency || 'USD', locked: (r as any).locked ?? true, personId: (r as any).person_id || undefined })));
       if (goalRes.data) setGoals(goalRes.data.map(r => ({ id: r.id, name: r.name, icon: r.icon, targetAmount: Number(r.target_amount), savedAmount: Number(r.saved_amount), deadline: r.deadline || undefined, color: r.color, currency: (r as any).currency || 'USD', locked: (r as any).locked ?? true })));
-      if (accRes.data) setAccounts(accRes.data.map(r => ({ id: r.id, name: r.name, type: r.type, balance: Number(r.balance), icon: r.icon, locked: (r as any).locked ?? false })));
+      if (accRes.data) setAccounts(accRes.data.map(r => ({ id: r.id, name: r.name, type: r.type, balance: Number(r.balance), icon: r.icon, locked: (r as any).locked ?? false, currency: ((r as any).currency || 'USD') as Currency })));
       if (peopleRes.data) setPeople(peopleRes.data.map(r => ({ id: r.id, name: r.name, relationship: r.relationship })));
       if (subRes.data) setSubscriptions(subRes.data.map(r => ({
         id: r.id, name: r.name, amount: Number(r.amount), billingCycle: r.billing_cycle as any,
@@ -213,43 +213,48 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
   // --- Accounts ---
   const addAccount = async (a: Omit<BankAccount, 'id'>) => {
     if (!userId) return;
-    const { data } = await supabase.from('budget_bank_accounts').insert({ user_id: userId, name: a.name, type: a.type, balance: a.balance, icon: a.icon, locked: false } as any).select().single();
-    if (data) setAccounts(prev => [...prev, { id: data.id, name: data.name, type: data.type, balance: Number(data.balance), icon: data.icon, locked: false }]);
+    const { data } = await supabase.from('budget_bank_accounts').insert({ user_id: userId, name: a.name, type: a.type, balance: a.balance, icon: a.icon, locked: false, currency: a.currency || 'USD' } as any).select().single();
+    if (data) setAccounts(prev => [...prev, { id: data.id, name: data.name, type: data.type, balance: Number(data.balance), icon: data.icon, locked: false, currency: ((data as any).currency || 'USD') as Currency }]);
   };
   const updateAccount = async (a: BankAccount) => {
-    await supabase.from('budget_bank_accounts').update({ name: a.name, type: a.type, balance: a.balance, icon: a.icon, locked: a.locked ?? false } as any).eq('id', a.id);
+    await supabase.from('budget_bank_accounts').update({ name: a.name, type: a.type, balance: a.balance, icon: a.icon, locked: a.locked ?? false, currency: a.currency || 'USD' } as any).eq('id', a.id);
     setAccounts(prev => prev.map(x => x.id === a.id ? a : x));
   };
   const deleteAccount = async (id: string) => {
     await supabase.from('budget_bank_accounts').delete().eq('id', id);
     setAccounts(prev => prev.filter(a => a.id !== id));
   };
-  const transferFunds = async (fromId: string, toId: string, amount: number, description?: string, category?: string) => {
+  const transferFunds = async (fromId: string, toId: string, amount: number, description?: string, category?: string, convertedAmount?: number) => {
     if (!userId) return;
-    // Update both accounts
     const fromAcc = accounts.find(a => a.id === fromId);
     const toAcc = accounts.find(a => a.id === toId);
     if (!fromAcc || !toAcc) return;
 
+    // Use converted amount if provided (cross-currency), otherwise same amount
+    const receiveAmount = convertedAmount ?? amount;
+
     await Promise.all([
       supabase.from('budget_bank_accounts').update({ balance: fromAcc.balance - amount }).eq('id', fromId),
-      supabase.from('budget_bank_accounts').update({ balance: toAcc.balance + amount }).eq('id', toId),
+      supabase.from('budget_bank_accounts').update({ balance: toAcc.balance + receiveAmount }).eq('id', toId),
     ]);
     setAccounts(prev => prev.map(a => {
       if (a.id === fromId) return { ...a, balance: a.balance - amount };
-      if (a.id === toId) return { ...a, balance: a.balance + amount };
+      if (a.id === toId) return { ...a, balance: a.balance + receiveAmount };
       return a;
     }));
 
     const d = new Date().toISOString().slice(0, 10);
-    const desc = description || `Transfer to ${toAcc.name}`;
+    const fromCur = fromAcc.currency || 'USD';
+    const toCur = toAcc.currency || 'USD';
+    const crossCurrencyNote = fromCur !== toCur ? ` (${fromCur} → ${toCur})` : '';
+    const desc = description || `Transfer to ${toAcc.name}${crossCurrencyNote}`;
     const cat = category || 'Transfer';
     const { data: txData } = await supabase.from('budget_transactions').insert([
-      { user_id: userId, type: 'expense', amount, category: cat, description: desc, date: d, budget_account_id: fromId },
-      { user_id: userId, type: 'income', amount, category: cat, description: `Transfer from ${fromAcc.name}`, date: d, budget_account_id: toId },
+      { user_id: userId, type: 'expense', amount, category: cat, description: desc, date: d, budget_account_id: fromId, currency: fromCur },
+      { user_id: userId, type: 'income', amount: receiveAmount, category: cat, description: `Transfer from ${fromAcc.name}${crossCurrencyNote}`, date: d, budget_account_id: toId, currency: toCur },
     ]).select();
     if (txData) {
-      const mapped = txData.map(r => ({ id: r.id, type: r.type as any, amount: Number(r.amount), category: r.category, description: r.description, date: r.date, accountId: r.budget_account_id || undefined }));
+      const mapped = txData.map(r => ({ id: r.id, type: r.type as any, amount: Number(r.amount), category: r.category, description: r.description, date: r.date, accountId: r.budget_account_id || undefined, currency: (r as any).currency || 'USD' }));
       setTransactions(prev => [...mapped, ...prev]);
     }
   };

@@ -15,6 +15,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { format, differenceInDays, addDays, addWeeks, addMonths } from 'date-fns';
 import { BankAccount, INCOME_FREQUENCIES, IncomeFrequency, Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } from '@/types/budget';
+import { convertCurrency } from '@/lib/currencyConversion';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import TransactionList from '@/components/budget/TransactionList';
 import BudgetEmojiPicker from '@/components/budget/BudgetEmojiPicker';
@@ -66,6 +67,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [acctType, setAcctType] = useState<string>('checking');
   const [acctBalance, setAcctBalance] = useState('');
   const [acctIcon, setAcctIcon] = useState('🏦');
+  const [acctCurrency, setAcctCurrency] = useState<Currency>('USD');
   const [selectedAccount, setSelectedAccount] = useState<BankAccount | null>(null);
 
   const [transferOpen, setTransferOpen] = useState(false);
@@ -74,6 +76,8 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [transferAmount, setTransferAmount] = useState('');
   const [transferDesc, setTransferDesc] = useState('');
   const [transferCategory, setTransferCategory] = useState('Transfer');
+  const [convertedAmount, setConvertedAmount] = useState<number | null>(null);
+  const [isConverting, setIsConverting] = useState(false);
 
   const [typeOpen, setTypeOpen] = useState(false);
   const [newTypeLabel, setNewTypeLabel] = useState('');
@@ -140,17 +144,20 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
     }
   };
 
-  const handleConfirmPaid = (catId: string) => {
+  const handleConfirmPaid = async (catId: string) => {
     const cat = budgetCategories.find(c => c.id === catId);
     if (!cat) return;
-    // Log transaction with selected date
     addTransaction({ type: 'expense', amount: cat.budgeted, category: cat.name, description: `${cat.name} - recurring payment`, date: dueConfirmDate, accountId: cat.accountId, currency: cat.currency });
-    // Deduct from linked bank account
+    // Deduct from linked bank account (with currency conversion if needed)
     if (cat.accountId) {
       const acct = accounts.find(a => a.id === cat.accountId);
-      if (acct) updateAccount({ ...acct, balance: acct.balance - cat.budgeted });
+      if (acct) {
+        const acctCur = acct.currency || 'USD';
+        const catCur = cat.currency || 'USD';
+        const deductAmount = acctCur !== catCur ? await convertCurrency(cat.budgeted, catCur, acctCur) : cat.budgeted;
+        updateAccount({ ...acct, balance: acct.balance - deductAmount });
+      }
     }
-    // Auto-advance next payment date
     const nextDate = getNextDate(cat.nextPaymentDate, cat.paymentFrequency as BillingCycle);
     updateBudgetCategory({ ...cat, nextPaymentDate: nextDate });
     toast({ title: '✅ Payment recorded', description: `${cat.name} marked as paid on ${dueConfirmDate}. Next due: ${nextDate}` });
@@ -158,14 +165,19 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
     setDueConfirmDate(new Date().toISOString().slice(0, 10));
   };
 
-  const handleConfirmSubPaid = (subId: string) => {
+  const handleConfirmSubPaid = async (subId: string) => {
     const sub = subscriptions.find(s => s.id === subId);
     if (!sub) return;
     addTransaction({ type: 'expense', amount: sub.amount, category: sub.category, description: `${sub.name} - subscription payment`, date: dueConfirmDate, accountId: sub.accountId, currency: sub.currency });
-    // Deduct from linked bank account
+    // Deduct from linked bank account (with currency conversion if needed)
     if (sub.accountId) {
       const acct = accounts.find(a => a.id === sub.accountId);
-      if (acct) updateAccount({ ...acct, balance: acct.balance - sub.amount });
+      if (acct) {
+        const acctCur = acct.currency || 'USD';
+        const subCur = sub.currency || 'USD';
+        const deductAmount = acctCur !== subCur ? await convertCurrency(sub.amount, subCur, acctCur) : sub.amount;
+        updateAccount({ ...acct, balance: acct.balance - deductAmount });
+      }
     }
     const nextDate = getNextDate(sub.nextBillingDate, sub.billingCycle);
     updateSubscription({ ...sub, nextBillingDate: nextDate });
@@ -227,18 +239,23 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const handleAcctSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!acctName || !acctBalance) return;
-    if (acctEditId) updateAccount({ id: acctEditId, name: acctName, type: acctType, balance: parseFloat(acctBalance), icon: acctIcon });
-    else addAccount({ name: acctName, type: acctType, balance: parseFloat(acctBalance), icon: acctIcon });
+    if (acctEditId) updateAccount({ id: acctEditId, name: acctName, type: acctType, balance: parseFloat(acctBalance), icon: acctIcon, currency: acctCurrency });
+    else addAccount({ name: acctName, type: acctType, balance: parseFloat(acctBalance), icon: acctIcon, currency: acctCurrency });
     resetAcctForm();
   };
-  const resetAcctForm = () => { setAcctName(''); setAcctBalance(''); setAcctType('checking'); setAcctIcon('🏦'); setAcctEditId(null); setAcctOpen(false); };
-  const startAcctEdit = (a: BankAccount) => { setAcctEditId(a.id); setAcctName(a.name); setAcctType(a.type); setAcctBalance(String(a.balance)); setAcctIcon(a.icon); setAcctOpen(true); };
+  const resetAcctForm = () => { setAcctName(''); setAcctBalance(''); setAcctType('checking'); setAcctIcon('🏦'); setAcctCurrency('USD'); setAcctEditId(null); setAcctOpen(false); };
+  const startAcctEdit = (a: BankAccount) => { setAcctEditId(a.id); setAcctName(a.name); setAcctType(a.type); setAcctBalance(String(a.balance)); setAcctIcon(a.icon); setAcctCurrency(a.currency || 'USD'); setAcctOpen(true); };
 
-  const handleTransfer = (e: React.FormEvent) => {
+  const handleTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!transferFrom || !transferTo || !transferAmount || transferFrom === transferTo) return;
-    transferFunds(transferFrom, transferTo, parseFloat(transferAmount), transferDesc || undefined, transferCategory);
-    setTransferFrom(''); setTransferTo(''); setTransferAmount(''); setTransferDesc(''); setTransferCategory('Transfer'); setTransferOpen(false);
+    const fromAcc = accounts.find(a => a.id === transferFrom);
+    const toAcc = accounts.find(a => a.id === transferTo);
+    if (!fromAcc || !toAcc) return;
+    const amt = parseFloat(transferAmount);
+    const finalConverted = (fromAcc.currency || 'USD') !== (toAcc.currency || 'USD') && convertedAmount ? convertedAmount : undefined;
+    transferFunds(transferFrom, transferTo, amt, transferDesc || undefined, transferCategory, finalConverted);
+    setTransferFrom(''); setTransferTo(''); setTransferAmount(''); setTransferDesc(''); setTransferCategory('Transfer'); setConvertedAmount(null); setTransferOpen(false);
   };
 
   return (
@@ -387,17 +404,46 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                   </div>
                 </DialogContent>
               </Dialog>
-              <Dialog open={transferOpen} onOpenChange={(v) => { if (!v) { setTransferFrom(''); setTransferTo(''); setTransferAmount(''); setTransferDesc(''); } setTransferOpen(v); }}>
+              <Dialog open={transferOpen} onOpenChange={(v) => { if (!v) { setTransferFrom(''); setTransferTo(''); setTransferAmount(''); setTransferDesc(''); setConvertedAmount(null); } setTransferOpen(v); }}>
                 <DialogTrigger asChild><Button variant="outline" size="sm" className="gap-1.5" disabled={accounts.length < 2}><ArrowLeftRight className="h-3.5 w-3.5" /> Transfer</Button></DialogTrigger>
                 <DialogContent>
                   <DialogHeader><DialogTitle>Transfer Funds</DialogTitle></DialogHeader>
                   <form onSubmit={handleTransfer} className="space-y-4">
-                    <div className="space-y-2"><Label>From</Label><Select value={transferFrom} onValueChange={setTransferFrom}><SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger><SelectContent>{accounts.filter(a => a.id !== transferTo).map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name} ({formatCurrency(a.balance)})</SelectItem>)}</SelectContent></Select></div>
-                    <div className="space-y-2"><Label>To</Label><Select value={transferTo} onValueChange={setTransferTo}><SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger><SelectContent>{accounts.filter(a => a.id !== transferFrom).map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name} ({formatCurrency(a.balance)})</SelectItem>)}</SelectContent></Select></div>
-                    <div className="space-y-2"><Label>Amount</Label><Input type="number" step="0.01" min="0.01" placeholder="0.00" value={transferAmount} onChange={e => setTransferAmount(e.target.value)} required /></div>
+                    <div className="space-y-2"><Label>From</Label><Select value={transferFrom} onValueChange={(v) => { setTransferFrom(v); setConvertedAmount(null); }}><SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger><SelectContent>{accounts.filter(a => a.id !== transferTo).map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name} ({a.currency || 'USD'} {formatCurrency(a.balance)})</SelectItem>)}</SelectContent></Select></div>
+                    <div className="space-y-2"><Label>To</Label><Select value={transferTo} onValueChange={(v) => { setTransferTo(v); setConvertedAmount(null); }}><SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger><SelectContent>{accounts.filter(a => a.id !== transferFrom).map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name} ({a.currency || 'USD'} {formatCurrency(a.balance)})</SelectItem>)}</SelectContent></Select></div>
+                    <div className="space-y-2"><Label>Amount</Label><Input type="number" step="0.01" min="0.01" placeholder="0.00" value={transferAmount} onChange={e => { setTransferAmount(e.target.value); setConvertedAmount(null); }} required /></div>
+                    {(() => {
+                      const fromAcc = accounts.find(a => a.id === transferFrom);
+                      const toAcc = accounts.find(a => a.id === transferTo);
+                      const fromCur = fromAcc?.currency || 'USD';
+                      const toCur = toAcc?.currency || 'USD';
+                      if (fromCur !== toCur && transferFrom && transferTo && transferAmount) {
+                        return (
+                          <div className="p-3 rounded-lg bg-muted/50 space-y-2">
+                            <p className="text-xs font-medium text-muted-foreground">💱 Currency Conversion: {fromCur} → {toCur}</p>
+                            {convertedAmount !== null ? (
+                              <p className="text-sm font-mono font-semibold">{formatCurrency(parseFloat(transferAmount))} {fromCur} = {formatCurrency(convertedAmount)} {toCur}</p>
+                            ) : (
+                              <Button type="button" variant="outline" size="sm" className="text-xs" disabled={isConverting} onClick={async () => {
+                                setIsConverting(true);
+                                const result = await convertCurrency(parseFloat(transferAmount), fromCur, toCur);
+                                setConvertedAmount(result);
+                                setIsConverting(false);
+                              }}>{isConverting ? 'Converting...' : 'Get Live Rate'}</Button>
+                            )}
+                          </div>
+                        );
+                      }
+                      return null;
+                    })()}
                     <div className="space-y-2"><Label>Category</Label><Select value={transferCategory} onValueChange={setTransferCategory}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Transfer">Transfer</SelectItem>{budgetCategories.map(c => <SelectItem key={c.id} value={c.name}>{c.icon} {c.name}</SelectItem>)}</SelectContent></Select></div>
                     <div className="space-y-2"><Label>Note (optional)</Label><Input placeholder="e.g., Rent money" value={transferDesc} onChange={e => setTransferDesc(e.target.value)} /></div>
-                    <Button type="submit" className="w-full" disabled={!transferFrom || !transferTo || !transferAmount || transferFrom === transferTo}>Transfer Funds</Button>
+                    {(() => {
+                      const fromAcc = accounts.find(a => a.id === transferFrom);
+                      const toAcc = accounts.find(a => a.id === transferTo);
+                      const needsConversion = (fromAcc?.currency || 'USD') !== (toAcc?.currency || 'USD');
+                      return <Button type="submit" className="w-full" disabled={!transferFrom || !transferTo || !transferAmount || transferFrom === transferTo || (needsConversion && convertedAmount === null)}>Transfer Funds</Button>;
+                    })()}
                   </form>
                 </DialogContent>
               </Dialog>
@@ -407,8 +453,11 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                   <DialogHeader><DialogTitle>{acctEditId ? 'Edit' : 'New'} Account</DialogTitle></DialogHeader>
                   <form onSubmit={handleAcctSubmit} className="space-y-4">
                     <div className="space-y-2"><Label>Icon</Label><BudgetEmojiPicker value={acctIcon} onChange={setAcctIcon} /></div>
-                    <div className="space-y-2"><Label>Account Name</Label><Input value={acctName} onChange={e => setAcctName(e.target.value)} placeholder="e.g., Bills Account" required /></div>
-                    <div className="space-y-2"><Label>Type</Label><Select value={acctType} onValueChange={setAcctType}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{accountTypes.map(t => <SelectItem key={t.value} value={t.value}>{t.icon} {t.label}</SelectItem>)}</SelectContent></Select></div>
+                    <div className="space-y-2"><Label>Account Name</Label><Input value={acctName} onChange={e => setAcctName(e.target.value)} placeholder="e.g., Wise USD" required /></div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-2"><Label>Type</Label><Select value={acctType} onValueChange={setAcctType}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{accountTypes.map(t => <SelectItem key={t.value} value={t.value}>{t.icon} {t.label}</SelectItem>)}</SelectContent></Select></div>
+                      <div className="space-y-2"><Label>Currency</Label><Select value={acctCurrency} onValueChange={(v) => setAcctCurrency(v as Currency)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent></Select></div>
+                    </div>
                     <div className="space-y-2"><Label>Balance</Label><Input type="number" step="0.01" value={acctBalance} onChange={e => setAcctBalance(e.target.value)} placeholder="0.00" required /></div>
                     <Button type="submit" className="w-full">{acctEditId ? 'Update' : 'Add'} Account</Button>
                   </form>
@@ -425,7 +474,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                   <span className="text-xl">{a.icon}</span>
                   <div>
                     <p className="text-sm font-medium flex items-center gap-1.5">{a.name}{a.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
-                    <p className="text-xs text-muted-foreground capitalize">{a.type}</p>
+                    <p className="text-xs text-muted-foreground capitalize">{a.type} · {a.currency || 'USD'}</p>
                     {accountSpendingMap[a.id] > 0 && <p className="text-xs text-loss font-medium">Spent: {formatCurrency(accountSpendingMap[a.id])}</p>}
                   </div>
                 </div>

@@ -154,6 +154,7 @@ export type Database = {
         Row: {
           balance: number
           created_at: string
+          currency: string
           icon: string
           id: string
           locked: boolean
@@ -165,6 +166,7 @@ export type Database = {
         Insert: {
           balance?: number
           created_at?: string
+          currency?: string
           icon?: string
           id?: string
           locked?: boolean
@@ -176,6 +178,7 @@ export type Database = {
         Update: {
           balance?: number
           created_at?: string
+          currency?: string
           icon?: string
           id?: string
           locked?: boolean
