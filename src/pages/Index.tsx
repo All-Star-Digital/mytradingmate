@@ -201,6 +201,7 @@ const Index = () => {
           <p className="text-muted-foreground text-center max-w-md">You Need To Upgrade For This Section</p>
         </div>
       );
+      case "budget-setup": return <BudgetView initialTab="setup" />;
       case "budget-dashboard": return <BudgetView initialTab="dashboard" />;
       case "budget-budget": return <BudgetView initialTab="budget" />;
       case "budget-subscriptions": return <BudgetView initialTab="subscriptions" />;
