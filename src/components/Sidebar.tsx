@@ -289,16 +289,6 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   <span>My Budget Setup</span>
                 </button>
                 <button
-                  onClick={() => handleTabChange("budget-myaccounts")}
-                  className={cn(
-                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-                    activeTab === "budget-myaccounts" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
-                  )}
-                >
-                  <Wallet className="w-3.5 h-3.5 shrink-0" />
-                  <span>My Accounts</span>
-                </button>
-                <button
                   onClick={() => handleTabChange("budget-budget")}
                   className={cn(
                     "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
