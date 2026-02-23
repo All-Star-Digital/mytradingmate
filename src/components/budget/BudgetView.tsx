@@ -10,12 +10,13 @@ import BudgetMyAccounts from '@/components/budget/BudgetMyAccounts';
 interface BudgetViewProps {
   initialTab?: string;
   autoAddTransaction?: boolean;
+  onNavigate?: (tab: string) => void;
 }
 
-export default function BudgetView({ initialTab = 'dashboard', autoAddTransaction = false }: BudgetViewProps) {
+export default function BudgetView({ initialTab = 'dashboard', autoAddTransaction = false, onNavigate }: BudgetViewProps) {
   const renderTab = () => {
     switch (initialTab) {
-      case 'setup': return <BudgetSetupWizard />;
+      case 'setup': return <BudgetSetupWizard onNavigate={onNavigate} />;
       case 'my-accounts': return <BudgetMyAccounts />;
       case 'dashboard': return <DashboardTab />;
       case 'budget': return <BudgetTab autoAddTransaction={autoAddTransaction} />;
