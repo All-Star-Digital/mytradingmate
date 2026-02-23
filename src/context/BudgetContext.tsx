@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
-import { Transaction, BudgetCategory, Debt, FinancialGoal, BankAccount, Subscription, RecurringIncome } from '@/types/budget';
+import { Transaction, BudgetCategory, Debt, FinancialGoal, BankAccount, Subscription, RecurringIncome, BillingCycle } from '@/types/budget';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -11,6 +11,7 @@ interface BudgetContextType {
   goals: FinancialGoal[];
   accounts: BankAccount[];
   subscriptions: Subscription[];
+  people: { id: string; name: string; relationship: string }[];
   subscriptionCategories: string[];
   incomeCategories: string[];
   recurringIncomes: RecurringIncome[];
@@ -46,6 +47,7 @@ interface BudgetContextType {
   addAccountType: (t: { value: string; label: string; icon: string }) => void;
   updateAccountType: (oldValue: string, t: { value: string; label: string; icon: string }) => void;
   deleteAccountType: (value: string) => void;
+  addPerson: (p: { name: string; relationship: string }) => void;
 }
 
 const BudgetContext = createContext<BudgetContextType | null>(null);
@@ -75,6 +77,7 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
   const [incomeCategories, setIncomeCategories] = useState<string[]>(defaultIncomeCategories);
   const [recurringIncomes, setRecurringIncomes] = useState<RecurringIncome[]>([]);
   const [accountTypes, setAccountTypes] = useState<{ value: string; label: string; icon: string }[]>(defaultAccountTypes);
+  const [people, setPeople] = useState<{ id: string; name: string; relationship: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [settingsId, setSettingsId] = useState<string | null>(null);
 
@@ -83,7 +86,7 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
     if (!userId) { setLoading(false); return; }
     setLoading(true);
     try {
-      const [txRes, catRes, debtRes, goalRes, accRes, subRes, riRes, settRes] = await Promise.all([
+      const [txRes, catRes, debtRes, goalRes, accRes, subRes, riRes, settRes, peopleRes] = await Promise.all([
         supabase.from('budget_transactions').select('*').eq('user_id', userId).order('date', { ascending: false }),
         supabase.from('budget_categories').select('*').eq('user_id', userId),
         supabase.from('budget_debts').select('*').eq('user_id', userId),
@@ -92,17 +95,19 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
         supabase.from('budget_subscriptions').select('*').eq('user_id', userId),
         supabase.from('budget_recurring_incomes').select('*').eq('user_id', userId),
         supabase.from('budget_user_settings').select('*').eq('user_id', userId).maybeSingle(),
+        supabase.from('budget_people').select('*').eq('user_id', userId),
       ]);
 
       if (txRes.data) setTransactions(txRes.data.map(r => ({
         id: r.id, type: r.type as 'income' | 'expense', amount: Number(r.amount),
         category: r.category, description: r.description, date: r.date, accountId: r.budget_account_id || undefined,
-        currency: (r as any).currency || 'USD',
+        currency: (r as any).currency || 'USD', personId: (r as any).person_id || undefined,
       })));
-      if (catRes.data) setBudgetCategories(catRes.data.map(r => ({ id: r.id, name: r.name, budgeted: Number(r.budgeted), icon: r.icon, currency: (r as any).currency || 'USD', accountId: (r as any).account_id || undefined, dueDate: (r as any).due_date ?? null, isRecurring: (r as any).is_recurring ?? false, locked: (r as any).locked ?? true })));
-      if (debtRes.data) setDebts(debtRes.data.map(r => ({ id: r.id, name: r.name, balance: Number(r.balance), minimumPayment: Number(r.minimum_payment), interestRate: Number(r.interest_rate), currency: (r as any).currency || 'USD', locked: (r as any).locked ?? true })));
+      if (catRes.data) setBudgetCategories(catRes.data.map(r => ({ id: r.id, name: r.name, budgeted: Number(r.budgeted), icon: r.icon, currency: (r as any).currency || 'USD', accountId: (r as any).account_id || undefined, dueDate: (r as any).due_date ?? null, isRecurring: (r as any).is_recurring ?? false, locked: (r as any).locked ?? true, paymentFrequency: (r as any).payment_frequency || 'monthly', nextPaymentDate: (r as any).next_payment_date || undefined, personId: (r as any).person_id || undefined })));
+      if (debtRes.data) setDebts(debtRes.data.map(r => ({ id: r.id, name: r.name, balance: Number(r.balance), minimumPayment: Number(r.minimum_payment), interestRate: Number(r.interest_rate), currency: (r as any).currency || 'USD', locked: (r as any).locked ?? true, personId: (r as any).person_id || undefined })));
       if (goalRes.data) setGoals(goalRes.data.map(r => ({ id: r.id, name: r.name, icon: r.icon, targetAmount: Number(r.target_amount), savedAmount: Number(r.saved_amount), deadline: r.deadline || undefined, color: r.color, currency: (r as any).currency || 'USD', locked: (r as any).locked ?? true })));
-      if (accRes.data) setAccounts(accRes.data.map(r => ({ id: r.id, name: r.name, type: r.type, balance: Number(r.balance), icon: r.icon })));
+      if (accRes.data) setAccounts(accRes.data.map(r => ({ id: r.id, name: r.name, type: r.type, balance: Number(r.balance), icon: r.icon, locked: (r as any).locked ?? false })));
+      if (peopleRes.data) setPeople(peopleRes.data.map(r => ({ id: r.id, name: r.name, relationship: r.relationship })));
       if (subRes.data) setSubscriptions(subRes.data.map(r => ({
         id: r.id, name: r.name, amount: Number(r.amount), billingCycle: r.billing_cycle as any,
         category: r.category, icon: r.icon, nextBillingDate: r.next_billing_date,
@@ -147,9 +152,9 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
     const { data } = await supabase.from('budget_transactions').insert({
       user_id: userId, type: t.type, amount: t.amount, category: t.category,
       description: t.description, date: t.date, budget_account_id: t.accountId || null,
-      currency: t.currency || 'USD',
+      currency: t.currency || 'USD', person_id: t.personId || null,
     } as any).select().single();
-    if (data) setTransactions(prev => [{ id: data.id, type: data.type as any, amount: Number(data.amount), category: data.category, description: data.description, date: data.date, accountId: data.budget_account_id || undefined, currency: (data as any).currency || 'USD' }, ...prev]);
+    if (data) setTransactions(prev => [{ id: data.id, type: data.type as any, amount: Number(data.amount), category: data.category, description: data.description, date: data.date, accountId: data.budget_account_id || undefined, currency: (data as any).currency || 'USD', personId: (data as any).person_id || undefined }, ...prev]);
   };
   const deleteTransaction = async (id: string) => {
     await supabase.from('budget_transactions').delete().eq('id', id);
@@ -159,11 +164,11 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
   // --- Budget Categories ---
   const addBudgetCategory = async (c: Omit<BudgetCategory, 'id'>) => {
     if (!userId) return;
-    const { data } = await supabase.from('budget_categories').insert({ user_id: userId, name: c.name, budgeted: c.budgeted, icon: c.icon, currency: c.currency || 'USD', account_id: c.accountId || null, due_date: c.dueDate ?? null, is_recurring: c.isRecurring ?? false, locked: true } as any).select().single();
-    if (data) setBudgetCategories(prev => [...prev, { id: data.id, name: data.name, budgeted: Number(data.budgeted), icon: data.icon, currency: (data as any).currency || 'USD', accountId: (data as any).account_id || undefined, dueDate: (data as any).due_date ?? null, isRecurring: (data as any).is_recurring ?? false, locked: true }]);
+    const { data } = await supabase.from('budget_categories').insert({ user_id: userId, name: c.name, budgeted: c.budgeted, icon: c.icon, currency: c.currency || 'USD', account_id: c.accountId || null, due_date: c.dueDate ?? null, is_recurring: c.isRecurring ?? false, locked: true, payment_frequency: c.paymentFrequency || 'monthly', next_payment_date: c.nextPaymentDate || null, person_id: c.personId || null } as any).select().single();
+    if (data) setBudgetCategories(prev => [...prev, { id: data.id, name: data.name, budgeted: Number(data.budgeted), icon: data.icon, currency: (data as any).currency || 'USD', accountId: (data as any).account_id || undefined, dueDate: (data as any).due_date ?? null, isRecurring: (data as any).is_recurring ?? false, locked: true, paymentFrequency: (data as any).payment_frequency || 'monthly', nextPaymentDate: (data as any).next_payment_date || undefined, personId: (data as any).person_id || undefined }]);
   };
   const updateBudgetCategory = async (c: BudgetCategory) => {
-    await supabase.from('budget_categories').update({ name: c.name, budgeted: c.budgeted, icon: c.icon, currency: c.currency || 'USD', account_id: c.accountId || null, due_date: c.dueDate ?? null, is_recurring: c.isRecurring ?? false, locked: c.locked ?? true } as any).eq('id', c.id);
+    await supabase.from('budget_categories').update({ name: c.name, budgeted: c.budgeted, icon: c.icon, currency: c.currency || 'USD', account_id: c.accountId || null, due_date: c.dueDate ?? null, is_recurring: c.isRecurring ?? false, locked: c.locked ?? true, payment_frequency: c.paymentFrequency || 'monthly', next_payment_date: c.nextPaymentDate || null, person_id: c.personId || null } as any).eq('id', c.id);
     setBudgetCategories(prev => prev.map(x => x.id === c.id ? c : x));
   };
   const deleteBudgetCategory = async (id: string) => {
@@ -174,11 +179,11 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
   // --- Debts ---
   const addDebt = async (d: Omit<Debt, 'id'>) => {
     if (!userId) return;
-    const { data } = await supabase.from('budget_debts').insert({ user_id: userId, name: d.name, balance: d.balance, minimum_payment: d.minimumPayment, interest_rate: d.interestRate, currency: d.currency || 'USD', locked: true } as any).select().single();
-    if (data) setDebts(prev => [...prev, { id: data.id, name: data.name, balance: Number(data.balance), minimumPayment: Number(data.minimum_payment), interestRate: Number(data.interest_rate), currency: (data as any).currency || 'USD', locked: true }]);
+    const { data } = await supabase.from('budget_debts').insert({ user_id: userId, name: d.name, balance: d.balance, minimum_payment: d.minimumPayment, interest_rate: d.interestRate, currency: d.currency || 'USD', locked: true, person_id: d.personId || null } as any).select().single();
+    if (data) setDebts(prev => [...prev, { id: data.id, name: data.name, balance: Number(data.balance), minimumPayment: Number(data.minimum_payment), interestRate: Number(data.interest_rate), currency: (data as any).currency || 'USD', locked: true, personId: (data as any).person_id || undefined }]);
   };
   const updateDebt = async (d: Debt) => {
-    await supabase.from('budget_debts').update({ name: d.name, balance: d.balance, minimum_payment: d.minimumPayment, interest_rate: d.interestRate, currency: d.currency || 'USD', locked: d.locked ?? true } as any).eq('id', d.id);
+    await supabase.from('budget_debts').update({ name: d.name, balance: d.balance, minimum_payment: d.minimumPayment, interest_rate: d.interestRate, currency: d.currency || 'USD', locked: d.locked ?? true, person_id: d.personId || null } as any).eq('id', d.id);
     setDebts(prev => prev.map(x => x.id === d.id ? d : x));
   };
   const deleteDebt = async (id: string) => {
@@ -208,11 +213,11 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
   // --- Accounts ---
   const addAccount = async (a: Omit<BankAccount, 'id'>) => {
     if (!userId) return;
-    const { data } = await supabase.from('budget_bank_accounts').insert({ user_id: userId, name: a.name, type: a.type, balance: a.balance, icon: a.icon }).select().single();
-    if (data) setAccounts(prev => [...prev, { id: data.id, name: data.name, type: data.type, balance: Number(data.balance), icon: data.icon }]);
+    const { data } = await supabase.from('budget_bank_accounts').insert({ user_id: userId, name: a.name, type: a.type, balance: a.balance, icon: a.icon, locked: false } as any).select().single();
+    if (data) setAccounts(prev => [...prev, { id: data.id, name: data.name, type: data.type, balance: Number(data.balance), icon: data.icon, locked: false }]);
   };
   const updateAccount = async (a: BankAccount) => {
-    await supabase.from('budget_bank_accounts').update({ name: a.name, type: a.type, balance: a.balance, icon: a.icon }).eq('id', a.id);
+    await supabase.from('budget_bank_accounts').update({ name: a.name, type: a.type, balance: a.balance, icon: a.icon, locked: a.locked ?? false } as any).eq('id', a.id);
     setAccounts(prev => prev.map(x => x.id === a.id ? a : x));
   };
   const deleteAccount = async (id: string) => {
@@ -256,20 +261,20 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
       user_id: userId, name: s.name, amount: s.amount, billing_cycle: s.billingCycle,
       category: s.category, icon: s.icon, next_billing_date: s.nextBillingDate,
       budget_account_id: s.accountId || null, active: s.active, currency: s.currency,
-      locked: true,
+      locked: true, person_id: s.personId || null,
     } as any).select().single();
     if (data) setSubscriptions(prev => [...prev, {
       id: data.id, name: data.name, amount: Number(data.amount), billingCycle: data.billing_cycle as any,
       category: data.category, icon: data.icon, nextBillingDate: data.next_billing_date,
       accountId: data.budget_account_id || undefined, active: data.active, currency: data.currency as any,
-      locked: true,
+      locked: true, personId: (data as any).person_id || undefined,
     }]);
   };
   const updateSubscription = async (s: Subscription) => {
     await supabase.from('budget_subscriptions').update({
       name: s.name, amount: s.amount, billing_cycle: s.billingCycle, category: s.category,
       icon: s.icon, next_billing_date: s.nextBillingDate, budget_account_id: s.accountId || null,
-      active: s.active, currency: s.currency, locked: s.locked ?? true,
+      active: s.active, currency: s.currency, locked: s.locked ?? true, person_id: s.personId || null,
     } as any).eq('id', s.id);
     setSubscriptions(prev => prev.map(x => x.id === s.id ? s : x));
   };
@@ -361,10 +366,17 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
     await updateSettings({ account_types: updated });
   };
 
+  // --- People ---
+  const addPerson = async (p: { name: string; relationship: string }) => {
+    if (!userId) return;
+    const { data } = await supabase.from('budget_people').insert({ user_id: userId, name: p.name, relationship: p.relationship }).select().single();
+    if (data) setPeople(prev => [...prev, { id: data.id, name: data.name, relationship: data.relationship }]);
+  };
+
   return (
     <BudgetContext.Provider value={{
       transactions, budgetCategories, debts, extraPayment, goals, accounts, subscriptions,
-      subscriptionCategories, incomeCategories, recurringIncomes, accountTypes, loading,
+      people, subscriptionCategories, incomeCategories, recurringIncomes, accountTypes, loading,
       addTransaction, deleteTransaction,
       addBudgetCategory, updateBudgetCategory, deleteBudgetCategory,
       addDebt, updateDebt, deleteDebt, setExtraPayment,
@@ -375,6 +387,7 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
       addIncomeCategory, deleteIncomeCategory,
       addRecurringIncome, updateRecurringIncome, deleteRecurringIncome,
       addAccountType, updateAccountType, deleteAccountType,
+      addPerson,
     }}>
       {children}
     </BudgetContext.Provider>

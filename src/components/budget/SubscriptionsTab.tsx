@@ -12,6 +12,7 @@ import { Subscription, BillingCycle, Currency, BILLING_CYCLES, CURRENCIES } from
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { useDisplayName } from '@/hooks/useDisplayName';
+import PersonPicker from '@/components/budget/PersonPicker';
 
 const formatAmount = (n: number, currency: Currency = 'USD') =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(n);
@@ -33,7 +34,7 @@ function getDaysUntil(dateStr: string): number {
 }
 
 export default function SubscriptionsTab() {
-  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory } = useBudget();
+  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory, people } = useBudget();
   const displayName = useDisplayName();
   const { toast } = useToast();
 
@@ -47,6 +48,7 @@ export default function SubscriptionsTab() {
   const [nextBillingDate, setNextBillingDate] = useState(new Date().toISOString().slice(0, 10));
   const [accountId, setAccountId] = useState('');
   const [currency, setCurrency] = useState<Currency>('USD');
+  const [personId, setPersonId] = useState('');
 
   const [catOpen, setCatOpen] = useState(false);
   const [newCatName, setNewCatName] = useState('');
@@ -83,13 +85,13 @@ export default function SubscriptionsTab() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !amount || !category) return;
-    const data = { name, amount: parseFloat(amount), billingCycle, category, icon, nextBillingDate, accountId: accountId || undefined, active: true, currency };
+    const data = { name, amount: parseFloat(amount), billingCycle, category, icon, nextBillingDate, accountId: accountId || undefined, active: true, currency, personId: personId && personId !== 'none' ? personId : undefined };
     if (editId) updateSubscription({ ...data, id: editId, active: subscriptions.find(s => s.id === editId)?.active ?? true });
     else addSubscription(data);
     resetForm();
   };
-  const resetForm = () => { setName(''); setAmount(''); setBillingCycle('monthly'); setCategory(''); setIcon('📺'); setNextBillingDate(new Date().toISOString().slice(0, 10)); setAccountId(''); setCurrency('USD'); setEditId(null); setOpen(false); };
-  const startEdit = (s: Subscription) => { setEditId(s.id); setName(s.name); setAmount(String(s.amount)); setBillingCycle(s.billingCycle); setCategory(s.category); setIcon(s.icon); setNextBillingDate(s.nextBillingDate); setAccountId(s.accountId || ''); setCurrency(s.currency || 'USD'); setOpen(true); };
+  const resetForm = () => { setName(''); setAmount(''); setBillingCycle('monthly'); setCategory(''); setIcon('📺'); setNextBillingDate(new Date().toISOString().slice(0, 10)); setAccountId(''); setCurrency('USD'); setPersonId(''); setEditId(null); setOpen(false); };
+  const startEdit = (s: Subscription) => { setEditId(s.id); setName(s.name); setAmount(String(s.amount)); setBillingCycle(s.billingCycle); setCategory(s.category); setIcon(s.icon); setNextBillingDate(s.nextBillingDate); setAccountId(s.accountId || ''); setCurrency(s.currency || 'USD'); setPersonId(s.personId || ''); setOpen(true); };
   const toggleActive = (s: Subscription) => updateSubscription({ ...s, active: !s.active });
   const handleAddCategory = () => { if (!newCatName.trim()) return; addSubscriptionCategory(newCatName.trim()); setNewCatName(''); };
   const handleUpdateCategory = (oldName: string) => { if (!editCatName.trim()) return; updateSubscriptionCategory(oldName, editCatName.trim()); setEditingCat(null); setEditCatName(''); };
@@ -158,6 +160,7 @@ export default function SubscriptionsTab() {
                 {accounts.length > 0 && (
                   <div className="space-y-2"><Label>Linked Account (optional)</Label><Select value={accountId} onValueChange={setAccountId}><SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger><SelectContent>{accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}</SelectContent></Select></div>
                 )}
+                <PersonPicker value={personId} onChange={setPersonId} />
                 <Button type="submit" className="w-full">{editId ? 'Update' : 'Add'} Subscription</Button>
               </form>
             </DialogContent>
