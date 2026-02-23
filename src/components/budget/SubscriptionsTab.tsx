@@ -35,10 +35,11 @@ function getDaysUntil(dateStr: string): number {
 }
 
 export default function SubscriptionsTab() {
-  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory, people, addTransaction } = useBudget();
+  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory, people, addTransaction, updateAccount } = useBudget();
   const displayName = useDisplayName();
   const { toast } = useToast();
   const [confirmSubId, setConfirmSubId] = useState<string | null>(null);
+  const [confirmSubDate, setConfirmSubDate] = useState(new Date().toISOString().slice(0, 10));
 
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -111,11 +112,17 @@ export default function SubscriptionsTab() {
   const handleConfirmSubPaid = (subId: string) => {
     const sub = subscriptions.find(s => s.id === subId);
     if (!sub) return;
-    addTransaction({ type: 'expense', amount: sub.amount, category: sub.category, description: `${sub.name} - subscription payment`, date: new Date().toISOString().split('T')[0], accountId: sub.accountId, currency: sub.currency });
+    addTransaction({ type: 'expense', amount: sub.amount, category: sub.category, description: `${sub.name} - subscription payment`, date: confirmSubDate, accountId: sub.accountId, currency: sub.currency });
+    // Deduct from linked bank account
+    if (sub.accountId) {
+      const acct = accounts.find(a => a.id === sub.accountId);
+      if (acct) updateAccount({ ...acct, balance: acct.balance - sub.amount });
+    }
     const nextDate = getNextDate(sub.nextBillingDate, sub.billingCycle);
     updateSubscription({ ...sub, nextBillingDate: nextDate });
-    toast({ title: '✅ Payment recorded', description: `${sub.name} marked as paid. Next due: ${nextDate}` });
+    toast({ title: '✅ Payment recorded', description: `${sub.name} marked as paid on ${confirmSubDate}. Next due: ${nextDate}` });
     setConfirmSubId(null);
+    setConfirmSubDate(new Date().toISOString().slice(0, 10));
   };
   const handleAddCategory = () => { if (!newCatName.trim()) return; addSubscriptionCategory(newCatName.trim()); setNewCatName(''); };
   const handleUpdateCategory = (oldName: string) => { if (!editCatName.trim()) return; updateSubscriptionCategory(oldName, editCatName.trim()); setEditingCat(null); setEditCatName(''); };
@@ -254,13 +261,18 @@ export default function SubscriptionsTab() {
       <Dialog open={!!confirmSubId} onOpenChange={(v) => { if (!v) setConfirmSubId(null); }}>
         <DialogContent>
           <DialogHeader><DialogTitle>Confirm Payment</DialogTitle></DialogHeader>
-          {(() => { const sub = subscriptions.find(s => s.id === confirmSubId); if (!sub) return null; return (
+          {(() => { const sub = subscriptions.find(s => s.id === confirmSubId); if (!sub) return null; const linkedAcct = sub.accountId ? accounts.find(a => a.id === sub.accountId) : null; return (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">Has <strong>{sub.name}</strong> ({formatAmount(sub.amount, sub.currency)}) been paid?</p>
+              <div className="space-y-2">
+                <Label>Payment Date</Label>
+                <Input type="date" value={confirmSubDate} onChange={e => setConfirmSubDate(e.target.value)} />
+              </div>
+              {linkedAcct && <p className="text-xs text-muted-foreground">💳 {linkedAcct.icon} {linkedAcct.name} balance will be updated ({formatAmount(linkedAcct.balance, sub.currency)} → {formatAmount(linkedAcct.balance - sub.amount, sub.currency)})</p>}
               <p className="text-xs text-muted-foreground">Next payment date will auto-advance to the next {sub.billingCycle} cycle.</p>
               <div className="flex gap-2">
                 <Button className="flex-1 gap-2" onClick={() => handleConfirmSubPaid(sub.id)}><CheckCircle2 className="h-4 w-4" /> Yes, Mark as Paid</Button>
-                <Button variant="outline" className="flex-1" onClick={() => setConfirmSubId(null)}>Not Yet</Button>
+                <Button variant="outline" className="flex-1" onClick={() => { setConfirmSubId(null); setConfirmSubDate(new Date().toISOString().slice(0, 10)); }}>Not Yet</Button>
               </div>
             </div>
           ); })()}

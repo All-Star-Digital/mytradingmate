@@ -26,7 +26,7 @@ const COLORS = [
 ];
 
 export default function GoalsTab() {
-  const { goals, addGoal, updateGoal, deleteGoal, addTransaction, addBudgetCategory, budgetCategories } = useBudget();
+  const { goals, addGoal, updateGoal, deleteGoal, addTransaction, addBudgetCategory, budgetCategories, accounts, updateAccount } = useBudget();
   const displayName = useDisplayName();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -41,11 +41,13 @@ export default function GoalsTab() {
   const [goalCurrency, setGoalCurrency] = useState<Currency>('USD');
   const [addFundsGoalId, setAddFundsGoalId] = useState<string | null>(null);
   const [fundsAmount, setFundsAmount] = useState('');
+  const [fundsAccountId, setFundsAccountId] = useState('');
   const [fundsIsRecurring, setFundsIsRecurring] = useState(false);
   const [fundsFrequency, setFundsFrequency] = useState<BillingCycle>('monthly');
   const [fundsNextDate, setFundsNextDate] = useState(new Date().toISOString().slice(0, 10));
   const [confirmFundsGoalId, setConfirmFundsGoalId] = useState<string | null>(null);
   const [pendingFundsAmount, setPendingFundsAmount] = useState(0);
+  const [pendingFundsAccountId, setPendingFundsAccountId] = useState('');
   const [pendingFundsRecurring, setPendingFundsRecurring] = useState(false);
   const [pendingFundsFrequency, setPendingFundsFrequency] = useState<BillingCycle>('monthly');
   const [pendingFundsNextDate, setPendingFundsNextDate] = useState('');
@@ -67,6 +69,7 @@ export default function GoalsTab() {
     if (!addFundsGoalId || !fundsAmount) return;
     // Stage for confirmation
     setPendingFundsAmount(parseFloat(fundsAmount));
+    setPendingFundsAccountId(fundsAccountId && fundsAccountId !== 'none' ? fundsAccountId : '');
     setPendingFundsRecurring(fundsIsRecurring);
     setPendingFundsFrequency(fundsFrequency);
     setPendingFundsNextDate(fundsNextDate);
@@ -81,7 +84,7 @@ export default function GoalsTab() {
     // Update goal saved amount
     updateGoal({ ...goal, savedAmount: goal.savedAmount + pendingFundsAmount });
 
-    // Log as income transaction
+    // Log as expense transaction
     addTransaction({
       type: 'expense',
       amount: pendingFundsAmount,
@@ -89,7 +92,14 @@ export default function GoalsTab() {
       description: `${goal.name} - goal contribution`,
       date: new Date().toISOString().split('T')[0],
       currency: goal.currency,
+      accountId: pendingFundsAccountId || undefined,
     });
+
+    // Deduct from linked bank account
+    if (pendingFundsAccountId) {
+      const acct = accounts.find(a => a.id === pendingFundsAccountId);
+      if (acct) updateAccount({ ...acct, balance: acct.balance - pendingFundsAmount });
+    }
 
     // If recurring, create a budget category for tracking
     if (pendingFundsRecurring) {
@@ -113,6 +123,7 @@ export default function GoalsTab() {
     setConfirmFundsGoalId(null);
     setAddFundsGoalId(null);
     setFundsAmount('');
+    setFundsAccountId('');
     setFundsIsRecurring(false);
     setFundsFrequency('monthly');
     setFundsNextDate(new Date().toISOString().slice(0, 10));
@@ -208,6 +219,15 @@ export default function GoalsTab() {
                     {addFundsGoalId === goal.id ? (
                       <form onSubmit={handleAddFunds} className="space-y-2">
                         <Input type="number" step="0.01" min="0.01" placeholder="Amount" value={fundsAmount} onChange={e => setFundsAmount(e.target.value)} className="h-8 text-sm" autoFocus />
+                        {accounts.length > 0 && (
+                          <Select value={fundsAccountId} onValueChange={setFundsAccountId}>
+                            <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Deduct from account (optional)" /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">No account</SelectItem>
+                              {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        )}
                         <div className="flex items-center space-x-2 p-2 rounded-lg bg-muted/50">
                           <Checkbox id={`funds-recurring-${goal.id}`} checked={fundsIsRecurring} onCheckedChange={(v) => setFundsIsRecurring(v === true)} />
                           <label htmlFor={`funds-recurring-${goal.id}`} className="text-xs font-medium leading-none cursor-pointer">Set as recurring contribution</label>
@@ -227,7 +247,7 @@ export default function GoalsTab() {
                         </div>
                       </form>
                     ) : (
-                      <Button variant="outline" size="sm" className="w-full gap-2 h-8 text-xs" onClick={() => { setAddFundsGoalId(goal.id); setFundsAmount(''); setFundsIsRecurring(false); setFundsNextDate(new Date().toISOString().slice(0, 10)); }}><DollarSign className="h-3 w-3" /> Add Funds</Button>
+                      <Button variant="outline" size="sm" className="w-full gap-2 h-8 text-xs" onClick={() => { setAddFundsGoalId(goal.id); setFundsAmount(''); setFundsAccountId(''); setFundsIsRecurring(false); setFundsNextDate(new Date().toISOString().slice(0, 10)); }}><DollarSign className="h-3 w-3" /> Add Funds</Button>
                     )}
                   </div>
                 )}
@@ -260,6 +280,7 @@ export default function GoalsTab() {
                 <p className="text-sm text-muted-foreground">
                   Add <strong>{formatCurrencyAmount(pendingFundsAmount, goal.currency)}</strong> to <strong>{goal.icon} {goal.name}</strong>?
                 </p>
+                {(() => { const acct = pendingFundsAccountId ? accounts.find(a => a.id === pendingFundsAccountId) : null; return acct ? <p className="text-xs text-muted-foreground">💳 {acct.icon} {acct.name} balance will be updated ({formatCurrencyAmount(acct.balance, goal.currency)} → {formatCurrencyAmount(acct.balance - pendingFundsAmount, goal.currency)})</p> : null; })()}
                 {pendingFundsRecurring && (
                   <div className="p-3 rounded-lg bg-muted/50">
                     <p className="text-xs text-muted-foreground">
