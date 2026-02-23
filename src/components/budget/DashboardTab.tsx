@@ -1,6 +1,6 @@
 import { useBudget } from '@/context/BudgetContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TrendingUp, TrendingDown, Wallet, PiggyBank, Target, CreditCard, CalendarClock, Snowflake, ArrowRight } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, PiggyBank, Target, CreditCard, CalendarClock, Snowflake, ArrowRight, Landmark } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import AffirmationCard from '@/components/budget/AffirmationCard';
 import {
@@ -10,7 +10,7 @@ import {
 } from 'recharts';
 import { useMemo } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { CURRENCIES } from '@/types/budget';
+import { CURRENCIES, BILLING_CYCLES } from '@/types/budget';
 import { useDisplayName } from '@/hooks/useDisplayName';
 
 const formatCurrency = (n: number) =>
@@ -81,14 +81,46 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
 
   const totalMonthlySubscriptions = subscriptionsByCategory.reduce((s, c) => s + c.value, 0);
 
-  const upcomingSubs = useMemo(() => {
+  // Recurring categories donut data
+  const recurringCategoriesData = useMemo(() => {
+    const recurring = budgetCategories.filter(c => c.isRecurring && !c.paused);
+    const map: Record<string, number> = {};
+    recurring.forEach(c => {
+      const monthly = getMonthlyAmount(c.budgeted, c.paymentFrequency || 'monthly');
+      const label = BILLING_CYCLES.find(b => b.value === c.paymentFrequency)?.label || 'Monthly';
+      const key = `${c.name}`;
+      map[key] = (map[key] || 0) + monthly;
+    });
+    return Object.entries(map).map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 })).sort((a, b) => b.value - a.value);
+  }, [budgetCategories]);
+
+  const totalMonthlyRecurring = recurringCategoriesData.reduce((s, c) => s + c.value, 0);
+
+  // Upcoming payments: combine subscriptions + recurring categories + goal recurring payments
+  const upcomingPayments = useMemo(() => {
     const today = new Date(); today.setHours(0, 0, 0, 0);
-    return subscriptions.filter(s => s.active).map(s => {
+    const items: { id: string; name: string; icon: string; category: string; billingCycle: string; amount: number; currency: string; diffDays: number; source: string }[] = [];
+
+    // Subscriptions
+    subscriptions.filter(s => s.active).forEach(s => {
       const next = new Date(s.nextBillingDate);
       const diffDays = Math.ceil((next.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-      return { ...s, diffDays };
-    }).filter(s => s.diffDays >= 0 && s.diffDays <= 14).sort((a, b) => a.diffDays - b.diffDays);
-  }, [subscriptions]);
+      if (diffDays >= 0 && diffDays <= 14) {
+        items.push({ id: s.id, name: s.name, icon: s.icon, category: s.category, billingCycle: s.billingCycle, amount: s.amount, currency: s.currency || 'USD', diffDays, source: 'subscription' });
+      }
+    });
+
+    // Recurring budget categories
+    budgetCategories.filter(c => c.isRecurring && !c.paused && c.nextPaymentDate).forEach(c => {
+      const next = new Date(c.nextPaymentDate!);
+      const diffDays = Math.ceil((next.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      if (diffDays >= 0 && diffDays <= 14) {
+        items.push({ id: c.id, name: c.name, icon: c.icon, category: 'Budget', billingCycle: c.paymentFrequency || 'monthly', amount: c.budgeted, currency: c.currency || 'USD', diffDays, source: 'category' });
+      }
+    });
+
+    return items.sort((a, b) => a.diffDays - b.diffDays);
+  }, [subscriptions, budgetCategories]);
 
   const debtData = useMemo(() => debts.map(d => ({ name: d.name, balance: d.balance, rate: d.interestRate, minPayment: d.minimumPayment })).sort((a, b) => a.balance - b.balance), [debts]);
   const totalDebt = debts.reduce((s, d) => s + d.balance, 0);
@@ -195,7 +227,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
         </CardContent>
       </Card>
 
-      {/* Subscriptions */}
+      {/* Subscriptions + Recurring Categories - side by side */}
       <div className="grid lg:grid-cols-2 gap-6">
         <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
           <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('subscriptions')}>
@@ -233,32 +265,71 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
             ) : <p className="text-muted-foreground py-16 text-sm">No active subscriptions</p>}
           </CardContent>
         </Card>
-      </div>
 
-      {/* Upcoming Subscriptions */}
-      {upcomingSubs.length > 0 && (
+        {/* Recurring Budget Categories Donut */}
         <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-          <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('subscriptions')}>
+          <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('budget')}>
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" /> Upcoming Payments</CardTitle>
+              <CardTitle className="text-base flex items-center gap-2"><Landmark className="h-4 w-4 text-primary" /> Recurring Payments</CardTitle>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">Next 14 days</span>
+                <span className="text-xs font-mono text-muted-foreground">{formatCurrency(totalMonthlyRecurring)}/mo</span>
                 <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
               </div>
             </div>
           </CardHeader>
+          <CardContent className="flex items-center justify-center">
+            {recurringCategoriesData.length > 0 ? (
+              <div className="w-full flex items-center gap-4">
+                <ResponsiveContainer width="50%" height={220}>
+                  <PieChart>
+                    <Pie data={recurringCategoriesData} cx="50%" cy="50%" innerRadius={45} outerRadius={80} paddingAngle={3} dataKey="value">
+                      {recurringCategoriesData.map((_, i) => <Cell key={i} fill={COLORS[(i + 3) % COLORS.length]} />)}
+                    </Pie>
+                    <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="flex-1 space-y-1.5">
+                  {recurringCategoriesData.map((cat, i) => (
+                    <div key={cat.name} className="flex items-center justify-between text-sm">
+                      <div className="flex items-center gap-2">
+                        <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: COLORS[(i + 3) % COLORS.length] }} />
+                        <span className="text-xs">{cat.name}</span>
+                      </div>
+                      <span className="text-xs font-mono text-muted-foreground">{formatCurrency(cat.value)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : <p className="text-muted-foreground py-16 text-sm">No recurring payments</p>}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Upcoming Payments - combines subscriptions + recurring categories */}
+      {upcomingPayments.length > 0 && (
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" /> Upcoming Payments</CardTitle>
+              <span className="text-xs text-muted-foreground">Next 14 days</span>
+            </div>
+          </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {upcomingSubs.map(s => {
+              {upcomingPayments.map(s => {
                 const currencyInfo = CURRENCIES.find(c => c.value === s.currency) || CURRENCIES[0];
                 const isUrgent = s.diffDays <= 3;
                 return (
-                  <div key={s.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors">
+                  <div key={`${s.source}-${s.id}`} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors">
                     <div className="flex items-center gap-3">
                       <span className="text-lg">{s.icon}</span>
                       <div>
                         <p className="text-sm font-medium">{s.name}</p>
-                        <p className="text-xs text-muted-foreground">{s.category} · {s.billingCycle}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {s.category} · {s.billingCycle}
+                          {s.source === 'category' && <Badge variant="outline" className="ml-1.5 text-[8px] h-3.5 px-1">Budget</Badge>}
+                          {s.source === 'subscription' && <Badge variant="outline" className="ml-1.5 text-[8px] h-3.5 px-1">Sub</Badge>}
+                        </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
