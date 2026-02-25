@@ -61,6 +61,8 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [showNewCatInput, setShowNewCatInput] = useState(false);
   const [incomeCurrency, setIncomeCurrency] = useState<Currency>('USD');
   const [incomeOneOff, setIncomeOneOff] = useState(false);
+  const [incomeConfirmId, setIncomeConfirmId] = useState<string | null>(null);
+  const [incomeConfirmDate, setIncomeConfirmDate] = useState(new Date().toISOString().slice(0, 10));
 
   const [acctOpen, setAcctOpen] = useState(false);
   const [acctEditId, setAcctEditId] = useState<string | null>(null);
@@ -233,6 +235,31 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const resetIncomeForm = () => { setIncomeAmount(''); setIncomeCategory('Salary'); setIncomeDesc(''); setIncomeAccountId(''); setIncomeFrequency('monthly'); setIncomeNextDate(undefined); setIncomeRecurring(false); setIncomeIcon('💵'); setNewIncomeCat(''); setShowNewCatInput(false); setIncomeOpen(false); setIncomeCurrency('USD'); setIncomeOneOff(false); setIncomeEditId(null); };
   const handleAddIncomeCategory = () => { if (newIncomeCat.trim()) { addIncomeCategory(newIncomeCat.trim()); setIncomeCategory(newIncomeCat.trim()); setNewIncomeCat(''); setShowNewCatInput(false); } };
   const startIncomeEdit = (inc: typeof recurringIncomes[0]) => { setIncomeEditId(inc.id); setIncomeAmount(String(inc.amount)); setIncomeCategory(inc.category); setIncomeDesc(inc.name); setIncomeAccountId(inc.accountId); setIncomeFrequency(inc.frequency); setIncomeNextDate(new Date(inc.nextPayDate)); setIncomeRecurring(inc.recurring); setIncomeIcon(inc.icon); setIncomeCurrency((inc.currency || 'USD') as Currency); setIncomeOneOff(false); setIncomeOpen(true); };
+
+  const handleConfirmIncomeReceived = async (incId: string) => {
+    const inc = recurringIncomes.find(r => r.id === incId);
+    if (!inc) return;
+    const receivedAt = new Date();
+    const timestamp = format(receivedAt, 'yyyy-MM-dd HH:mm');
+    // Add income transaction with the chosen date
+    addTransaction({ type: 'income', amount: inc.amount, category: inc.category, description: `${inc.name} - received ${timestamp}`, date: incomeConfirmDate, accountId: inc.accountId, currency: inc.currency });
+    // Credit linked bank account (with currency conversion if needed)
+    if (inc.accountId) {
+      const acct = accounts.find(a => a.id === inc.accountId);
+      if (acct) {
+        const acctCur = acct.currency || 'USD';
+        const incCur = inc.currency || 'USD';
+        const creditAmount = acctCur !== incCur ? await convertCurrency(inc.amount, incCur, acctCur) : inc.amount;
+        updateAccount({ ...acct, balance: acct.balance + creditAmount });
+      }
+    }
+    // Advance next pay date
+    const nextDate = getNextDate(inc.nextPayDate, inc.frequency as BillingCycle);
+    updateRecurringIncome({ ...inc, nextPayDate: nextDate });
+    toast({ title: '✅ Income received', description: `${inc.name} confirmed at ${timestamp}. Next due: ${nextDate}` });
+    setIncomeConfirmId(null);
+    setIncomeConfirmDate(new Date().toISOString().slice(0, 10));
+  };
 
   const upcomingIncomes = useMemo(() => {
     const today = new Date();
@@ -542,6 +569,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                     <div className="flex items-center gap-2">
                       <span className={`font-mono font-semibold text-sm ${CURRENCY_COLORS[inc.currency || 'USD'] || 'text-emerald-500'}`}>{CURRENCIES.find(c => c.value === (inc.currency || 'USD'))?.symbol}{inc.amount.toFixed(2)}</span>
                       <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                        {inc.locked && inc.recurring && <Button variant="ghost" size="icon" className="h-7 w-7 text-emerald-500 hover:text-emerald-600" onClick={() => { setIncomeConfirmId(inc.id); setIncomeConfirmDate(new Date().toISOString().slice(0, 10)); }} title="Confirm received"><CheckCircle2 className="h-3.5 w-3.5" /></Button>}
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateRecurringIncome({ ...inc, locked: !inc.locked })}>{inc.locked ? <Unlock className="h-3 w-3" /> : <Lock className="h-3 w-3" />}</Button>
                         {!inc.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startIncomeEdit(inc)}><Pencil className="h-3 w-3" /></Button>}
                         {!inc.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteRecurringIncome(inc.id)}><Trash2 className="h-3 w-3" /></Button>}
@@ -554,6 +582,29 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
           </CardContent>
         </Card>
       )}
+
+      {/* Income Confirm Received Dialog */}
+      <Dialog open={!!incomeConfirmId} onOpenChange={(v) => { if (!v) setIncomeConfirmId(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Confirm Payment Received</DialogTitle></DialogHeader>
+          {(() => {
+            const inc = recurringIncomes.find(r => r.id === incomeConfirmId);
+            if (!inc) return null;
+            const symbol = CURRENCIES.find(c => c.value === (inc.currency || 'USD'))?.symbol || '$';
+            return (
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">Confirm that <strong>{inc.name}</strong> payment of <strong>{symbol}{inc.amount.toFixed(2)}</strong> has been received.</p>
+                <div className="space-y-2">
+                  <Label>Date Received</Label>
+                  <Input type="date" value={incomeConfirmDate} onChange={e => setIncomeConfirmDate(e.target.value)} />
+                </div>
+                <p className="text-xs text-muted-foreground">Timestamp will be recorded as: {format(new Date(), 'dd MMM yyyy, HH:mm')}</p>
+                <Button className="w-full gap-2" onClick={() => handleConfirmIncomeReceived(inc.id)}><CheckCircle2 className="h-4 w-4" /> Confirm Received</Button>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
 
       {/* Summary */}
       <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
