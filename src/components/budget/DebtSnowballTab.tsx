@@ -18,6 +18,18 @@ const formatCurrencyAmount = (n: number, cur: Currency = 'USD') => {
   return `${sym}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
+const freqSuffix = (f: BillingCycle) => ({ weekly: '/wk', biweekly: '/2wk', monthly: '/mo', quarterly: '/qtr', yearly: '/yr' }[f] || '/mo');
+
+function toMonthlyPayment(amount: number, freq: BillingCycle): number {
+  switch (freq) {
+    case 'weekly': return amount * 4.33;
+    case 'biweekly': return amount * 2.17;
+    case 'monthly': return amount;
+    case 'quarterly': return amount / 3;
+    case 'yearly': return amount / 12;
+  }
+}
+
 interface SnowballStep { month: number; debtName: string; payment: number; remainingBalance: number; totalRemaining: number; }
 
 function calcSnowball(debts: { name: string; balance: number; minimumPayment: number; interestRate: number }[], extraPayment: number) {
@@ -69,9 +81,13 @@ export default function DebtSnowballTab() {
   const [extraRepayAccountId, setExtraRepayAccountId] = useState('');
   const [extraRepayDate, setExtraRepayDate] = useState(new Date().toISOString().slice(0, 10));
 
-  const snowball = useMemo(() => calcSnowball(debts, extraPayment), [debts, extraPayment]);
+  const normalizedDebts = useMemo(() => debts.map(d => ({
+    ...d,
+    minimumPayment: toMonthlyPayment(d.minimumPayment, (d.paymentFrequency || 'monthly') as BillingCycle),
+  })), [debts]);
+  const snowball = useMemo(() => calcSnowball(normalizedDebts, extraPayment), [normalizedDebts, extraPayment]);
   const totalDebt = debts.reduce((s, d) => s + d.balance, 0);
-  const totalMinPayments = debts.reduce((s, d) => s + d.minimumPayment, 0);
+  const totalMinPayments = normalizedDebts.reduce((s, d) => s + d.minimumPayment, 0);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,7 +144,7 @@ export default function DebtSnowballTab() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2"><Label>Debt Name</Label><Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Credit Card" required /></div>
               <div className="space-y-2"><Label>Current Balance</Label><Input type="number" step="0.01" min="0" value={balance} onChange={e => setBalance(e.target.value)} placeholder="0.00" required /></div>
-              <div className="space-y-2"><Label>Minimum Monthly Payment</Label><Input type="number" step="0.01" min="0" value={minPayment} onChange={e => setMinPayment(e.target.value)} placeholder="0.00" required /></div>
+              <div className="space-y-2"><Label>Minimum {BILLING_CYCLES.find(b => b.value === paymentFrequency)?.label || 'Monthly'} Payment</Label><Input type="number" step="0.01" min="0" value={minPayment} onChange={e => setMinPayment(e.target.value)} placeholder="0.00" required /></div>
               <div className="space-y-2"><Label>Interest Rate (%)</Label><Input type="number" step="0.01" min="0" value={rate} onChange={e => setRate(e.target.value)} placeholder="0.00" required /></div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
@@ -182,7 +198,7 @@ export default function DebtSnowballTab() {
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm">{i + 1}</div>
                     <div>
                       <p className="font-medium flex items-center gap-1.5">{d.name}{d.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
-                      <p className="text-xs text-muted-foreground">{d.interestRate}% APR · Min: {formatCurrencyAmount(d.minimumPayment, d.currency || 'USD')}/mo · {freqLabel}</p>
+                      <p className="text-xs text-muted-foreground">{d.interestRate}% APR · Min: {formatCurrencyAmount(d.minimumPayment, d.currency || 'USD')}{freqSuffix((d.paymentFrequency || 'monthly') as BillingCycle)}</p>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                         {d.nextPaymentDate && <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> Next: {d.nextPaymentDate}</span>}
                         {linkedAccount && <span>{linkedAccount.icon} {linkedAccount.name}</span>}
