@@ -9,6 +9,8 @@ import {
 import type { Trade } from "@/pages/Index";
 import type { TradingAccount } from "@/hooks/useTradeData";
 import { getCurrencySymbol } from "@/lib/currencyUtils";
+import { useWidgetOrder } from "@/hooks/useWidgetOrder";
+import { WidgetReorderControls, ReorderToggle } from "@/components/WidgetReorderControls";
 
 // --- Stat Card ---
 interface StatCardProps {
@@ -224,7 +226,8 @@ function computeStats(trades: Trade[]) {
   return { winRate, winCount: wins, lossCount, totalCount: totalAllTrades, openCount, totalWinAmount, totalLossAmount, avgWinAmount, avgLossAmount, todayPnl, todayCount, monthPnl, monthCount, ytdPnl, ytdCount, avgRR, pnlByMonth, cumulativePnl, winRateByMonth, recentTrades };
 }
 
-// --- Shared Charts + Stats UI ---
+const TRADING_DASH_SECTIONS = ['stat-cards', 'capital-flow', 'open-positions', 'staking-summary', 'charts-pnl', 'charts-winrate'];
+
 interface FullDashboardContentProps {
   stats: ReturnType<typeof computeStats>;
   balanceForPercent: number;
@@ -237,357 +240,387 @@ interface FullDashboardContentProps {
 }
 
 const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", totalDeposits = 0, totalWithdrawals = 0, currencySymbol = "$", trades = [], onNavigateToJournal }: FullDashboardContentProps) => {
+  const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('trading-dashboard-widget-order', TRADING_DASH_SECTIONS);
   const [winsDisplay, setWinsDisplay] = useState<"%" | "$">("%");
   const [lossesDisplay, setLossesDisplay] = useState<"%" | "$">("%");
   const [pnlPeriod, setPnlPeriod] = useState<"month" | "ytd">("month");
   const [todayPnlDisplay, setTodayPnlDisplay] = useState<"$" | "%">("$");
   const [periodPnlDisplay, setPeriodPnlDisplay] = useState<"$" | "%">("$");
-
   const fmtPnl = (v: number) => `${v >= 0 ? "+" : ""}${currencySymbol}${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const sub = subtitleSuffix ? ` ${subtitleSuffix}` : "";
 
-  return (
-    <div className="space-y-6">
-      {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <StatCard title="Total Trades" value={stats.totalCount > 0 ? `${stats.totalCount}` : "—"} subtitle={stats.openCount > 0 ? `${stats.openCount} open · ${stats.totalCount - stats.openCount} closed${sub}` : `All time${sub}`} icon={BarChart2} trend="neutral" />
-        <div className="bg-card border border-border rounded-lg p-4 animate-slide-up overflow-hidden">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Trades Won</p>
-                <button onClick={() => setWinsDisplay(winsDisplay === "%" ? "$" : "%")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium shrink-0">{winsDisplay === "%" ? "%" : "$"}</button>
-              </div>
-              <p className="text-xl lg:text-2xl font-bold font-mono mt-1 text-profit truncate">
-                {stats.totalCount > 0 ? winsDisplay === "%" ? `${stats.winRate.toFixed(1)}%` : fmtPnl(stats.totalWinAmount) : "—"}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">{stats.winCount} winning trade{stats.winCount !== 1 ? "s" : ""}</p>
-            </div>
-            <div className="p-2 rounded-lg bg-profit/10 shrink-0"><CheckCircle className="w-4 h-4 text-profit" /></div>
-          </div>
-        </div>
-        <div className="bg-card border border-border rounded-lg p-4 animate-slide-up overflow-hidden">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Trades Lost</p>
-                <button onClick={() => setLossesDisplay(lossesDisplay === "%" ? "$" : "%")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium shrink-0">{lossesDisplay === "%" ? "%" : "$"}</button>
-              </div>
-              <p className="text-xl lg:text-2xl font-bold font-mono mt-1 text-loss truncate">
-                {stats.totalCount > 0 ? lossesDisplay === "%" ? `${(100 - stats.winRate).toFixed(1)}%` : `-${currencySymbol}${stats.totalLossAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">{stats.lossCount} losing trade{stats.lossCount !== 1 ? "s" : ""}</p>
-            </div>
-            <div className="p-2 rounded-lg bg-loss/10 shrink-0"><XCircle className="w-4 h-4 text-loss" /></div>
-          </div>
-        </div>
-        <div className="bg-card border border-border rounded-lg p-4 animate-slide-up overflow-hidden">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Today's P&L</p>
-                <button onClick={() => setTodayPnlDisplay(todayPnlDisplay === "$" ? "%" : "$")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium shrink-0">{todayPnlDisplay}</button>
-              </div>
-              <p className={`text-xl lg:text-2xl font-bold font-mono mt-1 truncate ${stats.todayPnl > 0 ? "text-profit" : stats.todayPnl < 0 ? "text-loss" : "text-foreground"}`}>
-                {stats.todayCount > 0 ? todayPnlDisplay === "$" ? fmtPnl(stats.todayPnl) : `${stats.todayPnl >= 0 ? "+" : ""}${((stats.todayPnl / balanceForPercent) * 100).toFixed(2)}%` : "—"}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">{stats.todayCount > 0 ? `${stats.todayCount} trade${stats.todayCount > 1 ? "s" : ""}` : "No trades today"}</p>
-            </div>
-            <div className={`p-2 rounded-lg shrink-0 ${stats.todayPnl > 0 ? "bg-profit/10" : stats.todayPnl < 0 ? "bg-loss/10" : "bg-accent"}`}>
-              <DollarSign className={`w-4 h-4 ${stats.todayPnl > 0 ? "text-profit" : stats.todayPnl < 0 ? "text-loss" : "text-muted-foreground"}`} />
-            </div>
-          </div>
-        </div>
-        <div className="bg-card border border-border rounded-lg p-4 animate-slide-up overflow-hidden sm:col-span-2 lg:col-span-1">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium whitespace-nowrap">{pnlPeriod === "month" ? "Monthly P&L" : "YTD P&L"}</p>
-                <button onClick={() => setPnlPeriod(pnlPeriod === "month" ? "ytd" : "month")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium shrink-0">{pnlPeriod === "month" ? "MTD" : "YTD"}</button>
-                <button onClick={() => setPeriodPnlDisplay(periodPnlDisplay === "$" ? "%" : "$")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium shrink-0">{periodPnlDisplay}</button>
-              </div>
-              {(() => {
-                const pnlVal = pnlPeriod === "month" ? stats.monthPnl : stats.ytdPnl;
-                const count = pnlPeriod === "month" ? stats.monthCount : stats.ytdCount;
-                const periodLabel = pnlPeriod === "month" ? "this month" : "this year";
-                return (
-                  <>
-                    <p className={`text-xl lg:text-2xl font-bold font-mono mt-1 truncate ${pnlVal > 0 ? "text-profit" : pnlVal < 0 ? "text-loss" : "text-foreground"}`}>
-                      {count > 0 ? periodPnlDisplay === "$" ? fmtPnl(pnlVal) : `${pnlVal >= 0 ? "+" : ""}${((pnlVal / balanceForPercent) * 100).toFixed(2)}%` : "—"}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">{count > 0 ? `${count} trade${count > 1 ? "s" : ""} ${periodLabel}` : `No trades ${periodLabel}`}</p>
-                  </>
-                );
-              })()}
-            </div>
-            <div className={`p-2 rounded-lg shrink-0 ${(pnlPeriod === "month" ? stats.monthPnl : stats.ytdPnl) >= 0 ? "bg-profit/10" : "bg-loss/10"}`}>
-              {(pnlPeriod === "month" ? stats.monthPnl : stats.ytdPnl) >= 0 ? <TrendingUp className="w-4 h-4 text-profit" /> : <TrendingDown className="w-4 h-4 text-loss" />}
-            </div>
-          </div>
-        </div>
-      </div>
+  const openTrades = (trades || []).filter(t => t.tradeStatus && t.tradeStatus !== "Closed - Win" && t.tradeStatus !== "Closed - Loss");
+  const stakingTrades = (trades || []).filter(t => t.isStaking && t.category === "Crypto");
 
-      {/* Capital Flow & Averages */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard title="Total Deposits" value={totalDeposits > 0 ? `+${currencySymbol}${totalDeposits.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Capital added${sub}`} icon={TrendingUp} trend={totalDeposits > 0 ? "up" : "neutral"} />
-        <StatCard title="Total Withdrawals" value={totalWithdrawals > 0 ? `-${currencySymbol}${totalWithdrawals.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Capital removed${sub}`} icon={TrendingDown} trend={totalWithdrawals > 0 ? "down" : "neutral"} />
-        <StatCard title="Avg Profit" value={stats.avgWinAmount > 0 ? `+${currencySymbol}${stats.avgWinAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Per winning trade${sub}`} icon={TrendingUp} trend={stats.avgWinAmount > 0 ? "up" : "neutral"} />
-        <StatCard title="Avg Loss" value={stats.avgLossAmount > 0 ? `-${currencySymbol}${stats.avgLossAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Per losing trade${sub}`} icon={TrendingDown} trend={stats.avgLossAmount > 0 ? "down" : "neutral"} />
-      </div>
+  const renderSection = (sectionId: string, idx: number) => {
+    const reorderHandle = isReordering ? (
+      <WidgetReorderControls id={sectionId} isFirst={idx === 0} isLast={idx === order.length - 1} onMoveUp={moveUp} onMoveDown={moveDown} />
+    ) : null;
 
-      {/* Open Positions */}
-      {(() => {
-        const openTrades = trades.filter(t => t.tradeStatus && t.tradeStatus !== "Closed - Win" && t.tradeStatus !== "Closed - Loss");
-        if (openTrades.length === 0) return null;
-
-        const totalUnrealizedPnl = openTrades.reduce((s, t) => s + parsePnl(t.pnl), 0);
-
+    switch (sectionId) {
+      case 'stat-cards':
         return (
-          <div className="bg-card border border-border rounded-lg p-6 animate-slide-up">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <Eye className="w-4 h-4 text-primary" />
-                <h3 className="font-semibold text-foreground">Open Positions</h3>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">{openTrades.length}</span>
-              </div>
-              <div className="text-right">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider">Unrealized P&L</p>
-                <p className={`font-mono font-bold text-sm ${totalUnrealizedPnl >= 0 ? "text-profit" : "text-loss"}`}>
-                  {totalUnrealizedPnl >= 0 ? "+" : ""}{currencySymbol}{Math.abs(totalUnrealizedPnl).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </p>
-              </div>
-            </div>
-            <div className="space-y-2">
-              {openTrades.map((trade) => {
-                const pnlVal = parsePnl(trade.pnl);
-                const isHolding = trade.tradeStatus === "Holding";
-                return (
-                  <div key={trade.id} onClick={onNavigateToJournal} className="flex items-center justify-between py-2.5 px-3 rounded-lg bg-muted/40 border border-border/50 hover:border-border transition-colors cursor-pointer hover:bg-muted/60">
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-sm font-medium text-foreground">{trade.pair}</span>
-                      <span className={`text-xs px-2 py-0.5 rounded font-medium uppercase ${trade.direction === "Long" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"}`}>{trade.direction}</span>
-                      {isHolding ? (
-                        <span className="text-xs px-2 py-0.5 rounded bg-amber-500/10 text-amber-500 font-medium animate-pulse">💰 Holding</span>
-                      ) : (
-                        <span className="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary font-medium">Open</span>
-                      )}
-                      {trade.category && <span className="text-[10px] text-muted-foreground">{trade.category}</span>}
+          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
+            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">Performance Stats</span></div>}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <StatCard title="Total Trades" value={stats.totalCount > 0 ? `${stats.totalCount}` : "—"} subtitle={stats.openCount > 0 ? `${stats.openCount} open · ${stats.totalCount - stats.openCount} closed${sub}` : `All time${sub}`} icon={BarChart2} trend="neutral" />
+              <div className="bg-card border border-border rounded-lg p-4 animate-slide-up overflow-hidden">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Trades Won</p>
+                      <button onClick={() => setWinsDisplay(winsDisplay === "%" ? "$" : "%")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium shrink-0">{winsDisplay === "%" ? "%" : "$"}</button>
                     </div>
-                    <div className="flex items-center gap-4 text-right">
-                      {trade.entry && (
-                        <div>
-                          <p className="text-[10px] text-muted-foreground">Entry</p>
-                          <p className="font-mono text-xs text-foreground">{trade.entry}</p>
-                        </div>
-                      )}
-                      <div>
-                        <p className="text-[10px] text-muted-foreground">P&L</p>
-                        <p className={`font-mono text-sm font-medium ${pnlVal >= 0 ? "text-profit" : "text-loss"}`}>
-                          {pnlVal >= 0 ? "+" : ""}{currencySymbol}{Math.abs(pnlVal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </p>
-                      </div>
-                      <span className="text-xs text-muted-foreground">{trade.date}</span>
-                    </div>
+                    <p className="text-xl lg:text-2xl font-bold font-mono mt-1 text-profit truncate">
+                      {stats.totalCount > 0 ? winsDisplay === "%" ? `${stats.winRate.toFixed(1)}%` : fmtPnl(stats.totalWinAmount) : "—"}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">{stats.winCount} winning trade{stats.winCount !== 1 ? "s" : ""}</p>
                   </div>
-                );
-              })}
+                  <div className="p-2 rounded-lg bg-profit/10 shrink-0"><CheckCircle className="w-4 h-4 text-profit" /></div>
+                </div>
+              </div>
+              <div className="bg-card border border-border rounded-lg p-4 animate-slide-up overflow-hidden">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Trades Lost</p>
+                      <button onClick={() => setLossesDisplay(lossesDisplay === "%" ? "$" : "%")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium shrink-0">{lossesDisplay === "%" ? "%" : "$"}</button>
+                    </div>
+                    <p className="text-xl lg:text-2xl font-bold font-mono mt-1 text-loss truncate">
+                      {stats.totalCount > 0 ? lossesDisplay === "%" ? `${(100 - stats.winRate).toFixed(1)}%` : `-${currencySymbol}${stats.totalLossAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">{stats.lossCount} losing trade{stats.lossCount !== 1 ? "s" : ""}</p>
+                  </div>
+                  <div className="p-2 rounded-lg bg-loss/10 shrink-0"><XCircle className="w-4 h-4 text-loss" /></div>
+                </div>
+              </div>
+              <div className="bg-card border border-border rounded-lg p-4 animate-slide-up overflow-hidden">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Today's P&L</p>
+                      <button onClick={() => setTodayPnlDisplay(todayPnlDisplay === "$" ? "%" : "$")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium shrink-0">{todayPnlDisplay}</button>
+                    </div>
+                    <p className={`text-xl lg:text-2xl font-bold font-mono mt-1 truncate ${stats.todayPnl > 0 ? "text-profit" : stats.todayPnl < 0 ? "text-loss" : "text-foreground"}`}>
+                      {stats.todayCount > 0 ? todayPnlDisplay === "$" ? fmtPnl(stats.todayPnl) : `${stats.todayPnl >= 0 ? "+" : ""}${((stats.todayPnl / balanceForPercent) * 100).toFixed(2)}%` : "—"}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">{stats.todayCount > 0 ? `${stats.todayCount} trade${stats.todayCount > 1 ? "s" : ""}` : "No trades today"}</p>
+                  </div>
+                  <div className={`p-2 rounded-lg shrink-0 ${stats.todayPnl > 0 ? "bg-profit/10" : stats.todayPnl < 0 ? "bg-loss/10" : "bg-accent"}`}>
+                    <DollarSign className={`w-4 h-4 ${stats.todayPnl > 0 ? "text-profit" : stats.todayPnl < 0 ? "text-loss" : "text-muted-foreground"}`} />
+                  </div>
+                </div>
+              </div>
+              <div className="bg-card border border-border rounded-lg p-4 animate-slide-up overflow-hidden sm:col-span-2 lg:col-span-1">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium whitespace-nowrap">{pnlPeriod === "month" ? "Monthly P&L" : "YTD P&L"}</p>
+                      <button onClick={() => setPnlPeriod(pnlPeriod === "month" ? "ytd" : "month")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium shrink-0">{pnlPeriod === "month" ? "MTD" : "YTD"}</button>
+                      <button onClick={() => setPeriodPnlDisplay(periodPnlDisplay === "$" ? "%" : "$")} className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-muted-foreground hover:text-foreground transition-colors font-medium shrink-0">{periodPnlDisplay}</button>
+                    </div>
+                    {(() => {
+                      const pnlVal = pnlPeriod === "month" ? stats.monthPnl : stats.ytdPnl;
+                      const count = pnlPeriod === "month" ? stats.monthCount : stats.ytdCount;
+                      const periodLabel = pnlPeriod === "month" ? "this month" : "this year";
+                      return (
+                        <>
+                          <p className={`text-xl lg:text-2xl font-bold font-mono mt-1 truncate ${pnlVal > 0 ? "text-profit" : pnlVal < 0 ? "text-loss" : "text-foreground"}`}>
+                            {count > 0 ? periodPnlDisplay === "$" ? fmtPnl(pnlVal) : `${pnlVal >= 0 ? "+" : ""}${((pnlVal / balanceForPercent) * 100).toFixed(2)}%` : "—"}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-1">{count > 0 ? `${count} trade${count > 1 ? "s" : ""} ${periodLabel}` : `No trades ${periodLabel}`}</p>
+                        </>
+                      );
+                    })()}
+                  </div>
+                  <div className={`p-2 rounded-lg shrink-0 ${(pnlPeriod === "month" ? stats.monthPnl : stats.ytdPnl) >= 0 ? "bg-profit/10" : "bg-loss/10"}`}>
+                    {(pnlPeriod === "month" ? stats.monthPnl : stats.ytdPnl) >= 0 ? <TrendingUp className="w-4 h-4 text-profit" /> : <TrendingDown className="w-4 h-4 text-loss" />}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         );
-      })()}
 
-      {/* Staking Summary */}
-      {(() => {
-        const stakingTrades = trades.filter(t => t.isStaking && t.category === "Crypto");
+      case 'capital-flow':
+        return (
+          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
+            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">Capital Flow & Averages</span></div>}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <StatCard title="Total Deposits" value={totalDeposits > 0 ? `+${currencySymbol}${totalDeposits.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Capital added${sub}`} icon={TrendingUp} trend={totalDeposits > 0 ? "up" : "neutral"} />
+              <StatCard title="Total Withdrawals" value={totalWithdrawals > 0 ? `-${currencySymbol}${totalWithdrawals.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Capital removed${sub}`} icon={TrendingDown} trend={totalWithdrawals > 0 ? "down" : "neutral"} />
+              <StatCard title="Avg Profit" value={stats.avgWinAmount > 0 ? `+${currencySymbol}${stats.avgWinAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Per winning trade${sub}`} icon={TrendingUp} trend={stats.avgWinAmount > 0 ? "up" : "neutral"} />
+              <StatCard title="Avg Loss" value={stats.avgLossAmount > 0 ? `-${currencySymbol}${stats.avgLossAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"} subtitle={`Per losing trade${sub}`} icon={TrendingDown} trend={stats.avgLossAmount > 0 ? "down" : "neutral"} />
+            </div>
+          </div>
+        );
+
+      case 'open-positions': {
+        if (openTrades.length === 0) return null;
+        const totalUnrealizedPnl = openTrades.reduce((s, t) => s + parsePnl(t.pnl), 0);
+        return (
+          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
+            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">Open Positions</span></div>}
+            <div className="bg-card border border-border rounded-lg p-6 animate-slide-up">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <Eye className="w-4 h-4 text-primary" />
+                  <h3 className="font-semibold text-foreground">Open Positions</h3>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">{openTrades.length}</span>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Unrealized P&L</p>
+                  <p className={`font-mono font-bold text-sm ${totalUnrealizedPnl >= 0 ? "text-profit" : "text-loss"}`}>
+                    {totalUnrealizedPnl >= 0 ? "+" : ""}{currencySymbol}{Math.abs(totalUnrealizedPnl).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-2">
+                {openTrades.map((trade) => {
+                  const pnlVal = parsePnl(trade.pnl);
+                  const isHolding = trade.tradeStatus === "Holding";
+                  return (
+                    <div key={trade.id} onClick={onNavigateToJournal} className="flex items-center justify-between py-2.5 px-3 rounded-lg bg-muted/40 border border-border/50 hover:border-border transition-colors cursor-pointer hover:bg-muted/60">
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-sm font-medium text-foreground">{trade.pair}</span>
+                        <span className={`text-xs px-2 py-0.5 rounded font-medium uppercase ${trade.direction === "Long" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"}`}>{trade.direction}</span>
+                        {isHolding ? (
+                          <span className="text-xs px-2 py-0.5 rounded bg-amber-500/10 text-amber-500 font-medium animate-pulse">💰 Holding</span>
+                        ) : (
+                          <span className="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary font-medium">Open</span>
+                        )}
+                        {trade.category && <span className="text-[10px] text-muted-foreground">{trade.category}</span>}
+                      </div>
+                      <div className="flex items-center gap-4 text-right">
+                        {trade.entry && (
+                          <div>
+                            <p className="text-[10px] text-muted-foreground">Entry</p>
+                            <p className="font-mono text-xs text-foreground">{trade.entry}</p>
+                          </div>
+                        )}
+                        <div>
+                          <p className="text-[10px] text-muted-foreground">P&L</p>
+                          <p className={`font-mono text-sm font-medium ${pnlVal >= 0 ? "text-profit" : "text-loss"}`}>
+                            {pnlVal >= 0 ? "+" : ""}{currencySymbol}{Math.abs(pnlVal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </p>
+                        </div>
+                        <span className="text-xs text-muted-foreground">{trade.date}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      case 'staking-summary': {
         if (stakingTrades.length === 0) return null;
-
         const totalStaked = stakingTrades.length;
         const fullStaked = stakingTrades.filter(t => t.stakingType === "full").length;
         const partialStaked = stakingTrades.filter(t => t.stakingType === "partial").length;
         const avgApr = stakingTrades.reduce((s, t) => s + (parseFloat(t.stakingApr || "0") || 0), 0) / totalStaked;
-        const totalDollarReturns = stakingTrades
-          .filter(t => t.stakingReturnsType === "dollar")
-          .reduce((s, t) => s + (parseFloat(t.stakingReturns || "0") || 0), 0);
-        const tokenReturns = stakingTrades
-          .filter(t => t.stakingReturnsType === "token")
-          .reduce((s, t) => s + (parseFloat(t.stakingReturns || "0") || 0), 0);
-
+        const totalDollarReturns = stakingTrades.filter(t => t.stakingReturnsType === "dollar").reduce((s, t) => s + (parseFloat(t.stakingReturns || "0") || 0), 0);
+        const tokenReturns = stakingTrades.filter(t => t.stakingReturnsType === "token").reduce((s, t) => s + (parseFloat(t.stakingReturns || "0") || 0), 0);
         return (
-          <div className="bg-card border border-border rounded-lg p-6 animate-slide-up">
-            <div className="flex items-center gap-2 mb-4">
-              <span className="text-lg">🥩</span>
-              <h3 className="font-semibold text-foreground">Staking Summary</h3>
-              <span className="text-xs text-muted-foreground ml-1">(Crypto positions{sub ? ` · ${sub.trim()}` : ""})</span>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-              <div className="bg-accent/30 rounded-lg p-4">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Positions Staking</p>
-                <p className="text-2xl font-bold font-mono mt-1 text-foreground">{totalStaked}</p>
-                <p className="text-xs text-muted-foreground mt-1">{fullStaked} full · {partialStaked} partial</p>
+          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
+            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">Staking Summary</span></div>}
+            <div className="bg-card border border-border rounded-lg p-6 animate-slide-up">
+              <div className="flex items-center gap-2 mb-4">
+                <span className="text-lg">🥩</span>
+                <h3 className="font-semibold text-foreground">Staking Summary</h3>
+                <span className="text-xs text-muted-foreground ml-1">(Crypto positions{sub ? ` · ${sub.trim()}` : ""})</span>
               </div>
-              <div className="bg-accent/30 rounded-lg p-4">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Avg APR</p>
-                <p className="text-2xl font-bold font-mono mt-1 text-primary">{avgApr.toFixed(1)}%</p>
-                <p className="text-xs text-muted-foreground mt-1">Annual rate</p>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                <div className="bg-accent/30 rounded-lg p-4">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Positions Staking</p>
+                  <p className="text-2xl font-bold font-mono mt-1 text-foreground">{totalStaked}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{fullStaked} full · {partialStaked} partial</p>
+                </div>
+                <div className="bg-accent/30 rounded-lg p-4">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Avg APR</p>
+                  <p className="text-2xl font-bold font-mono mt-1 text-primary">{avgApr.toFixed(1)}%</p>
+                  <p className="text-xs text-muted-foreground mt-1">Annual rate</p>
+                </div>
+                <div className="bg-accent/30 rounded-lg p-4">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Dollar Returns</p>
+                  <p className="text-2xl font-bold font-mono mt-1 text-profit">
+                    {totalDollarReturns > 0 ? `+${currencySymbol}${totalDollarReturns.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">Earned from staking</p>
+                </div>
+                <div className="bg-accent/30 rounded-lg p-4">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Token Returns</p>
+                  <p className="text-2xl font-bold font-mono mt-1 text-primary">
+                    {tokenReturns > 0 ? `+${tokenReturns.toLocaleString(undefined, { maximumFractionDigits: 8 })}` : "—"}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">Bonus tokens earned</p>
+                </div>
+                <div className="bg-accent/30 rounded-lg p-4">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Est. Annual</p>
+                  <p className="text-2xl font-bold font-mono mt-1 text-profit">
+                    {avgApr > 0 ? `~${avgApr.toFixed(1)}%` : "—"}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">Weighted avg yield</p>
+                </div>
               </div>
-              <div className="bg-accent/30 rounded-lg p-4">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Dollar Returns</p>
-                <p className="text-2xl font-bold font-mono mt-1 text-profit">
-                  {totalDollarReturns > 0 ? `+${currencySymbol}${totalDollarReturns.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">Earned from staking</p>
-              </div>
-              <div className="bg-accent/30 rounded-lg p-4">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Token Returns</p>
-                <p className="text-2xl font-bold font-mono mt-1 text-primary">
-                  {tokenReturns > 0 ? `+${tokenReturns.toLocaleString(undefined, { maximumFractionDigits: 8 })}` : "—"}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">Bonus tokens earned</p>
-              </div>
-              <div className="bg-accent/30 rounded-lg p-4">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Est. Annual</p>
-                <p className="text-2xl font-bold font-mono mt-1 text-profit">
-                  {avgApr > 0 ? `~${avgApr.toFixed(1)}%` : "—"}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">Weighted avg yield</p>
-              </div>
-            </div>
-            {/* Individual staking positions */}
-            <div className="mt-4 space-y-2">
-              <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Active Staking Positions</p>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-                {stakingTrades.map((t) => (
-                  <div key={t.id} className="flex items-center justify-between bg-muted/50 border border-border rounded-lg px-3 py-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-sm font-medium text-foreground">{t.pair}</span>
-                      <span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">
-                        {t.stakingApr ? `${t.stakingApr}% APR` : "Staking"}
-                      </span>
+              <div className="mt-4 space-y-2">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Active Staking Positions</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {stakingTrades.map((t) => (
+                    <div key={t.id} className="flex items-center justify-between bg-muted/50 border border-border rounded-lg px-3 py-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-sm font-medium text-foreground">{t.pair}</span>
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">
+                          {t.stakingApr ? `${t.stakingApr}% APR` : "Staking"}
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-xs text-muted-foreground">
+                          {t.stakingType === "full" ? "All" : `${t.stakingAmount || "?"}`} · {t.stakingDate || t.date}
+                        </span>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <span className="text-xs text-muted-foreground">
-                        {t.stakingType === "full" ? "All" : `${t.stakingAmount || "?"}`} · {t.stakingDate || t.date}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
           </div>
         );
-      })()}
+      }
 
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-card border border-border rounded-lg p-6">
-          <h3 className="font-semibold text-foreground mb-1">Monthly P&L</h3>
-          <p className="text-xs text-muted-foreground mb-4">Profit & loss per month{sub}</p>
-          <div className="h-56">
-            {stats.pnlByMonth.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={stats.pnlByMonth} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
-                  <XAxis dataKey="date" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
-                  <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `${currencySymbol}${v}`} />
-                  <Tooltip content={<CustomTooltip currencySymbol={currencySymbol} />} />
-                  <Bar dataKey="pnl" radius={[4, 4, 0, 0]} fill="currentColor" className="fill-primary"
-                    shape={(props: any) => {
-                      const { x, y, width, height, payload } = props;
-                      const isNeg = payload.pnl < 0;
-                      return <rect x={x} y={y} width={width} height={Math.abs(height)} rx={4} className={isNeg ? "fill-loss" : "fill-profit"} />;
-                    }}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex items-center justify-center h-full text-muted-foreground text-sm">No trade data yet</div>
-            )}
+      case 'charts-pnl':
+        return (
+          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
+            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">P&L Charts</span></div>}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="bg-card border border-border rounded-lg p-6">
+                <h3 className="font-semibold text-foreground mb-1">Monthly P&L</h3>
+                <p className="text-xs text-muted-foreground mb-4">Profit & loss per month{sub}</p>
+                <div className="h-56">
+                  {stats.pnlByMonth.length > 0 ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={stats.pnlByMonth} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
+                        <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
+                        <XAxis dataKey="date" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
+                        <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `${currencySymbol}${v}`} />
+                        <Tooltip content={<CustomTooltip currencySymbol={currencySymbol} />} />
+                        <Bar dataKey="pnl" radius={[4, 4, 0, 0]} fill="currentColor" className="fill-primary"
+                          shape={(props: any) => {
+                            const { x, y, width, height, payload } = props;
+                            const isNeg = payload.pnl < 0;
+                            return <rect x={x} y={y} width={width} height={Math.abs(height)} rx={4} className={isNeg ? "fill-loss" : "fill-profit"} />;
+                          }}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <div className="flex items-center justify-center h-full text-muted-foreground text-sm">No trade data yet</div>
+                  )}
+                </div>
+              </div>
+              <div className="bg-card border border-border rounded-lg p-6">
+                <h3 className="font-semibold text-foreground mb-1">Cumulative P&L</h3>
+                <p className="text-xs text-muted-foreground mb-4">Running total over time{sub}</p>
+                <div className="h-56">
+                  {stats.cumulativePnl.length > 0 ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={stats.cumulativePnl} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
+                        <defs>
+                          <linearGradient id="pnlGradient" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="hsl(var(--profit))" stopOpacity={0.3} />
+                            <stop offset="100%" stopColor="hsl(var(--profit))" stopOpacity={0} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
+                        <XAxis dataKey="date" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
+                        <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `${currencySymbol}${v}`} />
+                        <Tooltip content={<CustomTooltip currencySymbol={currencySymbol} />} />
+                        <Area type="monotone" dataKey="cumulative" stroke="hsl(var(--profit))" strokeWidth={2} fill="url(#pnlGradient)" />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <div className="flex items-center justify-center h-full text-muted-foreground text-sm">No trade data yet</div>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
+        );
 
-        <div className="bg-card border border-border rounded-lg p-6">
-          <h3 className="font-semibold text-foreground mb-1">Cumulative P&L</h3>
-          <p className="text-xs text-muted-foreground mb-4">Running total over time{sub}</p>
-          <div className="h-56">
-            {stats.cumulativePnl.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={stats.cumulativePnl} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
-                  <defs>
-                    <linearGradient id="pnlGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="hsl(var(--profit))" stopOpacity={0.3} />
-                      <stop offset="100%" stopColor="hsl(var(--profit))" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
-                  <XAxis dataKey="date" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
-                  <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `${currencySymbol}${v}`} />
-                  <Tooltip content={<CustomTooltip currencySymbol={currencySymbol} />} />
-                  <Area type="monotone" dataKey="cumulative" stroke="hsl(var(--profit))" strokeWidth={2} fill="url(#pnlGradient)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex items-center justify-center h-full text-muted-foreground text-sm">No trade data yet</div>
-            )}
+      case 'charts-winrate':
+        return (
+          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
+            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">Win Rate & Recent Trades</span></div>}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="bg-card border border-border rounded-lg p-6">
+                <h3 className="font-semibold text-foreground mb-1">Win Rate Trend</h3>
+                <p className="text-xs text-muted-foreground mb-4">Monthly win percentage{sub}</p>
+                <div className="h-56">
+                  {stats.winRateByMonth.length > 0 ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={stats.winRateByMonth} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
+                        <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
+                        <XAxis dataKey="date" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
+                        <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
+                        <Tooltip content={<CustomTooltip suffix="%" />} />
+                        <Line type="monotone" dataKey="winRate" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 4, fill: "hsl(var(--primary))", strokeWidth: 0 }} activeDot={{ r: 6, fill: "hsl(var(--primary))" }} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <div className="flex items-center justify-center h-full text-muted-foreground text-sm">No trade data yet</div>
+                  )}
+                </div>
+              </div>
+              <div className="bg-card border border-border rounded-lg p-6">
+                <h3 className="font-semibold text-foreground mb-4">Recent Trades</h3>
+                <div className="space-y-3">
+                  {stats.recentTrades.length > 0 ? (
+                    stats.recentTrades.map((trade) => {
+                      const pnlVal = parsePnl(trade.pnl);
+                      const isOpen = trade.tradeStatus && trade.tradeStatus !== "Closed - Win" && trade.tradeStatus !== "Closed - Loss";
+                      const isHolding = trade.tradeStatus === "Holding";
+                      return (
+                        <div key={trade.id} className="flex items-center justify-between py-2 border-b border-border last:border-0">
+                          <div className="flex items-center gap-3">
+                            <span className="font-mono text-sm font-medium text-foreground">{trade.pair}</span>
+                            <span className={`text-xs px-2 py-0.5 rounded ${trade.direction === "Long" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"}`}>{trade.direction}</span>
+                            {isHolding ? (
+                              <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 font-medium">💰</span>
+                            ) : isOpen ? (
+                              <span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">Open</span>
+                            ) : null}
+                          </div>
+                          <div className="text-right">
+                            <span className={`font-mono text-sm font-medium ${pnlVal >= 0 ? "text-profit" : "text-loss"}`}>
+                              {`${pnlVal >= 0 ? "+" : ""}${currencySymbol}${Math.abs(pnlVal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                            </span>
+                            <span className="text-xs text-muted-foreground ml-2">{trade.date}</span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <p className="text-muted-foreground text-sm text-center py-8">No trades recorded yet</p>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-end">
+        <ReorderToggle isReordering={isReordering} onToggle={() => setIsReordering(!isReordering)} onReset={resetOrder} />
       </div>
-
-      {/* Win Rate Chart + Recent Trades */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-card border border-border rounded-lg p-6">
-          <h3 className="font-semibold text-foreground mb-1">Win Rate Trend</h3>
-          <p className="text-xs text-muted-foreground mb-4">Monthly win percentage{sub}</p>
-          <div className="h-56">
-            {stats.winRateByMonth.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={stats.winRateByMonth} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
-                  <XAxis dataKey="date" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
-                  <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
-                  <Tooltip content={<CustomTooltip suffix="%" />} />
-                  <Line type="monotone" dataKey="winRate" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 4, fill: "hsl(var(--primary))", strokeWidth: 0 }} activeDot={{ r: 6, fill: "hsl(var(--primary))" }} />
-                </LineChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex items-center justify-center h-full text-muted-foreground text-sm">No trade data yet</div>
-            )}
-          </div>
-        </div>
-
-        <div className="bg-card border border-border rounded-lg p-6">
-          <h3 className="font-semibold text-foreground mb-4">Recent Trades</h3>
-          <div className="space-y-3">
-            {stats.recentTrades.length > 0 ? (
-              stats.recentTrades.map((trade) => {
-                const pnlVal = parsePnl(trade.pnl);
-                const isOpen = trade.tradeStatus && trade.tradeStatus !== "Closed - Win" && trade.tradeStatus !== "Closed - Loss";
-                const isHolding = trade.tradeStatus === "Holding";
-                return (
-                  <div key={trade.id} className="flex items-center justify-between py-2 border-b border-border last:border-0">
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-sm font-medium text-foreground">{trade.pair}</span>
-                      <span className={`text-xs px-2 py-0.5 rounded ${trade.direction === "Long" ? "bg-profit/10 text-profit" : "bg-loss/10 text-loss"}`}>{trade.direction}</span>
-                      {isHolding ? (
-                        <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 font-medium">💰</span>
-                      ) : isOpen ? (
-                        <span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">Open</span>
-                      ) : null}
-                    </div>
-                    <div className="text-right">
-                      <span className={`font-mono text-sm font-medium ${pnlVal >= 0 ? "text-profit" : "text-loss"}`}>
-                        {`${pnlVal >= 0 ? "+" : ""}${currencySymbol}${Math.abs(pnlVal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                      </span>
-                      <span className="text-xs text-muted-foreground ml-2">{trade.date}</span>
-                    </div>
-                  </div>
-                );
-              })
-            ) : (
-              <p className="text-muted-foreground text-sm text-center py-8">No trades recorded yet</p>
-            )}
-          </div>
-        </div>
-      </div>
+      {order.map((sectionId, idx) => renderSection(sectionId, idx))}
     </div>
   );
 };
