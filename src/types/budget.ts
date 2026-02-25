@@ -37,6 +37,9 @@ export interface Debt {
   currency?: Currency;
   locked?: boolean;
   personId?: string;
+  paymentFrequency?: BillingCycle;
+  nextPaymentDate?: string;
+  accountId?: string;
 }
 
 export interface FinancialGoal {

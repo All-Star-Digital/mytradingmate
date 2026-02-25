@@ -6,11 +6,12 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
-import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock } from 'lucide-react';
+import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock, DollarSign } from 'lucide-react';
 import { useState, useMemo } from 'react';
-import { Currency, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
+import { Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } from '@/types/budget';
 import { useDisplayName } from '@/hooks/useDisplayName';
 import PersonPicker from '@/components/budget/PersonPicker';
+import { useToast } from '@/hooks/use-toast';
 
 const formatCurrencyAmount = (n: number, cur: Currency = 'USD') => {
   const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
@@ -47,8 +48,9 @@ function calcSnowball(debts: { name: string; balance: number; minimumPayment: nu
 }
 
 export default function DebtSnowballTab() {
-  const { debts, addDebt, updateDebt, deleteDebt, extraPayment, setExtraPayment, people } = useBudget();
+  const { debts, addDebt, updateDebt, deleteDebt, extraPayment, setExtraPayment, people, accounts, addTransaction, updateAccount } = useBudget();
   const displayName = useDisplayName();
+  const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -57,6 +59,16 @@ export default function DebtSnowballTab() {
   const [rate, setRate] = useState('');
   const [debtCurrency, setDebtCurrency] = useState<Currency>('USD');
   const [debtPersonId, setDebtPersonId] = useState('');
+  const [paymentFrequency, setPaymentFrequency] = useState<BillingCycle>('monthly');
+  const [nextPaymentDate, setNextPaymentDate] = useState(new Date().toISOString().slice(0, 10));
+  const [accountId, setAccountId] = useState('');
+
+  // Extra repayment dialog state
+  const [extraRepayDebtId, setExtraRepayDebtId] = useState<string | null>(null);
+  const [extraRepayAmount, setExtraRepayAmount] = useState('');
+  const [extraRepayAccountId, setExtraRepayAccountId] = useState('');
+  const [extraRepayDate, setExtraRepayDate] = useState(new Date().toISOString().slice(0, 10));
+
   const snowball = useMemo(() => calcSnowball(debts, extraPayment), [debts, extraPayment]);
   const totalDebt = debts.reduce((s, d) => s + d.balance, 0);
   const totalMinPayments = debts.reduce((s, d) => s + d.minimumPayment, 0);
@@ -64,14 +76,43 @@ export default function DebtSnowballTab() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !balance || !minPayment || !rate) return;
-    const data = { name, balance: parseFloat(balance), minimumPayment: parseFloat(minPayment), interestRate: parseFloat(rate), currency: debtCurrency, personId: debtPersonId && debtPersonId !== 'none' ? debtPersonId : undefined };
+    const data = {
+      name, balance: parseFloat(balance), minimumPayment: parseFloat(minPayment), interestRate: parseFloat(rate),
+      currency: debtCurrency, personId: debtPersonId && debtPersonId !== 'none' ? debtPersonId : undefined,
+      paymentFrequency, nextPaymentDate, accountId: accountId && accountId !== 'none' ? accountId : undefined,
+    };
     if (editId) updateDebt({ id: editId, ...data });
     else addDebt(data);
     resetForm();
   };
-  const resetForm = () => { setName(''); setBalance(''); setMinPayment(''); setRate(''); setEditId(null); setOpen(false); setDebtCurrency('USD'); setDebtPersonId(''); };
-  const startEdit = (d: typeof debts[0]) => { setEditId(d.id); setName(d.name); setBalance(String(d.balance)); setMinPayment(String(d.minimumPayment)); setRate(String(d.interestRate)); setDebtCurrency(d.currency || 'USD'); setDebtPersonId(d.personId || ''); setOpen(true); };
+  const resetForm = () => { setName(''); setBalance(''); setMinPayment(''); setRate(''); setEditId(null); setOpen(false); setDebtCurrency('USD'); setDebtPersonId(''); setPaymentFrequency('monthly'); setNextPaymentDate(new Date().toISOString().slice(0, 10)); setAccountId(''); };
+  const startEdit = (d: typeof debts[0]) => { setEditId(d.id); setName(d.name); setBalance(String(d.balance)); setMinPayment(String(d.minimumPayment)); setRate(String(d.interestRate)); setDebtCurrency(d.currency || 'USD'); setDebtPersonId(d.personId || ''); setPaymentFrequency((d.paymentFrequency || 'monthly') as BillingCycle); setNextPaymentDate(d.nextPaymentDate || new Date().toISOString().slice(0, 10)); setAccountId(d.accountId || ''); setOpen(true); };
   const sortedDebts = [...debts].sort((a, b) => a.balance - b.balance);
+
+  const handleExtraRepayment = async () => {
+    const debt = debts.find(d => d.id === extraRepayDebtId);
+    if (!debt || !extraRepayAmount) return;
+    const amount = parseFloat(extraRepayAmount);
+    if (isNaN(amount) || amount <= 0) return;
+
+    // Reduce debt balance
+    const newBalance = Math.max(0, debt.balance - amount);
+    updateDebt({ ...debt, balance: newBalance });
+
+    // Log as expense transaction
+    const payAccountId = extraRepayAccountId && extraRepayAccountId !== 'none' ? extraRepayAccountId : debt.accountId;
+    addTransaction({
+      type: 'expense', amount, category: 'Debt Payment',
+      description: `Extra repayment - ${debt.name}`, date: extraRepayDate,
+      accountId: payAccountId, currency: debt.currency,
+    });
+
+    toast({ title: '✅ Extra repayment recorded', description: `${formatCurrencyAmount(amount, debt.currency)} paid towards ${debt.name}. New balance: ${formatCurrencyAmount(newBalance, debt.currency)}` });
+    setExtraRepayDebtId(null);
+    setExtraRepayAmount('');
+    setExtraRepayAccountId('');
+    setExtraRepayDate(new Date().toISOString().slice(0, 10));
+  };
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -89,10 +130,23 @@ export default function DebtSnowballTab() {
               <div className="space-y-2"><Label>Current Balance</Label><Input type="number" step="0.01" min="0" value={balance} onChange={e => setBalance(e.target.value)} placeholder="0.00" required /></div>
               <div className="space-y-2"><Label>Minimum Monthly Payment</Label><Input type="number" step="0.01" min="0" value={minPayment} onChange={e => setMinPayment(e.target.value)} placeholder="0.00" required /></div>
               <div className="space-y-2"><Label>Interest Rate (%)</Label><Input type="number" step="0.01" min="0" value={rate} onChange={e => setRate(e.target.value)} placeholder="0.00" required /></div>
-              <div className="space-y-2">
-                <Label>Currency</Label>
-                <Select value={debtCurrency} onValueChange={(v) => setDebtCurrency(v as Currency)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent></Select>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label>Currency</Label>
+                  <Select value={debtCurrency} onValueChange={(v) => setDebtCurrency(v as Currency)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent></Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Payment Frequency</Label>
+                  <Select value={paymentFrequency} onValueChange={(v) => setPaymentFrequency(v as BillingCycle)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent></Select>
+                </div>
               </div>
+              <div className="space-y-2"><Label>Next Payment Date</Label><Input type="date" value={nextPaymentDate} onChange={e => setNextPaymentDate(e.target.value)} /></div>
+              {accounts.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Linked Bank Account (optional)</Label>
+                  <Select value={accountId} onValueChange={setAccountId}><SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger><SelectContent><SelectItem value="none">No account</SelectItem>{accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}</SelectContent></Select>
+                </div>
+              )}
               <PersonPicker value={debtPersonId} onChange={setDebtPersonId} />
               <Button type="submit" className="w-full">{editId ? 'Update' : 'Add'} Debt</Button>
             </form>
@@ -117,26 +171,38 @@ export default function DebtSnowballTab() {
 
       <div className="space-y-3">
         <h2 className="text-lg font-semibold">Payoff Order (Smallest → Largest)</h2>
-        {sortedDebts.map((d, i) => (
-          <Card key={d.id} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group">
-            <CardContent className="pt-4 pb-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm">{i + 1}</div>
-                  <div><p className="font-medium flex items-center gap-1.5">{d.name}{d.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p><p className="text-xs text-muted-foreground">{d.interestRate}% APR · Min: {formatCurrencyAmount(d.minimumPayment, d.currency || 'USD')}/mo</p></div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <p className={`font-mono font-semibold text-lg ${CURRENCY_COLORS[d.currency || 'USD'] || 'text-loss'}`}>{formatCurrencyAmount(d.balance, d.currency || 'USD')}</p>
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => updateDebt({ ...d, locked: !d.locked })}>{d.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
-                    {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => startEdit(d)}><Pencil className="h-4 w-4" /></Button>}
-                    {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => deleteDebt(d.id)}><Trash2 className="h-4 w-4" /></Button>}
+        {sortedDebts.map((d, i) => {
+          const linkedAccount = d.accountId ? accounts.find(a => a.id === d.accountId) : null;
+          const freqLabel = BILLING_CYCLES.find(b => b.value === (d.paymentFrequency || 'monthly'))?.label || 'Monthly';
+          return (
+            <Card key={d.id} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group">
+              <CardContent className="pt-4 pb-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm">{i + 1}</div>
+                    <div>
+                      <p className="font-medium flex items-center gap-1.5">{d.name}{d.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
+                      <p className="text-xs text-muted-foreground">{d.interestRate}% APR · Min: {formatCurrencyAmount(d.minimumPayment, d.currency || 'USD')}/mo · {freqLabel}</p>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                        {d.nextPaymentDate && <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> Next: {d.nextPaymentDate}</span>}
+                        {linkedAccount && <span>{linkedAccount.icon} {linkedAccount.name}</span>}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <p className={`font-mono font-semibold text-lg ${CURRENCY_COLORS[d.currency || 'USD'] || 'text-loss'}`}>{formatCurrencyAmount(d.balance, d.currency || 'USD')}</p>
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-primary" onClick={() => { setExtraRepayDebtId(d.id); setExtraRepayAccountId(d.accountId || ''); }} title="Extra Repayment"><DollarSign className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => updateDebt({ ...d, locked: !d.locked })}>{d.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
+                      {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => startEdit(d)}><Pencil className="h-4 w-4" /></Button>}
+                      {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => deleteDebt(d.id)}><Trash2 className="h-4 w-4" /></Button>}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
       {snowball.steps.length > 0 && (
@@ -160,6 +226,40 @@ export default function DebtSnowballTab() {
           </CardContent>
         </Card>
       )}
+
+      {/* Extra Repayment Dialog */}
+      <Dialog open={!!extraRepayDebtId} onOpenChange={(v) => { if (!v) { setExtraRepayDebtId(null); setExtraRepayAmount(''); setExtraRepayAccountId(''); } }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Extra Repayment</DialogTitle></DialogHeader>
+          {(() => {
+            const debt = debts.find(d => d.id === extraRepayDebtId);
+            if (!debt) return null;
+            return (
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">Make a one-off extra payment towards <strong>{debt.name}</strong></p>
+                <p className="text-xs text-muted-foreground">Current balance: <span className="font-mono font-semibold text-loss">{formatCurrencyAmount(debt.balance, debt.currency || 'USD')}</span></p>
+                <div className="space-y-2"><Label>Payment Amount</Label><Input type="number" step="0.01" min="0" value={extraRepayAmount} onChange={e => setExtraRepayAmount(e.target.value)} placeholder="0.00" /></div>
+                <div className="space-y-2"><Label>Payment Date</Label><Input type="date" value={extraRepayDate} onChange={e => setExtraRepayDate(e.target.value)} /></div>
+                {accounts.length > 0 && (
+                  <div className="space-y-2">
+                    <Label>Pay From Account</Label>
+                    <Select value={extraRepayAccountId} onValueChange={setExtraRepayAccountId}>
+                      <SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">No account</SelectItem>
+                        {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name} ({formatCurrencyAmount(a.balance, a.currency || 'USD')})</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+                <Button className="w-full gap-2" onClick={handleExtraRepayment} disabled={!extraRepayAmount || parseFloat(extraRepayAmount) <= 0}>
+                  <DollarSign className="h-4 w-4" /> Record Payment
+                </Button>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
