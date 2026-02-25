@@ -73,7 +73,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [oneOffDate, setOneOffDate] = useState(new Date().toISOString().slice(0, 10));
   const [oneOffDesc, setOneOffDesc] = useState('');
   const [oneOffHistoryCatId, setOneOffHistoryCatId] = useState<string | null>(null);
-  const [showTransactions, setShowTransactions] = useState(false);
+  const [showTransactions, setShowTransactions] = useState(autoAddTransaction);
   const [editBalanceVal, setEditBalanceVal] = useState('');
 
   const [incomeOpen, setIncomeOpen] = useState(false);
