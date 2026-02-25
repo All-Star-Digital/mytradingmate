@@ -49,6 +49,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [oneOffAccountId, setOneOffAccountId] = useState('');
   const [oneOffDate, setOneOffDate] = useState(new Date().toISOString().slice(0, 10));
   const [oneOffDesc, setOneOffDesc] = useState('');
+  const [oneOffHistoryCatId, setOneOffHistoryCatId] = useState<string | null>(null);
   const [editBalanceVal, setEditBalanceVal] = useState('');
 
   const [incomeOpen, setIncomeOpen] = useState(false);
@@ -615,12 +616,17 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                       )}
                     </div>
                   </div>
-                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateBudgetCategory({ ...cat, locked: !cat.locked })}>{cat.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
-                    {!cat.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(cat)}><Pencil className="h-3.5 w-3.5" /></Button>}
-                    {!cat.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteBudgetCategory(cat.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
-                  </div>
-                  <Button variant="outline" size="sm" className="h-7 gap-1 text-[10px] font-semibold text-primary border-primary/30 hover:bg-primary/10 mt-1" onClick={() => { setOneOffCatId(cat.id); setOneOffAccountId(cat.accountId || ''); setOneOffDesc(''); }}><DollarSign className="h-3 w-3" /> One-Off Payment</Button>
+                   <div className="flex flex-col items-end gap-1">
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateBudgetCategory({ ...cat, locked: !cat.locked })}>{cat.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
+                      {!cat.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(cat)}><Pencil className="h-3.5 w-3.5" /></Button>}
+                      {!cat.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteBudgetCategory(cat.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
+                    </div>
+                    <div className="flex gap-1">
+                      <Button variant="outline" size="sm" className="h-7 gap-1 text-[10px] font-semibold text-primary border-primary/30 hover:bg-primary/10" onClick={() => { setOneOffCatId(cat.id); setOneOffAccountId(cat.accountId || ''); setOneOffDesc(''); }}><DollarSign className="h-3 w-3" /> One-Off Payment</Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setOneOffHistoryCatId(cat.id)} title="Payment History"><History className="h-3.5 w-3.5" /></Button>
+                    </div>
+                   </div>
                 </div>
                 {cat.paused && (
                   <Badge variant="secondary" className="mb-2 text-xs">⏸ Paused</Badge>
@@ -689,6 +695,51 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                 }} disabled={!oneOffAmount || parseFloat(oneOffAmount) <= 0}>
                   <DollarSign className="h-4 w-4" /> Record Payment
                 </Button>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
+
+      {/* One-Off Payment History Dialog */}
+      <Dialog open={!!oneOffHistoryCatId} onOpenChange={(v) => { if (!v) setOneOffHistoryCatId(null); }}>
+        <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><History className="h-4 w-4" /> Payment History</DialogTitle></DialogHeader>
+          {(() => {
+            const cat = budgetCategories.find(c => c.id === oneOffHistoryCatId);
+            if (!cat) return null;
+            const sym = CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol || '$';
+            const history = transactions
+              .filter(t => t.type === 'expense' && t.category === cat.name && t.description?.includes('One-off payment'))
+              .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+            return (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 pb-2 border-b border-border/50">
+                  <span className="text-xl">{cat.icon}</span>
+                  <div>
+                    <p className="text-sm font-semibold">{cat.name}</p>
+                    <p className="text-xs text-muted-foreground">Budget: {sym}{cat.budgeted.toFixed(2)}</p>
+                  </div>
+                </div>
+                {history.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-6">No one-off payments recorded yet</p>
+                ) : (
+                  <div className="space-y-2">
+                    {history.map(t => (
+                      <div key={t.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/50">
+                        <div>
+                          <p className="text-sm font-medium">{new Date(t.date).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                          <p className="text-[10px] text-muted-foreground">{t.description}</p>
+                        </div>
+                        <span className="font-mono text-sm text-loss font-semibold">-{sym}{t.amount.toFixed(2)}</span>
+                      </div>
+                    ))}
+                    <div className="flex justify-between items-center pt-2 border-t border-border/50">
+                      <span className="text-xs text-muted-foreground font-medium">{history.length} payment{history.length !== 1 ? 's' : ''}</span>
+                      <span className="font-mono text-sm font-bold text-loss">Total: {sym}{history.reduce((s, t) => s + t.amount, 0).toFixed(2)}</span>
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })()}
