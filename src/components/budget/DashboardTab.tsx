@@ -80,15 +80,17 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
   // Combined recurring payments: subscriptions + recurring budget categories
   const allRecurringData = useMemo(() => {
     const map: Record<string, number> = {};
-    // Subscriptions
+    // Subscriptions — group by category
     subscriptions.filter(s => s.active).forEach(s => {
       const monthly = getMonthlyAmount(s.amount, s.billingCycle);
-      map[s.name] = (map[s.name] || 0) + monthly;
+      const cat = s.category || 'Other';
+      map[cat] = (map[cat] || 0) + monthly;
     });
-    // Recurring budget categories
+    // Recurring budget categories — group by category name as the category
     budgetCategories.filter(c => c.isRecurring && !c.paused).forEach(c => {
       const monthly = getMonthlyAmount(c.budgeted, c.paymentFrequency || 'monthly');
-      map[c.name] = (map[c.name] || 0) + monthly;
+      const cat = c.name || 'Other';
+      map[cat] = (map[cat] || 0) + monthly;
     });
     return Object.entries(map).map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 })).sort((a, b) => b.value - a.value);
   }, [subscriptions, budgetCategories]);
