@@ -1,6 +1,6 @@
 import { useBudget } from '@/context/BudgetContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TrendingUp, TrendingDown, Wallet, PiggyBank, Target, CreditCard, CalendarClock, Snowflake, ArrowRight, Landmark } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, PiggyBank, Target, CreditCard, CalendarClock, Snowflake, ArrowRight } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import AffirmationCard from '@/components/budget/AffirmationCard';
 import {
@@ -72,29 +72,23 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
     }));
   }, [transactions]);
 
-  const subscriptionsByCategory = useMemo(() => {
-    const active = subscriptions.filter(s => s.active);
+  // Combined recurring payments: subscriptions + recurring budget categories
+  const allRecurringData = useMemo(() => {
     const map: Record<string, number> = {};
-    active.forEach(s => { const monthly = getMonthlyAmount(s.amount, s.billingCycle); map[s.category] = (map[s.category] || 0) + monthly; });
-    return Object.entries(map).map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 })).sort((a, b) => b.value - a.value);
-  }, [subscriptions]);
-
-  const totalMonthlySubscriptions = subscriptionsByCategory.reduce((s, c) => s + c.value, 0);
-
-  // Recurring categories donut data
-  const recurringCategoriesData = useMemo(() => {
-    const recurring = budgetCategories.filter(c => c.isRecurring && !c.paused);
-    const map: Record<string, number> = {};
-    recurring.forEach(c => {
+    // Subscriptions
+    subscriptions.filter(s => s.active).forEach(s => {
+      const monthly = getMonthlyAmount(s.amount, s.billingCycle);
+      map[s.name] = (map[s.name] || 0) + monthly;
+    });
+    // Recurring budget categories
+    budgetCategories.filter(c => c.isRecurring && !c.paused).forEach(c => {
       const monthly = getMonthlyAmount(c.budgeted, c.paymentFrequency || 'monthly');
-      const label = BILLING_CYCLES.find(b => b.value === c.paymentFrequency)?.label || 'Monthly';
-      const key = `${c.name}`;
-      map[key] = (map[key] || 0) + monthly;
+      map[c.name] = (map[c.name] || 0) + monthly;
     });
     return Object.entries(map).map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 })).sort((a, b) => b.value - a.value);
-  }, [budgetCategories]);
+  }, [subscriptions, budgetCategories]);
 
-  const totalMonthlyRecurring = recurringCategoriesData.reduce((s, c) => s + c.value, 0);
+  const totalMonthlyRecurring = allRecurringData.reduce((s, c) => s + c.value, 0);
 
   // Upcoming payments: combine subscriptions + recurring categories + goal recurring payments
   const upcomingPayments = useMemo(() => {
@@ -227,83 +221,43 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
         </CardContent>
       </Card>
 
-      {/* Subscriptions + Recurring Categories - side by side */}
-      <div className="grid lg:grid-cols-2 gap-6">
-        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-          <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('subscriptions')}>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" /> Subscriptions</CardTitle>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-mono text-muted-foreground">{formatCurrency(totalMonthlySubscriptions)}/mo</span>
-                <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
+      {/* Recurring Payments - unified */}
+      <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+        <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('subscriptions')}>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" /> Recurring Payments</CardTitle>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-mono text-muted-foreground">{formatCurrency(totalMonthlyRecurring)}/mo</span>
+              <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="flex items-center justify-center">
+          {allRecurringData.length > 0 ? (
+            <div className="w-full flex items-center gap-4">
+              <ResponsiveContainer width="50%" height={220}>
+                <PieChart>
+                  <Pie data={allRecurringData} cx="50%" cy="50%" innerRadius={45} outerRadius={80} paddingAngle={3} dataKey="value">
+                    {allRecurringData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                  </Pie>
+                  <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="flex-1 space-y-1.5">
+                {allRecurringData.map((cat, i) => (
+                  <div key={cat.name} className="flex items-center justify-between text-sm">
+                    <div className="flex items-center gap-2">
+                      <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
+                      <span className="text-xs">{cat.name}</span>
+                    </div>
+                    <span className="text-xs font-mono text-muted-foreground">{formatCurrency(cat.value)}</span>
+                  </div>
+                ))}
               </div>
             </div>
-          </CardHeader>
-          <CardContent className="flex items-center justify-center">
-            {subscriptionsByCategory.length > 0 ? (
-              <div className="w-full flex items-center gap-4">
-                <ResponsiveContainer width="50%" height={220}>
-                  <PieChart>
-                    <Pie data={subscriptionsByCategory} cx="50%" cy="50%" innerRadius={45} outerRadius={80} paddingAngle={3} dataKey="value">
-                      {subscriptionsByCategory.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                    </Pie>
-                    <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="flex-1 space-y-1.5">
-                  {subscriptionsByCategory.map((cat, i) => (
-                    <div key={cat.name} className="flex items-center justify-between text-sm">
-                      <div className="flex items-center gap-2">
-                        <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
-                        <span className="text-xs">{cat.name}</span>
-                      </div>
-                      <span className="text-xs font-mono text-muted-foreground">{formatCurrency(cat.value)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : <p className="text-muted-foreground py-16 text-sm">No active subscriptions</p>}
-          </CardContent>
-        </Card>
-
-        {/* Recurring Budget Categories Donut */}
-        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-          <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('budget')}>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base flex items-center gap-2"><Landmark className="h-4 w-4 text-primary" /> Recurring Payments</CardTitle>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-mono text-muted-foreground">{formatCurrency(totalMonthlyRecurring)}/mo</span>
-                <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="flex items-center justify-center">
-            {recurringCategoriesData.length > 0 ? (
-              <div className="w-full flex items-center gap-4">
-                <ResponsiveContainer width="50%" height={220}>
-                  <PieChart>
-                    <Pie data={recurringCategoriesData} cx="50%" cy="50%" innerRadius={45} outerRadius={80} paddingAngle={3} dataKey="value">
-                      {recurringCategoriesData.map((_, i) => <Cell key={i} fill={COLORS[(i + 3) % COLORS.length]} />)}
-                    </Pie>
-                    <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="flex-1 space-y-1.5">
-                  {recurringCategoriesData.map((cat, i) => (
-                    <div key={cat.name} className="flex items-center justify-between text-sm">
-                      <div className="flex items-center gap-2">
-                        <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: COLORS[(i + 3) % COLORS.length] }} />
-                        <span className="text-xs">{cat.name}</span>
-                      </div>
-                      <span className="text-xs font-mono text-muted-foreground">{formatCurrency(cat.value)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : <p className="text-muted-foreground py-16 text-sm">No recurring payments</p>}
-          </CardContent>
-        </Card>
-      </div>
+          ) : <p className="text-muted-foreground py-16 text-sm">No recurring payments</p>}
+        </CardContent>
+      </Card>
 
       {/* Upcoming Payments - combines subscriptions + recurring categories */}
       {upcomingPayments.length > 0 && (
