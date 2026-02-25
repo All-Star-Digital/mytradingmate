@@ -79,6 +79,7 @@ export default function SubscriptionsTab() {
   const [editCatNextDate, setEditCatNextDate] = useState('');
   const [editCatAccountId, setEditCatAccountId] = useState('');
   const [editCatPersonId, setEditCatPersonId] = useState('');
+  const [editCatCategory, setEditCatCategory] = useState('');
 
   const [catOpen, setCatOpen] = useState(false);
   const [newCatName, setNewCatName] = useState('');
@@ -144,13 +145,14 @@ export default function SubscriptionsTab() {
     setEditCatId(cat.id); setEcName(cat.name); setEditCatAmount(String(cat.budgeted)); setEditCatIcon(cat.icon);
     setEditCatCurrency((cat.currency || 'USD') as Currency); setEditCatFrequency((cat.paymentFrequency || 'monthly') as BillingCycle);
     setEditCatNextDate(cat.nextPaymentDate || ''); setEditCatAccountId(cat.accountId || ''); setEditCatPersonId(cat.personId || '');
+    setEditCatCategory(cat.category || '');
     setEditCatOpen(true);
   };
-  const resetEditCat = () => { setEditCatId(null); setEcName(''); setEditCatAmount(''); setEditCatIcon('📁'); setEditCatCurrency('USD'); setEditCatFrequency('monthly'); setEditCatNextDate(''); setEditCatAccountId(''); setEditCatPersonId(''); setEditCatOpen(false); };
+  const resetEditCat = () => { setEditCatId(null); setEcName(''); setEditCatAmount(''); setEditCatIcon('📁'); setEditCatCurrency('USD'); setEditCatFrequency('monthly'); setEditCatNextDate(''); setEditCatAccountId(''); setEditCatPersonId(''); setEditCatCategory(''); setEditCatOpen(false); };
   const handleEditCatSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editCatId || !ecName || !editCatAmount) return;
-    updateBudgetCategory({ id: editCatId, name: ecName, budgeted: parseFloat(editCatAmount), icon: editCatIcon, currency: editCatCurrency, paymentFrequency: editCatFrequency, nextPaymentDate: editCatNextDate || undefined, accountId: editCatAccountId && editCatAccountId !== 'none' ? editCatAccountId : undefined, isRecurring: true, personId: editCatPersonId && editCatPersonId !== 'none' ? editCatPersonId : undefined });
+    updateBudgetCategory({ id: editCatId, name: ecName, budgeted: parseFloat(editCatAmount), icon: editCatIcon, currency: editCatCurrency, paymentFrequency: editCatFrequency, nextPaymentDate: editCatNextDate || undefined, accountId: editCatAccountId && editCatAccountId !== 'none' ? editCatAccountId : undefined, isRecurring: true, personId: editCatPersonId && editCatPersonId !== 'none' ? editCatPersonId : undefined, category: editCatCategory });
     toast({ title: '✅ Updated', description: `${ecName} has been updated` });
     resetEditCat();
   };
@@ -368,7 +370,7 @@ export default function SubscriptionsTab() {
             currency: (cat.currency || 'USD') as string, frequency: (cat.paymentFrequency || 'monthly') as BillingCycle,
             nextDate: cat.nextPaymentDate || '', paused: cat.paused ?? false, locked: cat.locked ?? false,
             linkedAccount: cat.accountId ? accounts.find(a => a.id === cat.accountId) : undefined,
-            category: '', raw: cat,
+            category: cat.category || '', raw: cat,
           }));
           const allItems = [...subItems, ...catItems].sort((a, b) => {
             if (!a.nextDate) return 1;
@@ -682,6 +684,13 @@ export default function SubscriptionsTab() {
             <div className="flex gap-3">
               <div className="space-y-2 flex-1"><Label>Amount</Label><Input type="number" step="0.01" min="0.01" value={editCatAmount} onChange={e => setEditCatAmount(e.target.value)} placeholder="0.00" required /></div>
               <div className="space-y-2"><Label>Currency</Label><Select value={editCatCurrency} onValueChange={(v) => setEditCatCurrency(v as Currency)}><SelectTrigger className="w-24"><SelectValue /></SelectTrigger><SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent></Select></div>
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label>Category</Label>
+                <Button type="button" variant="ghost" size="sm" className="h-6 text-xs gap-1" onClick={() => setCatOpen(true)}><Plus className="h-3 w-3" /> Add</Button>
+              </div>
+              <Select value={editCatCategory} onValueChange={setEditCatCategory}><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger><SelectContent>{subscriptionCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>
             </div>
             <div className="space-y-2">
               <Label>Frequency</Label>

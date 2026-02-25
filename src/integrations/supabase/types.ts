@@ -201,6 +201,7 @@ export type Database = {
         Row: {
           account_id: string | null
           budgeted: number
+          category: string
           created_at: string
           currency: string
           due_date: number | null
@@ -218,6 +219,7 @@ export type Database = {
         Insert: {
           account_id?: string | null
           budgeted?: number
+          category?: string
           created_at?: string
           currency?: string
           due_date?: number | null
@@ -235,6 +237,7 @@ export type Database = {
         Update: {
           account_id?: string | null
           budgeted?: number
+          category?: string
           created_at?: string
           currency?: string
           due_date?: number | null

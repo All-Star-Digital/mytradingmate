@@ -26,6 +26,7 @@ export interface BudgetCategory {
   nextPaymentDate?: string;
   personId?: string;
   paused?: boolean;
+  category?: string;
 }
 
 export interface Debt {
