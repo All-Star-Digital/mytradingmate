@@ -48,6 +48,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [editBalanceVal, setEditBalanceVal] = useState('');
 
   const [incomeOpen, setIncomeOpen] = useState(false);
+  const [incomeEditId, setIncomeEditId] = useState<string | null>(null);
   const [incomeAmount, setIncomeAmount] = useState('');
   const [incomeCategory, setIncomeCategory] = useState('Salary');
   const [incomeDesc, setIncomeDesc] = useState('');
@@ -218,14 +219,20 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const handleIncomeSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!incomeAmount || !incomeAccountId) return;
+    if (incomeEditId) {
+      updateRecurringIncome({ id: incomeEditId, name: incomeDesc || incomeCategory, amount: parseFloat(incomeAmount), category: incomeCategory, frequency: incomeFrequency, nextPayDate: incomeNextDate ? format(incomeNextDate, 'yyyy-MM-dd') : new Date().toISOString().split('T')[0], recurring: incomeRecurring, accountId: incomeAccountId, icon: incomeIcon, locked: true, currency: incomeCurrency });
+      resetIncomeForm();
+      return;
+    }
     addTransaction({ type: 'income', amount: parseFloat(incomeAmount), category: incomeCategory, description: incomeDesc || incomeCategory, date: incomeNextDate ? format(incomeNextDate, 'yyyy-MM-dd') : new Date().toISOString().split('T')[0], accountId: incomeAccountId, currency: incomeCurrency });
     if (!incomeOneOff) {
       addRecurringIncome({ name: incomeDesc || incomeCategory, amount: parseFloat(incomeAmount), category: incomeCategory, frequency: incomeFrequency, nextPayDate: incomeNextDate ? format(incomeNextDate, 'yyyy-MM-dd') : new Date().toISOString().split('T')[0], recurring: incomeRecurring, accountId: incomeAccountId, icon: incomeIcon, locked: true, currency: incomeCurrency });
     }
     resetIncomeForm();
   };
-  const resetIncomeForm = () => { setIncomeAmount(''); setIncomeCategory('Salary'); setIncomeDesc(''); setIncomeAccountId(''); setIncomeFrequency('monthly'); setIncomeNextDate(undefined); setIncomeRecurring(false); setIncomeIcon('💵'); setNewIncomeCat(''); setShowNewCatInput(false); setIncomeOpen(false); setIncomeCurrency('USD'); setIncomeOneOff(false); };
+  const resetIncomeForm = () => { setIncomeAmount(''); setIncomeCategory('Salary'); setIncomeDesc(''); setIncomeAccountId(''); setIncomeFrequency('monthly'); setIncomeNextDate(undefined); setIncomeRecurring(false); setIncomeIcon('💵'); setNewIncomeCat(''); setShowNewCatInput(false); setIncomeOpen(false); setIncomeCurrency('USD'); setIncomeOneOff(false); setIncomeEditId(null); };
   const handleAddIncomeCategory = () => { if (newIncomeCat.trim()) { addIncomeCategory(newIncomeCat.trim()); setIncomeCategory(newIncomeCat.trim()); setNewIncomeCat(''); setShowNewCatInput(false); } };
+  const startIncomeEdit = (inc: typeof recurringIncomes[0]) => { setIncomeEditId(inc.id); setIncomeAmount(String(inc.amount)); setIncomeCategory(inc.category); setIncomeDesc(inc.name); setIncomeAccountId(inc.accountId); setIncomeFrequency(inc.frequency); setIncomeNextDate(new Date(inc.nextPayDate)); setIncomeRecurring(inc.recurring); setIncomeIcon(inc.icon); setIncomeCurrency((inc.currency || 'USD') as Currency); setIncomeOneOff(false); setIncomeOpen(true); };
 
   const upcomingIncomes = useMemo(() => {
     const today = new Date();
@@ -272,7 +279,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
               <Button className="gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold shadow-lg shadow-emerald-500/25"><DollarSign className="h-4 w-4" /> Income</Button>
             </DialogTrigger>
             <DialogContent className="max-h-[90vh] overflow-y-auto">
-              <DialogHeader><DialogTitle>Add Income Source</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>{incomeEditId ? 'Edit' : 'Add'} Income Source</DialogTitle></DialogHeader>
               <form onSubmit={handleIncomeSubmit} className="space-y-4">
                 <div className="flex gap-3">
                   <div className="space-y-2"><Label>Icon</Label><BudgetEmojiPicker value={incomeIcon} onChange={setIncomeIcon} /></div>
@@ -297,10 +304,12 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                   <Label>Date of Next Payment</Label>
                   <Popover><PopoverTrigger asChild><Button variant="outline" className={cn("w-full justify-start text-left font-normal", !incomeNextDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{incomeNextDate ? format(incomeNextDate, 'PPP') : <span>Pick a date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={incomeNextDate} onSelect={setIncomeNextDate} initialFocus className="p-3 pointer-events-auto" /></PopoverContent></Popover>
                 </div>
-                <div className="flex items-center space-x-2 p-3 rounded-lg bg-muted/50">
-                  <Checkbox id="income-oneoff" checked={incomeOneOff} onCheckedChange={(v) => { setIncomeOneOff(v === true); if (v === true) setIncomeRecurring(false); }} />
-                  <label htmlFor="income-oneoff" className="text-sm font-medium leading-none cursor-pointer">One-off payment (don't track as recurring)</label>
-                </div>
+                {!incomeEditId && (
+                  <div className="flex items-center space-x-2 p-3 rounded-lg bg-muted/50">
+                    <Checkbox id="income-oneoff" checked={incomeOneOff} onCheckedChange={(v) => { setIncomeOneOff(v === true); if (v === true) setIncomeRecurring(false); }} />
+                    <label htmlFor="income-oneoff" className="text-sm font-medium leading-none cursor-pointer">One-off payment (don't track as recurring)</label>
+                  </div>
+                )}
                 {!incomeOneOff && (
                   <div className="flex items-center space-x-2 p-3 rounded-lg bg-muted/50">
                     <Checkbox id="income-recurring" checked={incomeRecurring} onCheckedChange={(v) => setIncomeRecurring(v === true)} />
@@ -308,7 +317,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                   </div>
                 )}
                 <div className="space-y-2"><Label>Description (optional)</Label><Input value={incomeDesc} onChange={e => setIncomeDesc(e.target.value)} placeholder="e.g., Monthly salary" /></div>
-                <Button type="submit" className="w-full bg-emerald-500 hover:bg-emerald-600 text-white" disabled={!incomeAmount || !incomeAccountId}>{incomeOneOff ? <DollarSign className="h-4 w-4 mr-2" /> : <Lock className="h-4 w-4 mr-2" />} {incomeOneOff ? 'Add One-Off Income' : 'Set & Lock Income'}</Button>
+                <Button type="submit" className="w-full bg-emerald-500 hover:bg-emerald-600 text-white" disabled={!incomeAmount || !incomeAccountId}>{incomeEditId ? <Pencil className="h-4 w-4 mr-2" /> : incomeOneOff ? <DollarSign className="h-4 w-4 mr-2" /> : <Lock className="h-4 w-4 mr-2" />} {incomeEditId ? 'Update Income Source' : incomeOneOff ? 'Add One-Off Income' : 'Set & Lock Income'}</Button>
               </form>
             </DialogContent>
           </Dialog>
@@ -534,7 +543,8 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                       <span className={`font-mono font-semibold text-sm ${CURRENCY_COLORS[inc.currency || 'USD'] || 'text-emerald-500'}`}>{CURRENCIES.find(c => c.value === (inc.currency || 'USD'))?.symbol}{inc.amount.toFixed(2)}</span>
                       <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateRecurringIncome({ ...inc, locked: !inc.locked })}>{inc.locked ? <Unlock className="h-3 w-3" /> : <Lock className="h-3 w-3" />}</Button>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteRecurringIncome(inc.id)}><Trash2 className="h-3 w-3" /></Button>
+                        {!inc.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startIncomeEdit(inc)}><Pencil className="h-3 w-3" /></Button>}
+                        {!inc.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteRecurringIncome(inc.id)}><Trash2 className="h-3 w-3" /></Button>}
                       </div>
                     </div>
                   </div>
