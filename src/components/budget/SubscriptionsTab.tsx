@@ -322,125 +322,100 @@ export default function SubscriptionsTab() {
         />
       </div>
 
-      {/* Subscriptions List */}
+      {/* Unified Recurring Payments List */}
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" /> Subscriptions</h2>
-        {[...subscriptions].filter(s => {
-          if (!searchQuery.trim()) return true;
-          const q = searchQuery.toLowerCase();
-          return s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q);
-        }).sort((a, b) => new Date(a.nextBillingDate).getTime() - new Date(b.nextBillingDate).getTime()).map(sub => {
-          const monthly = getMonthlyEquivalent(sub.amount, sub.billingCycle);
-          const linkedAccount = accounts.find(a => a.id === sub.accountId);
-          const daysUntil = getDaysUntil(sub.nextBillingDate);
-          return (
-            <Card key={sub.id} className={`bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group transition-opacity ${!sub.active ? 'opacity-60' : ''}`}>
-              <CardContent className="pt-4 pb-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <span className="text-2xl">{sub.icon}</span>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="font-medium text-sm truncate flex items-center gap-1.5">{sub.name}{sub.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
-                        {sub.active && daysUntil <= 3 && daysUntil >= 0 && <Badge variant={daysUntil === 0 ? 'destructive' : 'secondary'} className="text-[10px] px-1.5 py-0">{daysUntil === 0 ? 'Due today' : `${daysUntil}d left`}</Badge>}
-                      </div>
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span>{sub.category}</span><span>·</span><span className="capitalize">{sub.billingCycle}</span>
-                        {linkedAccount && <><span>·</span><span>{linkedAccount.icon} {linkedAccount.name}</span></>}
-                      </div>
-                      <div className="flex items-center gap-1.5 mt-0.5 text-xs text-muted-foreground"><CalendarClock className="h-3 w-3" /><span>Next: {sub.nextBillingDate}</span></div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="text-right">
-                      <p className="font-mono font-semibold text-sm text-loss">{formatAmount(sub.amount, sub.currency)}<span className="text-muted-foreground font-normal">/{sub.billingCycle === 'yearly' ? 'yr' : sub.billingCycle === 'quarterly' ? 'qtr' : sub.billingCycle === 'biweekly' ? '2wk' : sub.billingCycle === 'weekly' ? 'wk' : 'mo'}</span></p>
-                      {sub.billingCycle !== 'monthly' && <p className="text-xs text-muted-foreground">{formatAmount(monthly, sub.currency)}/mo</p>}
-                    </div>
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      {sub.active && <Button variant="ghost" size="icon" className="h-7 w-7 text-primary" onClick={() => setConfirmSubId(sub.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /></Button>}
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateSubscription({ ...sub, locked: !sub.locked })} title={sub.locked ? 'Unlock' : 'Lock'}>{sub.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => toggleActive(sub)} title={sub.active ? 'Pause' : 'Resume'}>{sub.active ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}</Button>
-                      {!sub.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(sub)}><Pencil className="h-3.5 w-3.5" /></Button>}
-                      {!sub.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteSubscription(sub.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-        {subscriptions.length === 0 && (
-          <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-            <CardContent className="py-8 text-center">
-              <p className="text-muted-foreground text-sm">No subscriptions yet</p>
-            </CardContent>
-          </Card>
-        )}
-      </div>
+        <h2 className="text-lg font-semibold flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" /> Recurring Payments</h2>
+        {(() => {
+          const q = searchQuery.trim().toLowerCase();
+          // Build unified items
+          const subItems = subscriptions.filter(s => !q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)).map(sub => ({
+            type: 'sub' as const, id: sub.id, name: sub.name, icon: sub.icon, amount: sub.amount,
+            currency: sub.currency || 'USD', frequency: sub.billingCycle, nextDate: sub.nextBillingDate,
+            paused: !sub.active, locked: sub.locked ?? false, linkedAccount: accounts.find(a => a.id === sub.accountId),
+            category: sub.category, raw: sub,
+          }));
+          const catItems = recurringCategories.filter(c => !q || c.name.toLowerCase().includes(q)).map(cat => ({
+            type: 'cat' as const, id: cat.id, name: cat.name, icon: cat.icon, amount: cat.budgeted,
+            currency: (cat.currency || 'USD') as string, frequency: (cat.paymentFrequency || 'monthly') as BillingCycle,
+            nextDate: cat.nextPaymentDate || '', paused: cat.paused ?? false, locked: cat.locked ?? false,
+            linkedAccount: cat.accountId ? accounts.find(a => a.id === cat.accountId) : undefined,
+            category: '', raw: cat,
+          }));
+          const allItems = [...subItems, ...catItems].sort((a, b) => {
+            if (!a.nextDate) return 1;
+            if (!b.nextDate) return -1;
+            return new Date(a.nextDate).getTime() - new Date(b.nextDate).getTime();
+          });
 
-      {/* Recurring Budget Categories */}
-      <div className="space-y-3">
-        <h2 className="text-lg font-semibold flex items-center gap-2"><Landmark className="h-4 w-4 text-primary" /> Recurring Budget Payments</h2>
-        {recurringCategories.filter(c => {
-          if (!searchQuery.trim()) return true;
-          const q = searchQuery.toLowerCase();
-          return c.name.toLowerCase().includes(q);
-        }).sort((a, b) => {
-          if (!a.nextPaymentDate) return 1;
-          if (!b.nextPaymentDate) return -1;
-          return new Date(a.nextPaymentDate).getTime() - new Date(b.nextPaymentDate).getTime();
-        }).map(cat => {
-          const freq = (cat.paymentFrequency || 'monthly') as BillingCycle;
-          const monthly = getMonthlyEquivalent(cat.budgeted, freq);
-          const linkedAccount = cat.accountId ? accounts.find(a => a.id === cat.accountId) : null;
-          const daysUntil = cat.nextPaymentDate ? getDaysUntil(cat.nextPaymentDate) : null;
-          const sym = CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol || '$';
-          return (
-            <Card key={cat.id} className={`bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group transition-opacity ${cat.paused ? 'opacity-60' : ''}`}>
-              <CardContent className="pt-4 pb-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <span className="text-2xl">{cat.icon}</span>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="font-medium text-sm truncate flex items-center gap-1.5">{cat.name}{cat.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
-                        {cat.paused && <Badge variant="secondary" className="text-[10px] px-1.5 py-0">⏸ Paused</Badge>}
-                        {!cat.paused && daysUntil !== null && daysUntil <= 3 && daysUntil >= 0 && <Badge variant={daysUntil === 0 ? 'destructive' : 'secondary'} className="text-[10px] px-1.5 py-0">{daysUntil === 0 ? 'Due today' : `${daysUntil}d left`}</Badge>}
+          if (allItems.length === 0) {
+            return (
+              <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+                <CardContent className="py-8 text-center">
+                  <p className="text-muted-foreground text-sm">No recurring payments yet</p>
+                </CardContent>
+              </Card>
+            );
+          }
+
+          return allItems.map(item => {
+            const monthly = getMonthlyEquivalent(item.amount, item.frequency);
+            const daysUntil = item.nextDate ? getDaysUntil(item.nextDate) : null;
+            const sym = CURRENCIES.find(c => c.value === item.currency)?.symbol || '$';
+            const freqLabel = BILLING_CYCLES.find(b => b.value === item.frequency)?.label || 'Monthly';
+            const freqShort = item.frequency === 'yearly' ? 'yr' : item.frequency === 'quarterly' ? 'qtr' : item.frequency === 'biweekly' ? '2wk' : item.frequency === 'weekly' ? 'wk' : 'mo';
+
+            return (
+              <Card key={`${item.type}-${item.id}`} className={`bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group transition-opacity ${item.paused ? 'opacity-60' : ''}`}>
+                <CardContent className="pt-4 pb-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <span className="text-2xl">{item.icon}</span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-sm truncate flex items-center gap-1.5">{item.name}{item.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
+                          {item.paused && <Badge variant="secondary" className="text-[10px] px-1.5 py-0">⏸ Paused</Badge>}
+                          {!item.paused && daysUntil !== null && daysUntil <= 3 && daysUntil >= 0 && <Badge variant={daysUntil === 0 ? 'destructive' : 'secondary'} className="text-[10px] px-1.5 py-0">{daysUntil === 0 ? 'Due today' : `${daysUntil}d left`}</Badge>}
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <Badge variant="outline" className="text-[10px] h-4 px-1">{item.type === 'sub' ? 'Subscription' : 'Budget'}</Badge>
+                          {item.category && <span>{item.category}</span>}
+                          <span className="capitalize">· {freqLabel}</span>
+                          {item.linkedAccount && <><span>·</span><span>{item.linkedAccount.icon} {item.linkedAccount.name}</span></>}
+                        </div>
+                        {item.nextDate && (
+                          <div className="flex items-center gap-1.5 mt-0.5 text-xs text-muted-foreground"><CalendarClock className="h-3 w-3" /><span>Next: {item.nextDate}</span></div>
+                        )}
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <Badge variant="outline" className="text-[10px] h-4 px-1">Budget</Badge>
-                        <span className="capitalize">{BILLING_CYCLES.find(b => b.value === freq)?.label || 'Monthly'}</span>
-                        {linkedAccount && <><span>·</span><span>{linkedAccount.icon} {linkedAccount.name}</span></>}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="text-right">
+                        <p className={`font-mono font-semibold text-sm ${item.paused ? 'text-muted-foreground line-through' : 'text-loss'}`}>{sym}{item.amount.toFixed(2)}<span className="text-muted-foreground font-normal">/{freqShort}</span></p>
+                        {item.frequency !== 'monthly' && <p className="text-xs text-muted-foreground">{sym}{monthly.toFixed(2)}/mo</p>}
                       </div>
-                      {cat.nextPaymentDate && (
-                        <div className="flex items-center gap-1.5 mt-0.5 text-xs text-muted-foreground"><CalendarClock className="h-3 w-3" /><span>Next: {cat.nextPaymentDate}</span></div>
-                      )}
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        {item.type === 'sub' ? (
+                          <>
+                            {!item.paused && <Button variant="ghost" size="icon" className="h-7 w-7 text-primary" onClick={() => setConfirmSubId(item.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /></Button>}
+                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => toggleActive(item.raw as any)} title={item.paused ? 'Resume' : 'Pause'}>{item.paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}</Button>
+                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateSubscription({ ...(item.raw as any), locked: !item.locked })} title={item.locked ? 'Unlock' : 'Lock'}>{item.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
+                            {!item.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(item.raw as any)}><Pencil className="h-3.5 w-3.5" /></Button>}
+                            {!item.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteSubscription(item.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
+                          </>
+                        ) : (
+                          <>
+                            {!item.paused && <Button variant="ghost" size="icon" className="h-7 w-7 text-primary" onClick={() => setConfirmCatId(item.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /></Button>}
+                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateBudgetCategory({ ...(item.raw as any), paused: !item.paused })} title={item.paused ? 'Resume' : 'Pause'}>{item.paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}</Button>
+                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateBudgetCategory({ ...(item.raw as any), locked: !item.locked })} title={item.locked ? 'Unlock' : 'Lock'}>{item.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <div className="text-right">
-                      <p className="font-mono font-semibold text-sm text-loss">{sym}{cat.budgeted.toFixed(2)}<span className="text-muted-foreground font-normal">/{freq === 'yearly' ? 'yr' : freq === 'quarterly' ? 'qtr' : freq === 'biweekly' ? '2wk' : freq === 'weekly' ? 'wk' : 'mo'}</span></p>
-                      {freq !== 'monthly' && <p className="text-xs text-muted-foreground">{sym}{monthly.toFixed(2)}/mo</p>}
-                    </div>
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      {!cat.paused && <Button variant="ghost" size="icon" className="h-7 w-7 text-primary" onClick={() => setConfirmCatId(cat.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /></Button>}
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateBudgetCategory({ ...cat, paused: !cat.paused })} title={cat.paused ? 'Resume' : 'Pause'}>{cat.paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}</Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateBudgetCategory({ ...cat, locked: !cat.locked })} title={cat.locked ? 'Unlock' : 'Lock'}>{cat.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-        {recurringCategories.length === 0 && (
-          <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-            <CardContent className="py-8 text-center">
-              <p className="text-muted-foreground text-sm">No recurring budget payments</p>
-              <p className="text-xs text-muted-foreground mt-1">Mark budget categories as recurring to see them here</p>
-            </CardContent>
-          </Card>
-        )}
+                </CardContent>
+              </Card>
+            );
+          });
+        })()}
       </div>
 
       {/* Debt Repayments */}
