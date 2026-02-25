@@ -734,16 +734,8 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
         </DialogContent>
       </Dialog>
 
-      {/* Summary */}
-      <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-        <CardContent className="pt-5 pb-4">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-medium text-muted-foreground">Total Budget Used</span>
-            <span className="font-mono text-sm">{formatCurrency(totalSpent)} / {formatCurrency(totalBudgeted)}</span>
-          </div>
-          <Progress value={totalBudgeted > 0 ? Math.min((totalSpent / totalBudgeted) * 100, 100) : 0} className="h-3" />
-        </CardContent>
-      </Card>
+
+
 
       {/* All Transactions - Collapsible */}
       <div>
