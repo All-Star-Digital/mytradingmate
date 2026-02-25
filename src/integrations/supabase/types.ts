@@ -253,6 +253,7 @@ export type Database = {
       }
       budget_debts: {
         Row: {
+          account_id: string | null
           balance: number
           created_at: string
           currency: string
@@ -261,10 +262,13 @@ export type Database = {
           locked: boolean
           minimum_payment: number
           name: string
+          next_payment_date: string | null
+          payment_frequency: string
           person_id: string | null
           user_id: string
         }
         Insert: {
+          account_id?: string | null
           balance?: number
           created_at?: string
           currency?: string
@@ -273,10 +277,13 @@ export type Database = {
           locked?: boolean
           minimum_payment?: number
           name?: string
+          next_payment_date?: string | null
+          payment_frequency?: string
           person_id?: string | null
           user_id: string
         }
         Update: {
+          account_id?: string | null
           balance?: number
           created_at?: string
           currency?: string
@@ -285,6 +292,8 @@ export type Database = {
           locked?: boolean
           minimum_payment?: number
           name?: string
+          next_payment_date?: string | null
+          payment_frequency?: string
           person_id?: string | null
           user_id?: string
         }

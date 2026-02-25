@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock, CheckCircle2, Search, Landmark } from 'lucide-react';
+import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock, CheckCircle2, Search, Landmark, Snowflake } from 'lucide-react';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Subscription, BillingCycle, Currency, BILLING_CYCLES, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
 import { addWeeks, addMonths, format } from 'date-fns';
@@ -36,7 +36,7 @@ function getDaysUntil(dateStr: string): number {
 }
 
 export default function SubscriptionsTab() {
-  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory, people, addTransaction, updateAccount, budgetCategories, updateBudgetCategory } = useBudget();
+  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory, people, addTransaction, updateAccount, budgetCategories, updateBudgetCategory, debts } = useBudget();
   const displayName = useDisplayName();
   const { toast } = useToast();
   const [confirmSubId, setConfirmSubId] = useState<string | null>(null);
@@ -94,8 +94,13 @@ export default function SubscriptionsTab() {
       const cur = c.currency || 'USD';
       map[cur] = (map[cur] || 0) + getMonthlyEquivalent(c.budgeted, (c.paymentFrequency || 'monthly') as BillingCycle);
     });
+    // Include debts with payment frequency
+    debts.forEach(d => {
+      const cur = d.currency || 'USD';
+      map[cur] = (map[cur] || 0) + getMonthlyEquivalent(d.minimumPayment, (d.paymentFrequency || 'monthly') as BillingCycle);
+    });
     return Object.entries(map).sort(([a], [b]) => a.localeCompare(b));
-  }, [subscriptions, budgetCategories]);
+  }, [subscriptions, budgetCategories, debts]);
 
   const recurringCategories = useMemo(() =>
     budgetCategories.filter(c => c.isRecurring),
@@ -168,7 +173,7 @@ export default function SubscriptionsTab() {
   const handleAddCategory = () => { if (!newCatName.trim()) return; addSubscriptionCategory(newCatName.trim()); setNewCatName(''); };
   const handleUpdateCategory = (oldName: string) => { if (!editCatName.trim()) return; updateSubscriptionCategory(oldName, editCatName.trim()); setEditingCat(null); setEditCatName(''); };
 
-  const activeCount = subscriptions.filter(s => s.active).length + recurringCategories.filter(c => !c.paused).length;
+  const activeCount = subscriptions.filter(s => s.active).length + recurringCategories.filter(c => !c.paused).length + debts.length;
   const pausedCount = subscriptions.filter(s => !s.active).length + recurringCategories.filter(c => c.paused).length;
 
   return (
@@ -377,6 +382,60 @@ export default function SubscriptionsTab() {
           </Card>
         )}
       </div>
+
+      {/* Debt Repayments */}
+      {debts.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-lg font-semibold flex items-center gap-2"><Snowflake className="h-4 w-4 text-primary" /> Debt Repayments</h2>
+          {debts.filter(d => {
+            if (!searchQuery.trim()) return true;
+            return d.name.toLowerCase().includes(searchQuery.toLowerCase());
+          }).sort((a, b) => {
+            if (!a.nextPaymentDate) return 1;
+            if (!b.nextPaymentDate) return -1;
+            return new Date(a.nextPaymentDate).getTime() - new Date(b.nextPaymentDate).getTime();
+          }).map(debt => {
+            const freq = (debt.paymentFrequency || 'monthly') as BillingCycle;
+            const monthly = getMonthlyEquivalent(debt.minimumPayment, freq);
+            const linkedAccount = debt.accountId ? accounts.find(a => a.id === debt.accountId) : null;
+            const daysUntil = debt.nextPaymentDate ? getDaysUntil(debt.nextPaymentDate) : null;
+            const sym = CURRENCIES.find(c => c.value === (debt.currency || 'USD'))?.symbol || '$';
+            return (
+              <Card key={debt.id} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group">
+                <CardContent className="pt-4 pb-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <span className="text-2xl">💳</span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-sm truncate flex items-center gap-1.5">{debt.name}{debt.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
+                          {daysUntil !== null && daysUntil <= 3 && daysUntil >= 0 && <Badge variant={daysUntil === 0 ? 'destructive' : 'secondary'} className="text-[10px] px-1.5 py-0">{daysUntil === 0 ? 'Due today' : `${daysUntil}d left`}</Badge>}
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <Badge variant="outline" className="text-[10px] h-4 px-1">Debt</Badge>
+                          <span>{debt.interestRate}% APR</span>
+                          <span className="capitalize">· {BILLING_CYCLES.find(b => b.value === freq)?.label || 'Monthly'}</span>
+                          {linkedAccount && <><span>·</span><span>{linkedAccount.icon} {linkedAccount.name}</span></>}
+                        </div>
+                        {debt.nextPaymentDate && (
+                          <div className="flex items-center gap-1.5 mt-0.5 text-xs text-muted-foreground"><CalendarClock className="h-3 w-3" /><span>Next: {debt.nextPaymentDate}</span></div>
+                        )}
+                        <p className="text-[10px] text-muted-foreground mt-0.5">Balance: {sym}{debt.balance.toFixed(2)}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="text-right">
+                        <p className="font-mono font-semibold text-sm text-loss">{sym}{debt.minimumPayment.toFixed(2)}<span className="text-muted-foreground font-normal">/{freq === 'yearly' ? 'yr' : freq === 'quarterly' ? 'qtr' : freq === 'biweekly' ? '2wk' : freq === 'weekly' ? 'wk' : 'mo'}</span></p>
+                        {freq !== 'monthly' && <p className="text-xs text-muted-foreground">{sym}{monthly.toFixed(2)}/mo</p>}
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
 
       {/* Confirm Subscription Payment Dialog */}
       <Dialog open={!!confirmSubId} onOpenChange={(v) => { if (!v) setConfirmSubId(null); }}>
