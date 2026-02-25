@@ -119,11 +119,20 @@ export default function DebtSnowballTab() {
     const payAccountId = extraRepayAccountId && extraRepayAccountId !== 'none' ? extraRepayAccountId : debt.accountId;
     addTransaction({
       type: 'expense', amount, category: 'Debt Payment',
-      description: `Extra repayment - ${debt.name}`, date: extraRepayDate,
+      description: `One-off payment - ${debt.name}`, date: extraRepayDate,
       accountId: payAccountId, currency: debt.currency,
     });
 
-    toast({ title: '✅ Extra repayment recorded', description: `${formatCurrencyAmount(amount, debt.currency)} paid towards ${debt.name}. New balance: ${formatCurrencyAmount(newBalance, debt.currency)}` });
+    // Deduct from linked bank account
+    const deductAccountId = payAccountId && payAccountId !== 'none' ? payAccountId : null;
+    if (deductAccountId) {
+      const acct = accounts.find(a => a.id === deductAccountId);
+      if (acct) {
+        updateAccount({ ...acct, balance: acct.balance - amount });
+      }
+    }
+
+    toast({ title: '✅ One-off payment recorded', description: `${formatCurrencyAmount(amount, debt.currency)} paid towards ${debt.name}. New balance: ${formatCurrencyAmount(newBalance, debt.currency)}` });
     setExtraRepayDebtId(null);
     setExtraRepayAmount('');
     setExtraRepayAccountId('');
@@ -205,10 +214,10 @@ export default function DebtSnowballTab() {
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <p className={`font-mono font-semibold text-lg ${CURRENCY_COLORS[d.currency || 'USD'] || 'text-loss'}`}>{formatCurrencyAmount(d.balance, d.currency || 'USD')}</p>
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-primary" onClick={() => { setExtraRepayDebtId(d.id); setExtraRepayAccountId(d.accountId || ''); }} title="Extra Repayment"><DollarSign className="h-4 w-4" /></Button>
+                    <div className="flex items-center gap-3">
+                     <p className={`font-mono font-semibold text-lg ${CURRENCY_COLORS[d.currency || 'USD'] || 'text-loss'}`}>{formatCurrencyAmount(d.balance, d.currency || 'USD')}</p>
+                     <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/30 hover:bg-primary/10" onClick={() => { setExtraRepayDebtId(d.id); setExtraRepayAccountId(d.accountId || ''); }}><DollarSign className="h-3.5 w-3.5" /> One-Off Payment</Button>
+                     <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => updateDebt({ ...d, locked: !d.locked })}>{d.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
                       {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => startEdit(d)}><Pencil className="h-4 w-4" /></Button>}
                       {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => deleteDebt(d.id)}><Trash2 className="h-4 w-4" /></Button>}
@@ -246,7 +255,7 @@ export default function DebtSnowballTab() {
       {/* Extra Repayment Dialog */}
       <Dialog open={!!extraRepayDebtId} onOpenChange={(v) => { if (!v) { setExtraRepayDebtId(null); setExtraRepayAmount(''); setExtraRepayAccountId(''); } }}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Extra Repayment</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>One-Off Payment</DialogTitle></DialogHeader>
           {(() => {
             const debt = debts.find(d => d.id === extraRepayDebtId);
             if (!debt) return null;

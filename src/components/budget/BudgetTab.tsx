@@ -43,6 +43,12 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [catNextPayDate, setCatNextPayDate] = useState('');
   const [catPersonId, setCatPersonId] = useState('');
   const [editBalanceId, setEditBalanceId] = useState<string | null>(null);
+  // One-off payment state for budget categories
+  const [oneOffCatId, setOneOffCatId] = useState<string | null>(null);
+  const [oneOffAmount, setOneOffAmount] = useState('');
+  const [oneOffAccountId, setOneOffAccountId] = useState('');
+  const [oneOffDate, setOneOffDate] = useState(new Date().toISOString().slice(0, 10));
+  const [oneOffDesc, setOneOffDesc] = useState('');
   const [editBalanceVal, setEditBalanceVal] = useState('');
 
   const [incomeOpen, setIncomeOpen] = useState(false);
@@ -614,6 +620,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                     {!cat.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(cat)}><Pencil className="h-3.5 w-3.5" /></Button>}
                     {!cat.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteBudgetCategory(cat.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
                   </div>
+                  <Button variant="outline" size="sm" className="h-7 gap-1 text-[10px] font-semibold text-primary border-primary/30 hover:bg-primary/10 mt-1" onClick={() => { setOneOffCatId(cat.id); setOneOffAccountId(cat.accountId || ''); setOneOffDesc(''); }}><DollarSign className="h-3 w-3" /> One-Off Payment</Button>
                 </div>
                 {cat.paused && (
                   <Badge variant="secondary" className="mb-2 text-xs">⏸ Paused</Badge>
@@ -635,6 +642,58 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
       <TransactionList autoOpen={autoAddTransaction} />
       </div>
 
+
+      {/* One-Off Payment Dialog for Budget Categories */}
+      <Dialog open={!!oneOffCatId} onOpenChange={(v) => { if (!v) { setOneOffCatId(null); setOneOffAmount(''); setOneOffAccountId(''); setOneOffDesc(''); } }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>One-Off Payment</DialogTitle></DialogHeader>
+          {(() => {
+            const cat = budgetCategories.find(c => c.id === oneOffCatId);
+            if (!cat) return null;
+            const sym = CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol || '$';
+            const spent = spendingMap[cat.name] || 0;
+            return (
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">Make a one-off lump sum payment for <strong>{cat.icon} {cat.name}</strong></p>
+                <p className="text-xs text-muted-foreground">Budget: {sym}{cat.budgeted.toFixed(2)} · Spent: {sym}{spent.toFixed(2)} · Remaining: {sym}{Math.max(cat.budgeted - spent, 0).toFixed(2)}</p>
+                <div className="space-y-2"><Label>Payment Amount</Label><Input type="number" step="0.01" min="0.01" value={oneOffAmount} onChange={e => setOneOffAmount(e.target.value)} placeholder="0.00" /></div>
+                <div className="space-y-2"><Label>Description (optional)</Label><Input value={oneOffDesc} onChange={e => setOneOffDesc(e.target.value)} placeholder={`One-off payment - ${cat.name}`} /></div>
+                <div className="space-y-2"><Label>Payment Date</Label><Input type="date" value={oneOffDate} onChange={e => setOneOffDate(e.target.value)} /></div>
+                {accounts.length > 0 && (
+                  <div className="space-y-2">
+                    <Label>Pay From Account</Label>
+                    <Select value={oneOffAccountId} onValueChange={setOneOffAccountId}>
+                      <SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">No account</SelectItem>
+                        {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name} ({sym}{a.balance.toFixed(2)})</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+                <Button className="w-full gap-2" onClick={() => {
+                  const amount = parseFloat(oneOffAmount);
+                  if (!cat || isNaN(amount) || amount <= 0) return;
+                  const payAccountId = oneOffAccountId && oneOffAccountId !== 'none' ? oneOffAccountId : cat.accountId;
+                  addTransaction({
+                    type: 'expense', amount, category: cat.name,
+                    description: oneOffDesc || `One-off payment - ${cat.name}`, date: oneOffDate,
+                    accountId: payAccountId && payAccountId !== 'none' ? payAccountId : undefined, currency: cat.currency,
+                  });
+                  if (payAccountId && payAccountId !== 'none') {
+                    const acct = accounts.find(a => a.id === payAccountId);
+                    if (acct) updateAccount({ ...acct, balance: acct.balance - amount });
+                  }
+                  toast({ title: '✅ One-off payment recorded', description: `${sym}${amount.toFixed(2)} paid for ${cat.name}` });
+                  setOneOffCatId(null); setOneOffAmount(''); setOneOffAccountId(''); setOneOffDesc('');
+                }} disabled={!oneOffAmount || parseFloat(oneOffAmount) <= 0}>
+                  <DollarSign className="h-4 w-4" /> Record Payment
+                </Button>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
 
       {/* Account Transactions Sheet */}
       <Sheet open={!!selectedAccount} onOpenChange={(v) => { if (!v) setSelectedAccount(null); }}>
