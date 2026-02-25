@@ -10,7 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Pencil, Trash2, Landmark, ArrowRight, ArrowLeftRight, Settings2, DollarSign, CalendarIcon, Lock, Unlock, CheckCircle2, Pause, Play } from 'lucide-react';
+import { Plus, Pencil, Trash2, Landmark, ArrowRight, ArrowLeftRight, Settings2, DollarSign, CalendarIcon, Lock, Unlock, CheckCircle2, Pause, Play, History } from 'lucide-react';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { format, differenceInDays, addDays, addWeeks, addMonths } from 'date-fns';
@@ -63,6 +63,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [incomeOneOff, setIncomeOneOff] = useState(false);
   const [incomeConfirmId, setIncomeConfirmId] = useState<string | null>(null);
   const [incomeConfirmDate, setIncomeConfirmDate] = useState(new Date().toISOString().slice(0, 10));
+  const [incomeHistoryId, setIncomeHistoryId] = useState<string | null>(null);
 
   const [acctOpen, setAcctOpen] = useState(false);
   const [acctEditId, setAcctEditId] = useState<string | null>(null);
@@ -570,6 +571,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                       <span className={`font-mono font-semibold text-sm ${CURRENCY_COLORS[inc.currency || 'USD'] || 'text-emerald-500'}`}>{CURRENCIES.find(c => c.value === (inc.currency || 'USD'))?.symbol}{inc.amount.toFixed(2)}</span>
                       <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                         {inc.locked && inc.recurring && <Button variant="ghost" size="icon" className="h-7 w-7 text-emerald-500 hover:text-emerald-600" onClick={() => { setIncomeConfirmId(inc.id); setIncomeConfirmDate(new Date().toISOString().slice(0, 10)); }} title="Confirm received"><CheckCircle2 className="h-3.5 w-3.5" /></Button>}
+                        {inc.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setIncomeHistoryId(inc.id)} title="Payment history"><History className="h-3.5 w-3.5" /></Button>}
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateRecurringIncome({ ...inc, locked: !inc.locked })}>{inc.locked ? <Unlock className="h-3 w-3" /> : <Lock className="h-3 w-3" />}</Button>
                         {!inc.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startIncomeEdit(inc)}><Pencil className="h-3 w-3" /></Button>}
                         {!inc.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteRecurringIncome(inc.id)}><Trash2 className="h-3 w-3" /></Button>}
@@ -600,6 +602,55 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                 </div>
                 <p className="text-xs text-muted-foreground">Timestamp will be recorded as: {format(new Date(), 'dd MMM yyyy, HH:mm')}</p>
                 <Button className="w-full gap-2" onClick={() => handleConfirmIncomeReceived(inc.id)}><CheckCircle2 className="h-4 w-4" /> Confirm Received</Button>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
+
+      {/* Income Payment History Dialog */}
+      <Dialog open={!!incomeHistoryId} onOpenChange={(v) => { if (!v) setIncomeHistoryId(null); }}>
+        <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><History className="h-4 w-4" /> Payment History</DialogTitle></DialogHeader>
+          {(() => {
+            const inc = recurringIncomes.find(r => r.id === incomeHistoryId);
+            if (!inc) return null;
+            const symbol = CURRENCIES.find(c => c.value === (inc.currency || 'USD'))?.symbol || '$';
+            const history = transactions
+              .filter(t => t.type === 'income' && t.description?.includes(inc.name) && t.description?.includes('received'))
+              .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+            return (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 pb-2 border-b border-border/50">
+                  <span className="text-xl">{inc.icon}</span>
+                  <div>
+                    <p className="text-sm font-semibold">{inc.name}</p>
+                    <p className="text-xs text-muted-foreground capitalize">{inc.frequency} · {symbol}{inc.amount.toFixed(2)}</p>
+                  </div>
+                </div>
+                {history.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-6">No confirmed payments yet</p>
+                ) : (
+                  <div className="space-y-2">
+                    {history.map(t => {
+                      const tsMatch = t.description?.match(/received (\d{4}-\d{2}-\d{2} \d{2}:\d{2})/);
+                      const timestamp = tsMatch ? tsMatch[1] : null;
+                      return (
+                        <div key={t.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/50">
+                          <div>
+                            <p className="text-sm font-medium">{format(new Date(t.date), 'dd MMM yyyy')}</p>
+                            {timestamp && <p className="text-[10px] text-muted-foreground">Confirmed at {timestamp}</p>}
+                          </div>
+                          <span className="font-mono text-sm text-profit font-semibold">+{symbol}{t.amount.toFixed(2)}</span>
+                        </div>
+                      );
+                    })}
+                    <div className="flex justify-between items-center pt-2 border-t border-border/50">
+                      <span className="text-xs text-muted-foreground font-medium">{history.length} payment{history.length !== 1 ? 's' : ''}</span>
+                      <span className="font-mono text-sm font-bold text-profit">Total: {symbol}{history.reduce((s, t) => s + t.amount, 0).toFixed(2)}</span>
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })()}
