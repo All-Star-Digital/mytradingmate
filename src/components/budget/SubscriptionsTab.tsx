@@ -111,7 +111,7 @@ export default function SubscriptionsTab() {
   }, [subscriptions, budgetCategories, debts]);
 
   const recurringCategories = useMemo(() =>
-    budgetCategories.filter(c => c.isRecurring),
+    budgetCategories,
   [budgetCategories]);
 
   const handleSubmit = (e: React.FormEvent) => {
