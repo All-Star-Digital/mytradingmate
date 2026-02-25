@@ -334,8 +334,8 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
 
               {/* Mode tabs (only show when not editing a category) */}
               {!editId && (
-                <div className="grid grid-cols-3 gap-1 p-1 bg-muted rounded-lg">
-                  {([['transaction', '💸 One-Off'], ['recurring', '🔄 Recurring'], ['category', '📁 Category']] as const).map(([mode, label]) => (
+                <div className="grid grid-cols-2 gap-1 p-1 bg-muted rounded-lg">
+                  {([['transaction', '💸 One-Off'], ['recurring', '🔄 Recurring']] as const).map(([mode, label]) => (
                     <button key={mode} type="button" onClick={() => setDialogMode(mode)} className={cn("px-3 py-2 text-xs font-medium rounded-md transition-all", dialogMode === mode ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground")}>
                       {label}
                     </button>
@@ -408,8 +408,8 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                 </form>
               )}
 
-              {/* Category Mode (also used for editing) */}
-              {(dialogMode === 'category' || editId) && (
+              {/* Category Mode (only for editing existing) */}
+              {editId && (
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-2"><Label>Icon</Label><BudgetEmojiPicker value={icon} onChange={setIcon} /></div>
                   <div className="space-y-2"><Label>Name</Label><Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Groceries" required /></div>
@@ -445,7 +445,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                     </div>
                   </div>
                   <PersonPicker value={catPersonId} onChange={setCatPersonId} />
-                  <Button type="submit" className="w-full">{editId ? 'Update' : 'Add'} Category</Button>
+                  <Button type="submit" className="w-full">Update Category</Button>
                 </form>
               )}
             </DialogContent>
@@ -744,64 +744,6 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
           <Progress value={totalBudgeted > 0 ? Math.min((totalSpent / totalBudgeted) * 100, 100) : 0} className="h-3" />
         </CardContent>
       </Card>
-
-      {/* Category Grid */}
-      <div className="grid sm:grid-cols-2 gap-4">
-        {budgetCategories.map(cat => {
-          const spent = spendingMap[cat.name] || 0;
-          const pct = cat.budgeted > 0 ? (spent / cat.budgeted) * 100 : 0;
-          const isOver = pct > 100;
-          return (
-             <Card key={cat.id} className={`bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group transition-opacity ${cat.paused ? 'opacity-60' : ''}`}>
-              <CardContent className="pt-4 pb-4">
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-3">
-                    <span className="text-2xl">{cat.icon}</span>
-                    <div>
-                      <p className="font-medium text-sm flex items-center gap-1.5">{cat.name}{cat.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {(() => { const sym = CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol || '$'; return `${sym}${spent.toFixed(2)} of ${sym}${cat.budgeted.toFixed(2)}`; })()}
-                      </p>
-                      {cat.accountId && (() => { const acct = accounts.find(a => a.id === cat.accountId); return acct ? <p className="text-[10px] text-muted-foreground">{acct.icon} {acct.name}</p> : null; })()}
-                      {cat.dueDate && (
-                        <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-                          <CalendarIcon className="h-2.5 w-2.5" />
-                          Due: {cat.dueDate}{cat.dueDate === 1 ? 'st' : cat.dueDate === 2 ? 'nd' : cat.dueDate === 3 ? 'rd' : 'th'} of month
-                        </p>
-                      )}
-                      {cat.isRecurring && (
-                        <p className="text-[10px] text-muted-foreground flex items-center gap-1 flex-wrap">
-                          {cat.nextPaymentDate && <><CalendarIcon className="h-2.5 w-2.5" /> Next: {cat.nextPaymentDate}</>}
-                          <Badge variant="outline" className="text-[8px] h-3.5 px-1">{BILLING_CYCLES.find(b => b.value === cat.paymentFrequency)?.label || 'Recurring'}</Badge>
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                   <div className="flex flex-col items-end gap-1">
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateBudgetCategory({ ...cat, locked: !cat.locked })}>{cat.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
-                      {!cat.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(cat)}><Pencil className="h-3.5 w-3.5" /></Button>}
-                      {!cat.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteBudgetCategory(cat.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
-                    </div>
-                    <div className="flex gap-1">
-                      <Button variant="outline" size="sm" className="h-7 gap-1 text-[10px] font-semibold text-primary border-primary/30 hover:bg-primary/10" onClick={() => { setOneOffCatId(cat.id); setOneOffAccountId(cat.accountId || ''); setOneOffDesc(''); }}><DollarSign className="h-3 w-3" /> One-Off Payment</Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setOneOffHistoryCatId(cat.id)} title="Payment History"><History className="h-3.5 w-3.5" /></Button>
-                    </div>
-                   </div>
-                </div>
-                {cat.paused && (
-                  <Badge variant="secondary" className="mb-2 text-xs">⏸ Paused</Badge>
-                )}
-                <Progress value={Math.min(pct, 100)} className={`h-2 ${isOver ? '[&>div]:bg-destructive' : ''}`} />
-                <div className="flex justify-between mt-1.5">
-                  <span className={`text-xs font-medium ${isOver ? 'text-destructive' : 'text-muted-foreground'}`}>{pct.toFixed(0)}%</span>
-                  <span className="text-xs text-muted-foreground">{(() => { const sym = CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol || '$'; return `${sym}${Math.max(cat.budgeted - spent, 0).toFixed(2)} left`; })()}</span>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
 
       {/* All Transactions - Collapsible */}
       <div>
