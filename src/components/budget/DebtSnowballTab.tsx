@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
-import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock, DollarSign, History } from 'lucide-react';
+import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock, DollarSign, History, CheckCircle2 } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } from '@/types/budget';
 import { useDisplayName } from '@/hooks/useDisplayName';
@@ -64,6 +64,7 @@ export default function DebtSnowballTab() {
   const displayName = useDisplayName();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [debtReviewOpen, setDebtReviewOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [balance, setBalance] = useState('');
@@ -92,13 +93,28 @@ export default function DebtSnowballTab() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !balance || !minPayment || !rate) return;
+    if (editId) {
+      const data = {
+        name, balance: parseFloat(balance), minimumPayment: parseFloat(minPayment), interestRate: parseFloat(rate),
+        currency: debtCurrency, personId: debtPersonId && debtPersonId !== 'none' ? debtPersonId : undefined,
+        paymentFrequency, nextPaymentDate, accountId: accountId && accountId !== 'none' ? accountId : undefined,
+      };
+      updateDebt({ id: editId, ...data });
+      resetForm();
+    } else {
+      setOpen(false);
+      setDebtReviewOpen(true);
+    }
+  };
+
+  const confirmDebt = () => {
     const data = {
       name, balance: parseFloat(balance), minimumPayment: parseFloat(minPayment), interestRate: parseFloat(rate),
       currency: debtCurrency, personId: debtPersonId && debtPersonId !== 'none' ? debtPersonId : undefined,
       paymentFrequency, nextPaymentDate, accountId: accountId && accountId !== 'none' ? accountId : undefined,
     };
-    if (editId) updateDebt({ id: editId, ...data });
-    else addDebt(data);
+    addDebt(data);
+    setDebtReviewOpen(false);
     resetForm();
   };
   const resetForm = () => { setName(''); setBalance(''); setMinPayment(''); setRate(''); setEditId(null); setOpen(false); setDebtCurrency('USD'); setDebtPersonId(''); setPaymentFrequency('monthly'); setNextPaymentDate(new Date().toISOString().slice(0, 10)); setAccountId(''); };
@@ -173,7 +189,7 @@ export default function DebtSnowballTab() {
                 </div>
               )}
               <PersonPicker value={debtPersonId} onChange={setDebtPersonId} />
-              <Button type="submit" className="w-full">{editId ? 'Update' : 'Add'} Debt</Button>
+              <Button type="submit" className="w-full">{editId ? 'Update Debt' : 'Review Debt'}</Button>
             </form>
           </DialogContent>
         </Dialog>
@@ -252,6 +268,28 @@ export default function DebtSnowballTab() {
           </CardContent>
         </Card>
       )}
+
+      {/* Debt Review Dialog */}
+      <Dialog open={debtReviewOpen} onOpenChange={(v) => { if (!v) { setDebtReviewOpen(false); setOpen(true); } }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Review Debt</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div className="p-4 rounded-lg bg-muted/50 space-y-2">
+              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Name</span><span className="font-medium">{name}</span></div>
+              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Balance</span><span className="font-mono font-semibold text-loss">{CURRENCIES.find(c => c.value === debtCurrency)?.symbol}{balance}</span></div>
+              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Min Payment</span><span className="font-mono">{CURRENCIES.find(c => c.value === debtCurrency)?.symbol}{minPayment}</span></div>
+              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Interest Rate</span><span>{rate}%</span></div>
+              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Frequency</span><span>{BILLING_CYCLES.find(b => b.value === paymentFrequency)?.label}</span></div>
+              {nextPaymentDate && <div className="flex justify-between text-sm"><span className="text-muted-foreground">Next Payment</span><span>{nextPaymentDate}</span></div>}
+              {accountId && accountId !== 'none' && <div className="flex justify-between text-sm"><span className="text-muted-foreground">Account</span><span>{accounts.find(a => a.id === accountId)?.icon} {accounts.find(a => a.id === accountId)?.name}</span></div>}
+            </div>
+            <div className="flex gap-2">
+              <Button className="flex-1 gap-2" onClick={confirmDebt}><CheckCircle2 className="h-4 w-4" /> Confirm</Button>
+              <Button variant="outline" className="flex-1 gap-2" onClick={() => { setDebtReviewOpen(false); setOpen(true); }}><Pencil className="h-4 w-4" /> Edit</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Extra Repayment Dialog */}
       <Dialog open={!!extraRepayDebtId} onOpenChange={(v) => { if (!v) { setExtraRepayDebtId(null); setExtraRepayAmount(''); setExtraRepayAccountId(''); } }}>
