@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock, CheckCircle2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock, CheckCircle2, Search } from 'lucide-react';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Subscription, BillingCycle, Currency, BILLING_CYCLES, CURRENCIES } from '@/types/budget';
 import { addWeeks, addMonths, format } from 'date-fns';
@@ -53,6 +53,7 @@ export default function SubscriptionsTab() {
   const [accountId, setAccountId] = useState('');
   const [currency, setCurrency] = useState<Currency>('USD');
   const [personId, setPersonId] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const [catOpen, setCatOpen] = useState(false);
   const [newCatName, setNewCatName] = useState('');
@@ -212,8 +213,22 @@ export default function SubscriptionsTab() {
         <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-4 pb-4 text-center"><p className="text-xs text-muted-foreground mb-1">Paused</p><p className="text-2xl font-bold font-mono text-muted-foreground">{pausedCount}</p></CardContent></Card>
       </div>
 
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="Search subscriptions..."
+          value={searchQuery}
+          onChange={e => setSearchQuery(e.target.value)}
+          className="pl-9"
+        />
+      </div>
+
       <div className="space-y-3">
-        {[...subscriptions].sort((a, b) => new Date(a.nextBillingDate).getTime() - new Date(b.nextBillingDate).getTime()).map(sub => {
+        {[...subscriptions].filter(s => {
+          if (!searchQuery.trim()) return true;
+          const q = searchQuery.toLowerCase();
+          return s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q);
+        }).sort((a, b) => new Date(a.nextBillingDate).getTime() - new Date(b.nextBillingDate).getTime()).map(sub => {
           const monthly = getMonthlyEquivalent(sub.amount, sub.billingCycle);
           const linkedAccount = accounts.find(a => a.id === sub.accountId);
           const daysUntil = getDaysUntil(sub.nextBillingDate);
