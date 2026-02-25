@@ -20,7 +20,7 @@ interface TransactionListProps {
 }
 
 export default function TransactionList({ preselectedAccountId, autoOpen = false }: TransactionListProps) {
-  const { transactions, addTransaction, deleteTransaction, accounts, budgetCategories, addBudgetCategory } = useBudget();
+  const { transactions, addTransaction, deleteTransaction, accounts, budgetCategories, addBudgetCategory, incomeCategories, addIncomeCategory } = useBudget();
   const [open, setOpen] = useState(autoOpen);
   const [type, setType] = useState<TransactionType>('expense');
   const [amount, setAmount] = useState('');
@@ -35,16 +35,18 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const [personId, setPersonId] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [newCat, setNewCat] = useState('');
+  const [showNewCat, setShowNewCat] = useState(false);
 
   useEffect(() => {
     if (preselectedAccountId) setAccountId(preselectedAccountId);
   }, [preselectedAccountId]);
 
-  const defaultCategories = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const defaultCategories = type === 'income' ? [...INCOME_CATEGORIES, ...incomeCategories] : [...EXPENSE_CATEGORIES];
   const budgetCatNames = budgetCategories.map(c => c.name);
   const categories = type === 'expense'
     ? [...new Set([...budgetCatNames, ...defaultCategories])]
-    : [...defaultCategories];
+    : [...new Set([...defaultCategories])];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,6 +69,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
     setIsRecurring(false);
     setRecurringFrequency('monthly');
     setPersonId('');
+    setNewCat(''); setShowNewCat(false);
     if (!preselectedAccountId) setAccountId('');
     setConfirmOpen(false);
     setOpen(false);
@@ -115,7 +118,16 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>Category</Label>
+                <div className="flex items-center justify-between">
+                  <Label>Category</Label>
+                  <Button type="button" variant="ghost" size="sm" className="h-6 text-xs gap-1" onClick={() => setShowNewCat(!showNewCat)}><Plus className="h-3 w-3" /> Add</Button>
+                </div>
+                {showNewCat && (
+                  <div className="flex gap-2">
+                    <Input value={newCat} onChange={e => setNewCat(e.target.value)} placeholder="New category name" className="flex-1" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (newCat.trim()) { if (type === 'income') addIncomeCategory(newCat.trim()); else addBudgetCategory({ name: newCat.trim(), budgeted: 0, icon: '📁' }); setCategory(newCat.trim()); setNewCat(''); setShowNewCat(false); } } }} />
+                    <Button type="button" size="sm" disabled={!newCat.trim()} onClick={() => { if (newCat.trim()) { if (type === 'income') addIncomeCategory(newCat.trim()); else addBudgetCategory({ name: newCat.trim(), budgeted: 0, icon: '📁' }); setCategory(newCat.trim()); setNewCat(''); setShowNewCat(false); } }}>Add</Button>
+                  </div>
+                )}
                 <Select value={category} onValueChange={setCategory}>
                   <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
                   <SelectContent>
