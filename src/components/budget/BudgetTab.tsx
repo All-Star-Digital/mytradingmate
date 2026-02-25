@@ -65,6 +65,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [rpAccountId, setRpAccountId] = useState('');
   const [rpPersonId, setRpPersonId] = useState('');
   const [rpCategory, setRpCategory] = useState('');
+  const [rpReviewOpen, setRpReviewOpen] = useState(false);
   const [editBalanceId, setEditBalanceId] = useState<string | null>(null);
   // One-off payment state for budget categories
   const [oneOffCatId, setOneOffCatId] = useState<string | null>(null);
@@ -182,13 +183,18 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
     resetForm();
   };
 
-  const handleRpSubmit = async (e: React.FormEvent) => {
+  const handleRpSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!rpName || !rpAmount) return;
+    setOpen(false);
+    setRpReviewOpen(true);
+  };
+
+  const confirmRp = () => {
     const amt = parseFloat(rpAmount);
-    // Create as a recurring budget category
     addBudgetCategory({ name: rpName, budgeted: amt, icon: rpIcon, currency: rpCurrency, accountId: rpAccountId && rpAccountId !== 'none' ? rpAccountId : undefined, isRecurring: true, paymentFrequency: rpFrequency, nextPaymentDate: rpNextDate || undefined, personId: rpPersonId && rpPersonId !== 'none' ? rpPersonId : undefined });
     toast({ title: '🔄 Recurring payment added', description: `${rpName} — ${CURRENCIES.find(c => c.value === rpCurrency)?.symbol}${amt.toFixed(2)} / ${BILLING_CYCLES.find(b => b.value === rpFrequency)?.label?.toLowerCase()}` });
+    setRpReviewOpen(false);
     resetForm();
   };
 
@@ -421,7 +427,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                   </div>
                   <PersonPicker value={rpPersonId} onChange={setRpPersonId} />
                   <Button type="submit" className="w-full" disabled={!rpName || !rpAmount}>
-                    <Lock className="h-4 w-4 mr-2" /> Add Recurring Payment
+                    <Lock className="h-4 w-4 mr-2" /> Review Recurring Payment
                   </Button>
                 </form>
               )}
@@ -512,6 +518,27 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                 <div className="flex gap-2">
                   <Button className="flex-1 gap-2" onClick={confirmIncome}><CheckCircle2 className="h-4 w-4" /> Confirm</Button>
                   <Button variant="outline" className="flex-1 gap-2" onClick={() => { setIncomeReviewOpen(false); setIncomeOpen(true); }}><Pencil className="h-4 w-4" /> Edit</Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          {/* Recurring Payment Review Dialog */}
+          <Dialog open={rpReviewOpen} onOpenChange={(v) => { if (!v) { setRpReviewOpen(false); setOpen(true); setDialogMode('recurring'); } }}>
+            <DialogContent>
+              <DialogHeader><DialogTitle>Review Recurring Payment</DialogTitle></DialogHeader>
+              <div className="space-y-4">
+                <div className="p-4 rounded-lg bg-muted/50 space-y-2">
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Name</span><span className="font-medium">{rpIcon} {rpName}</span></div>
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Amount</span><span className="font-mono font-semibold">{CURRENCIES.find(c => c.value === rpCurrency)?.symbol}{rpAmount}</span></div>
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Frequency</span><span>{BILLING_CYCLES.find(b => b.value === rpFrequency)?.label}</span></div>
+                  {rpNextDate && <div className="flex justify-between text-sm"><span className="text-muted-foreground">Next Payment</span><span>{rpNextDate}</span></div>}
+                  {rpAccountId && rpAccountId !== 'none' && <div className="flex justify-between text-sm"><span className="text-muted-foreground">Account</span><span>{accounts.find(a => a.id === rpAccountId)?.icon} {accounts.find(a => a.id === rpAccountId)?.name}</span></div>}
+                  {rpCategory && <div className="flex justify-between text-sm"><span className="text-muted-foreground">Category</span><span>{rpCategory}</span></div>}
+                </div>
+                <div className="flex gap-2">
+                  <Button className="flex-1 gap-2" onClick={confirmRp}><CheckCircle2 className="h-4 w-4" /> Confirm</Button>
+                  <Button variant="outline" className="flex-1 gap-2" onClick={() => { setRpReviewOpen(false); setOpen(true); setDialogMode('recurring'); }}><Pencil className="h-4 w-4" /> Edit</Button>
                 </div>
               </div>
             </DialogContent>
