@@ -86,10 +86,10 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
       const cat = s.category || 'Other';
       map[cat] = (map[cat] || 0) + monthly;
     });
-    // Recurring budget categories — group by category name as the category
+    // Recurring budget categories — group under "Recurring Bills"
     budgetCategories.filter(c => c.isRecurring && !c.paused).forEach(c => {
       const monthly = getMonthlyAmount(c.budgeted, c.paymentFrequency || 'monthly');
-      const cat = c.name || 'Other';
+      const cat = 'Recurring Bills';
       map[cat] = (map[cat] || 0) + monthly;
     });
     return Object.entries(map).map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 })).sort((a, b) => b.value - a.value);
