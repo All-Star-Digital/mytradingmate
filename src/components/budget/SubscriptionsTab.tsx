@@ -102,8 +102,8 @@ export default function SubscriptionsTab() {
       const cur = c.currency || 'USD';
       map[cur] = (map[cur] || 0) + getMonthlyEquivalent(c.budgeted, (c.paymentFrequency || 'monthly') as BillingCycle);
     });
-    // Include debts with payment frequency
-    debts.forEach(d => {
+    // Include debts with payment frequency (exclude paused)
+    debts.filter(d => !d.paused).forEach(d => {
       const cur = d.currency || 'USD';
       map[cur] = (map[cur] || 0) + getMonthlyEquivalent(d.minimumPayment, (d.paymentFrequency || 'monthly') as BillingCycle);
     });
@@ -227,8 +227,8 @@ export default function SubscriptionsTab() {
   const handleAddCategory = () => { if (!newCatName.trim()) return; addSubscriptionCategory(newCatName.trim()); setNewCatName(''); };
   const handleUpdateCategory = (oldName: string) => { if (!editCatName.trim()) return; updateSubscriptionCategory(oldName, editCatName.trim()); setEditingCat(null); setEditCatName(''); };
 
-  const activeCount = subscriptions.filter(s => s.active).length + recurringCategories.filter(c => !c.paused).length + debts.length;
-  const pausedCount = subscriptions.filter(s => !s.active).length + recurringCategories.filter(c => c.paused).length;
+  const activeCount = subscriptions.filter(s => s.active).length + recurringCategories.filter(c => !c.paused).length + debts.filter(d => !d.paused).length;
+  const pausedCount = subscriptions.filter(s => !s.active).length + recurringCategories.filter(c => c.paused).length + debts.filter(d => d.paused).length;
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -455,7 +455,7 @@ export default function SubscriptionsTab() {
             const daysUntil = debt.nextPaymentDate ? getDaysUntil(debt.nextPaymentDate) : null;
             const sym = CURRENCIES.find(c => c.value === (debt.currency || 'USD'))?.symbol || '$';
             return (
-              <Card key={debt.id} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group">
+              <Card key={debt.id} className={`bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group ${debt.paused ? 'opacity-60' : ''}`}>
                 <CardContent className="pt-4 pb-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -463,7 +463,8 @@ export default function SubscriptionsTab() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <p className="font-medium text-sm truncate flex items-center gap-1.5">{debt.name}{debt.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
-                          {daysUntil !== null && daysUntil <= 3 && daysUntil >= 0 && <Badge variant={daysUntil === 0 ? 'destructive' : 'secondary'} className="text-[10px] px-1.5 py-0">{daysUntil === 0 ? 'Due today' : `${daysUntil}d left`}</Badge>}
+                          {debt.paused && <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Paused</Badge>}
+                          {!debt.paused && daysUntil !== null && daysUntil <= 3 && daysUntil >= 0 && <Badge variant={daysUntil === 0 ? 'destructive' : 'secondary'} className="text-[10px] px-1.5 py-0">{daysUntil === 0 ? 'Due today' : `${daysUntil}d left`}</Badge>}
                         </div>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
                           <Badge variant="outline" className="text-[10px] h-4 px-1">Debt</Badge>
@@ -479,12 +480,13 @@ export default function SubscriptionsTab() {
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="text-right">
-                        <p className="font-mono font-semibold text-sm text-loss">{sym}{debt.minimumPayment.toFixed(2)}<span className="text-muted-foreground font-normal">/{freq === 'yearly' ? 'yr' : freq === 'quarterly' ? 'qtr' : freq === 'biweekly' ? '2wk' : freq === 'weekly' ? 'wk' : 'mo'}</span></p>
+                        <p className={`font-mono font-semibold text-sm ${debt.paused ? 'text-muted-foreground line-through' : 'text-loss'}`}>{sym}{debt.minimumPayment.toFixed(2)}<span className="text-muted-foreground font-normal">/{freq === 'yearly' ? 'yr' : freq === 'quarterly' ? 'qtr' : freq === 'biweekly' ? '2wk' : freq === 'weekly' ? 'wk' : 'mo'}</span></p>
                         {freq !== 'monthly' && <p className="text-xs text-muted-foreground">{sym}{monthly.toFixed(2)}/mo</p>}
                       </div>
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                         <Button variant="ghost" size="icon" className="h-7 w-7 text-primary" onClick={() => setConfirmDebtId(debt.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /></Button>
                         <Button variant="ghost" size="icon" className="h-7 w-7 text-primary" onClick={() => { setOneOffDebtId(debt.id); setOneOffDebtAccountId(debt.accountId || ''); }} title="One-Off Payment"><Plus className="h-3.5 w-3.5" /></Button>
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { updateDebt({ ...debt, paused: !debt.paused }); toast({ title: debt.paused ? '▶️ Debt resumed' : '⏸️ Debt paused', description: `${debt.name} ${debt.paused ? 'included in' : 'excluded from'} monthly totals` }); }} title={debt.paused ? 'Resume' : 'Pause'}>{debt.paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}</Button>
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateDebt({ ...debt, locked: !debt.locked })} title={debt.locked ? 'Unlock' : 'Lock'}>{debt.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
                       </div>
                     </div>

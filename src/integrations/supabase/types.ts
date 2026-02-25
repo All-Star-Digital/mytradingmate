@@ -263,6 +263,7 @@ export type Database = {
           minimum_payment: number
           name: string
           next_payment_date: string | null
+          paused: boolean
           payment_frequency: string
           person_id: string | null
           user_id: string
@@ -278,6 +279,7 @@ export type Database = {
           minimum_payment?: number
           name?: string
           next_payment_date?: string | null
+          paused?: boolean
           payment_frequency?: string
           person_id?: string | null
           user_id: string
@@ -293,6 +295,7 @@ export type Database = {
           minimum_payment?: number
           name?: string
           next_payment_date?: string | null
+          paused?: boolean
           payment_frequency?: string
           person_id?: string | null
           user_id?: string

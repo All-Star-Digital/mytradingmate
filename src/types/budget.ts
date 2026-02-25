@@ -36,6 +36,7 @@ export interface Debt {
   interestRate: number;
   currency?: Currency;
   locked?: boolean;
+  paused?: boolean;
   personId?: string;
   paymentFrequency?: BillingCycle;
   nextPaymentDate?: string;
