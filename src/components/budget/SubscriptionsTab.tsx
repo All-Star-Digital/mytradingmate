@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock, CheckCircle2, Search, Landmark, Snowflake } from 'lucide-react';
+import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock, CheckCircle2, Search, Landmark, Snowflake, DollarSign } from 'lucide-react';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Subscription, BillingCycle, Currency, BILLING_CYCLES, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
 import { addWeeks, addMonths, format } from 'date-fns';
@@ -36,7 +36,7 @@ function getDaysUntil(dateStr: string): number {
 }
 
 export default function SubscriptionsTab() {
-  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory, people, addTransaction, updateAccount, budgetCategories, updateBudgetCategory, debts } = useBudget();
+  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory, people, addTransaction, updateAccount, budgetCategories, updateBudgetCategory, debts, updateDebt } = useBudget();
   const displayName = useDisplayName();
   const { toast } = useToast();
   const [confirmSubId, setConfirmSubId] = useState<string | null>(null);
@@ -44,6 +44,14 @@ export default function SubscriptionsTab() {
   // For recurring category confirm paid
   const [confirmCatId, setConfirmCatId] = useState<string | null>(null);
   const [confirmCatDate, setConfirmCatDate] = useState(new Date().toISOString().slice(0, 10));
+  // For debt confirm paid
+  const [confirmDebtId, setConfirmDebtId] = useState<string | null>(null);
+  const [confirmDebtDate, setConfirmDebtDate] = useState(new Date().toISOString().slice(0, 10));
+  // For debt one-off payment
+  const [oneOffDebtId, setOneOffDebtId] = useState<string | null>(null);
+  const [oneOffDebtAmount, setOneOffDebtAmount] = useState('');
+  const [oneOffDebtAccountId, setOneOffDebtAccountId] = useState('');
+  const [oneOffDebtDate, setOneOffDebtDate] = useState(new Date().toISOString().slice(0, 10));
 
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -168,6 +176,52 @@ export default function SubscriptionsTab() {
     toast({ title: '✅ Payment recorded', description: `${cat.name} marked as paid on ${confirmCatDate}. Next due: ${nextDate}` });
     setConfirmCatId(null);
     setConfirmCatDate(new Date().toISOString().slice(0, 10));
+  };
+
+  const handleConfirmDebtPaid = async (debtId: string) => {
+    const debt = debts.find(d => d.id === debtId);
+    if (!debt) return;
+    const freq = (debt.paymentFrequency || 'monthly') as BillingCycle;
+    const sym = CURRENCIES.find(c => c.value === (debt.currency || 'USD'))?.symbol || '$';
+    addTransaction({ type: 'expense', amount: debt.minimumPayment, category: 'Debt Payment', description: `${debt.name} - scheduled payment`, date: confirmDebtDate, accountId: debt.accountId, currency: debt.currency });
+    if (debt.accountId) {
+      const acct = accounts.find(a => a.id === debt.accountId);
+      if (acct) {
+        const acctCur = acct.currency || 'USD';
+        const debtCur = debt.currency || 'USD';
+        const deductAmount = acctCur !== debtCur ? await convertCurrency(debt.minimumPayment, debtCur, acctCur) : debt.minimumPayment;
+        updateAccount({ ...acct, balance: acct.balance - deductAmount });
+      }
+    }
+    const newBalance = Math.max(0, debt.balance - debt.minimumPayment);
+    const nextDate = getNextDate(debt.nextPaymentDate || new Date().toISOString().slice(0, 10), freq);
+    updateDebt({ ...debt, balance: newBalance, nextPaymentDate: nextDate });
+    toast({ title: '✅ Debt payment recorded', description: `${sym}${debt.minimumPayment.toFixed(2)} paid on ${debt.name}. Balance: ${sym}${newBalance.toFixed(2)}. Next: ${nextDate}` });
+    setConfirmDebtId(null);
+    setConfirmDebtDate(new Date().toISOString().slice(0, 10));
+  };
+
+  const handleOneOffDebtPayment = async () => {
+    const debt = debts.find(d => d.id === oneOffDebtId);
+    if (!debt || !oneOffDebtAmount) return;
+    const amount = parseFloat(oneOffDebtAmount);
+    if (isNaN(amount) || amount <= 0) return;
+    const sym = CURRENCIES.find(c => c.value === (debt.currency || 'USD'))?.symbol || '$';
+    const newBalance = Math.max(0, debt.balance - amount);
+    updateDebt({ ...debt, balance: newBalance });
+    const payAccountId = oneOffDebtAccountId && oneOffDebtAccountId !== 'none' ? oneOffDebtAccountId : debt.accountId;
+    addTransaction({ type: 'expense', amount, category: 'Debt Payment', description: `One-off payment - ${debt.name}`, date: oneOffDebtDate, accountId: payAccountId, currency: debt.currency });
+    if (payAccountId && payAccountId !== 'none') {
+      const acct = accounts.find(a => a.id === payAccountId);
+      if (acct) {
+        const acctCur = acct.currency || 'USD';
+        const debtCur = debt.currency || 'USD';
+        const deductAmount = acctCur !== debtCur ? await convertCurrency(amount, debtCur, acctCur) : amount;
+        updateAccount({ ...acct, balance: acct.balance - deductAmount });
+      }
+    }
+    toast({ title: '✅ One-off payment recorded', description: `${sym}${amount.toFixed(2)} paid towards ${debt.name}. New balance: ${sym}${newBalance.toFixed(2)}` });
+    setOneOffDebtId(null); setOneOffDebtAmount(''); setOneOffDebtAccountId(''); setOneOffDebtDate(new Date().toISOString().slice(0, 10));
   };
 
   const handleAddCategory = () => { if (!newCatName.trim()) return; addSubscriptionCategory(newCatName.trim()); setNewCatName(''); };
@@ -428,6 +482,11 @@ export default function SubscriptionsTab() {
                         <p className="font-mono font-semibold text-sm text-loss">{sym}{debt.minimumPayment.toFixed(2)}<span className="text-muted-foreground font-normal">/{freq === 'yearly' ? 'yr' : freq === 'quarterly' ? 'qtr' : freq === 'biweekly' ? '2wk' : freq === 'weekly' ? 'wk' : 'mo'}</span></p>
                         {freq !== 'monthly' && <p className="text-xs text-muted-foreground">{sym}{monthly.toFixed(2)}/mo</p>}
                       </div>
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-primary" onClick={() => setConfirmDebtId(debt.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /></Button>
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-primary" onClick={() => { setOneOffDebtId(debt.id); setOneOffDebtAccountId(debt.accountId || ''); }} title="One-Off Payment"><Plus className="h-3.5 w-3.5" /></Button>
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateDebt({ ...debt, locked: !debt.locked })} title={debt.locked ? 'Unlock' : 'Lock'}>{debt.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
+                      </div>
                     </div>
                   </div>
                 </CardContent>
@@ -476,6 +535,59 @@ export default function SubscriptionsTab() {
                 <Button className="flex-1 gap-2" onClick={() => handleConfirmCatPaid(cat.id)}><CheckCircle2 className="h-4 w-4" /> Yes, Mark as Paid</Button>
                 <Button variant="outline" className="flex-1" onClick={() => { setConfirmCatId(null); setConfirmCatDate(new Date().toISOString().slice(0, 10)); }}>Not Yet</Button>
               </div>
+            </div>
+          ); })()}
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm Debt Payment Dialog */}
+      <Dialog open={!!confirmDebtId} onOpenChange={(v) => { if (!v) setConfirmDebtId(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Confirm Debt Payment</DialogTitle></DialogHeader>
+          {(() => { const debt = debts.find(d => d.id === confirmDebtId); if (!debt) return null; const sym = CURRENCIES.find(c => c.value === (debt.currency || 'USD'))?.symbol || '$'; const linkedAcct = debt.accountId ? accounts.find(a => a.id === debt.accountId) : null; const freq = (debt.paymentFrequency || 'monthly') as BillingCycle; return (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">Has <strong>{debt.name}</strong> minimum payment of <strong>{sym}{debt.minimumPayment.toFixed(2)}</strong> been paid?</p>
+              <p className="text-xs text-muted-foreground">Current balance: {sym}{debt.balance.toFixed(2)} → {sym}{Math.max(0, debt.balance - debt.minimumPayment).toFixed(2)}</p>
+              <div className="space-y-2">
+                <Label>Payment Date</Label>
+                <Input type="date" value={confirmDebtDate} onChange={e => setConfirmDebtDate(e.target.value)} />
+              </div>
+              {linkedAcct && <p className="text-xs text-muted-foreground">💳 {linkedAcct.icon} {linkedAcct.name} balance will be updated</p>}
+              <p className="text-xs text-muted-foreground">Next payment date will auto-advance to the next {BILLING_CYCLES.find(b => b.value === freq)?.label?.toLowerCase() || 'monthly'} cycle.</p>
+              <div className="flex gap-2">
+                <Button className="flex-1 gap-2" onClick={() => handleConfirmDebtPaid(debt.id)}><CheckCircle2 className="h-4 w-4" /> Yes, Mark as Paid</Button>
+                <Button variant="outline" className="flex-1" onClick={() => { setConfirmDebtId(null); setConfirmDebtDate(new Date().toISOString().slice(0, 10)); }}>Not Yet</Button>
+              </div>
+            </div>
+          ); })()}
+        </DialogContent>
+      </Dialog>
+
+      {/* One-Off Debt Payment Dialog */}
+      <Dialog open={!!oneOffDebtId} onOpenChange={(v) => { if (!v) { setOneOffDebtId(null); setOneOffDebtAmount(''); setOneOffDebtAccountId(''); } }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>One-Off Debt Payment</DialogTitle></DialogHeader>
+          {(() => { const debt = debts.find(d => d.id === oneOffDebtId); if (!debt) return null; const sym = CURRENCIES.find(c => c.value === (debt.currency || 'USD'))?.symbol || '$'; return (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">Make a one-off extra payment towards <strong>{debt.name}</strong></p>
+              <p className="text-xs text-muted-foreground">Current balance: <span className="font-mono font-semibold text-loss">{sym}{debt.balance.toFixed(2)}</span></p>
+              <div className="space-y-2"><Label>Payment Amount</Label><Input type="number" step="0.01" min="0.01" value={oneOffDebtAmount} onChange={e => setOneOffDebtAmount(e.target.value)} placeholder="0.00" /></div>
+              <div className="space-y-2"><Label>Payment Date</Label><Input type="date" value={oneOffDebtDate} onChange={e => setOneOffDebtDate(e.target.value)} /></div>
+              {accounts.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Pay From Account</Label>
+                  <Select value={oneOffDebtAccountId} onValueChange={setOneOffDebtAccountId}>
+                    <SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No account</SelectItem>
+                      {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name} ({sym}{a.balance.toFixed(2)})</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              <Button className="w-full gap-2" onClick={handleOneOffDebtPayment} disabled={!oneOffDebtAmount || parseFloat(oneOffDebtAmount) <= 0}>
+                <DollarSign className="h-4 w-4" /> Record Payment
+              </Button>
             </div>
           ); })()}
         </DialogContent>
