@@ -53,6 +53,8 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [txCurrency, setTxCurrency] = useState<Currency>('USD');
   const [txPersonId, setTxPersonId] = useState('');
   const [txConfirmOpen, setTxConfirmOpen] = useState(false);
+  const [txNewCat, setTxNewCat] = useState('');
+  const [showTxNewCat, setShowTxNewCat] = useState(false);
   // Recurring payment state
   const [rpName, setRpName] = useState('');
   const [rpAmount, setRpAmount] = useState('');
@@ -154,7 +156,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
     else addBudgetCategory(catData);
     resetForm();
   };
-  const resetForm = () => { setName(''); setBudgeted(''); setIcon('📦'); setEditId(null); setCatCurrency('USD'); setCatAccountId(''); setCatDueDate(''); setCatRecurring(false); setCatFrequency('monthly'); setCatNextPayDate(''); setCatPersonId(''); setTxType('expense'); setTxAmount(''); setTxCategory(''); setTxDescription(''); setTxDate(new Date().toISOString().slice(0, 10)); setTxAccountId(''); setTxCurrency('USD'); setTxPersonId(''); setRpName(''); setRpAmount(''); setRpIcon('🔄'); setRpCurrency('USD'); setRpFrequency('monthly'); setRpNextDate(''); setRpAccountId(''); setRpPersonId(''); setRpCategory(''); setDialogMode('transaction'); setOpen(false); };
+  const resetForm = () => { setName(''); setBudgeted(''); setIcon('📦'); setEditId(null); setCatCurrency('USD'); setCatAccountId(''); setCatDueDate(''); setCatRecurring(false); setCatFrequency('monthly'); setCatNextPayDate(''); setCatPersonId(''); setTxType('expense'); setTxAmount(''); setTxCategory(''); setTxDescription(''); setTxDate(new Date().toISOString().slice(0, 10)); setTxAccountId(''); setTxCurrency('USD'); setTxPersonId(''); setTxNewCat(''); setShowTxNewCat(false); setRpName(''); setRpAmount(''); setRpIcon('🔄'); setRpCurrency('USD'); setRpFrequency('monthly'); setRpNextDate(''); setRpAccountId(''); setRpPersonId(''); setRpCategory(''); setDialogMode('transaction'); setOpen(false); };
   const startEdit = (cat: typeof budgetCategories[0]) => { setEditId(cat.id); setName(cat.name); setBudgeted(String(cat.budgeted)); setIcon(cat.icon); setCatCurrency(cat.currency || 'USD'); setCatAccountId(cat.accountId || ''); setCatDueDate(cat.dueDate ? String(cat.dueDate) : ''); setCatRecurring(cat.isRecurring || false); setCatFrequency(cat.paymentFrequency || 'monthly'); setCatNextPayDate(cat.nextPaymentDate || ''); setCatPersonId(cat.personId || ''); setDialogMode('category'); setOpen(true); };
 
   const handleTxSubmit = (e: React.FormEvent) => {
@@ -361,7 +363,16 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label>Category</Label>
+                    <div className="flex items-center justify-between">
+                      <Label>Category</Label>
+                      <Button type="button" variant="ghost" size="sm" className="h-6 text-xs gap-1" onClick={() => setShowTxNewCat(!showTxNewCat)}><Plus className="h-3 w-3" /> Add</Button>
+                    </div>
+                    {showTxNewCat && (
+                      <div className="flex gap-2">
+                        <Input value={txNewCat} onChange={e => setTxNewCat(e.target.value)} placeholder="New category name" className="flex-1" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (txNewCat.trim()) { if (txType === 'income') { addIncomeCategory(txNewCat.trim()); } else { addBudgetCategory({ name: txNewCat.trim(), budgeted: 0, icon: '📁' }); } setTxCategory(txNewCat.trim()); setTxNewCat(''); setShowTxNewCat(false); toast({ title: '✅ Category added', description: txNewCat.trim() }); } } }} />
+                        <Button type="button" size="sm" disabled={!txNewCat.trim()} onClick={() => { if (txNewCat.trim()) { if (txType === 'income') { addIncomeCategory(txNewCat.trim()); } else { addBudgetCategory({ name: txNewCat.trim(), budgeted: 0, icon: '📁' }); } setTxCategory(txNewCat.trim()); setTxNewCat(''); setShowTxNewCat(false); toast({ title: '✅ Category added', description: txNewCat.trim() }); } }}>Add</Button>
+                      </div>
+                    )}
                     <Select value={txCategory} onValueChange={setTxCategory}>
                       <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
                       <SelectContent>{txCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
