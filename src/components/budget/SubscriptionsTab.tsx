@@ -275,7 +275,7 @@ export default function SubscriptionsTab() {
           <Dialog open={open} onOpenChange={(v) => { if (!v) resetForm(); setOpen(v); }}>
             <DialogTrigger asChild><Button className="gap-2"><Plus className="h-4 w-4" /> Recurring Payment</Button></DialogTrigger>
             <DialogContent>
-              <DialogHeader><DialogTitle>{editId ? 'Edit' : 'New'} Subscription</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>{editId ? 'Edit' : 'New'} Recurring Payment</DialogTitle></DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="flex gap-3">
                   <div className="space-y-2"><Label>Icon</Label><BudgetEmojiPicker value={icon} onChange={setIcon} /></div>
@@ -286,13 +286,19 @@ export default function SubscriptionsTab() {
                   <div className="space-y-2"><Label>Currency</Label><Select value={currency} onValueChange={(v) => setCurrency(v as Currency)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent></Select></div>
                   <div className="space-y-2"><Label>Billing Cycle</Label><Select value={billingCycle} onValueChange={(v) => setBillingCycle(v as BillingCycle)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent></Select></div>
                 </div>
-                <div className="space-y-2"><Label>Category</Label><Select value={category} onValueChange={setCategory}><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger><SelectContent>{subscriptionCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></div>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label>Category</Label>
+                    <Button type="button" variant="ghost" size="sm" className="h-6 text-xs gap-1" onClick={() => setCatOpen(true)}><Plus className="h-3 w-3" /> Add</Button>
+                  </div>
+                  <Select value={category} onValueChange={setCategory}><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger><SelectContent>{subscriptionCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>
+                </div>
                 <div className="space-y-2"><Label>Next Billing Date</Label><Input type="date" value={nextBillingDate} onChange={e => setNextBillingDate(e.target.value)} /></div>
                 {accounts.length > 0 && (
                   <div className="space-y-2"><Label>Linked Account (optional)</Label><Select value={accountId} onValueChange={setAccountId}><SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger><SelectContent>{accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}</SelectContent></Select></div>
                 )}
                 <PersonPicker value={personId} onChange={setPersonId} />
-                <Button type="submit" className="w-full">{editId ? 'Update' : 'Add'} Subscription</Button>
+                <Button type="submit" className="w-full">{editId ? 'Update' : 'Add'} Recurring Payment</Button>
               </form>
             </DialogContent>
           </Dialog>
