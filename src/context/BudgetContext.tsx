@@ -154,9 +154,32 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
       description: t.description, date: t.date, budget_account_id: t.accountId || null,
       currency: t.currency || 'USD', person_id: t.personId || null,
     } as any).select().single();
-    if (data) setTransactions(prev => [{ id: data.id, type: data.type as any, amount: Number(data.amount), category: data.category, description: data.description, date: data.date, accountId: data.budget_account_id || undefined, currency: (data as any).currency || 'USD', personId: (data as any).person_id || undefined }, ...prev]);
+    if (data) {
+      setTransactions(prev => [{ id: data.id, type: data.type as any, amount: Number(data.amount), category: data.category, description: data.description, date: data.date, accountId: data.budget_account_id || undefined, currency: (data as any).currency || 'USD', personId: (data as any).person_id || undefined }, ...prev]);
+      // Auto-update linked bank account balance
+      if (t.accountId) {
+        const acct = accounts.find(a => a.id === t.accountId);
+        if (acct) {
+          const adjustment = t.type === 'income' ? t.amount : -t.amount;
+          const newBalance = acct.balance + adjustment;
+          await supabase.from('budget_bank_accounts').update({ balance: newBalance } as any).eq('id', acct.id);
+          setAccounts(prev => prev.map(a => a.id === acct.id ? { ...a, balance: newBalance } : a));
+        }
+      }
+    }
   };
   const deleteTransaction = async (id: string) => {
+    // Reverse the balance adjustment on the linked account
+    const tx = transactions.find(t => t.id === id);
+    if (tx?.accountId) {
+      const acct = accounts.find(a => a.id === tx.accountId);
+      if (acct) {
+        const reversal = tx.type === 'income' ? -tx.amount : tx.amount;
+        const newBalance = acct.balance + reversal;
+        await supabase.from('budget_bank_accounts').update({ balance: newBalance } as any).eq('id', acct.id);
+        setAccounts(prev => prev.map(a => a.id === acct.id ? { ...a, balance: newBalance } : a));
+      }
+    }
     await supabase.from('budget_transactions').delete().eq('id', id);
     setTransactions(prev => prev.filter(t => t.id !== id));
   };
