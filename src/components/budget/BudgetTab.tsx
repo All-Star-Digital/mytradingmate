@@ -10,7 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Pencil, Trash2, Landmark, ArrowRight, ArrowLeftRight, Settings2, DollarSign, CalendarIcon, Lock, Unlock, CheckCircle2, Pause, Play, History } from 'lucide-react';
+import { Plus, Pencil, Trash2, Landmark, ArrowRight, ArrowLeftRight, Settings2, DollarSign, CalendarIcon, Lock, Unlock, CheckCircle2, Pause, Play, History, ChevronDown, ChevronRight } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { format, differenceInDays, addDays, addWeeks, addMonths } from 'date-fns';
@@ -50,6 +50,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [oneOffDate, setOneOffDate] = useState(new Date().toISOString().slice(0, 10));
   const [oneOffDesc, setOneOffDesc] = useState('');
   const [oneOffHistoryCatId, setOneOffHistoryCatId] = useState<string | null>(null);
+  const [showTransactions, setShowTransactions] = useState(false);
   const [editBalanceVal, setEditBalanceVal] = useState('');
 
   const [incomeOpen, setIncomeOpen] = useState(false);
@@ -642,10 +643,14 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
         })}
       </div>
 
-      {/* All Transactions */}
+      {/* All Transactions - Collapsible */}
       <div>
-        <h2 className="text-xl font-bold mb-4">Transactions</h2>
-      <TransactionList autoOpen={autoAddTransaction} />
+        <button onClick={() => setShowTransactions(!showTransactions)} className="flex items-center gap-2 mb-4 group">
+          {showTransactions ? <ChevronDown className="h-5 w-5 text-muted-foreground" /> : <ChevronRight className="h-5 w-5 text-muted-foreground" />}
+          <h2 className="text-xl font-bold">Transactions</h2>
+          <Badge variant="secondary" className="text-xs">{transactions.length}</Badge>
+        </button>
+        {showTransactions && <TransactionList autoOpen={autoAddTransaction} />}
       </div>
 
 
