@@ -273,7 +273,7 @@ export default function SubscriptionsTab() {
             </DialogContent>
           </Dialog>
           <Dialog open={open} onOpenChange={(v) => { if (!v) resetForm(); setOpen(v); }}>
-            <DialogTrigger asChild><Button className="gap-2"><Plus className="h-4 w-4" /> Subscription</Button></DialogTrigger>
+            <DialogTrigger asChild><Button className="gap-2"><Plus className="h-4 w-4" /> Recurring Payment</Button></DialogTrigger>
             <DialogContent>
               <DialogHeader><DialogTitle>{editId ? 'Edit' : 'New'} Subscription</DialogTitle></DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
