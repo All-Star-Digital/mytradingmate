@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
-import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock, DollarSign } from 'lucide-react';
+import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock, DollarSign, History } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } from '@/types/budget';
 import { useDisplayName } from '@/hooks/useDisplayName';
@@ -60,7 +60,7 @@ function calcSnowball(debts: { name: string; balance: number; minimumPayment: nu
 }
 
 export default function DebtSnowballTab() {
-  const { debts, addDebt, updateDebt, deleteDebt, extraPayment, setExtraPayment, people, accounts, addTransaction, updateAccount } = useBudget();
+  const { debts, addDebt, updateDebt, deleteDebt, extraPayment, setExtraPayment, people, accounts, addTransaction, updateAccount, transactions } = useBudget();
   const displayName = useDisplayName();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -80,7 +80,7 @@ export default function DebtSnowballTab() {
   const [extraRepayAmount, setExtraRepayAmount] = useState('');
   const [extraRepayAccountId, setExtraRepayAccountId] = useState('');
   const [extraRepayDate, setExtraRepayDate] = useState(new Date().toISOString().slice(0, 10));
-
+  const [historyDebtId, setHistoryDebtId] = useState<string | null>(null);
   const normalizedDebts = useMemo(() => debts.map(d => ({
     ...d,
     minimumPayment: toMonthlyPayment(d.minimumPayment, (d.paymentFrequency || 'monthly') as BillingCycle),
@@ -217,6 +217,7 @@ export default function DebtSnowballTab() {
                     <div className="flex items-center gap-3">
                      <p className={`font-mono font-semibold text-lg ${CURRENCY_COLORS[d.currency || 'USD'] || 'text-loss'}`}>{formatCurrencyAmount(d.balance, d.currency || 'USD')}</p>
                      <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/30 hover:bg-primary/10" onClick={() => { setExtraRepayDebtId(d.id); setExtraRepayAccountId(d.accountId || ''); }}><DollarSign className="h-3.5 w-3.5" /> One-Off Payment</Button>
+                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setHistoryDebtId(d.id)} title="Payment History"><History className="h-4 w-4" /></Button>
                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => updateDebt({ ...d, locked: !d.locked })}>{d.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
                       {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => startEdit(d)}><Pencil className="h-4 w-4" /></Button>}
@@ -280,6 +281,51 @@ export default function DebtSnowballTab() {
                 <Button className="w-full gap-2" onClick={handleExtraRepayment} disabled={!extraRepayAmount || parseFloat(extraRepayAmount) <= 0}>
                   <DollarSign className="h-4 w-4" /> Record Payment
                 </Button>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
+
+      {/* Payment History Dialog */}
+      <Dialog open={!!historyDebtId} onOpenChange={(v) => { if (!v) setHistoryDebtId(null); }}>
+        <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><History className="h-4 w-4" /> Payment History</DialogTitle></DialogHeader>
+          {(() => {
+            const debt = debts.find(d => d.id === historyDebtId);
+            if (!debt) return null;
+            const sym = CURRENCIES.find(c => c.value === (debt.currency || 'USD'))?.symbol || '$';
+            const history = transactions
+              .filter(t => t.type === 'expense' && t.category === 'Debt Payment' && t.description?.includes(debt.name))
+              .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+            return (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 pb-2 border-b border-border/50">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs">💳</div>
+                  <div>
+                    <p className="text-sm font-semibold">{debt.name}</p>
+                    <p className="text-xs text-muted-foreground">Current balance: {formatCurrencyAmount(debt.balance, debt.currency || 'USD')}</p>
+                  </div>
+                </div>
+                {history.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-6">No one-off payments recorded yet</p>
+                ) : (
+                  <div className="space-y-2">
+                    {history.map(t => (
+                      <div key={t.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/50">
+                        <div>
+                          <p className="text-sm font-medium">{new Date(t.date).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                          <p className="text-[10px] text-muted-foreground">{t.description}</p>
+                        </div>
+                        <span className="font-mono text-sm text-loss font-semibold">-{sym}{t.amount.toFixed(2)}</span>
+                      </div>
+                    ))}
+                    <div className="flex justify-between items-center pt-2 border-t border-border/50">
+                      <span className="text-xs text-muted-foreground font-medium">{history.length} payment{history.length !== 1 ? 's' : ''}</span>
+                      <span className="font-mono text-sm font-bold text-loss">Total: {sym}{history.reduce((s, t) => s + t.amount, 0).toFixed(2)}</span>
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })()}
