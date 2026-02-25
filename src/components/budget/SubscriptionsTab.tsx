@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock, CheckCircle2, Search, Landmark, Snowflake, DollarSign } from 'lucide-react';
+import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock, CheckCircle2, Search, Landmark, Snowflake, DollarSign, History } from 'lucide-react';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Subscription, BillingCycle, Currency, BILLING_CYCLES, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
 import { addWeeks, addMonths, format } from 'date-fns';
@@ -36,7 +36,7 @@ function getDaysUntil(dateStr: string): number {
 }
 
 export default function SubscriptionsTab() {
-  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory, people, addTransaction, updateAccount, budgetCategories, updateBudgetCategory, debts, updateDebt } = useBudget();
+  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory, people, addTransaction, updateAccount, budgetCategories, updateBudgetCategory, deleteBudgetCategory, debts, updateDebt, transactions } = useBudget();
   const displayName = useDisplayName();
   const { toast } = useToast();
   const [confirmSubId, setConfirmSubId] = useState<string | null>(null);
@@ -65,6 +65,20 @@ export default function SubscriptionsTab() {
   const [currency, setCurrency] = useState<Currency>('USD');
   const [personId, setPersonId] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  // Payment history
+  const [historyItemId, setHistoryItemId] = useState<string | null>(null);
+  const [historyItemType, setHistoryItemType] = useState<'sub' | 'cat' | null>(null);
+  // Edit budget category state
+  const [editCatOpen, setEditCatOpen] = useState(false);
+  const [editCatId, setEditCatId] = useState<string | null>(null);
+  const [ecName, setEcName] = useState('');
+  const [editCatAmount, setEditCatAmount] = useState('');
+  const [editCatIcon, setEditCatIcon] = useState('📁');
+  const [editCatCurrency, setEditCatCurrency] = useState<Currency>('USD');
+  const [editCatFrequency, setEditCatFrequency] = useState<BillingCycle>('monthly');
+  const [editCatNextDate, setEditCatNextDate] = useState('');
+  const [editCatAccountId, setEditCatAccountId] = useState('');
+  const [editCatPersonId, setEditCatPersonId] = useState('');
 
   const [catOpen, setCatOpen] = useState(false);
   const [newCatName, setNewCatName] = useState('');
@@ -125,6 +139,21 @@ export default function SubscriptionsTab() {
   const resetForm = () => { setName(''); setAmount(''); setBillingCycle('monthly'); setCategory(''); setIcon('📺'); setNextBillingDate(new Date().toISOString().slice(0, 10)); setAccountId(''); setCurrency('USD'); setPersonId(''); setEditId(null); setOpen(false); };
   const startEdit = (s: Subscription) => { setEditId(s.id); setName(s.name); setAmount(String(s.amount)); setBillingCycle(s.billingCycle); setCategory(s.category); setIcon(s.icon); setNextBillingDate(s.nextBillingDate); setAccountId(s.accountId || ''); setCurrency(s.currency || 'USD'); setPersonId(s.personId || ''); setOpen(true); };
   const toggleActive = (s: Subscription) => updateSubscription({ ...s, active: !s.active });
+
+  const startEditCat = (cat: typeof budgetCategories[0]) => {
+    setEditCatId(cat.id); setEcName(cat.name); setEditCatAmount(String(cat.budgeted)); setEditCatIcon(cat.icon);
+    setEditCatCurrency((cat.currency || 'USD') as Currency); setEditCatFrequency((cat.paymentFrequency || 'monthly') as BillingCycle);
+    setEditCatNextDate(cat.nextPaymentDate || ''); setEditCatAccountId(cat.accountId || ''); setEditCatPersonId(cat.personId || '');
+    setEditCatOpen(true);
+  };
+  const resetEditCat = () => { setEditCatId(null); setEcName(''); setEditCatAmount(''); setEditCatIcon('📁'); setEditCatCurrency('USD'); setEditCatFrequency('monthly'); setEditCatNextDate(''); setEditCatAccountId(''); setEditCatPersonId(''); setEditCatOpen(false); };
+  const handleEditCatSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editCatId || !ecName || !editCatAmount) return;
+    updateBudgetCategory({ id: editCatId, name: ecName, budgeted: parseFloat(editCatAmount), icon: editCatIcon, currency: editCatCurrency, paymentFrequency: editCatFrequency, nextPaymentDate: editCatNextDate || undefined, accountId: editCatAccountId && editCatAccountId !== 'none' ? editCatAccountId : undefined, isRecurring: true, personId: editCatPersonId && editCatPersonId !== 'none' ? editCatPersonId : undefined });
+    toast({ title: '✅ Updated', description: `${ecName} has been updated` });
+    resetEditCat();
+  };
 
   const getNextDate = (currentDate: string, frequency: BillingCycle): string => {
     const base = new Date(currentDate);
@@ -396,6 +425,7 @@ export default function SubscriptionsTab() {
                         {item.type === 'sub' ? (
                           <>
                             {!item.paused && <Button variant="ghost" size="icon" className="h-7 w-7 text-primary" onClick={() => setConfirmSubId(item.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /></Button>}
+                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setHistoryItemId(item.id); setHistoryItemType('sub'); }} title="Payment History"><History className="h-3.5 w-3.5" /></Button>
                             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => toggleActive(item.raw as any)} title={item.paused ? 'Resume' : 'Pause'}>{item.paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}</Button>
                             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateSubscription({ ...(item.raw as any), locked: !item.locked })} title={item.locked ? 'Unlock' : 'Lock'}>{item.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
                             {!item.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(item.raw as any)}><Pencil className="h-3.5 w-3.5" /></Button>}
@@ -404,8 +434,11 @@ export default function SubscriptionsTab() {
                         ) : (
                           <>
                             {!item.paused && <Button variant="ghost" size="icon" className="h-7 w-7 text-primary" onClick={() => setConfirmCatId(item.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /></Button>}
+                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setHistoryItemId(item.id); setHistoryItemType('cat'); }} title="Payment History"><History className="h-3.5 w-3.5" /></Button>
                             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateBudgetCategory({ ...(item.raw as any), paused: !item.paused })} title={item.paused ? 'Resume' : 'Pause'}>{item.paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}</Button>
                             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateBudgetCategory({ ...(item.raw as any), locked: !item.locked })} title={item.locked ? 'Unlock' : 'Lock'}>{item.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
+                            {!item.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEditCat(item.raw as any)}><Pencil className="h-3.5 w-3.5" /></Button>}
+                            {!item.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteBudgetCategory(item.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
                           </>
                         )}
                       </div>
@@ -573,6 +606,97 @@ export default function SubscriptionsTab() {
               </Button>
             </div>
           ); })()}
+        </DialogContent>
+      </Dialog>
+
+      {/* Payment History Dialog */}
+      <Dialog open={!!historyItemId} onOpenChange={(v) => { if (!v) { setHistoryItemId(null); setHistoryItemType(null); } }}>
+        <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><History className="h-4 w-4" /> Payment History</DialogTitle></DialogHeader>
+          {(() => {
+            if (!historyItemId || !historyItemType) return null;
+            let itemName = '';
+            let itemIcon = '';
+            let sym = '$';
+            let itemAmount = 0;
+            let freq = '';
+            if (historyItemType === 'sub') {
+              const sub = subscriptions.find(s => s.id === historyItemId);
+              if (!sub) return null;
+              itemName = sub.name; itemIcon = sub.icon; itemAmount = sub.amount;
+              sym = CURRENCIES.find(c => c.value === (sub.currency || 'USD'))?.symbol || '$';
+              freq = BILLING_CYCLES.find(b => b.value === sub.billingCycle)?.label || 'Monthly';
+            } else {
+              const cat = budgetCategories.find(c => c.id === historyItemId);
+              if (!cat) return null;
+              itemName = cat.name; itemIcon = cat.icon; itemAmount = cat.budgeted;
+              sym = CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol || '$';
+              freq = BILLING_CYCLES.find(b => b.value === cat.paymentFrequency)?.label || 'Monthly';
+            }
+            const history = transactions
+              .filter(t => t.type === 'expense' && (t.category === itemName || t.description?.includes(itemName)))
+              .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+            return (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 pb-2 border-b border-border/50">
+                  <span className="text-xl">{itemIcon}</span>
+                  <div>
+                    <p className="text-sm font-semibold">{itemName}</p>
+                    <p className="text-xs text-muted-foreground capitalize">{freq} · {sym}{itemAmount.toFixed(2)}</p>
+                  </div>
+                </div>
+                {history.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-6">No payments recorded yet</p>
+                ) : (
+                  <div className="space-y-2">
+                    {history.map(t => (
+                      <div key={t.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/50">
+                        <div>
+                          <p className="text-sm font-medium">{new Date(t.date).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                          {t.description && <p className="text-[10px] text-muted-foreground">{t.description}</p>}
+                        </div>
+                        <span className="font-mono text-sm text-loss font-semibold">-{sym}{t.amount.toFixed(2)}</span>
+                      </div>
+                    ))}
+                    <div className="flex justify-between items-center pt-2 border-t border-border/50">
+                      <span className="text-xs text-muted-foreground font-medium">{history.length} payment{history.length !== 1 ? 's' : ''}</span>
+                      <span className="font-mono text-sm font-bold text-loss">Total: {sym}{history.reduce((s, t) => s + t.amount, 0).toFixed(2)}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Budget Category Dialog */}
+      <Dialog open={editCatOpen} onOpenChange={(v) => { if (!v) resetEditCat(); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Edit Recurring Payment</DialogTitle></DialogHeader>
+          <form onSubmit={handleEditCatSubmit} className="space-y-4">
+            <div className="flex gap-3">
+              <div className="space-y-2"><Label>Icon</Label><BudgetEmojiPicker value={editCatIcon} onChange={setEditCatIcon} /></div>
+              <div className="space-y-2 flex-1"><Label>Name</Label><Input value={ecName} onChange={e => setEcName(e.target.value)} placeholder="e.g., Netflix, Rent" required /></div>
+            </div>
+            <div className="flex gap-3">
+              <div className="space-y-2 flex-1"><Label>Amount</Label><Input type="number" step="0.01" min="0.01" value={editCatAmount} onChange={e => setEditCatAmount(e.target.value)} placeholder="0.00" required /></div>
+              <div className="space-y-2"><Label>Currency</Label><Select value={editCatCurrency} onValueChange={(v) => setEditCatCurrency(v as Currency)}><SelectTrigger className="w-24"><SelectValue /></SelectTrigger><SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent></Select></div>
+            </div>
+            <div className="space-y-2">
+              <Label>Frequency</Label>
+              <Select value={editCatFrequency} onValueChange={(v) => setEditCatFrequency(v as BillingCycle)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent></Select>
+            </div>
+            <div className="space-y-2"><Label>Next Payment Date</Label><Input type="date" value={editCatNextDate} onChange={e => setEditCatNextDate(e.target.value)} /></div>
+            {accounts.length > 0 && (
+              <div className="space-y-2">
+                <Label>Linked Account</Label>
+                <Select value={editCatAccountId} onValueChange={setEditCatAccountId}><SelectTrigger><SelectValue placeholder="None (optional)" /></SelectTrigger><SelectContent><SelectItem value="none">None</SelectItem>{accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}</SelectContent></Select>
+              </div>
+            )}
+            <PersonPicker value={editCatPersonId} onChange={setEditCatPersonId} />
+            <Button type="submit" className="w-full" disabled={!ecName || !editCatAmount}>Update Recurring Payment</Button>
+          </form>
         </DialogContent>
       </Dialog>
     </div>
