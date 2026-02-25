@@ -1,14 +1,14 @@
 import { useBudget } from '@/context/BudgetContext';
 import BudgetEmojiPicker from '@/components/budget/BudgetEmojiPicker';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock, CheckCircle2, Search } from 'lucide-react';
+import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock, CheckCircle2, Search, Landmark } from 'lucide-react';
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { Subscription, BillingCycle, Currency, BILLING_CYCLES, CURRENCIES } from '@/types/budget';
+import { Subscription, BillingCycle, Currency, BILLING_CYCLES, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
 import { addWeeks, addMonths, format } from 'date-fns';
 import { convertCurrency } from '@/lib/currencyConversion';
 import { useToast } from '@/hooks/use-toast';
@@ -36,11 +36,14 @@ function getDaysUntil(dateStr: string): number {
 }
 
 export default function SubscriptionsTab() {
-  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory, people, addTransaction, updateAccount } = useBudget();
+  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory, people, addTransaction, updateAccount, budgetCategories, updateBudgetCategory } = useBudget();
   const displayName = useDisplayName();
   const { toast } = useToast();
   const [confirmSubId, setConfirmSubId] = useState<string | null>(null);
   const [confirmSubDate, setConfirmSubDate] = useState(new Date().toISOString().slice(0, 10));
+  // For recurring category confirm paid
+  const [confirmCatId, setConfirmCatId] = useState<string | null>(null);
+  const [confirmCatDate, setConfirmCatDate] = useState(new Date().toISOString().slice(0, 10));
 
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -71,21 +74,32 @@ export default function SubscriptionsTab() {
       if (days === 3 && !notified[today].includes(notifId3)) { toast({ title: `⏰ ${sub.name} due in 3 days`, description: `${formatAmount(sub.amount, sub.currency)} due on ${sub.nextBillingDate}` }); notified[today].push(notifId3); }
       if (days === 0 && !notified[today].includes(notifId0)) { toast({ title: `🔔 ${sub.name} is due today!`, description: `${formatAmount(sub.amount, sub.currency)} payment due now`, variant: 'destructive' }); notified[today].push(notifId0); }
     });
+    // Also check recurring budget categories
+    budgetCategories.filter(c => c.isRecurring && !c.paused && c.nextPaymentDate).forEach(cat => {
+      const days = getDaysUntil(cat.nextPaymentDate!);
+      const notifId3 = `cat_${cat.id}_3day`; const notifId0 = `cat_${cat.id}_today`;
+      if (days === 3 && !notified[today].includes(notifId3)) { toast({ title: `⏰ ${cat.name} due in 3 days`, description: `${CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol}${cat.budgeted.toFixed(2)} due on ${cat.nextPaymentDate}` }); notified[today].push(notifId3); }
+      if (days === 0 && !notified[today].includes(notifId0)) { toast({ title: `🔔 ${cat.name} is due today!`, description: `${CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol}${cat.budgeted.toFixed(2)} payment due now`, variant: 'destructive' }); notified[today].push(notifId0); }
+    });
     localStorage.setItem(notifiedKey, JSON.stringify({ [today]: notified[today] }));
-  }, [subscriptions, toast]);
+  }, [subscriptions, budgetCategories, toast]);
 
   useEffect(() => { checkNotifications(); }, [checkNotifications]);
-
-  const CURRENCY_COLORS: Record<string, string> = {
-    AUD: 'text-green-400',
-    USD: 'text-blue-400',
-  };
 
   const totalsByCurrency = useMemo(() => {
     const map: Record<string, number> = {};
     subscriptions.filter(s => s.active).forEach(s => { const cur = s.currency || 'USD'; map[cur] = (map[cur] || 0) + getMonthlyEquivalent(s.amount, s.billingCycle); });
+    // Include recurring budget categories
+    budgetCategories.filter(c => c.isRecurring && !c.paused).forEach(c => {
+      const cur = c.currency || 'USD';
+      map[cur] = (map[cur] || 0) + getMonthlyEquivalent(c.budgeted, (c.paymentFrequency || 'monthly') as BillingCycle);
+    });
     return Object.entries(map).sort(([a], [b]) => a.localeCompare(b));
-  }, [subscriptions]);
+  }, [subscriptions, budgetCategories]);
+
+  const recurringCategories = useMemo(() =>
+    budgetCategories.filter(c => c.isRecurring),
+  [budgetCategories]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,7 +129,6 @@ export default function SubscriptionsTab() {
     const sub = subscriptions.find(s => s.id === subId);
     if (!sub) return;
     addTransaction({ type: 'expense', amount: sub.amount, category: sub.category, description: `${sub.name} - subscription payment`, date: confirmSubDate, accountId: sub.accountId, currency: sub.currency });
-    // Deduct from linked bank account (with currency conversion if needed)
     if (sub.accountId) {
       const acct = accounts.find(a => a.id === sub.accountId);
       if (acct) {
@@ -131,18 +144,39 @@ export default function SubscriptionsTab() {
     setConfirmSubId(null);
     setConfirmSubDate(new Date().toISOString().slice(0, 10));
   };
+
+  const handleConfirmCatPaid = async (catId: string) => {
+    const cat = budgetCategories.find(c => c.id === catId);
+    if (!cat) return;
+    addTransaction({ type: 'expense', amount: cat.budgeted, category: cat.name, description: `${cat.name} - recurring payment`, date: confirmCatDate, accountId: cat.accountId, currency: cat.currency });
+    if (cat.accountId) {
+      const acct = accounts.find(a => a.id === cat.accountId);
+      if (acct) {
+        const acctCur = acct.currency || 'USD';
+        const catCur = cat.currency || 'USD';
+        const deductAmount = acctCur !== catCur ? await convertCurrency(cat.budgeted, catCur, acctCur) : cat.budgeted;
+        updateAccount({ ...acct, balance: acct.balance - deductAmount });
+      }
+    }
+    const nextDate = getNextDate(cat.nextPaymentDate || new Date().toISOString().slice(0, 10), (cat.paymentFrequency || 'monthly') as BillingCycle);
+    updateBudgetCategory({ ...cat, nextPaymentDate: nextDate });
+    toast({ title: '✅ Payment recorded', description: `${cat.name} marked as paid on ${confirmCatDate}. Next due: ${nextDate}` });
+    setConfirmCatId(null);
+    setConfirmCatDate(new Date().toISOString().slice(0, 10));
+  };
+
   const handleAddCategory = () => { if (!newCatName.trim()) return; addSubscriptionCategory(newCatName.trim()); setNewCatName(''); };
   const handleUpdateCategory = (oldName: string) => { if (!editCatName.trim()) return; updateSubscriptionCategory(oldName, editCatName.trim()); setEditingCat(null); setEditCatName(''); };
 
-  const activeCount = subscriptions.filter(s => s.active).length;
-  const pausedCount = subscriptions.filter(s => !s.active).length;
+  const activeCount = subscriptions.filter(s => s.active).length + recurringCategories.filter(c => !c.paused).length;
+  const pausedCount = subscriptions.filter(s => !s.active).length + recurringCategories.filter(c => c.paused).length;
 
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h1 className="text-3xl font-bold">{displayName ? `${displayName}'s Subscriptions` : "My Subscriptions"}</h1>
-          <p className="text-muted-foreground">Track your recurring payments</p>
+          <h1 className="text-3xl font-bold">{displayName ? `${displayName}'s Recurring Payments` : "My Recurring Payments"}</h1>
+          <p className="text-muted-foreground">Track subscriptions & recurring payments</p>
         </div>
         <div className="flex gap-2">
           <Dialog open={catOpen} onOpenChange={setCatOpen}>
@@ -216,14 +250,16 @@ export default function SubscriptionsTab() {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search subscriptions..."
+          placeholder="Search subscriptions & recurring payments..."
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
           className="pl-9"
         />
       </div>
 
+      {/* Subscriptions List */}
       <div className="space-y-3">
+        <h2 className="text-lg font-semibold flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" /> Subscriptions</h2>
         {[...subscriptions].filter(s => {
           if (!searchQuery.trim()) return true;
           const q = searchQuery.toLowerCase();
@@ -270,15 +306,79 @@ export default function SubscriptionsTab() {
         })}
         {subscriptions.length === 0 && (
           <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-            <CardContent className="py-12 text-center">
-              <CalendarClock className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
-              <p className="text-muted-foreground">No subscriptions yet</p>
-              <p className="text-xs text-muted-foreground mt-1">Add your recurring payments to track them</p>
+            <CardContent className="py-8 text-center">
+              <p className="text-muted-foreground text-sm">No subscriptions yet</p>
             </CardContent>
           </Card>
         )}
       </div>
-      {/* Confirm Payment Dialog */}
+
+      {/* Recurring Budget Categories */}
+      <div className="space-y-3">
+        <h2 className="text-lg font-semibold flex items-center gap-2"><Landmark className="h-4 w-4 text-primary" /> Recurring Budget Payments</h2>
+        {recurringCategories.filter(c => {
+          if (!searchQuery.trim()) return true;
+          const q = searchQuery.toLowerCase();
+          return c.name.toLowerCase().includes(q);
+        }).sort((a, b) => {
+          if (!a.nextPaymentDate) return 1;
+          if (!b.nextPaymentDate) return -1;
+          return new Date(a.nextPaymentDate).getTime() - new Date(b.nextPaymentDate).getTime();
+        }).map(cat => {
+          const freq = (cat.paymentFrequency || 'monthly') as BillingCycle;
+          const monthly = getMonthlyEquivalent(cat.budgeted, freq);
+          const linkedAccount = cat.accountId ? accounts.find(a => a.id === cat.accountId) : null;
+          const daysUntil = cat.nextPaymentDate ? getDaysUntil(cat.nextPaymentDate) : null;
+          const sym = CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol || '$';
+          return (
+            <Card key={cat.id} className={`bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group transition-opacity ${cat.paused ? 'opacity-60' : ''}`}>
+              <CardContent className="pt-4 pb-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <span className="text-2xl">{cat.icon}</span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium text-sm truncate flex items-center gap-1.5">{cat.name}{cat.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
+                        {cat.paused && <Badge variant="secondary" className="text-[10px] px-1.5 py-0">⏸ Paused</Badge>}
+                        {!cat.paused && daysUntil !== null && daysUntil <= 3 && daysUntil >= 0 && <Badge variant={daysUntil === 0 ? 'destructive' : 'secondary'} className="text-[10px] px-1.5 py-0">{daysUntil === 0 ? 'Due today' : `${daysUntil}d left`}</Badge>}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Badge variant="outline" className="text-[10px] h-4 px-1">Budget</Badge>
+                        <span className="capitalize">{BILLING_CYCLES.find(b => b.value === freq)?.label || 'Monthly'}</span>
+                        {linkedAccount && <><span>·</span><span>{linkedAccount.icon} {linkedAccount.name}</span></>}
+                      </div>
+                      {cat.nextPaymentDate && (
+                        <div className="flex items-center gap-1.5 mt-0.5 text-xs text-muted-foreground"><CalendarClock className="h-3 w-3" /><span>Next: {cat.nextPaymentDate}</span></div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="text-right">
+                      <p className="font-mono font-semibold text-sm text-loss">{sym}{cat.budgeted.toFixed(2)}<span className="text-muted-foreground font-normal">/{freq === 'yearly' ? 'yr' : freq === 'quarterly' ? 'qtr' : freq === 'biweekly' ? '2wk' : freq === 'weekly' ? 'wk' : 'mo'}</span></p>
+                      {freq !== 'monthly' && <p className="text-xs text-muted-foreground">{sym}{monthly.toFixed(2)}/mo</p>}
+                    </div>
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {!cat.paused && <Button variant="ghost" size="icon" className="h-7 w-7 text-primary" onClick={() => setConfirmCatId(cat.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /></Button>}
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateBudgetCategory({ ...cat, paused: !cat.paused })} title={cat.paused ? 'Resume' : 'Pause'}>{cat.paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}</Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateBudgetCategory({ ...cat, locked: !cat.locked })} title={cat.locked ? 'Unlock' : 'Lock'}>{cat.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+        {recurringCategories.length === 0 && (
+          <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+            <CardContent className="py-8 text-center">
+              <p className="text-muted-foreground text-sm">No recurring budget payments</p>
+              <p className="text-xs text-muted-foreground mt-1">Mark budget categories as recurring to see them here</p>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* Confirm Subscription Payment Dialog */}
       <Dialog open={!!confirmSubId} onOpenChange={(v) => { if (!v) setConfirmSubId(null); }}>
         <DialogContent>
           <DialogHeader><DialogTitle>Confirm Payment</DialogTitle></DialogHeader>
@@ -294,6 +394,28 @@ export default function SubscriptionsTab() {
               <div className="flex gap-2">
                 <Button className="flex-1 gap-2" onClick={() => handleConfirmSubPaid(sub.id)}><CheckCircle2 className="h-4 w-4" /> Yes, Mark as Paid</Button>
                 <Button variant="outline" className="flex-1" onClick={() => { setConfirmSubId(null); setConfirmSubDate(new Date().toISOString().slice(0, 10)); }}>Not Yet</Button>
+              </div>
+            </div>
+          ); })()}
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm Recurring Category Payment Dialog */}
+      <Dialog open={!!confirmCatId} onOpenChange={(v) => { if (!v) setConfirmCatId(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Confirm Payment</DialogTitle></DialogHeader>
+          {(() => { const cat = budgetCategories.find(c => c.id === confirmCatId); if (!cat) return null; const sym = CURRENCIES.find(c => c.value === (cat.currency || 'USD'))?.symbol || '$'; const linkedAcct = cat.accountId ? accounts.find(a => a.id === cat.accountId) : null; return (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">Has <strong>{cat.name}</strong> ({sym}{cat.budgeted.toFixed(2)}) been paid?</p>
+              <div className="space-y-2">
+                <Label>Payment Date</Label>
+                <Input type="date" value={confirmCatDate} onChange={e => setConfirmCatDate(e.target.value)} />
+              </div>
+              {linkedAcct && <p className="text-xs text-muted-foreground">💳 {linkedAcct.icon} {linkedAcct.name} balance will be updated ({sym}{linkedAcct.balance.toFixed(2)} → {sym}{(linkedAcct.balance - cat.budgeted).toFixed(2)})</p>}
+              <p className="text-xs text-muted-foreground">Next payment date will auto-advance to the next {BILLING_CYCLES.find(b => b.value === cat.paymentFrequency)?.label?.toLowerCase() || 'monthly'} cycle.</p>
+              <div className="flex gap-2">
+                <Button className="flex-1 gap-2" onClick={() => handleConfirmCatPaid(cat.id)}><CheckCircle2 className="h-4 w-4" /> Yes, Mark as Paid</Button>
+                <Button variant="outline" className="flex-1" onClick={() => { setConfirmCatId(null); setConfirmCatDate(new Date().toISOString().slice(0, 10)); }}>Not Yet</Button>
               </div>
             </div>
           ); })()}
