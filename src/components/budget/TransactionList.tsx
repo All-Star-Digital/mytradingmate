@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Trash2, CheckCircle2 } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, Pencil } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { TransactionType, EXPENSE_CATEGORIES, INCOME_CATEGORIES, Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } from '@/types/budget';
 import PersonPicker from '@/components/budget/PersonPicker';
@@ -211,7 +211,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
             </div>
             <div className="flex gap-2">
               <Button className="flex-1 gap-2" onClick={confirmTransaction}><CheckCircle2 className="h-4 w-4" /> Confirm</Button>
-              <Button variant="outline" className="flex-1" onClick={() => setConfirmOpen(false)}>Cancel</Button>
+              <Button variant="outline" className="flex-1 gap-2" onClick={() => setConfirmOpen(false)}><Pencil className="h-3.5 w-3.5" /> Edit</Button>
             </div>
           </div>
         </DialogContent>

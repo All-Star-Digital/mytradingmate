@@ -93,6 +93,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [incomeConfirmId, setIncomeConfirmId] = useState<string | null>(null);
   const [incomeConfirmDate, setIncomeConfirmDate] = useState(new Date().toISOString().slice(0, 10));
   const [incomeHistoryId, setIncomeHistoryId] = useState<string | null>(null);
+  const [incomeReviewOpen, setIncomeReviewOpen] = useState(false);
 
   const [acctOpen, setAcctOpen] = useState(false);
   const [acctEditId, setAcctEditId] = useState<string | null>(null);
@@ -205,10 +206,16 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
       resetIncomeForm();
       return;
     }
+    // Show review dialog
+    setIncomeOpen(false);
+    setIncomeReviewOpen(true);
+  };
+  const confirmIncome = () => {
     addTransaction({ type: 'income', amount: parseFloat(incomeAmount), category: incomeCategory, description: incomeDesc || incomeCategory, date: incomeNextDate ? format(incomeNextDate, 'yyyy-MM-dd') : new Date().toISOString().split('T')[0], accountId: incomeAccountId, currency: incomeCurrency });
     if (!incomeOneOff) {
       addRecurringIncome({ name: incomeDesc || incomeCategory, amount: parseFloat(incomeAmount), category: incomeCategory, frequency: incomeFrequency, nextPayDate: incomeNextDate ? format(incomeNextDate, 'yyyy-MM-dd') : new Date().toISOString().split('T')[0], recurring: incomeRecurring, accountId: incomeAccountId, icon: incomeIcon, locked: true, currency: incomeCurrency });
     }
+    setIncomeReviewOpen(false);
     resetIncomeForm();
   };
   const resetIncomeForm = () => { setIncomeAmount(''); setIncomeCategory('Salary'); setIncomeDesc(''); setIncomeAccountId(''); setIncomeFrequency('monthly'); setIncomeNextDate(undefined); setIncomeRecurring(false); setIncomeIcon('💵'); setNewIncomeCat(''); setShowNewCatInput(false); setIncomeOpen(false); setIncomeCurrency('USD'); setIncomeOneOff(false); setIncomeEditId(null); };
@@ -323,7 +330,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                   </div>
                 )}
                 <div className="space-y-2"><Label>Description (optional)</Label><Input value={incomeDesc} onChange={e => setIncomeDesc(e.target.value)} placeholder="e.g., Monthly salary" /></div>
-                <Button type="submit" className="w-full bg-emerald-500 hover:bg-emerald-600 text-white" disabled={!incomeAmount || !incomeAccountId}>{incomeEditId ? <Pencil className="h-4 w-4 mr-2" /> : incomeOneOff ? <DollarSign className="h-4 w-4 mr-2" /> : <Lock className="h-4 w-4 mr-2" />} {incomeEditId ? 'Update Income Source' : incomeOneOff ? 'Add One-Off Income' : 'Set & Lock Income'}</Button>
+                <Button type="submit" className="w-full bg-emerald-500 hover:bg-emerald-600 text-white" disabled={!incomeAmount || !incomeAccountId}>{incomeEditId ? <Pencil className="h-4 w-4 mr-2" /> : <CheckCircle2 className="h-4 w-4 mr-2" />} {incomeEditId ? 'Update Income Source' : 'Review Income'}</Button>
               </form>
             </DialogContent>
           </Dialog>
@@ -480,7 +487,31 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                 )}
                 <div className="flex gap-2">
                   <Button className="flex-1 gap-2" onClick={confirmTx}><CheckCircle2 className="h-4 w-4" /> Confirm</Button>
-                  <Button variant="outline" className="flex-1" onClick={() => setTxConfirmOpen(false)}>Cancel</Button>
+                  <Button variant="outline" className="flex-1 gap-2" onClick={() => setTxConfirmOpen(false)}><Pencil className="h-4 w-4" /> Edit</Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          {/* Income Review Confirmation Dialog */}
+          <Dialog open={incomeReviewOpen} onOpenChange={(v) => { if (!v) { setIncomeReviewOpen(false); setIncomeOpen(true); } }}>
+            <DialogContent>
+              <DialogHeader><DialogTitle>Review Income</DialogTitle></DialogHeader>
+              <div className="space-y-4">
+                <div className="p-4 rounded-lg bg-muted/50 space-y-2">
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Type</span><span className="font-medium text-profit">Income</span></div>
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Amount</span><span className="font-mono font-semibold">{CURRENCIES.find(c => c.value === incomeCurrency)?.symbol}{incomeAmount}</span></div>
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Category</span><span>{incomeCategory}</span></div>
+                  {incomeDesc && <div className="flex justify-between text-sm"><span className="text-muted-foreground">Description</span><span>{incomeDesc}</span></div>}
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Date</span><span>{incomeNextDate ? format(incomeNextDate, 'PPP') : 'Today'}</span></div>
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Frequency</span><span>{INCOME_FREQUENCIES.find(f => f.value === incomeFrequency)?.label}</span></div>
+                  {(() => { const acct = accounts.find(a => a.id === incomeAccountId); return acct ? <div className="flex justify-between text-sm"><span className="text-muted-foreground">Deposit Account</span><span>{acct.icon} {acct.name}</span></div> : null; })()}
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Type</span><span>{incomeOneOff ? 'One-off' : 'Recurring'}</span></div>
+                </div>
+                <p className="text-xs text-muted-foreground">💳 Account balance will be credited automatically.</p>
+                <div className="flex gap-2">
+                  <Button className="flex-1 gap-2" onClick={confirmIncome}><CheckCircle2 className="h-4 w-4" /> Confirm</Button>
+                  <Button variant="outline" className="flex-1 gap-2" onClick={() => { setIncomeReviewOpen(false); setIncomeOpen(true); }}><Pencil className="h-4 w-4" /> Edit</Button>
                 </div>
               </div>
             </DialogContent>
