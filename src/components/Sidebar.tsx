@@ -354,7 +354,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   )}
                 >
                   <Plus className="w-3.5 h-3.5 shrink-0" />
-                  <span>Add Transaction</span>
+                  <span>+ Transaction</span>
                 </button>
               </div>
             )}

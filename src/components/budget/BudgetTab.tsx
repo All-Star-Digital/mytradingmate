@@ -31,7 +31,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const { budgetCategories, transactions, addBudgetCategory, updateBudgetCategory, deleteBudgetCategory, accounts, addAccount, updateAccount, deleteAccount, transferFunds, accountTypes, addAccountType, updateAccountType, deleteAccountType, addTransaction, incomeCategories, addIncomeCategory, recurringIncomes, addRecurringIncome, updateRecurringIncome, deleteRecurringIncome, people } = useBudget();
   const displayName = useDisplayName();
   const { toast } = useToast();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(autoAddTransaction);
   const [dialogMode, setDialogMode] = useState<'transaction' | 'recurring' | 'category'>('transaction');
   const [editId, setEditId] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -75,7 +75,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [oneOffDate, setOneOffDate] = useState(new Date().toISOString().slice(0, 10));
   const [oneOffDesc, setOneOffDesc] = useState('');
   const [oneOffHistoryCatId, setOneOffHistoryCatId] = useState<string | null>(null);
-  const [showTransactions, setShowTransactions] = useState(autoAddTransaction);
+  const [showTransactions, setShowTransactions] = useState(false);
   const [editBalanceVal, setEditBalanceVal] = useState('');
 
   const [incomeOpen, setIncomeOpen] = useState(false);
@@ -844,7 +844,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
           <h2 className="text-xl font-bold">Transactions</h2>
           <Badge variant="secondary" className="text-xs">{transactions.length}</Badge>
         </button>
-        {showTransactions && <TransactionList autoOpen={autoAddTransaction} />}
+        {showTransactions && <TransactionList />}
       </div>
 
 
