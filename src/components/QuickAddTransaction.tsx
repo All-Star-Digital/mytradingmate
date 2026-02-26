@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { Plus, CheckCircle2, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,11 +12,11 @@ import { CURRENCIES, EXPENSE_CATEGORIES, INCOME_CATEGORIES, Currency, CURRENCY_C
 import PersonPicker from '@/components/budget/PersonPicker';
 import { cn } from '@/lib/utils';
 
-function QuickAddForm({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: boolean; onOpenChange: (v: boolean) => void; initialType?: TransactionType }) {
   const { accounts, addTransaction, budgetCategories, addBudgetCategory, incomeCategories, addIncomeCategory } = useBudget();
   const { toast } = useToast();
 
-  const [type, setType] = useState<TransactionType>('expense');
+  const [type, setType] = useState<TransactionType>(initialType);
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
@@ -221,14 +221,40 @@ function QuickAddForm({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
 
 export default function QuickAddTransaction({ hidden = false }: { hidden?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [initialType, setInitialType] = useState<TransactionType>('expense');
   const [tapped, setTapped] = useState(() => localStorage.getItem('fab-tapped') === '1');
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const didLongPress = useRef(false);
 
-  const handleOpen = () => {
-    setOpen(true);
+  const markTapped = useCallback(() => {
     if (!tapped) {
       setTapped(true);
       localStorage.setItem('fab-tapped', '1');
     }
+  }, [tapped]);
+
+  const handlePointerDown = () => {
+    didLongPress.current = false;
+    longPressTimer.current = setTimeout(() => {
+      didLongPress.current = true;
+      markTapped();
+      setInitialType('income');
+      setOpen(true);
+    }, 500);
+  };
+
+  const handlePointerUp = () => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  };
+
+  const handleClick = () => {
+    if (didLongPress.current) return;
+    markTapped();
+    setInitialType('expense');
+    setOpen(true);
   };
 
   if (hidden) return null;
@@ -236,16 +262,19 @@ export default function QuickAddTransaction({ hidden = false }: { hidden?: boole
   return (
     <>
       <button
-        onClick={handleOpen}
-        className={`fixed bottom-6 right-6 z-50 h-16 w-16 rounded-full bg-primary text-primary-foreground shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 flex items-center justify-center lg:bottom-8 lg:right-8 ${tapped ? '' : 'animate-pulse-glow ring-4 ring-primary/20'}`}
-        aria-label="Quick add transaction"
+        onClick={handleClick}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerLeave={handlePointerUp}
+        className={`fixed bottom-6 right-6 z-50 h-16 w-16 rounded-full bg-primary text-primary-foreground shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 flex items-center justify-center lg:bottom-8 lg:right-8 select-none ${tapped ? '' : 'animate-pulse-glow ring-4 ring-primary/20'}`}
+        aria-label="Quick add transaction — long press for income"
       >
         <Plus className="h-8 w-8" strokeWidth={2.5} />
       </button>
 
       {open && (
         <BudgetProvider>
-          <QuickAddForm open={open} onOpenChange={setOpen} />
+          <QuickAddForm open={open} onOpenChange={setOpen} initialType={initialType} />
         </BudgetProvider>
       )}
     </>
