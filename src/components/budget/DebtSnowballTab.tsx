@@ -93,18 +93,8 @@ export default function DebtSnowballTab() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !balance || !minPayment || !rate) return;
-    if (editId) {
-      const data = {
-        name, balance: parseFloat(balance), minimumPayment: parseFloat(minPayment), interestRate: parseFloat(rate),
-        currency: debtCurrency, personId: debtPersonId && debtPersonId !== 'none' ? debtPersonId : undefined,
-        paymentFrequency, nextPaymentDate, accountId: accountId && accountId !== 'none' ? accountId : undefined,
-      };
-      updateDebt({ id: editId, ...data });
-      resetForm();
-    } else {
-      setOpen(false);
-      setDebtReviewOpen(true);
-    }
+    setOpen(false);
+    setDebtReviewOpen(true);
   };
 
   const confirmDebt = () => {
@@ -113,7 +103,8 @@ export default function DebtSnowballTab() {
       currency: debtCurrency, personId: debtPersonId && debtPersonId !== 'none' ? debtPersonId : undefined,
       paymentFrequency, nextPaymentDate, accountId: accountId && accountId !== 'none' ? accountId : undefined,
     };
-    addDebt(data);
+    if (editId) updateDebt({ id: editId, ...data });
+    else addDebt(data);
     setDebtReviewOpen(false);
     resetForm();
   };
@@ -189,7 +180,7 @@ export default function DebtSnowballTab() {
                 </div>
               )}
               <PersonPicker value={debtPersonId} onChange={setDebtPersonId} />
-              <Button type="submit" className="w-full">{editId ? 'Update Debt' : 'Review Debt'}</Button>
+              <Button type="submit" className="w-full">Review Debt</Button>
             </form>
           </DialogContent>
         </Dialog>
@@ -272,7 +263,7 @@ export default function DebtSnowballTab() {
       {/* Debt Review Dialog */}
       <Dialog open={debtReviewOpen} onOpenChange={(v) => { if (!v) { setDebtReviewOpen(false); setOpen(true); } }}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Review Debt</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{editId ? 'Review Debt Changes' : 'Review Debt'}</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="p-4 rounded-lg bg-muted/50 space-y-2">
               <div className="flex justify-between text-sm"><span className="text-muted-foreground">Name</span><span className="font-medium">{name}</span></div>

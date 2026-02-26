@@ -149,13 +149,19 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const totalSpent = Object.values(spendingMap).reduce((s, v) => s + v, 0);
   const totalAccountBalance = accounts.reduce((s, a) => s + a.balance, 0);
 
+  const [catReviewOpen, setCatReviewOpen] = useState(false);
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !budgeted) return;
+    setOpen(false);
+    setCatReviewOpen(true);
+  };
+  const confirmCat = () => {
     const dueDateVal = catDueDate && catDueDate !== 'none' ? parseInt(catDueDate) : null;
     const catData = { name, budgeted: parseFloat(budgeted), icon, currency: catCurrency, accountId: catAccountId && catAccountId !== 'none' ? catAccountId : undefined, dueDate: dueDateVal, isRecurring: catRecurring, paymentFrequency: catFrequency, nextPaymentDate: catNextPayDate || undefined, personId: catPersonId && catPersonId !== 'none' ? catPersonId : undefined };
     if (editId) updateBudgetCategory({ id: editId, ...catData });
     else addBudgetCategory(catData);
+    setCatReviewOpen(false);
     resetForm();
   };
   const resetForm = () => { setName(''); setBudgeted(''); setIcon('📦'); setEditId(null); setCatCurrency('USD'); setCatAccountId(''); setCatDueDate(''); setCatRecurring(false); setCatFrequency('monthly'); setCatNextPayDate(''); setCatPersonId(''); setTxType('expense'); setTxAmount(''); setTxCategory(''); setTxDescription(''); setTxDate(new Date().toISOString().slice(0, 10)); setTxAccountId(''); setTxCurrency('USD'); setTxPersonId(''); setTxNewCat(''); setShowTxNewCat(false); setRpName(''); setRpAmount(''); setRpIcon('🔄'); setRpCurrency('USD'); setRpFrequency('monthly'); setRpNextDate(''); setRpAccountId(''); setRpPersonId(''); setRpCategory(''); setDialogMode('transaction'); setOpen(false); };
@@ -469,7 +475,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                     </div>
                   </div>
                   <PersonPicker value={catPersonId} onChange={setCatPersonId} />
-                  <Button type="submit" className="w-full">Update Category</Button>
+                  <Button type="submit" className="w-full">Review Category</Button>
                 </form>
               )}
             </DialogContent>
@@ -518,6 +524,27 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                 <div className="flex gap-2">
                   <Button className="flex-1 gap-2" onClick={confirmIncome}><CheckCircle2 className="h-4 w-4" /> Confirm</Button>
                   <Button variant="outline" className="flex-1 gap-2" onClick={() => { setIncomeReviewOpen(false); setIncomeOpen(true); }}><Pencil className="h-4 w-4" /> Edit</Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          {/* Category Review Dialog */}
+          <Dialog open={catReviewOpen} onOpenChange={(v) => { if (!v) { setCatReviewOpen(false); setOpen(true); setDialogMode('category'); } }}>
+            <DialogContent>
+              <DialogHeader><DialogTitle>{editId ? 'Review Category Changes' : 'Review Category'}</DialogTitle></DialogHeader>
+              <div className="space-y-4">
+                <div className="p-4 rounded-lg bg-muted/50 space-y-2">
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Name</span><span className="font-medium">{icon} {name}</span></div>
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Budgeted</span><span className="font-mono font-semibold">{CURRENCIES.find(c => c.value === catCurrency)?.symbol}{budgeted}</span></div>
+                  {catRecurring && <div className="flex justify-between text-sm"><span className="text-muted-foreground">Frequency</span><span>{BILLING_CYCLES.find(b => b.value === catFrequency)?.label}</span></div>}
+                  {catNextPayDate && <div className="flex justify-between text-sm"><span className="text-muted-foreground">Next Payment</span><span>{catNextPayDate}</span></div>}
+                  {catDueDate && catDueDate !== 'none' && <div className="flex justify-between text-sm"><span className="text-muted-foreground">Due Date</span><span>Day {catDueDate}</span></div>}
+                  {catAccountId && catAccountId !== 'none' && <div className="flex justify-between text-sm"><span className="text-muted-foreground">Account</span><span>{accounts.find(a => a.id === catAccountId)?.icon} {accounts.find(a => a.id === catAccountId)?.name}</span></div>}
+                </div>
+                <div className="flex gap-2">
+                  <Button className="flex-1 gap-2" onClick={confirmCat}><CheckCircle2 className="h-4 w-4" /> Confirm</Button>
+                  <Button variant="outline" className="flex-1 gap-2" onClick={() => { setCatReviewOpen(false); setOpen(true); setDialogMode('category'); }}><Pencil className="h-4 w-4" /> Edit</Button>
                 </div>
               </div>
             </DialogContent>
