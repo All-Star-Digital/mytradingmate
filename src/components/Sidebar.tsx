@@ -179,9 +179,6 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   >
                     <Lightbulb className="w-3.5 h-3.5 shrink-0" />
                     <span className="flex-1 text-left">Create Strategies</span>
-                    {savedStrategies.length > 0 && (
-                      <ChevronDown className={cn("w-3 h-3 transition-transform duration-200", strategiesOpen ? "rotate-180" : "")} />
-                    )}
                   </button>
                 </div>
                 {/* My Accounts - with submenu */}
