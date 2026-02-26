@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { format } from "date-fns";
 import { CalendarIcon, Save, Trash2, ChevronDown, ChevronRight, Landmark, Plus } from "lucide-react";
+import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import calcAssetsImg from "@/assets/calc-assets.jpg";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -212,6 +213,8 @@ const AssetValueCalculator = () => {
       fetchSavedTickers();
     }
   };
+
+  const assetDeleteConfirm = useDeleteConfirm();
 
   const handleDelete = async (id: string) => {
     const { error } = await supabase.from("asset_records").delete().eq("id", id);
@@ -538,9 +541,10 @@ const AssetValueCalculator = () => {
                           {r.percent_change >= 0 ? "+" : ""}{r.percent_change.toFixed(2)}%
                         </span>
                       </div>
-                      <button onClick={() => handleDelete(r.id)} className="ml-2 p-1 text-muted-foreground hover:text-loss transition-colors">
+                      <button onClick={() => assetDeleteConfirm.requestDelete(r.id)} className="ml-2 p-1 text-muted-foreground hover:text-loss transition-colors">
                         <Trash2 className="w-4 h-4" />
                       </button>
+                      
                     </div>
                   );
                 })}
@@ -549,6 +553,7 @@ const AssetValueCalculator = () => {
           )}
         </div>
       )}
+      <DeleteConfirmDialog open={assetDeleteConfirm.isOpen} onOpenChange={() => assetDeleteConfirm.cancelDelete()} onConfirm={() => assetDeleteConfirm.confirmDelete(handleDelete)} title="Delete Asset Record" description="Are you sure you want to delete this asset record? This action cannot be undone." />
     </div>
   );
 };

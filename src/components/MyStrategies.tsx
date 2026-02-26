@@ -10,6 +10,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ChevronDown, Lock, Unlock, PlusCircle, Trash2, Lightbulb, CheckSquare, ArrowLeft, Pencil, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 
 interface Strategy {
   id: string;
@@ -234,6 +235,8 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
     toast.info("Checklist unlocked for editing");
   };
 
+  const strategyDeleteConfirm = useDeleteConfirm();
+
   const handleDeleteStrategy = async (id: string) => {
     await supabase.from("strategy_checklist_items").delete().eq("strategy_id", id);
     await supabase.from("strategies").delete().eq("id", id);
@@ -291,7 +294,7 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
                       className="h-7 w-7"
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleDeleteStrategy(s.id);
+                        strategyDeleteConfirm.requestDelete(s.id);
                       }}
                     >
                       <Trash2 className="w-3.5 h-3.5 text-destructive" />
@@ -408,7 +411,7 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
 
         {/* Delete */}
         <div className="flex justify-center">
-          <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1" onClick={() => handleDeleteStrategy(activeStrategy.id)}>
+          <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1" onClick={() => strategyDeleteConfirm.requestDelete(activeStrategy.id)}>
             <Trash2 className="w-3.5 h-3.5" /> Delete Strategy
           </Button>
         </div>
@@ -589,6 +592,7 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
           </CollapsibleContent>
         </Card>
       </Collapsible>
+      <DeleteConfirmDialog open={strategyDeleteConfirm.isOpen} onOpenChange={() => strategyDeleteConfirm.cancelDelete()} onConfirm={() => strategyDeleteConfirm.confirmDelete(handleDeleteStrategy)} title="Delete Strategy" description="Are you sure you want to delete this strategy? This action cannot be undone." />
     </div>
   );
 };

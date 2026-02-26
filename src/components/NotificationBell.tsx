@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Bell, Check, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 
 interface Notification {
   id: string;
@@ -57,6 +58,8 @@ const NotificationBell = () => {
     await supabase.from("notifications").update({ is_read: true } as never).in("id", unreadIds);
     setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
   };
+
+  const notifDeleteConfirm = useDeleteConfirm();
 
   const deleteNotification = async (id: string) => {
     await supabase.from("notifications").delete().eq("id", id);
@@ -125,7 +128,7 @@ const NotificationBell = () => {
                           <Check className="w-3 h-3" />
                         </button>
                       )}
-                      <button onClick={() => deleteNotification(n.id)} className="p-1 text-muted-foreground hover:text-loss hover:bg-loss/10 rounded" title="Delete">
+                      <button onClick={() => notifDeleteConfirm.requestDelete(n.id)} className="p-1 text-muted-foreground hover:text-loss hover:bg-loss/10 rounded" title="Delete">
                         <Trash2 className="w-3 h-3" />
                       </button>
                     </div>
@@ -136,6 +139,7 @@ const NotificationBell = () => {
           </div>
         </>
       )}
+      <DeleteConfirmDialog open={notifDeleteConfirm.isOpen} onOpenChange={() => notifDeleteConfirm.cancelDelete()} onConfirm={() => notifDeleteConfirm.confirmDelete(deleteNotification)} title="Delete Notification" description="Are you sure you want to delete this notification? This action cannot be undone." />
     </div>
   );
 };
