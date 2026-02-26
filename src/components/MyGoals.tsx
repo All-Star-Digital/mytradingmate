@@ -8,6 +8,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CalendarIcon, X, Pencil, Trash2, Clock, Plus, Flame, CheckCircle2, ChevronDown, ChevronRight, Lock } from "lucide-react";
+import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import { format, isToday, startOfWeek, endOfWeek, isWithinInterval } from "date-fns";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -252,6 +253,8 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
       return updated;
     });
   };
+
+  const checklistDeleteConfirm = useDeleteConfirm();
 
   const removeItem = (type: "weekly" | "daily", id: string) => {
     const setter = type === "weekly" ? setWeeklyItems : setDailyItems;
@@ -792,7 +795,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                       {format(new Date(item.completedAt), "dd MMM")}
                     </span>
                   )}
-                  <button onClick={() => removeItem("weekly", item.id)} className="p-1 text-muted-foreground hover:text-destructive transition-colors">
+                  <button onClick={() => checklistDeleteConfirm.requestDelete(`weekly:${item.id}`)} className="p-1 text-muted-foreground hover:text-destructive transition-colors">
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -858,7 +861,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                       {format(new Date(item.completedAt), "h:mm a")}
                     </span>
                   )}
-                  <button onClick={() => removeItem("daily", item.id)} className="p-1 text-muted-foreground hover:text-destructive transition-colors">
+                  <button onClick={() => checklistDeleteConfirm.requestDelete(`daily:${item.id}`)} className="p-1 text-muted-foreground hover:text-destructive transition-colors">
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -922,6 +925,16 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
           🎯 📈 💪 🔥 🚀
         </div>
       </div>
+      <DeleteConfirmDialog
+        open={checklistDeleteConfirm.isOpen}
+        onOpenChange={() => checklistDeleteConfirm.cancelDelete()}
+        onConfirm={() => checklistDeleteConfirm.confirmDelete((id) => {
+          const [type, itemId] = id.split(':');
+          removeItem(type as "weekly" | "daily", itemId);
+        })}
+        title="Remove Item"
+        description="Are you sure you want to remove this item? This action cannot be undone."
+      />
     </div>
   );
 };

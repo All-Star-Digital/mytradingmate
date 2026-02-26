@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, ChevronRight, Lock, Trash2, Clock, ImagePlus, X } from "lucide-react";
+import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -50,6 +51,7 @@ const FireMeUpGoals = () => {
   const [uploadingCustomIdx, setUploadingCustomIdx] = useState<number | null>(null);
   const [dreamsOpen, setDreamsOpen] = useState(true);
   const [freedomOpen, setFreedomOpen] = useState(false);
+  const fireDeleteConfirm = useDeleteConfirm();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const customFileInputRef = useRef<HTMLInputElement>(null);
 
@@ -161,7 +163,7 @@ const FireMeUpGoals = () => {
                               <Lock className="w-3 h-3" /> Unlock
                             </button>
                           )}
-                          <button onClick={() => removeDream(dreamLabel)} className="p-1 rounded-md text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-4 h-4" /></button>
+                          <button onClick={() => fireDeleteConfirm.requestDelete(`dream:${dreamLabel}`)} className="p-1 rounded-md text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-4 h-4" /></button>
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
@@ -206,7 +208,7 @@ const FireMeUpGoals = () => {
                   <div key={idx} className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3">
                     <div className="flex items-center justify-between">
                       <p className="text-sm font-semibold text-primary">✨ {cd.label}</p>
-                      <button onClick={() => setCustomDreams(prev => prev.filter((_, i) => i !== idx))} className="p-1 rounded-md text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-4 h-4" /></button>
+                      <button onClick={() => fireDeleteConfirm.requestDelete(`custom:${idx}`)} className="p-1 rounded-md text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-4 h-4" /></button>
                     </div>
                     <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground"><Clock className="w-3 h-3" /><span>Added {format(new Date(cd.addedAt), "dd MMM yyyy 'at' h:mm a")}</span></div>
                     <p className="text-xs text-muted-foreground">Tell us more — what does this dream look like and how would it feel? 💭</p>
@@ -283,7 +285,7 @@ const FireMeUpGoals = () => {
                               <Lock className="w-3 h-3" /> Unlock
                             </button>
                           )}
-                          <button onClick={() => removeFreedom(freedomLabel)} className="p-1 rounded-md text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-4 h-4" /></button>
+                          <button onClick={() => fireDeleteConfirm.requestDelete(`freedom:${freedomLabel}`)} className="p-1 rounded-md text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-4 h-4" /></button>
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground"><Clock className="w-3 h-3" /><span>Added {format(new Date(timestamp), "dd MMM yyyy 'at' h:mm a")}</span></div>
@@ -315,6 +317,17 @@ const FireMeUpGoals = () => {
         <p className="text-sm text-muted-foreground">Every trade brings you one step closer to your dreams</p>
         <div className="flex justify-center gap-2 text-2xl pt-2">🎯 📈 💪 🔥 🚀</div>
       </div>
+      <DeleteConfirmDialog
+        open={fireDeleteConfirm.isOpen}
+        onOpenChange={() => fireDeleteConfirm.cancelDelete()}
+        onConfirm={() => fireDeleteConfirm.confirmDelete((id) => {
+          if (id.startsWith('dream:')) removeDream(id.replace('dream:', ''));
+          else if (id.startsWith('custom:')) setCustomDreams(prev => prev.filter((_, i) => i !== Number(id.replace('custom:', ''))));
+          else if (id.startsWith('freedom:')) removeFreedom(id.replace('freedom:', ''));
+        })}
+        title="Delete Item"
+        description="Are you sure you want to delete this? This action cannot be undone."
+      />
     </div>
   );
 };

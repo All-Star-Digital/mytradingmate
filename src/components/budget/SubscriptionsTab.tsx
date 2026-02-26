@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock, CheckCircle2, Search, Landmark, Snowflake, DollarSign, History } from 'lucide-react';
+import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Subscription, BillingCycle, Currency, BILLING_CYCLES, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
 import { addWeeks, addMonths, format } from 'date-fns';
@@ -65,6 +66,7 @@ export default function SubscriptionsTab() {
   const [currency, setCurrency] = useState<Currency>('USD');
   const [personId, setPersonId] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const subDeleteConfirm = useDeleteConfirm();
   // Payment history
   const [historyItemId, setHistoryItemId] = useState<string | null>(null);
   const [historyItemType, setHistoryItemType] = useState<'sub' | 'cat' | null>(null);
@@ -292,7 +294,7 @@ export default function SubscriptionsTab() {
                           <span className="text-sm">{cat}</span>
                           <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingCat(cat); setEditCatName(cat); }}><Pencil className="h-3 w-3" /></Button>
-                            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteSubscriptionCategory(cat)}><Trash2 className="h-3 w-3" /></Button>
+                            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => subDeleteConfirm.requestDelete(`subCat:${cat}`)}><Trash2 className="h-3 w-3" /></Button>
                           </div>
                         </>
                       )}
@@ -431,7 +433,7 @@ export default function SubscriptionsTab() {
                             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => toggleActive(item.raw as any)} title={item.paused ? 'Resume' : 'Pause'}>{item.paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}</Button>
                             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateSubscription({ ...(item.raw as any), locked: !item.locked })} title={item.locked ? 'Unlock' : 'Lock'}>{item.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
                             {!item.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(item.raw as any)}><Pencil className="h-3.5 w-3.5" /></Button>}
-                            {!item.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteSubscription(item.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
+                            {!item.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => subDeleteConfirm.requestDelete(`sub:${item.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>}
                           </>
                         ) : (
                           <>
@@ -440,7 +442,7 @@ export default function SubscriptionsTab() {
                             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateBudgetCategory({ ...(item.raw as any), paused: !item.paused })} title={item.paused ? 'Resume' : 'Pause'}>{item.paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}</Button>
                             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateBudgetCategory({ ...(item.raw as any), locked: !item.locked })} title={item.locked ? 'Unlock' : 'Lock'}>{item.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
                             {!item.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEditCat(item.raw as any)}><Pencil className="h-3.5 w-3.5" /></Button>}
-                            {!item.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteBudgetCategory(item.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
+                            {!item.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => subDeleteConfirm.requestDelete(`cat:${item.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>}
                           </>
                         )}
                       </div>
@@ -708,6 +710,17 @@ export default function SubscriptionsTab() {
           </form>
         </DialogContent>
       </Dialog>
+      <DeleteConfirmDialog
+        open={subDeleteConfirm.isOpen}
+        onOpenChange={() => subDeleteConfirm.cancelDelete()}
+        onConfirm={() => subDeleteConfirm.confirmDelete((id) => {
+          if (id.startsWith('subCat:')) deleteSubscriptionCategory(id.replace('subCat:', ''));
+          else if (id.startsWith('sub:')) deleteSubscription(id.replace('sub:', ''));
+          else if (id.startsWith('cat:')) deleteBudgetCategory(id.replace('cat:', ''));
+        })}
+        title="Delete Item"
+        description="Are you sure you want to delete this? This action cannot be undone."
+      />
     </div>
   );
 }

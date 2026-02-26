@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { useDisplayName } from '@/hooks/useDisplayName';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
+import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
 
 const formatCurrencyAmount = (n: number, cur: Currency = 'USD') => {
   const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
@@ -28,6 +29,7 @@ const COLORS = [
 
 export default function GoalsTab() {
   const { goals, addGoal, updateGoal, deleteGoal, addTransaction, addBudgetCategory, budgetCategories, accounts, updateAccount } = useBudget();
+  const goalDeleteConfirm = useDeleteConfirm();
   const displayName = useDisplayName();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -204,7 +206,7 @@ export default function GoalsTab() {
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateGoal({ ...goal, locked: !goal.locked })}>{goal.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
                     {!goal.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(goal)}><Pencil className="h-3.5 w-3.5" /></Button>}
-                    {!goal.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteGoal(goal.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
+                    {!goal.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => goalDeleteConfirm.requestDelete(goal.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
                   </div>
                 </div>
                 <div className="space-y-2">
@@ -319,6 +321,7 @@ export default function GoalsTab() {
           </div>
         </DialogContent>
       </Dialog>
+      <DeleteConfirmDialog open={goalDeleteConfirm.isOpen} onOpenChange={() => goalDeleteConfirm.cancelDelete()} onConfirm={() => goalDeleteConfirm.confirmDelete(deleteGoal)} title="Delete Goal" description="Are you sure you want to delete this goal? This action cannot be undone." />
     </div>
   );
 }

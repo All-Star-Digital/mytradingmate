@@ -11,6 +11,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Pencil, Trash2, Landmark, ArrowRight, ArrowLeftRight, Settings2, DollarSign, CalendarIcon, Lock, Unlock, CheckCircle2, Pause, Play, History, ChevronDown, ChevronRight } from 'lucide-react';
+import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
 import { useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { format, differenceInDays, addDays, addWeeks, addMonths } from 'date-fns';
@@ -95,6 +96,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
   const [incomeConfirmDate, setIncomeConfirmDate] = useState(new Date().toISOString().slice(0, 10));
   const [incomeHistoryId, setIncomeHistoryId] = useState<string | null>(null);
   const [incomeReviewOpen, setIncomeReviewOpen] = useState(false);
+  const budgetDeleteConfirm = useDeleteConfirm();
 
   const [acctOpen, setAcctOpen] = useState(false);
   const [acctEditId, setAcctEditId] = useState<string | null>(null);
@@ -604,7 +606,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                               <span className="text-sm">{t.icon} {t.label}</span>
                               <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingType(t.value); setEditTypeLabel(t.label); setEditTypeIcon(t.icon); }}><Pencil className="h-3 w-3" /></Button>
-                                <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteAccountType(t.value)}><Trash2 className="h-3 w-3" /></Button>
+                                <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => budgetDeleteConfirm.requestDelete(`acctType:${t.value}`)}><Trash2 className="h-3 w-3" /></Button>
                               </div>
                             </>
                           )}
@@ -700,7 +702,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                   <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); updateAccount({ ...a, locked: !a.locked }); }}>{a.locked ? <Unlock className="h-3 w-3" /> : <Lock className="h-3 w-3" />}</Button>
                     {!a.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); startAcctEdit(a); }}><Pencil className="h-3 w-3" /></Button>}
-                    {!a.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={(e) => { e.stopPropagation(); deleteAccount(a.id); }}><Trash2 className="h-3 w-3" /></Button>}
+                    {!a.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={(e) => { e.stopPropagation(); budgetDeleteConfirm.requestDelete(`acct:${a.id}`); }}><Trash2 className="h-3 w-3" /></Button>}
                   </div>
                   <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
                 </div>
@@ -747,7 +749,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                         {inc.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setIncomeHistoryId(inc.id)} title="Payment history"><History className="h-3.5 w-3.5" /></Button>}
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateRecurringIncome({ ...inc, locked: !inc.locked })}>{inc.locked ? <Unlock className="h-3 w-3" /> : <Lock className="h-3 w-3" />}</Button>
                         {!inc.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startIncomeEdit(inc)}><Pencil className="h-3 w-3" /></Button>}
-                        {!inc.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteRecurringIncome(inc.id)}><Trash2 className="h-3 w-3" /></Button>}
+                        {!inc.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => budgetDeleteConfirm.requestDelete(`income:${inc.id}`)}><Trash2 className="h-3 w-3" /></Button>}
                       </div>
                     </div>
                   </div>
@@ -953,6 +955,17 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
           <div className="mt-4">{selectedAccount && <TransactionList preselectedAccountId={selectedAccount.id} />}</div>
         </SheetContent>
       </Sheet>
+      <DeleteConfirmDialog
+        open={budgetDeleteConfirm.isOpen}
+        onOpenChange={() => budgetDeleteConfirm.cancelDelete()}
+        onConfirm={() => budgetDeleteConfirm.confirmDelete((id) => {
+          if (id.startsWith('acctType:')) deleteAccountType(id.replace('acctType:', ''));
+          else if (id.startsWith('acct:')) deleteAccount(id.replace('acct:', ''));
+          else if (id.startsWith('income:')) deleteRecurringIncome(id.replace('income:', ''));
+        })}
+        title="Delete Item"
+        description="Are you sure you want to delete this? This action cannot be undone."
+      />
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } f
 import { useDisplayName } from '@/hooks/useDisplayName';
 import PersonPicker from '@/components/budget/PersonPicker';
 import { useToast } from '@/hooks/use-toast';
+import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
 
 const formatCurrencyAmount = (n: number, cur: Currency = 'USD') => {
   const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
@@ -61,6 +62,7 @@ function calcSnowball(debts: { name: string; balance: number; minimumPayment: nu
 
 export default function DebtSnowballTab() {
   const { debts, addDebt, updateDebt, deleteDebt, extraPayment, setExtraPayment, people, accounts, addTransaction, updateAccount, transactions } = useBudget();
+  const debtDeleteConfirm = useDeleteConfirm();
   const displayName = useDisplayName();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -293,7 +295,7 @@ export default function DebtSnowballTab() {
                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => updateDebt({ ...d, locked: !d.locked })}>{d.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
                       {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => startEdit(d)}><Pencil className="h-4 w-4" /></Button>}
-                      {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => deleteDebt(d.id)}><Trash2 className="h-4 w-4" /></Button>}
+                      {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => debtDeleteConfirm.requestDelete(d.id)}><Trash2 className="h-4 w-4" /></Button>}
                     </div>
                   </div>
                 </div>
@@ -495,6 +497,7 @@ export default function DebtSnowballTab() {
           })()}
         </DialogContent>
       </Dialog>
+      <DeleteConfirmDialog open={debtDeleteConfirm.isOpen} onOpenChange={() => debtDeleteConfirm.cancelDelete()} onConfirm={() => debtDeleteConfirm.confirmDelete(deleteDebt)} title="Delete Debt" description="Are you sure you want to delete this debt? This action cannot be undone." />
     </div>
   );
 }

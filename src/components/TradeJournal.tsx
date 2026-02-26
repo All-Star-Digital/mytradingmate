@@ -1,4 +1,5 @@
 import { Plus, X, Clock, Settings, Trash2, CalendarIcon, ArrowRightLeft, Pencil, ChevronDown } from "lucide-react";
+import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import LiveCryptoBanner from "@/components/LiveCryptoBanner";
 import LiveStockBanner from "@/components/LiveStockBanner";
 import LiveForexBanner from "@/components/LiveForexBanner";
@@ -99,6 +100,8 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
   const { user } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
+  const tradeDeleteConfirm = useDeleteConfirm();
+  const tickerDeleteConfirm = useDeleteConfirm();
   const [selectedAccountId, setSelectedAccountId] = useState<string>(activeAccountId || "");
 
   const selectedAccount = accounts.find((a) => a.id === selectedAccountId);
@@ -638,7 +641,7 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
               {tickersForManageCategory.map((t) => (
                 <span key={t.id} className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-muted border border-border rounded-lg text-sm font-mono text-foreground">
                   {t.ticker}
-                  <button onClick={() => removeTicker(t.id)} className="text-muted-foreground hover:text-loss transition-colors">
+                  <button onClick={() => tickerDeleteConfirm.requestDelete(t.id)} className="text-muted-foreground hover:text-loss transition-colors">
                     <Trash2 className="w-3 h-3" />
                   </button>
                 </span>
@@ -1862,7 +1865,7 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
                                 <ArrowRightLeft className="w-4 h-4" />
                               </button>
                             )}
-                            <button onClick={() => deleteTrade(trade.id)} className="text-muted-foreground hover:text-loss transition-colors">
+                            <button onClick={() => tradeDeleteConfirm.requestDelete(String(trade.id))} className="text-muted-foreground hover:text-loss transition-colors">
                               <X className="w-4 h-4" />
                             </button>
                           </div>
@@ -1998,7 +2001,7 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
                             <button onClick={() => setEditingTrade(trade)} className="text-muted-foreground hover:text-primary transition-colors" title="Edit trade">
                               <Pencil className="w-4 h-4" />
                             </button>
-                            <button onClick={() => deleteTrade(trade.id)} className="text-muted-foreground hover:text-loss transition-colors">
+                            <button onClick={() => tradeDeleteConfirm.requestDelete(String(trade.id))} className="text-muted-foreground hover:text-loss transition-colors">
                               <X className="w-4 h-4" />
                             </button>
                           </div>
@@ -2029,6 +2032,8 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
           currencySymbol={currencySymbol}
         />
       )}
+      <DeleteConfirmDialog open={tradeDeleteConfirm.isOpen} onOpenChange={() => tradeDeleteConfirm.cancelDelete()} onConfirm={() => tradeDeleteConfirm.confirmDelete((id) => deleteTrade(Number(id)))} title="Delete Trade" description="Are you sure you want to delete this trade? This action cannot be undone." />
+      <DeleteConfirmDialog open={tickerDeleteConfirm.isOpen} onOpenChange={() => tickerDeleteConfirm.cancelDelete()} onConfirm={() => tickerDeleteConfirm.confirmDelete(removeTicker)} title="Remove Ticker" description="Are you sure you want to remove this ticker? This action cannot be undone." />
     </div>
   );
 };
