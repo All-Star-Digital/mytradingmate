@@ -300,9 +300,9 @@ const MyAccounts = ({
         </div>
         {accountSummaries.length > 0 && (
           <div className="bg-card border border-border rounded-lg px-5 py-3 flex items-center gap-3">
-            <div>
+            <div className="transition-opacity duration-300">
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">{accountSummaries.every(a => isAccountHidden(a.accountId)) ? "••••••" : "Total Balance"}</p>
-              <p className={`text-xl font-bold font-mono ${accountSummaries.reduce((s, a) => s + a.accountSize, 0) >= 0 ? "text-profit" : "text-loss"}`}>
+              <p className={`text-xl font-bold font-mono transition-opacity duration-300 ${accountSummaries.reduce((s, a) => s + a.accountSize, 0) >= 0 ? "text-profit" : "text-loss"}`}>
                 {accountSummaries.some(a => isAccountHidden(a.accountId))
                   ? "••••••"
                   : `$${accountSummaries.reduce((s, a) => s + a.accountSize, 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
@@ -361,7 +361,7 @@ const MyAccounts = ({
                     <div className="flex items-center justify-between p-5 cursor-pointer hover:bg-accent/20 transition-colors rounded-lg">
                       <div className="flex items-center gap-3">
                         {isSummaryProfit ? <TrendingUp className="w-5 h-5 text-profit" /> : <TrendingDown className="w-5 h-5 text-loss" />}
-                        <div>
+                        <div className="transition-opacity duration-300">
                           <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                             {isAccountHidden(summary.accountId) ? "••••••••" : summary.name}
                             {!isAccountHidden(summary.accountId) && <span className="text-xs text-muted-foreground font-normal">({summary.currency})</span>}
@@ -371,7 +371,7 @@ const MyAccounts = ({
                               </span>
                             )}
                           </p>
-                          <p className={`text-2xl font-bold font-mono ${isSummaryProfit ? "text-profit" : "text-loss"}`}>
+                          <p className={`text-2xl font-bold font-mono transition-opacity duration-300 ${isAccountHidden(summary.accountId) ? "text-muted-foreground" : isSummaryProfit ? "text-profit" : "text-loss"}`}>
                             {isAccountHidden(summary.accountId)
                               ? "••••••"
                               : `${getCurrencySymbol(summary.currency)}${summary.accountSize.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
