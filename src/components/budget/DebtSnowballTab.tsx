@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
-import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock, DollarSign, History, CheckCircle2 } from 'lucide-react';
+import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock, DollarSign, History, CheckCircle2, CreditCard } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } from '@/types/budget';
 import { useDisplayName } from '@/hooks/useDisplayName';
@@ -82,6 +82,12 @@ export default function DebtSnowballTab() {
   const [extraRepayAccountId, setExtraRepayAccountId] = useState('');
   const [extraRepayDate, setExtraRepayDate] = useState(new Date().toISOString().slice(0, 10));
   const [historyDebtId, setHistoryDebtId] = useState<string | null>(null);
+
+  // Confirm Paid state
+  const [confirmPaidDebtId, setConfirmPaidDebtId] = useState<string | null>(null);
+  const [confirmPaidDate, setConfirmPaidDate] = useState(new Date().toISOString().slice(0, 10));
+  const [confirmPaidReviewOpen, setConfirmPaidReviewOpen] = useState(false);
+
   const normalizedDebts = useMemo(() => debts.map(d => ({
     ...d,
     minimumPayment: toMonthlyPayment(d.minimumPayment, (d.paymentFrequency || 'monthly') as BillingCycle),
@@ -153,6 +159,55 @@ export default function DebtSnowballTab() {
     setExtraRepayAmount('');
     setExtraRepayAccountId('');
     setExtraRepayDate(new Date().toISOString().slice(0, 10));
+  };
+
+  const getNextDate = (current: string, freq: BillingCycle): string => {
+    const d = new Date(current + 'T00:00:00');
+    switch (freq) {
+      case 'weekly': d.setDate(d.getDate() + 7); break;
+      case 'biweekly': d.setDate(d.getDate() + 14); break;
+      case 'monthly': d.setMonth(d.getMonth() + 1); break;
+      case 'quarterly': d.setMonth(d.getMonth() + 3); break;
+      case 'yearly': d.setFullYear(d.getFullYear() + 1); break;
+    }
+    return d.toISOString().slice(0, 10);
+  };
+
+  const openConfirmPaidReview = (debtId: string) => {
+    setConfirmPaidDebtId(debtId);
+    setConfirmPaidDate(new Date().toISOString().slice(0, 10));
+    setConfirmPaidReviewOpen(true);
+  };
+
+  const handleConfirmPaid = () => {
+    const debt = debts.find(d => d.id === confirmPaidDebtId);
+    if (!debt) return;
+    const freq = (debt.paymentFrequency || 'monthly') as BillingCycle;
+    const newBalance = Math.max(0, debt.balance - debt.minimumPayment);
+    const nextDate = getNextDate(debt.nextPaymentDate || new Date().toISOString().slice(0, 10), freq);
+
+    // Log expense transaction
+    addTransaction({
+      type: 'expense', amount: debt.minimumPayment, category: 'Debt Payment',
+      description: `${debt.name} - scheduled payment`, date: confirmPaidDate,
+      accountId: debt.accountId, currency: debt.currency,
+    });
+
+    // Deduct from linked bank account
+    if (debt.accountId) {
+      const acct = accounts.find(a => a.id === debt.accountId);
+      if (acct) {
+        updateAccount({ ...acct, balance: acct.balance - debt.minimumPayment });
+      }
+    }
+
+    // Update debt balance and next payment date
+    updateDebt({ ...debt, balance: newBalance, nextPaymentDate: nextDate });
+
+    toast({ title: '✅ Debt payment confirmed', description: `${formatCurrencyAmount(debt.minimumPayment, debt.currency)} paid on ${debt.name}. Balance: ${formatCurrencyAmount(newBalance, debt.currency)}. Next: ${nextDate}` });
+    setConfirmPaidReviewOpen(false);
+    setConfirmPaidDebtId(null);
+    setConfirmPaidDate(new Date().toISOString().slice(0, 10));
   };
 
   return (
@@ -232,6 +287,7 @@ export default function DebtSnowballTab() {
                   </div>
                     <div className="flex items-center gap-3">
                      <p className={`font-mono font-semibold text-lg ${CURRENCY_COLORS[d.currency || 'USD'] || 'text-loss'}`}>{formatCurrencyAmount(d.balance, d.currency || 'USD')}</p>
+                     <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-profit border-profit/30 hover:bg-profit/10" onClick={() => openConfirmPaidReview(d.id)} title="Confirm scheduled payment"><CheckCircle2 className="h-3.5 w-3.5" /> Confirm Paid</Button>
                      <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/30 hover:bg-primary/10" onClick={() => { setExtraRepayDebtId(d.id); setExtraRepayAccountId(d.accountId || ''); }}><DollarSign className="h-3.5 w-3.5" /> One-Off Payment</Button>
                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setHistoryDebtId(d.id)} title="Payment History"><History className="h-4 w-4" /></Button>
                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -349,6 +405,45 @@ export default function DebtSnowballTab() {
                 <div className="flex gap-2">
                   <Button className="flex-1 gap-2" onClick={handleExtraRepayment}><CheckCircle2 className="h-4 w-4" /> Confirm</Button>
                   <Button variant="outline" className="flex-1 gap-2" onClick={() => setExtraRepayReviewOpen(false)}><Pencil className="h-4 w-4" /> Edit</Button>
+                </div>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm Paid Review Dialog */}
+      <Dialog open={confirmPaidReviewOpen} onOpenChange={(v) => { if (!v) { setConfirmPaidReviewOpen(false); setConfirmPaidDebtId(null); } }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Review Scheduled Payment</DialogTitle></DialogHeader>
+          {(() => {
+            const debt = debts.find(d => d.id === confirmPaidDebtId);
+            if (!debt) return null;
+            const freq = (debt.paymentFrequency || 'monthly') as BillingCycle;
+            const newBalance = Math.max(0, debt.balance - debt.minimumPayment);
+            const nextDate = getNextDate(debt.nextPaymentDate || new Date().toISOString().slice(0, 10), freq);
+            const linkedAcct = accounts.find(a => a.id === debt.accountId);
+            return (
+              <div className="space-y-3">
+                <div className="rounded-lg border p-3 space-y-2 text-sm">
+                  <div className="flex justify-between"><span className="text-muted-foreground">Debt</span><span className="font-semibold">{debt.name}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Payment Amount</span><span className="font-mono font-semibold text-primary">{formatCurrencyAmount(debt.minimumPayment, debt.currency)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Current Balance</span><span className="font-mono text-loss">{formatCurrencyAmount(debt.balance, debt.currency)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">New Balance</span><span className="font-mono font-semibold text-profit">{formatCurrencyAmount(newBalance, debt.currency)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Payment Date</span><span>{confirmPaidDate}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Next Due Date</span><span className="font-semibold">{nextDate}</span></div>
+                  {linkedAcct && (
+                    <div className="flex justify-between"><span className="text-muted-foreground">Deduct From</span><span>{linkedAcct.icon} {linkedAcct.name} ({formatCurrencyAmount(linkedAcct.balance, linkedAcct.currency)})</span></div>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">This will log an expense, reduce the debt balance, {linkedAcct ? 'deduct from your account, ' : ''}and advance the next payment date.</p>
+                <div className="space-y-2">
+                  <Label className="text-xs">Payment Date</Label>
+                  <Input type="date" value={confirmPaidDate} onChange={e => setConfirmPaidDate(e.target.value)} />
+                </div>
+                <div className="flex gap-2">
+                  <Button className="flex-1 gap-2" onClick={handleConfirmPaid}><CheckCircle2 className="h-4 w-4" /> Confirm Payment</Button>
+                  <Button variant="outline" className="flex-1" onClick={() => { setConfirmPaidReviewOpen(false); setConfirmPaidDebtId(null); }}>Cancel</Button>
                 </div>
               </div>
             );
