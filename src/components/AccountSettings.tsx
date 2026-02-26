@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import AvatarUpload from "@/components/settings/AvatarUpload";
+import { useAvatar } from "@/hooks/useAvatar";
 import EmojiPicker from "@/components/settings/EmojiPicker";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Calendar } from "@/components/ui/calendar";
@@ -104,6 +105,7 @@ interface AccountSettingsProps {
 const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {}) => {
   const { user } = useAuth();
   const { theme, setTheme } = useTheme();
+  const { setAvatarUrl: setGlobalAvatarUrl, refreshAvatar } = useAvatar();
 
   const [displayName, setDisplayName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
@@ -222,6 +224,7 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
     } else {
       setSaved(true);
       toast.success("✅ Settings saved!");
+      refreshAvatar();
       setTimeout(() => setSaved(false), 2000);
       // Notify parent about currency change
       if (defaultCurrency && onDefaultCurrencyChange) {
@@ -302,7 +305,7 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
               userId={user.id}
               avatarUrl={avatarUrl}
               displayName={displayName}
-              onAvatarChange={setAvatarUrl}
+              onAvatarChange={(url) => { setAvatarUrl(url); setGlobalAvatarUrl(url); }}
             />
           )
         )}
