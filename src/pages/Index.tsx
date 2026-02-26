@@ -19,6 +19,7 @@ import MyGoals from "@/components/MyGoals";
 import MyStrategies from "@/components/MyStrategies";
 import FireMeUpGoals from "@/components/FireMeUpGoals";
 import BudgetView from "@/components/budget/BudgetView";
+import QuickAddTransaction from "@/components/QuickAddTransaction";
 import { BalanceVisibilityProvider } from "@/context/BalanceVisibilityContext";
 import { AvatarContext, useAvatarProvider } from "@/hooks/useAvatar";
 
@@ -252,6 +253,7 @@ const Index = () => {
           )}
         </main>
       </div>
+      <QuickAddTransaction />
     </BalanceVisibilityProvider>
     </AvatarContext.Provider>
   );
