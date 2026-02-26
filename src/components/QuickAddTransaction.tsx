@@ -219,7 +219,7 @@ function QuickAddForm({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
   );
 }
 
-export default function QuickAddTransaction() {
+export default function QuickAddTransaction({ hidden = false }: { hidden?: boolean }) {
   const [open, setOpen] = useState(false);
   const [tapped, setTapped] = useState(() => localStorage.getItem('fab-tapped') === '1');
 
@@ -230,6 +230,8 @@ export default function QuickAddTransaction() {
       localStorage.setItem('fab-tapped', '1');
     }
   };
+
+  if (hidden) return null;
 
   return (
     <>
