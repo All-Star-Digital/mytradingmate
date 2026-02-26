@@ -301,7 +301,7 @@ const MyAccounts = ({
         {accountSummaries.length > 0 && (
           <div className="bg-card border border-border rounded-lg px-5 py-3 flex items-center gap-3">
             <div>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Total Balance</p>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">{accountSummaries.some(a => isAccountHidden(a.accountId)) ? "••••••" : "Total Balance"}</p>
               <p className={`text-xl font-bold font-mono ${accountSummaries.reduce((s, a) => s + a.accountSize, 0) >= 0 ? "text-profit" : "text-loss"}`}>
                 {accountSummaries.some(a => isAccountHidden(a.accountId))
                   ? "••••••"
@@ -363,9 +363,9 @@ const MyAccounts = ({
                         {isSummaryProfit ? <TrendingUp className="w-5 h-5 text-profit" /> : <TrendingDown className="w-5 h-5 text-loss" />}
                         <div>
                           <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-                            {summary.name}
-                            <span className="text-xs text-muted-foreground font-normal">({summary.currency})</span>
-                            {sharedAccountIds.has(summary.accountId) && (
+                            {isAccountHidden(summary.accountId) ? "••••••••" : summary.name}
+                            {!isAccountHidden(summary.accountId) && <span className="text-xs text-muted-foreground font-normal">({summary.currency})</span>}
+                            {!isAccountHidden(summary.accountId) && sharedAccountIds.has(summary.accountId) && (
                               <span className="inline-flex items-center gap-0.5 text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-medium">
                                 <Share2 className="w-2.5 h-2.5" /> Shared
                               </span>
@@ -398,7 +398,7 @@ const MyAccounts = ({
                       </div>
                     </div>
                   </CollapsibleTrigger>
-                  <CollapsibleContent>
+                  {!isAccountHidden(summary.accountId) && <CollapsibleContent>
                     <div className="px-5 pb-5 space-y-3">
                       {editingAccountId === summary.accountId ? (
                         <div className="space-y-2">
@@ -532,7 +532,7 @@ const MyAccounts = ({
                         </div>
                       </div>
                     </div>
-                  </CollapsibleContent>
+                  </CollapsibleContent>}
                 </div>
               </Collapsible>
             );
