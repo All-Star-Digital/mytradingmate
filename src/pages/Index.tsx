@@ -20,6 +20,7 @@ import MyStrategies from "@/components/MyStrategies";
 import FireMeUpGoals from "@/components/FireMeUpGoals";
 import BudgetView from "@/components/budget/BudgetView";
 import { BalanceVisibilityProvider } from "@/context/BalanceVisibilityContext";
+import { AvatarContext, useAvatarProvider } from "@/hooks/useAvatar";
 
 export interface Trade {
   id: number;
@@ -100,6 +101,7 @@ const Index = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [triggerNewAccount, setTriggerNewAccount] = useState(false);
   const [profileDefaultCurrency, setProfileDefaultCurrency] = useState("USD");
+  const avatarCtx = useAvatarProvider();
 
   useEffect(() => {
     if (!user) return;
@@ -219,6 +221,7 @@ const Index = () => {
   };
 
   return (
+    <AvatarContext.Provider value={avatarCtx}>
     <BalanceVisibilityProvider accountIds={accounts.map(a => a.id)}>
       <div className="flex min-h-screen bg-background">
         <Sidebar activeTab={activeTab} onTabChange={setActiveTab} accounts={accounts} activeAccountId={activeAccountId} onSelectAccount={setActiveAccountId} onNewAccountSetup={() => { setTriggerNewAccount(true); setActiveTab("position"); }} />
@@ -250,6 +253,7 @@ const Index = () => {
         </main>
       </div>
     </BalanceVisibilityProvider>
+    </AvatarContext.Provider>
   );
 };
 

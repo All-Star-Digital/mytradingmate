@@ -3,6 +3,8 @@ import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeft
 import NotificationBell from "@/components/NotificationBell";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { useAvatar } from "@/hooks/useAvatar";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
 import type { TradingAccount } from "@/hooks/useTradeData";
 
@@ -31,6 +33,12 @@ interface SidebarProps {
 
 const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSelectAccount, onNewAccountSetup }: SidebarProps) => {
   const { user, signOut } = useAuth();
+  const { avatarUrl, displayName: avatarDisplayName } = useAvatar();
+
+  const getInitials = (name: string) => {
+    if (!name) return "👤";
+    return name.slice(0, 2).toUpperCase();
+  };
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountsOpen, setAccountsOpen] = useState(activeTab === "position" || activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || activeTab.startsWith("strategies") || activeTab === "mystrategies");
@@ -353,7 +361,19 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
           </div>
         ))}
       </nav>
-      <div className={cn("p-4 border-t border-border", collapsed && "p-2")}>
+      <div className={cn("p-4 border-t border-border space-y-2", collapsed && "p-2")}>
+        {/* User avatar */}
+        <div className={cn("flex items-center gap-2 px-2 py-1", collapsed && "justify-center px-0")}>
+          <Avatar className={cn("shrink-0 border border-primary/20", collapsed ? "h-8 w-8" : "h-8 w-8")}>
+            {avatarUrl ? <AvatarImage src={avatarUrl} alt="Profile" /> : null}
+            <AvatarFallback className="text-xs font-bold bg-primary/10 text-primary">
+              {getInitials(avatarDisplayName)}
+            </AvatarFallback>
+          </Avatar>
+          {!collapsed && avatarDisplayName && (
+            <span className="text-xs font-medium text-foreground truncate">{avatarDisplayName}</span>
+          )}
+        </div>
         <button
           onClick={signOut}
           title={collapsed ? "Sign Out" : undefined}
@@ -379,7 +399,12 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
             <Menu className="w-5 h-5" />
           </button>
           <div className="flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-primary" />
+            <Avatar className="h-7 w-7 border border-primary/20">
+              {avatarUrl ? <AvatarImage src={avatarUrl} alt="Profile" /> : null}
+              <AvatarFallback className="text-[10px] font-bold bg-primary/10 text-primary">
+                {getInitials(avatarDisplayName)}
+              </AvatarFallback>
+            </Avatar>
             <span className="font-bold text-foreground">My Trading Mate</span>
           </div>
         </div>
