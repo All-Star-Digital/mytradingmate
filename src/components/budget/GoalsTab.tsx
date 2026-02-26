@@ -1,4 +1,5 @@
 import { useBudget } from '@/context/BudgetContext';
+import { useAutoLock } from '@/hooks/useAutoLock';
 import { convertCurrency } from '@/lib/currencyConversion';
 import { GOAL_SUGGESTIONS, FinancialGoal, Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } from '@/types/budget';
 import { Card, CardContent } from '@/components/ui/card';
@@ -29,6 +30,7 @@ const COLORS = [
 
 export default function GoalsTab() {
   const { goals, addGoal, updateGoal, deleteGoal, addTransaction, addBudgetCategory, budgetCategories, accounts, updateAccount } = useBudget();
+  const goalAutoLock = useAutoLock((id) => { const goal = goals.find(g => g.id === id); if (goal && !goal.locked) updateGoal({ ...goal, locked: true }); });
   const goalDeleteConfirm = useDeleteConfirm();
   const displayName = useDisplayName();
   const { toast } = useToast();
@@ -204,7 +206,7 @@ export default function GoalsTab() {
                     </div>
                   </div>
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateGoal({ ...goal, locked: !goal.locked })}>{goal.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { const newLocked = !goal.locked; updateGoal({ ...goal, locked: newLocked }); if (!newLocked) goalAutoLock.trackUnlock(goal.id); else goalAutoLock.trackLock(goal.id); }}>{goal.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>
                     {!goal.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(goal)}><Pencil className="h-3.5 w-3.5" /></Button>}
                     {!goal.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => goalDeleteConfirm.requestDelete(goal.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
                   </div>
