@@ -1,4 +1,5 @@
 import { useBudget } from '@/context/BudgetContext';
+import { useAutoLock } from '@/hooks/useAutoLock';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -63,6 +64,7 @@ function calcSnowball(debts: { name: string; balance: number; minimumPayment: nu
 
 export default function DebtSnowballTab() {
   const { debts, addDebt, updateDebt, deleteDebt, extraPayment, setExtraPayment, people, accounts, addTransaction, updateAccount, transactions } = useBudget();
+  const debtAutoLock = useAutoLock((id) => { const debt = debts.find(d => d.id === id); if (debt && !debt.locked) updateDebt({ ...debt, locked: true }); });
   const debtDeleteConfirm = useDeleteConfirm();
   const displayName = useDisplayName();
   const { toast } = useToast();
@@ -304,7 +306,7 @@ export default function DebtSnowballTab() {
                      <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/30 hover:bg-primary/10" onClick={() => { setExtraRepayDebtId(d.id); setExtraRepayAccountId(d.accountId || ''); }}><DollarSign className="h-3.5 w-3.5" /> One-Off Payment</Button>
                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setHistoryDebtId(d.id)} title="Payment History"><History className="h-4 w-4" /></Button>
                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => updateDebt({ ...d, locked: !d.locked })}>{d.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { const newLocked = !d.locked; updateDebt({ ...d, locked: newLocked }); if (!newLocked) debtAutoLock.trackUnlock(d.id); else debtAutoLock.trackLock(d.id); }}>{d.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
                       {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => startEdit(d)}><Pencil className="h-4 w-4" /></Button>}
                       {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => debtDeleteConfirm.requestDelete(d.id)}><Trash2 className="h-4 w-4" /></Button>}
                     </div>

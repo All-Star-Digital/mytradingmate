@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useAutoLockSingle } from "@/hooks/useAutoLock";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,6 +41,12 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
   const [isStep1Locked, setIsStep1Locked] = useState(false);
+  const step1AutoLock = useAutoLockSingle(isStep1Locked, setIsStep1Locked, () => {
+    if (activeStrategy) {
+      supabase.from("strategies").update({ is_locked: true, updated_at: new Date().toISOString() }).eq("id", activeStrategy.id);
+      setActiveStrategy({ ...activeStrategy, is_locked: true });
+    }
+  });
   const [isStep2Locked, setIsStep2Locked] = useState(false);
   const [newItemLabel, setNewItemLabel] = useState("");
   const [newItemNotes, setNewItemNotes] = useState("");
@@ -154,9 +161,10 @@ const MyStrategies = ({ viewStrategyId, onStrategySaved }: MyStrategiesProps) =>
       .from("strategies")
       .update({ is_locked: false, updated_at: new Date().toISOString() })
       .eq("id", activeStrategy.id);
-    setIsStep1Locked(false);
+    setActiveStrategy({ ...activeStrategy, is_locked: false });
+    step1AutoLock.unlock();
     setStep1Open(true);
-    toast.info("Strategy unlocked for editing");
+    toast.info("Strategy unlocked for editing (auto-locks in 30s)");
   };
 
   const handleAddChecklistItem = async () => {

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useAutoLockSingle } from "@/hooks/useAutoLock";
 import { getCurrencySymbol } from "@/lib/currencyUtils";
 import { format } from "date-fns";
 import { Lock, Unlock, CalendarClock, CalendarIcon, Bell, BellRing, ChevronDown, ChevronRight } from "lucide-react";
@@ -38,11 +39,13 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
   const [initialBalance, setInitialBalance] = useState(0);
   const [hasSet, setHasSet] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
+  const step1AutoLock = useAutoLockSingle(isLocked, setIsLocked);
 
   const [contributionAmount, setContributionAmount] = useState("");
   const [frequency, setFrequency] = useState<Frequency>("weekly");
   const [startDate, setStartDate] = useState<Date>();
   const [contributionLocked, setContributionLocked] = useState(false);
+  const contribAutoLock = useAutoLockSingle(contributionLocked, setContributionLocked);
   const [contributionExpanded, setContributionExpanded] = useState(false);
   const [alertDaysBefore, setAlertDaysBefore] = useState<number>(3);
   const [alertOnDay, setAlertOnDay] = useState(true);
@@ -193,7 +196,7 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
             {isLocked && (
               <div className="flex justify-end">
                 <button
-                  onClick={() => setIsLocked(false)}
+                  onClick={() => step1AutoLock.unlock()}
                   className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded border border-border hover:border-primary/50"
                 >
                   <Unlock className="w-3 h-3" />
@@ -281,7 +284,7 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
             {contributionLocked && (
               <div className="flex justify-end">
                 <button
-                  onClick={() => setContributionLocked(false)}
+                  onClick={() => contribAutoLock.unlock()}
                   className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded border border-border hover:border-primary/50"
                 >
                   <Unlock className="w-3 h-3" />

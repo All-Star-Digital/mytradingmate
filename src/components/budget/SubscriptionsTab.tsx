@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock, CheckCircle2, Search, Landmark, Snowflake, DollarSign, History } from 'lucide-react';
 import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
 import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useAutoLock } from '@/hooks/useAutoLock';
 import { Subscription, BillingCycle, Currency, BILLING_CYCLES, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
 import { addWeeks, addMonths, format } from 'date-fns';
 import { convertCurrency } from '@/lib/currencyConversion';
@@ -38,6 +39,14 @@ function getDaysUntil(dateStr: string): number {
 
 export default function SubscriptionsTab() {
   const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory, people, addTransaction, updateAccount, budgetCategories, updateBudgetCategory, deleteBudgetCategory, debts, updateDebt, transactions } = useBudget();
+  const subAutoLock = useAutoLock((id) => {
+    const sub = subscriptions.find(s => s.id === id);
+    if (sub && !sub.locked) { updateSubscription({ ...sub, locked: true }); return; }
+    const cat = budgetCategories.find(c => c.id === id);
+    if (cat && !cat.locked) { updateBudgetCategory({ ...cat, locked: true }); return; }
+    const debt = debts.find(d => d.id === id);
+    if (debt && !debt.locked) { updateDebt({ ...debt, locked: true }); }
+  });
   const displayName = useDisplayName();
   const { toast } = useToast();
   const [confirmSubId, setConfirmSubId] = useState<string | null>(null);
@@ -429,7 +438,7 @@ export default function SubscriptionsTab() {
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setHistoryItemId(item.id); setHistoryItemType(item.type as 'sub' | 'cat'); }} title="Payment History"><History className="h-4 w-4" /></Button>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => item.type === 'sub' ? toggleActive(item.raw as any) : updateBudgetCategory({ ...(item.raw as any), paused: !item.paused })} title={item.paused ? 'Resume' : 'Pause'}>{item.paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => item.type === 'sub' ? updateSubscription({ ...(item.raw as any), locked: !item.locked }) : updateBudgetCategory({ ...(item.raw as any), locked: !item.locked })} title={item.locked ? 'Unlock' : 'Lock'}>{item.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { const newLocked = !item.locked; if (item.type === 'sub') updateSubscription({ ...(item.raw as any), locked: newLocked }); else updateBudgetCategory({ ...(item.raw as any), locked: newLocked }); if (!newLocked) subAutoLock.trackUnlock(item.id); else subAutoLock.trackLock(item.id); }} title={item.locked ? 'Unlock' : 'Lock'}>{item.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
                         {!item.locked && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => item.type === 'sub' ? startEdit(item.raw as any) : startEditCat(item.raw as any)}><Pencil className="h-4 w-4" /></Button>}
                         {!item.locked && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => subDeleteConfirm.requestDelete(`${item.type === 'sub' ? 'sub' : 'cat'}:${item.id}`)}><Trash2 className="h-4 w-4" /></Button>}
                       </div>
@@ -494,7 +503,7 @@ export default function SubscriptionsTab() {
                       )}
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { updateDebt({ ...debt, paused: !debt.paused }); toast({ title: debt.paused ? '▶️ Debt resumed' : '⏸️ Debt paused', description: `${debt.name} ${debt.paused ? 'included in' : 'excluded from'} monthly totals` }); }} title={debt.paused ? 'Resume' : 'Pause'}>{debt.paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => updateDebt({ ...debt, locked: !debt.locked })} title={debt.locked ? 'Unlock' : 'Lock'}>{debt.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { const newLocked = !debt.locked; updateDebt({ ...debt, locked: newLocked }); if (!newLocked) subAutoLock.trackUnlock(debt.id); else subAutoLock.trackLock(debt.id); }} title={debt.locked ? 'Unlock' : 'Lock'}>{debt.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
                       </div>
                     </div>
                   </div>
