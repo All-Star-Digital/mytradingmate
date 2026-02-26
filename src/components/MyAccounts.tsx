@@ -301,7 +301,7 @@ const MyAccounts = ({
         {accountSummaries.length > 0 && (
           <div className="bg-card border border-border rounded-lg px-5 py-3 flex items-center gap-3">
             <div>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">{accountSummaries.some(a => isAccountHidden(a.accountId)) ? "••••••" : "Total Balance"}</p>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">{accountSummaries.every(a => isAccountHidden(a.accountId)) ? "••••••" : "Total Balance"}</p>
               <p className={`text-xl font-bold font-mono ${accountSummaries.reduce((s, a) => s + a.accountSize, 0) >= 0 ? "text-profit" : "text-loss"}`}>
                 {accountSummaries.some(a => isAccountHidden(a.accountId))
                   ? "••••••"
