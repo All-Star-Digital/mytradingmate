@@ -112,17 +112,26 @@ export default function DebtSnowballTab() {
   const startEdit = (d: typeof debts[0]) => { setEditId(d.id); setName(d.name); setBalance(String(d.balance)); setMinPayment(String(d.minimumPayment)); setRate(String(d.interestRate)); setDebtCurrency(d.currency || 'USD'); setDebtPersonId(d.personId || ''); setPaymentFrequency((d.paymentFrequency || 'monthly') as BillingCycle); setNextPaymentDate(d.nextPaymentDate || new Date().toISOString().slice(0, 10)); setAccountId(d.accountId || ''); setOpen(true); };
   const sortedDebts = [...debts].sort((a, b) => a.balance - b.balance);
 
+  const [extraRepayReviewOpen, setExtraRepayReviewOpen] = useState(false);
+
+  const openExtraRepayReview = () => {
+    const debt = debts.find(d => d.id === extraRepayDebtId);
+    if (!debt || !extraRepayAmount) return;
+    const amount = parseFloat(extraRepayAmount);
+    if (isNaN(amount) || amount <= 0) return;
+    setExtraRepayDebtId(extraRepayDebtId); // keep the debt id
+    setExtraRepayReviewOpen(true);
+  };
+
   const handleExtraRepayment = async () => {
     const debt = debts.find(d => d.id === extraRepayDebtId);
     if (!debt || !extraRepayAmount) return;
     const amount = parseFloat(extraRepayAmount);
     if (isNaN(amount) || amount <= 0) return;
 
-    // Reduce debt balance
     const newBalance = Math.max(0, debt.balance - amount);
     updateDebt({ ...debt, balance: newBalance });
 
-    // Log as expense transaction
     const payAccountId = extraRepayAccountId && extraRepayAccountId !== 'none' ? extraRepayAccountId : debt.accountId;
     addTransaction({
       type: 'expense', amount, category: 'Debt Payment',
@@ -130,7 +139,6 @@ export default function DebtSnowballTab() {
       accountId: payAccountId, currency: debt.currency,
     });
 
-    // Deduct from linked bank account
     const deductAccountId = payAccountId && payAccountId !== 'none' ? payAccountId : null;
     if (deductAccountId) {
       const acct = accounts.find(a => a.id === deductAccountId);
@@ -140,6 +148,7 @@ export default function DebtSnowballTab() {
     }
 
     toast({ title: '✅ One-off payment recorded', description: `${formatCurrencyAmount(amount, debt.currency)} paid towards ${debt.name}. New balance: ${formatCurrencyAmount(newBalance, debt.currency)}` });
+    setExtraRepayReviewOpen(false);
     setExtraRepayDebtId(null);
     setExtraRepayAmount('');
     setExtraRepayAccountId('');
@@ -307,9 +316,40 @@ export default function DebtSnowballTab() {
                     </Select>
                   </div>
                 )}
-                <Button className="w-full gap-2" onClick={handleExtraRepayment} disabled={!extraRepayAmount || parseFloat(extraRepayAmount) <= 0}>
-                  <DollarSign className="h-4 w-4" /> Record Payment
+                <Button className="w-full gap-2" onClick={openExtraRepayReview} disabled={!extraRepayAmount || parseFloat(extraRepayAmount) <= 0}>
+                  <DollarSign className="h-4 w-4" /> Review Payment
                 </Button>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
+
+
+      {/* One-Off Payment Review Dialog */}
+      <Dialog open={extraRepayReviewOpen} onOpenChange={(v) => { if (!v) { setExtraRepayReviewOpen(false); } }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Review One-Off Payment</DialogTitle></DialogHeader>
+          {(() => {
+            const debt = debts.find(d => d.id === extraRepayDebtId);
+            if (!debt) return null;
+            const amount = parseFloat(extraRepayAmount) || 0;
+            const newBalance = Math.max(0, debt.balance - amount);
+            const payAcct = accounts.find(a => a.id === (extraRepayAccountId && extraRepayAccountId !== 'none' ? extraRepayAccountId : debt.accountId));
+            return (
+              <div className="space-y-3">
+                <div className="rounded-lg border p-3 space-y-2 text-sm">
+                  <div className="flex justify-between"><span className="text-muted-foreground">Debt</span><span className="font-semibold">{debt.name}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Payment Amount</span><span className="font-mono font-semibold text-primary">{formatCurrencyAmount(amount, debt.currency)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Current Balance</span><span className="font-mono text-loss">{formatCurrencyAmount(debt.balance, debt.currency)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">New Balance</span><span className="font-mono font-semibold text-profit">{formatCurrencyAmount(newBalance, debt.currency)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Date</span><span>{extraRepayDate}</span></div>
+                  {payAcct && <div className="flex justify-between"><span className="text-muted-foreground">From Account</span><span>{payAcct.icon} {payAcct.name}</span></div>}
+                </div>
+                <div className="flex gap-2">
+                  <Button className="flex-1 gap-2" onClick={handleExtraRepayment}><CheckCircle2 className="h-4 w-4" /> Confirm</Button>
+                  <Button variant="outline" className="flex-1 gap-2" onClick={() => setExtraRepayReviewOpen(false)}><Pencil className="h-4 w-4" /> Edit</Button>
+                </div>
               </div>
             );
           })()}
