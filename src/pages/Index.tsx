@@ -253,7 +253,7 @@ const Index = () => {
           )}
         </main>
       </div>
-      <QuickAddTransaction />
+      <QuickAddTransaction hidden={activeTab.startsWith('budget')} />
     </BalanceVisibilityProvider>
     </AvatarContext.Provider>
   );
