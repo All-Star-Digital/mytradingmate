@@ -728,6 +728,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
               {recurringIncomes.map(inc => {
                 const acct = accounts.find(a => a.id === inc.accountId);
                 const daysUntil = differenceInDays(new Date(inc.nextPayDate), new Date());
+                const isOverdue = daysUntil < 0;
                 const isUpcoming = daysUntil >= 0 && daysUntil <= 3;
                 return (
                   <div key={inc.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50 group">
@@ -738,6 +739,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                         <p className="text-xs text-muted-foreground capitalize">{inc.frequency} → {acct?.name || 'Unknown'}</p>
                         <div className="flex items-center gap-1.5 mt-0.5">
                           {inc.recurring && <Badge variant="outline" className="text-[10px] h-4 px-1">Recurring</Badge>}
+                          {isOverdue && <Badge variant="destructive" className="text-[10px] h-4 px-1 animate-pulse">⚠ Overdue {Math.abs(daysUntil)}d</Badge>}
                           {isUpcoming && <Badge variant="destructive" className="text-[10px] h-4 px-1">{daysUntil === 0 ? 'Today' : daysUntil === 1 ? 'Tomorrow' : `${daysUntil}d`}</Badge>}
                         </div>
                       </div>

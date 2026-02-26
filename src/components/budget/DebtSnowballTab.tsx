@@ -13,6 +13,7 @@ import { useDisplayName } from '@/hooks/useDisplayName';
 import PersonPicker from '@/components/budget/PersonPicker';
 import { useToast } from '@/hooks/use-toast';
 import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
+import { Badge } from '@/components/ui/badge';
 
 const formatCurrencyAmount = (n: number, cur: Currency = 'USD') => {
   const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
@@ -279,7 +280,17 @@ export default function DebtSnowballTab() {
                   <div className="flex items-center gap-4">
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm">{i + 1}</div>
                     <div>
-                      <p className="font-medium flex items-center gap-1.5">{d.name}{d.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
+                      <p className="font-medium flex items-center gap-1.5">{d.name}{d.locked && <Lock className="h-3 w-3 text-muted-foreground" />}
+                        {d.nextPaymentDate && (() => {
+                          const today = new Date(); today.setHours(0,0,0,0);
+                          const next = new Date(d.nextPaymentDate); next.setHours(0,0,0,0);
+                          const diff = Math.ceil((next.getTime() - today.getTime()) / (1000*60*60*24));
+                          if (diff < 0) return <Badge variant="destructive" className="text-[10px] px-1.5 py-0 animate-pulse">⚠ Overdue {Math.abs(diff)}d</Badge>;
+                          if (diff === 0) return <Badge variant="destructive" className="text-[10px] px-1.5 py-0">Due today</Badge>;
+                          if (diff <= 3) return <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{diff}d left</Badge>;
+                          return null;
+                        })()}
+                      </p>
                       <p className="text-xs text-muted-foreground">{d.interestRate}% APR · Min: {formatCurrencyAmount(d.minimumPayment, d.currency || 'USD')}{freqSuffix((d.paymentFrequency || 'monthly') as BillingCycle)}</p>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                         {d.nextPaymentDate && <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> Next: {d.nextPaymentDate}</span>}
