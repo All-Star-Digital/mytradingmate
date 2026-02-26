@@ -700,7 +700,7 @@ const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, f
               className="w-2.5 h-2.5 rounded-full shrink-0"
               style={{ backgroundColor: acc.bubbleColor ? `hsl(${acc.bubbleColor})` : 'hsl(var(--primary))' }}
             />
-            {acc.name} <span className="text-[10px] opacity-60">({acc.currency || "USD"})</span>
+            {isHidden(acc.id) ? "••••••••" : acc.name} {!isHidden(acc.id) && <span className="text-[10px] opacity-60">({acc.currency || "USD"})</span>}
           </button>
         ))}
       </div>
