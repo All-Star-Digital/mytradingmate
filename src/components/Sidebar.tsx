@@ -183,20 +183,6 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                       <ChevronDown className={cn("w-3 h-3 transition-transform duration-200", strategiesOpen ? "rotate-180" : "")} />
                     )}
                   </button>
-                  {strategiesOpen && (
-                    <div className="ml-4 mt-0.5 space-y-0.5 border-l-2 border-border pl-3">
-                      <button
-                        onClick={() => handleTabChange("mystrategies")}
-                        className={cn(
-                          "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-                          activeTab === "mystrategies" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
-                        )}
-                      >
-                        <Layers className="w-3 h-3 shrink-0" />
-                        <span>My Strategies</span>
-                      </button>
-                    </div>
-                  )}
                 </div>
                 {/* My Accounts - with submenu */}
                 <div>
