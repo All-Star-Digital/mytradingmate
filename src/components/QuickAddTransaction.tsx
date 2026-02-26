@@ -221,12 +221,21 @@ function QuickAddForm({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
 
 export default function QuickAddTransaction() {
   const [open, setOpen] = useState(false);
+  const [tapped, setTapped] = useState(() => localStorage.getItem('fab-tapped') === '1');
+
+  const handleOpen = () => {
+    setOpen(true);
+    if (!tapped) {
+      setTapped(true);
+      localStorage.setItem('fab-tapped', '1');
+    }
+  };
 
   return (
     <>
       <button
-        onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-6 z-50 h-16 w-16 rounded-full bg-primary text-primary-foreground shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 flex items-center justify-center lg:bottom-8 lg:right-8 animate-pulse-glow ring-4 ring-primary/20"
+        onClick={handleOpen}
+        className={`fixed bottom-6 right-6 z-50 h-16 w-16 rounded-full bg-primary text-primary-foreground shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 flex items-center justify-center lg:bottom-8 lg:right-8 ${tapped ? '' : 'animate-pulse-glow ring-4 ring-primary/20'}`}
         aria-label="Quick add transaction"
       >
         <Plus className="h-8 w-8" strokeWidth={2.5} />
