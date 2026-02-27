@@ -7,8 +7,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Trash2, CheckCircle2, Pencil, Lock, Unlock, Search, ArrowUpDown } from 'lucide-react';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Plus, Trash2, CheckCircle2, Pencil, Lock, Unlock, Search, ArrowUpDown, CalendarIcon, X } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
 import { TransactionType, EXPENSE_CATEGORIES, INCOME_CATEGORIES, Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } from '@/types/budget';
 import PersonPicker from '@/components/budget/PersonPicker';
 import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
@@ -48,6 +52,8 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const [showNewCat, setShowNewCat] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('date-desc');
+  const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
+  const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
 
   // Edit state
   const [editId, setEditId] = useState<string | null>(null);
@@ -167,6 +173,16 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
       );
     }
 
+    // Date range filter
+    if (dateFrom) {
+      result = result.filter(t => new Date(t.date + 'T00:00:00') >= dateFrom);
+    }
+    if (dateTo) {
+      const end = new Date(dateTo);
+      end.setHours(23, 59, 59, 999);
+      result = result.filter(t => new Date(t.date + 'T00:00:00') <= end);
+    }
+
     // Sort
     switch (sortBy) {
       case 'date-desc': result = [...result].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()); break;
@@ -177,14 +193,20 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
     }
 
     return result;
-  }, [displayTransactions, filter, searchQuery, sortBy]);
+  }, [displayTransactions, filter, searchQuery, sortBy, dateFrom, dateTo]);
 
-  // Expense data for chart
-  const expenseTransactions = useMemo(() => 
-    (preselectedAccountId ? transactions.filter(t => t.accountId === preselectedAccountId) : transactions)
-      .filter(t => t.type === 'expense'),
-    [transactions, preselectedAccountId]
-  );
+  // Expense data for chart — filtered by date range too
+  const expenseTransactions = useMemo(() => {
+    let result = (preselectedAccountId ? transactions.filter(t => t.accountId === preselectedAccountId) : transactions)
+      .filter(t => t.type === 'expense');
+    if (dateFrom) result = result.filter(t => new Date(t.date + 'T00:00:00') >= dateFrom);
+    if (dateTo) {
+      const end = new Date(dateTo);
+      end.setHours(23, 59, 59, 999);
+      result = result.filter(t => new Date(t.date + 'T00:00:00') <= end);
+    }
+    return result;
+  }, [transactions, preselectedAccountId, dateFrom, dateTo]);
 
   return (
     <div className="space-y-4">
@@ -278,29 +300,86 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
       </div>
 
       {/* Search & Sort Bar */}
-      <div className="flex gap-2">
-        <div className="relative flex-1">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input
-            placeholder="Search transactions..."
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            className="pl-8 h-9 text-sm"
-          />
+      <div className="space-y-2">
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              placeholder="Search transactions..."
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              className="pl-8 h-9 text-sm"
+            />
+          </div>
+          <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
+            <SelectTrigger className="w-[140px] h-9">
+              <ArrowUpDown className="h-3.5 w-3.5 mr-1.5" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="date-desc">Newest First</SelectItem>
+              <SelectItem value="date-asc">Oldest First</SelectItem>
+              <SelectItem value="amount-desc">Highest Amount</SelectItem>
+              <SelectItem value="amount-asc">Lowest Amount</SelectItem>
+              <SelectItem value="category">Category A-Z</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-        <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-          <SelectTrigger className="w-[140px] h-9">
-            <ArrowUpDown className="h-3.5 w-3.5 mr-1.5" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="date-desc">Newest First</SelectItem>
-            <SelectItem value="date-asc">Oldest First</SelectItem>
-            <SelectItem value="amount-desc">Highest Amount</SelectItem>
-            <SelectItem value="amount-asc">Lowest Amount</SelectItem>
-            <SelectItem value="category">Category A-Z</SelectItem>
-          </SelectContent>
-        </Select>
+
+        {/* Date Range Filter */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className={cn("h-8 gap-1.5 text-xs", !dateFrom && "text-muted-foreground")}>
+                <CalendarIcon className="h-3 w-3" />
+                {dateFrom ? format(dateFrom, 'dd MMM yyyy') : 'From date'}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar mode="single" selected={dateFrom} onSelect={setDateFrom} initialFocus className={cn("p-3 pointer-events-auto")} />
+            </PopoverContent>
+          </Popover>
+          <span className="text-xs text-muted-foreground">→</span>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className={cn("h-8 gap-1.5 text-xs", !dateTo && "text-muted-foreground")}>
+                <CalendarIcon className="h-3 w-3" />
+                {dateTo ? format(dateTo, 'dd MMM yyyy') : 'To date'}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar mode="single" selected={dateTo} onSelect={setDateTo} initialFocus className={cn("p-3 pointer-events-auto")} />
+            </PopoverContent>
+          </Popover>
+          {(dateFrom || dateTo) && (
+            <Button variant="ghost" size="sm" className="h-8 px-2 text-xs gap-1 text-muted-foreground" onClick={() => { setDateFrom(undefined); setDateTo(undefined); }}>
+              <X className="h-3 w-3" /> Clear
+            </Button>
+          )}
+
+          {/* Quick month presets */}
+          <div className="flex gap-1 ml-auto">
+            {(() => {
+              const now = new Date();
+              const presets = [
+                { label: 'This Month', from: new Date(now.getFullYear(), now.getMonth(), 1), to: new Date(now.getFullYear(), now.getMonth() + 1, 0) },
+                { label: 'Last Month', from: new Date(now.getFullYear(), now.getMonth() - 1, 1), to: new Date(now.getFullYear(), now.getMonth(), 0) },
+                { label: 'Last 3 Months', from: new Date(now.getFullYear(), now.getMonth() - 2, 1), to: now },
+              ];
+              return presets.map(p => (
+                <Button
+                  key={p.label}
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-[10px] px-2"
+                  onClick={() => { setDateFrom(p.from); setDateTo(p.to); }}
+                >
+                  {p.label}
+                </Button>
+              ));
+            })()}
+          </div>
+        </div>
       </div>
 
       {/* New Transaction Confirmation Dialog */}
