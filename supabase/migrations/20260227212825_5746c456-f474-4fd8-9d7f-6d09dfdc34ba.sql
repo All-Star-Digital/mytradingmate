@@ -1,0 +1,1 @@
+ALTER TABLE public.budget_transactions ADD COLUMN locked boolean NOT NULL DEFAULT true;

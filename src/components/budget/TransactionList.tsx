@@ -1,4 +1,5 @@
 import { useBudget } from '@/context/BudgetContext';
+import { useAutoLock } from '@/hooks/useAutoLock';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,13 +7,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Trash2, CheckCircle2, Pencil } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, Pencil, Lock, Unlock } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { TransactionType, EXPENSE_CATEGORIES, INCOME_CATEGORIES, Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } from '@/types/budget';
 import PersonPicker from '@/components/budget/PersonPicker';
-
-const formatCurrency = (n: number) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
+import { useToast } from '@/hooks/use-toast';
 
 interface TransactionListProps {
   preselectedAccountId?: string;
@@ -20,7 +20,14 @@ interface TransactionListProps {
 }
 
 export default function TransactionList({ preselectedAccountId, autoOpen = false }: TransactionListProps) {
-  const { transactions, addTransaction, deleteTransaction, accounts, budgetCategories, addBudgetCategory, incomeCategories, addIncomeCategory } = useBudget();
+  const { transactions, addTransaction, updateTransaction, deleteTransaction, accounts, budgetCategories, addBudgetCategory, incomeCategories, addIncomeCategory } = useBudget();
+  const { toast } = useToast();
+  const txAutoLock = useAutoLock((id) => {
+    const tx = transactions.find(t => t.id === id);
+    if (tx && !tx.locked) updateTransaction({ ...tx, locked: true });
+  });
+  const deleteConfirm = useDeleteConfirm();
+
   const [open, setOpen] = useState(autoOpen);
   const [type, setType] = useState<TransactionType>('expense');
   const [amount, setAmount] = useState('');
@@ -34,9 +41,20 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const [recurringFrequency, setRecurringFrequency] = useState<BillingCycle>('monthly');
   const [personId, setPersonId] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [newCat, setNewCat] = useState('');
   const [showNewCat, setShowNewCat] = useState(false);
+
+  // Edit state
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editType, setEditType] = useState<TransactionType>('expense');
+  const [editAmount, setEditAmount] = useState('');
+  const [editCategory, setEditCategory] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editDate, setEditDate] = useState('');
+  const [editAccountId, setEditAccountId] = useState('');
+  const [editCurrency, setEditCurrency] = useState<Currency>('USD');
+  const [editPersonId, setEditPersonId] = useState('');
+  const [editConfirmOpen, setEditConfirmOpen] = useState(false);
 
   useEffect(() => {
     if (preselectedAccountId) setAccountId(preselectedAccountId);
@@ -48,10 +66,14 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
     ? [...new Set([...budgetCatNames, ...defaultCategories])]
     : [...new Set([...defaultCategories])];
 
+  const editDefaultCategories = editType === 'income' ? [...INCOME_CATEGORIES, ...incomeCategories] : [...EXPENSE_CATEGORIES];
+  const editCategories = editType === 'expense'
+    ? [...new Set([...budgetCatNames, ...editDefaultCategories])]
+    : [...new Set([...editDefaultCategories])];
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!amount || !category) return;
-    // Show confirmation dialog
     setConfirmOpen(true);
   };
 
@@ -75,17 +97,57 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
     setOpen(false);
   };
 
-  const confirmDelete = () => {
-    if (deleteConfirmId) {
-      deleteTransaction(deleteConfirmId);
-      setDeleteConfirmId(null);
-    }
+  const openEdit = (txId: string) => {
+    const tx = transactions.find(t => t.id === txId);
+    if (!tx) return;
+    setEditId(txId);
+    setEditType(tx.type);
+    setEditAmount(tx.amount.toString());
+    setEditCategory(tx.category);
+    setEditDescription(tx.description);
+    setEditDate(tx.date);
+    setEditAccountId(tx.accountId || '');
+    setEditCurrency((tx.currency || 'USD') as Currency);
+    setEditPersonId(tx.personId || '');
+  };
+
+  const handleEditSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editAmount || !editCategory) return;
+    setEditConfirmOpen(true);
+  };
+
+  const confirmEdit = () => {
+    if (!editId) return;
+    updateTransaction({
+      id: editId,
+      type: editType,
+      amount: parseFloat(editAmount),
+      category: editCategory,
+      description: editDescription,
+      date: editDate,
+      accountId: editAccountId || undefined,
+      currency: editCurrency,
+      personId: editPersonId && editPersonId !== 'none' ? editPersonId : undefined,
+      locked: true,
+    });
+    toast({ title: 'Transaction updated', description: 'Your changes have been saved.' });
+    setEditConfirmOpen(false);
+    setEditId(null);
+  };
+
+  const toggleLock = (txId: string) => {
+    const tx = transactions.find(t => t.id === txId);
+    if (!tx) return;
+    const newLocked = !tx.locked;
+    updateTransaction({ ...tx, locked: newLocked });
+    if (!newLocked) txAutoLock.trackUnlock(txId);
+    else txAutoLock.trackLock(txId);
   };
 
   const displayTransactions = preselectedAccountId
     ? transactions.filter(t => t.accountId === preselectedAccountId)
     : transactions;
-
   const filtered = filter === 'all' ? displayTransactions : displayTransactions.filter(t => t.type === filter);
 
   return (
@@ -174,7 +236,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
         </Dialog>
       </div>
 
-      {/* Transaction Confirmation Dialog */}
+      {/* New Transaction Confirmation Dialog */}
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>Confirm Transaction</DialogTitle></DialogHeader>
@@ -217,39 +279,143 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation Dialog */}
-      <Dialog open={!!deleteConfirmId} onOpenChange={(v) => { if (!v) setDeleteConfirmId(null); }}>
+      {/* Edit Transaction Dialog */}
+      <Dialog open={!!editId} onOpenChange={(v) => { if (!v) setEditId(null); }}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Delete Transaction</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Edit Transaction</DialogTitle></DialogHeader>
+          <form onSubmit={handleEditSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-2">
+              <Button type="button" variant={editType === 'income' ? 'default' : 'outline'} onClick={() => { setEditType('income'); setEditCategory(''); }}>Income</Button>
+              <Button type="button" variant={editType === 'expense' ? 'default' : 'outline'} onClick={() => { setEditType('expense'); setEditCategory(''); }}>Expense</Button>
+            </div>
+            <div className="space-y-2">
+              <Label>Amount</Label>
+              <div className="flex gap-2">
+                <Input type="number" step="0.01" min="0" placeholder="0.00" value={editAmount} onChange={e => setEditAmount(e.target.value)} required className="flex-1" />
+                <Select value={editCurrency} onValueChange={(v) => setEditCurrency(v as Currency)}>
+                  <SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
+                  <SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Category</Label>
+              <Select value={editCategory} onValueChange={setEditCategory}>
+                <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+                <SelectContent>
+                  {editCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Input placeholder="What was this for?" value={editDescription} onChange={e => setEditDescription(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label>Date</Label>
+              <Input type="date" value={editDate} onChange={e => setEditDate(e.target.value)} />
+            </div>
+            <PersonPicker value={editPersonId} onChange={setEditPersonId} />
+            {!preselectedAccountId && (
+              <div className="space-y-2">
+                <Label>Account (optional)</Label>
+                <Select value={editAccountId} onValueChange={setEditAccountId}>
+                  <SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger>
+                  <SelectContent>
+                    {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <Button type="submit" className="w-full">Review Changes</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Confirmation Dialog */}
+      <Dialog open={editConfirmOpen} onOpenChange={setEditConfirmOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Confirm Changes</DialogTitle></DialogHeader>
           <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">Are you sure you want to delete this transaction? This cannot be undone.</p>
+            <div className="p-4 rounded-lg bg-muted/50 space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Type</span>
+                <span className={`font-medium capitalize ${editType === 'income' ? 'text-profit' : 'text-loss'}`}>{editType}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Amount</span>
+                <span className="font-mono font-semibold">{CURRENCIES.find(c => c.value === editCurrency)?.symbol}{editAmount}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Category</span>
+                <span>{editCategory}</span>
+              </div>
+              {editDescription && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Description</span>
+                  <span>{editDescription}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Date</span>
+                <span>{editDate}</span>
+              </div>
+            </div>
             <div className="flex gap-2">
-              <Button variant="destructive" className="flex-1" onClick={confirmDelete}>Delete</Button>
-              <Button variant="outline" className="flex-1" onClick={() => setDeleteConfirmId(null)}>Cancel</Button>
+              <Button className="flex-1 gap-2" onClick={confirmEdit}><CheckCircle2 className="h-4 w-4" /> Confirm</Button>
+              <Button variant="outline" className="flex-1 gap-2" onClick={() => setEditConfirmOpen(false)}><Pencil className="h-3.5 w-3.5" /> Edit</Button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
 
+      {/* Delete Confirmation */}
+      <DeleteConfirmDialog
+        open={deleteConfirm.isOpen}
+        onOpenChange={(v) => { if (!v) deleteConfirm.cancelDelete(); }}
+        onConfirm={() => deleteConfirm.confirmDelete(deleteTransaction)}
+        title="Delete Transaction"
+        description="Are you sure you want to delete this transaction? This cannot be undone."
+      />
+
       <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
         <CardContent className="pt-4">
           <div className="space-y-1">
-            {filtered.map(t => (
-              <div key={t.id} className="flex items-center justify-between py-3 px-2 rounded-lg hover:bg-muted/50 transition-colors group">
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{t.description || t.category}</p>
-                  <p className="text-xs text-muted-foreground">{t.category} · {t.date}</p>
+            {filtered.map(t => {
+              const isLocked = t.locked !== false;
+              return (
+                <div key={t.id} className="flex items-center justify-between py-3 px-2 rounded-lg hover:bg-muted/50 transition-colors group">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{t.description || t.category}</p>
+                    <p className="text-xs text-muted-foreground">{t.category} · {t.date}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={`font-mono font-semibold ${t.type === 'income' ? 'text-profit' : 'text-loss'} ${CURRENCY_COLORS[t.currency || 'USD'] || ''}`}>
+                      {t.type === 'income' ? '+' : '-'}{CURRENCIES.find(c => c.value === (t.currency || 'USD'))?.symbol}{t.amount.toFixed(2)}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={() => toggleLock(t.id)}
+                      title={isLocked ? 'Unlock to edit' : 'Lock'}
+                    >
+                      {isLocked ? <Lock className="h-3.5 w-3.5 text-muted-foreground" /> : <Unlock className="h-3.5 w-3.5 text-primary" />}
+                    </Button>
+                    {!isLocked && (
+                      <>
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-primary" onClick={() => openEdit(t.id)}>
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteConfirm.requestDelete(t.id)}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className={`font-mono font-semibold ${t.type === 'income' ? 'text-profit' : 'text-loss'} ${CURRENCY_COLORS[t.currency || 'USD'] || ''}`}>
-                    {t.type === 'income' ? '+' : '-'}{CURRENCIES.find(c => c.value === (t.currency || 'USD'))?.symbol}{t.amount.toFixed(2)}
-                  </span>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive" onClick={() => setDeleteConfirmId(t.id)}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
             {filtered.length === 0 && <p className="text-muted-foreground text-center py-12">No transactions found</p>}
           </div>
         </CardContent>

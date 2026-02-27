@@ -516,6 +516,7 @@ export type Database = {
           date: string
           description: string
           id: string
+          locked: boolean
           person_id: string | null
           type: string
           user_id: string
@@ -529,6 +530,7 @@ export type Database = {
           date?: string
           description?: string
           id?: string
+          locked?: boolean
           person_id?: string | null
           type?: string
           user_id: string
@@ -542,6 +544,7 @@ export type Database = {
           date?: string
           description?: string
           id?: string
+          locked?: boolean
           person_id?: string | null
           type?: string
           user_id?: string

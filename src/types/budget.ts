@@ -10,6 +10,7 @@ export interface Transaction {
   accountId?: string;
   currency?: Currency;
   personId?: string;
+  locked?: boolean;
 }
 
 export interface BudgetCategory {
