@@ -270,16 +270,6 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
             {(item as any).hasBudgetSubmenu && !collapsed && budgetOpen && (
               <div className="ml-5 mt-1 space-y-0.5 border-l-2 border-border pl-3">
                 <button
-                  onClick={() => handleTabChange("budget-setup")}
-                  className={cn(
-                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-                    activeTab === "budget-setup" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
-                  )}
-                >
-                  <Settings className="w-3.5 h-3.5 shrink-0" />
-                  <span>My Budget Setup</span>
-                </button>
-                <button
                   onClick={() => handleTabChange("budget-dashboard")}
                   className={cn(
                     "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
@@ -289,16 +279,33 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
                   <span>Dashboard</span>
                 </button>
-                <button
-                  onClick={() => handleTabChange("budget-budget")}
-                  className={cn(
-                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-                    activeTab === "budget-budget" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                <div>
+                  <button
+                    onClick={() => handleTabChange("budget-budget")}
+                    className={cn(
+                      "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                      activeTab === "budget-budget" || activeTab === "budget-setup" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                    )}
+                  >
+                    <PieChart className="w-3.5 h-3.5 shrink-0" />
+                    <span className="flex-1 text-left">My Budget</span>
+                    <ChevronDown className={cn("w-3 h-3 transition-transform duration-200", (activeTab === "budget-setup" || activeTab === "budget-budget") ? "rotate-180" : "")} />
+                  </button>
+                  {(activeTab === "budget-setup" || activeTab === "budget-budget") && (
+                    <div className="ml-4 mt-0.5 space-y-0.5 border-l-2 border-border pl-3">
+                      <button
+                        onClick={() => handleTabChange("budget-setup")}
+                        className={cn(
+                          "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                          activeTab === "budget-setup" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                        )}
+                      >
+                        <Settings className="w-3.5 h-3.5 shrink-0" />
+                        <span>My Budget Setup</span>
+                      </button>
+                    </div>
                   )}
-                >
-                  <PieChart className="w-3.5 h-3.5 shrink-0" />
-                  <span>My Budget</span>
-                </button>
+                </div>
                 <button
                   onClick={() => handleTabChange("budget-subscriptions")}
                   className={cn(
