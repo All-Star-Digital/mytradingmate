@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Flame, Lock, HeartPulse, LayoutDashboard, PieChart, CalendarClock, Snowflake, Plus } from "lucide-react";
+import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Flame, Lock, HeartPulse, LayoutDashboard, PieChart, CalendarClock, Snowflake, Plus, CheckCircle2 } from "lucide-react";
 import NotificationBell from "@/components/NotificationBell";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -47,6 +47,28 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
   const [budgetOpen, setBudgetOpen] = useState(activeTab.startsWith("budget"));
   const [strategiesOpen, setStrategiesOpen] = useState(activeTab.startsWith("strategies") || activeTab === "mystrategies");
   const [savedStrategies, setSavedStrategies] = useState<StrategyItem[]>([]);
+  const [budgetSetupComplete, setBudgetSetupComplete] = useState(0); // 0-4 steps
+
+  // Check budget setup completion
+  useEffect(() => {
+    if (!user) return;
+    const checkSetup = async () => {
+      const [accRes, peopleRes, incomeRes, typesRes] = await Promise.all([
+        supabase.from('budget_bank_accounts').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
+        supabase.from('budget_people').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
+        supabase.from('budget_recurring_incomes').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
+        supabase.from('budget_user_settings').select('account_types').eq('user_id', user.id).maybeSingle(),
+      ]);
+      let steps = 0;
+      if ((accRes.count || 0) > 0) steps++;
+      if ((peopleRes.count || 0) > 0) steps++;
+      const customTypes = typesRes.data?.account_types;
+      if (customTypes && Array.isArray(customTypes) && customTypes.length > 5) steps++; // more than defaults
+      if ((incomeRes.count || 0) > 0) steps++;
+      setBudgetSetupComplete(steps);
+    };
+    checkSetup();
+  }, [user, activeTab]);
 
   useEffect(() => {
     if (!user) return;
@@ -300,8 +322,20 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                           activeTab === "budget-setup" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
                         )}
                       >
-                        <Settings className="w-3.5 h-3.5 shrink-0" />
-                        <span>My Budget Setup</span>
+                        {budgetSetupComplete >= 4 ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-profit" />
+                        ) : (
+                          <Settings className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span className="flex-1 text-left">My Budget Setup</span>
+                        <span className={cn(
+                          "text-[10px] font-bold px-1.5 py-0.5 rounded-full",
+                          budgetSetupComplete >= 4
+                            ? "bg-profit/20 text-profit"
+                            : "bg-primary/20 text-primary"
+                        )}>
+                          {budgetSetupComplete}/4
+                        </span>
                       </button>
                     </div>
                   )}
