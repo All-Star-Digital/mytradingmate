@@ -1,5 +1,6 @@
 import { Plus, X, Clock, Settings, Trash2, CalendarIcon, ArrowRightLeft, Pencil, ChevronDown } from "lucide-react";
 import AffirmationCard from "@/components/budget/AffirmationCard";
+import TakeProfitSection, { createDefaultLevels, calculateExitPrice, formatTpNotesString, type TakeProfitLevel } from "@/components/trade-journal/TakeProfitSection";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import LiveCryptoBanner from "@/components/LiveCryptoBanner";
 import LiveStockBanner from "@/components/LiveStockBanner";
@@ -175,6 +176,11 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
   const [stakingReturns, setStakingReturns] = useState("");
   const [stakingReturnsType, setStakingReturnsType] = useState<"dollar" | "token">("dollar");
 
+  // Take Profit state
+  const [tpEnabled, setTpEnabled] = useState(false);
+  const [tpCount, setTpCount] = useState(1);
+  const [tpLevels, setTpLevels] = useState<TakeProfitLevel[]>(createDefaultLevels(4));
+
   // Sync selected account when active account changes
   useEffect(() => {
     if (activeAccountId) setSelectedAccountId(activeAccountId);
@@ -340,6 +346,9 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
     setStakingApr("");
     setStakingReturns("");
     setStakingReturnsType("dollar");
+    setTpEnabled(false);
+    setTpCount(1);
+    setTpLevels(createDefaultLevels(4));
   };
 
   const handleSwapFromTrade = (trade: Trade) => {
@@ -440,8 +449,23 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
     const category = customCategory.trim() || form.category;
     const finalStatus = tradeStatus === "Closed" && tradeOutcome ? `Closed - ${tradeOutcome}` : tradeStatus;
 
+    // Build TP notes string if enabled
+    const tpNotesStr = tpEnabled && !isOption
+      ? formatTpNotesString(
+          tpLevels.slice(0, tpCount),
+          parseFloat(form.entry),
+          form.direction as "Long" | "Short",
+          parseFloat(form.stopLoss),
+          stopLossType,
+          currencySymbol
+        )
+      : "";
+
+    const finalNotes = form.notes + tpNotesStr;
+
     addTrade({
       ...form,
+      notes: finalNotes,
       category,
       date: formDate,
       time: formTime,
@@ -457,7 +481,17 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
       maxLoss: isOption ? maxLoss : undefined,
       tradeStatus: finalStatus,
       entry: isOption ? strike1 : form.entry,
-      exit: isOption ? "" : form.exit,
+      exit: isOption ? "" : (tpEnabled && tpLevels[0]?.targetValue ? (() => {
+        const exit = calculateExitPrice(
+          parseFloat(form.entry),
+          parseFloat(tpLevels[0].targetValue),
+          tpLevels[0].targetType,
+          form.direction as "Long" | "Short",
+          parseFloat(form.stopLoss),
+          stopLossType
+        );
+        return exit?.toFixed(4) || form.exit;
+      })() : form.exit),
       pnl: isOption ? "0" : form.pnl,
       commission,
       commissionType,
@@ -1466,23 +1500,26 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
                     <input value={form.exit} onChange={(e) => setForm({ ...form, exit: e.target.value })} placeholder="1.0920" className={`${inputClass} font-mono placeholder:text-muted-foreground`} />
                   </div>
                 </div>
-                <div className="col-span-1 sm:col-span-2 md:col-span-2">
-                  <label className={labelClass}>Target Profit</label>
-                  <div className="flex gap-0.5">
-                    <input type="number" value={targetPercent} onChange={(e) => setTargetPercent(e.target.value)} placeholder={targetProfitType === "percent" ? "25" : targetProfitType === "dollar" ? "0.0050" : "2"} disabled={!form.entry} className={`${inputClass} font-mono placeholder:text-muted-foreground disabled:opacity-40 flex-1`} />
-                    <div className="flex rounded-lg overflow-hidden border border-border">
-                      <button type="button" onClick={() => setTargetProfitType("percent")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${targetProfitType === "percent" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>%</button>
-                      <button type="button" onClick={() => setTargetProfitType("dollar")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${targetProfitType === "dollar" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>{currencySymbol}</button>
-                      <button type="button" onClick={() => setTargetProfitType("rr")} className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${targetProfitType === "rr" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>R:R</button>
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <label className={labelClass}>Exit Price</label>
-                  <div className={cn(inputClass, "font-mono flex items-center", calculatedExitPrice !== null && !isNaN(calculatedExitPrice) ? "text-profit" : "text-muted-foreground")}>
-                    {calculatedExitPrice !== null && !isNaN(calculatedExitPrice) ? calculatedExitPrice.toFixed(4) : "—"}
-                  </div>
-                </div>
+                <TakeProfitSection
+                  enabled={tpEnabled}
+                  onEnabledChange={setTpEnabled}
+                  tpCount={tpCount}
+                  onTpCountChange={setTpCount}
+                  levels={tpLevels}
+                  onLevelChange={(i, level) => {
+                    const next = [...tpLevels];
+                    next[i] = level;
+                    setTpLevels(next);
+                  }}
+                  entryPrice={parseFloat(form.entry)}
+                  direction={form.direction as "Long" | "Short"}
+                  stopLossValue={parseFloat(form.stopLoss)}
+                  stopLossType={stopLossType}
+                  currencySymbol={currencySymbol}
+                  currentBalance={currentBalance}
+                  inputClass={inputClass}
+                  labelClass={labelClass}
+                />
                 {/* Trade Status for regular trades */}
                 <div className="col-span-1 sm:col-span-2 md:col-span-3">
                   <label className={labelClass}>Trade Status</label>
