@@ -39,7 +39,7 @@ interface DashboardTabProps {
   onNavigate?: (tab: string) => void;
 }
 
-const BUDGET_DASH_SECTIONS = ['stat-cards', 'all-time-summary', 'budget-vs-actual', 'monthly-trend', 'recurring-payments', 'upcoming-payments', 'debt-overview', 'goals', 'account-balances'];
+const BUDGET_DASH_SECTIONS = ['stat-cards', 'all-time-summary', 'transfer-history', 'budget-vs-actual', 'monthly-trend', 'recurring-payments', 'upcoming-payments', 'debt-overview', 'goals', 'account-balances'];
 
 export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProps) {
   const { transactions, budgetCategories, goals, debts, extraPayment, subscriptions, accounts } = useBudget();
@@ -62,8 +62,37 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
   const allTimeStats = useMemo(() => {
     const income = transactions.filter(t => t.type === 'income' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
     const expenses = transactions.filter(t => t.type === 'expense' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
-    return { income, expenses, net: income - expenses, txCount: transactions.length };
+    const transfers = transactions.filter(t => isTransfer(t) && t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+    return { income, expenses, net: income - expenses, txCount: transactions.length, transfers };
   }, [transactions]);
+
+  const transferHistory = useMemo(() => {
+    return transactions
+      .filter(t => isTransfer(t) && t.type === 'expense')
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .map(t => {
+        const fromAcc = accounts.find(a => a.id === t.accountId);
+        // Find matching income transfer on same date
+        const matchingIncome = transactions.find(
+          m => isTransfer(m) && m.type === 'income' && m.date === t.date && m.id !== t.id &&
+          (m.description?.includes(fromAcc?.name || '___') || t.description?.includes(accounts.find(a => a.id === m.accountId)?.name || '___'))
+        );
+        const toAcc = matchingIncome ? accounts.find(a => a.id === matchingIncome.accountId) : null;
+        return {
+          id: t.id,
+          date: t.date,
+          amount: t.amount,
+          currency: t.currency || 'USD',
+          fromName: fromAcc?.name || 'Unknown',
+          fromIcon: fromAcc?.icon || '🏦',
+          toName: toAcc?.name || 'Unknown',
+          toIcon: toAcc?.icon || '🏦',
+          receivedAmount: matchingIncome?.amount,
+          receivedCurrency: matchingIncome?.currency || 'USD',
+          description: t.description || '',
+        };
+      });
+  }, [transactions, accounts]);
 
   const categorySpending = useMemo(() => {
     const map: Record<string, number> = {};
@@ -150,7 +179,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
   const statCards = [
     { label: 'Monthly Income', value: stats.income, icon: TrendingUp, className: 'text-profit' },
     { label: 'Monthly Expenses', value: stats.expenses, icon: TrendingDown, className: 'text-loss' },
-    { label: 'Transfers', value: stats.transfers, icon: ArrowLeftRight, className: 'text-muted-foreground' },
+    { label: 'Transfers', value: stats.transfers, icon: ArrowLeftRight, className: 'text-[hsl(270,60%,65%)]' },
     { label: 'Net Balance', value: stats.net, icon: Wallet, className: 'text-primary' },
     { label: 'Savings Rate', value: stats.savingsRate, icon: PiggyBank, className: 'text-primary', isSuffix: '%' },
   ];
@@ -192,7 +221,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
                 <CardTitle className="text-base flex items-center gap-2"><BarChart3 className="h-4 w-4 text-primary" /> All-Time Summary</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
                   <div className="p-3 rounded-lg bg-muted/30">
                     <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Income</p>
                     <p className="text-lg font-bold font-mono text-profit">{formatCurrency(allTimeStats.income)}</p>
@@ -200,6 +229,10 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
                   <div className="p-3 rounded-lg bg-muted/30">
                     <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Expenses</p>
                     <p className="text-lg font-bold font-mono text-loss">{formatCurrency(allTimeStats.expenses)}</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-muted/30">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Transfers</p>
+                    <p className="text-lg font-bold font-mono text-[hsl(270,60%,65%)]">{formatCurrency(allTimeStats.transfers)}</p>
                   </div>
                   <div className="p-3 rounded-lg bg-muted/30">
                     <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Net Balance</p>
@@ -210,6 +243,56 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
                     <p className="text-lg font-bold font-mono text-primary">{allTimeStats.txCount}</p>
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+          </div>
+        );
+
+      case 'transfer-history':
+        return (
+          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
+            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">Transfer History</span></div>}
+            <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base flex items-center gap-2"><ArrowLeftRight className="h-4 w-4 text-[hsl(270,60%,65%)]" /> Transfer History</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {transferHistory.length > 0 ? (
+                  <div className="space-y-1">
+                    {transferHistory.slice(0, 10).map(t => {
+                      const sym = CURRENCIES.find(c => c.value === t.currency)?.symbol || '$';
+                      const isCrossCurrency = t.receivedCurrency && t.receivedCurrency !== t.currency;
+                      const recSym = isCrossCurrency ? (CURRENCIES.find(c => c.value === t.receivedCurrency)?.symbol || '$') : sym;
+                      return (
+                        <div key={t.id} className="flex items-center justify-between py-2.5 px-2 rounded-lg hover:bg-muted/30 transition-colors border-l-2 border-l-[hsl(270,60%,55%)]">
+                          <div className="flex items-center gap-3 flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5 text-sm">
+                              <span>{t.fromIcon}</span>
+                              <span className="font-medium truncate max-w-[80px]">{t.fromName}</span>
+                              <ArrowRight className="h-3.5 w-3.5 text-[hsl(270,60%,65%)] shrink-0" />
+                              <span>{t.toIcon}</span>
+                              <span className="font-medium truncate max-w-[80px]">{t.toName}</span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <span className="font-mono font-semibold text-[hsl(270,60%,65%)]">
+                              {sym}{t.amount.toFixed(2)}
+                              {isCrossCurrency && t.receivedAmount && (
+                                <span className="text-xs text-muted-foreground ml-1">→ {recSym}{t.receivedAmount.toFixed(2)}</span>
+                              )}
+                            </span>
+                            <span className="text-xs text-muted-foreground">{t.date}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {transferHistory.length > 10 && (
+                      <p className="text-xs text-muted-foreground text-center pt-2">+{transferHistory.length - 10} more transfers</p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground text-center py-8">No transfers yet</p>
+                )}
               </CardContent>
             </Card>
           </div>

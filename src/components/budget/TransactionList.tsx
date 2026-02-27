@@ -563,14 +563,15 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
           <div className="space-y-1">
             {filtered.map(t => {
               const isLocked = t.locked !== false;
+              const txIsTransfer = t.category.toLowerCase() === 'transfer' || t.description?.toLowerCase().startsWith('transfer from') || t.description?.toLowerCase().startsWith('transfer to');
               return (
-                <div key={t.id} className="flex items-center justify-between py-3 px-2 rounded-lg hover:bg-muted/50 transition-colors group">
+                <div key={t.id} className={`flex items-center justify-between py-3 px-2 rounded-lg hover:bg-muted/50 transition-colors group ${txIsTransfer ? 'border-l-2 border-l-[hsl(270,60%,55%)]' : ''}`}>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{t.description || t.category}</p>
+                    <p className={`text-sm font-medium truncate ${txIsTransfer ? 'text-[hsl(270,60%,65%)]' : ''}`}>{t.description || t.category}</p>
                     <p className="text-xs text-muted-foreground">{t.category} · {t.date}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={`font-mono font-semibold ${t.type === 'income' ? 'text-profit' : 'text-loss'} ${CURRENCY_COLORS[t.currency || 'USD'] || ''}`}>
+                    <span className={`font-mono font-semibold ${txIsTransfer ? 'text-[hsl(270,60%,65%)]' : t.type === 'income' ? 'text-profit' : 'text-loss'} ${!txIsTransfer ? (CURRENCY_COLORS[t.currency || 'USD'] || '') : ''}`}>
                       {t.type === 'income' ? '+' : '-'}{CURRENCIES.find(c => c.value === (t.currency || 'USD'))?.symbol}{t.amount.toFixed(2)}
                     </span>
                     <Button
