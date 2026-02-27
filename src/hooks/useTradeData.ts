@@ -302,10 +302,10 @@ export function useTradeData() {
     setCapitalAdjustments((prev) => prev.filter((a) => a.id !== adjId));
   }, [user, capitalAdjustments]);
 
-  const addTrade = useCallback(async (trade: Omit<Trade, "id"> & { accountId?: string }) => {
-    if (!user) return;
+  const addTrade = useCallback(async (trade: Omit<Trade, "id"> & { accountId?: string }): Promise<string | null> => {
+    if (!user) return null;
     const targetAccountId = trade.accountId || activeAccountId;
-    if (!targetAccountId) return;
+    if (!targetAccountId) return null;
     const { data } = await supabase
       .from("trades")
       .insert({
@@ -346,7 +346,6 @@ export function useTradeData() {
       .select()
       .single();
     if (data) {
-      // Only add to local trades state if the trade belongs to the active account
       if (targetAccountId === activeAccountId) {
         setTrades((prev) => [mapTradeRow(data), ...prev]);
       }
@@ -386,7 +385,10 @@ export function useTradeData() {
           });
         }
       }
+
+      return data.id;
     }
+    return null;
   }, [user, activeAccountId, accounts]);
 
   const updateTrade = useCallback(async (tradeId: number, updatedFields: Partial<Trade>) => {
