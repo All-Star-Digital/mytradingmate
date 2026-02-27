@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Plus, Trash2, CheckCircle2, Pencil, Lock, Unlock, Search, ArrowUpDown, CalendarIcon, X } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, Pencil, Lock, Unlock, Search, ArrowUpDown, CalendarIcon, X, Download } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -173,14 +173,14 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
       );
     }
 
-    // Date range filter
+    // Date range filter — use string comparison for timezone safety
     if (dateFrom) {
-      result = result.filter(t => new Date(t.date + 'T00:00:00') >= dateFrom);
+      const fromStr = `${dateFrom.getFullYear()}-${String(dateFrom.getMonth() + 1).padStart(2, '0')}-${String(dateFrom.getDate()).padStart(2, '0')}`;
+      result = result.filter(t => t.date >= fromStr);
     }
     if (dateTo) {
-      const end = new Date(dateTo);
-      end.setHours(23, 59, 59, 999);
-      result = result.filter(t => new Date(t.date + 'T00:00:00') <= end);
+      const toStr = `${dateTo.getFullYear()}-${String(dateTo.getMonth() + 1).padStart(2, '0')}-${String(dateTo.getDate()).padStart(2, '0')}`;
+      result = result.filter(t => t.date <= toStr);
     }
 
     // Sort
@@ -199,11 +199,13 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const expenseTransactions = useMemo(() => {
     let result = (preselectedAccountId ? transactions.filter(t => t.accountId === preselectedAccountId) : transactions)
       .filter(t => t.type === 'expense');
-    if (dateFrom) result = result.filter(t => new Date(t.date + 'T00:00:00') >= dateFrom);
+    if (dateFrom) {
+      const fromStr = `${dateFrom.getFullYear()}-${String(dateFrom.getMonth() + 1).padStart(2, '0')}-${String(dateFrom.getDate()).padStart(2, '0')}`;
+      result = result.filter(t => t.date >= fromStr);
+    }
     if (dateTo) {
-      const end = new Date(dateTo);
-      end.setHours(23, 59, 59, 999);
-      result = result.filter(t => new Date(t.date + 'T00:00:00') <= end);
+      const toStr = `${dateTo.getFullYear()}-${String(dateTo.getMonth() + 1).padStart(2, '0')}-${String(dateTo.getDate()).padStart(2, '0')}`;
+      result = result.filter(t => t.date <= toStr);
     }
     return result;
   }, [transactions, preselectedAccountId, dateFrom, dateTo]);
@@ -216,10 +218,42 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
       )}
 
       <div className="flex items-center justify-between">
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
           {(['all', 'income', 'expense'] as const).map(f => (
             <Button key={f} variant={filter === f ? 'default' : 'outline'} size="sm" onClick={() => setFilter(f)} className="capitalize">{f}</Button>
           ))}
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            disabled={filtered.length === 0}
+            onClick={() => {
+              const headers = ['Date', 'Type', 'Category', 'Description', 'Amount', 'Currency', 'Account'];
+              const rows = filtered.map(t => {
+                const acc = accounts.find(a => a.id === t.accountId);
+                return [
+                  t.date,
+                  t.type,
+                  t.category,
+                  `"${(t.description || '').replace(/"/g, '""')}"`,
+                  t.amount.toFixed(2),
+                  t.currency || 'USD',
+                  acc ? `"${acc.name}"` : '',
+                ].join(',');
+              });
+              const csv = [headers.join(','), ...rows].join('\n');
+              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+              const link = document.createElement('a');
+              link.href = URL.createObjectURL(blob);
+              link.setAttribute('download', `transactions-${new Date().toISOString().slice(0, 10)}.csv`);
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              toast({ title: 'Exported', description: `${filtered.length} transactions exported to CSV.` });
+            }}
+          >
+            <Download className="h-3.5 w-3.5" /> CSV
+          </Button>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
