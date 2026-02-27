@@ -78,6 +78,7 @@ interface ExistingAccountsSectionProps {
 }
 
 function ExistingAccountsSection({ accounts, updateAccount, deleteAccount, accountTypes }: ExistingAccountsSectionProps) {
+  const [showAccounts, setShowAccounts] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editBalance, setEditBalance] = useState('');
@@ -138,137 +139,145 @@ function ExistingAccountsSection({ accounts, updateAccount, deleteAccount, accou
   };
 
   return (
-    <div className="space-y-2 mt-4">
-      <div className="bg-card border border-primary/20 rounded-lg px-6 py-3 glow-primary">
+    <div className="space-y-2 mt-8 pt-6 border-t border-border">
+      <button
+        onClick={() => setShowAccounts(prev => !prev)}
+        className="w-full bg-card border border-primary/20 rounded-lg px-6 py-3 glow-primary flex items-center justify-between cursor-pointer hover:bg-muted/30 transition-colors"
+      >
         <h4 className="font-semibold text-foreground text-sm flex items-center gap-2">🏦 My Setup Accounts <span className="text-xs text-muted-foreground font-normal">({accounts.length})</span></h4>
-      </div>
+        <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform duration-200", showAccounts && "rotate-180")} />
+      </button>
 
-      {/* Delete Confirmation Dialog */}
-      {deleteConfirmId && (() => {
-        const accToDelete = accounts.find(a => a.id === deleteConfirmId);
-        return (
-          <div className="bg-card border-2 border-loss/30 rounded-lg p-4 space-y-3 animate-fade-in">
-            <div className="flex items-center gap-2 text-loss">
-              <AlertTriangle className="w-5 h-5" />
-              <p className="font-semibold text-sm">Delete Account?</p>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Are you sure you want to delete <span className="font-semibold text-foreground">{accToDelete?.icon} {accToDelete?.name}</span>? This action cannot be undone. All linked transactions will lose their account reference.
-            </p>
-            <div className="flex gap-2">
-              <Button size="sm" variant="destructive" className="flex-1 h-8 text-xs" onClick={() => confirmDelete(deleteConfirmId)}>
-                Yes, Delete Account
-              </Button>
-              <Button size="sm" variant="outline" className="flex-1 h-8 text-xs" onClick={() => setDeleteConfirmId(null)}>
-                Cancel
-              </Button>
-            </div>
-          </div>
-        );
-      })()}
-
-      {accounts.map(acc => {
-        const isEditing = editingId === acc.id;
-        const isLocked = acc.locked ?? false;
-        const isHidden = hiddenBalances.has(acc.id);
-        const isQuickEdit = quickEditBalanceId === acc.id;
-        const currSymbol = CURRENCIES.find(c => c.value === (acc.currency || 'USD'))?.symbol || '$';
-
-        return (
-          <div key={acc.id} className={cn("bg-card border rounded-lg p-4 space-y-2 transition-all", isLocked ? "border-border opacity-80" : "border-border")}>
-            {isEditing && !isLocked ? (
-              <div className="space-y-2">
-                <div className="flex gap-2 items-end">
-                  <div className="space-y-1">
-                    <Label className="text-xs">Icon</Label>
-                    <BudgetEmojiPicker value={editIcon} onChange={setEditIcon} />
-                  </div>
-                  <div className="space-y-1 flex-1">
-                    <Label className="text-xs">Name</Label>
-                    <Input value={editName} onChange={e => setEditName(e.target.value)} className="h-9 text-sm" />
-                  </div>
+      {showAccounts && (
+        <>
+          {/* Delete Confirmation Dialog */}
+          {deleteConfirmId && (() => {
+            const accToDelete = accounts.find(a => a.id === deleteConfirmId);
+            return (
+              <div className="bg-card border-2 border-loss/30 rounded-lg p-4 space-y-3 animate-fade-in">
+                <div className="flex items-center gap-2 text-loss">
+                  <AlertTriangle className="w-5 h-5" />
+                  <p className="font-semibold text-sm">Delete Account?</p>
                 </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Balance</Label>
-                  <Input type="number" step="0.01" value={editBalance} onChange={e => setEditBalance(e.target.value)} className="h-9 text-sm" />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Type</Label>
-                  <Select value={editType} onValueChange={setEditType}>
-                    <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {accountTypes.map(t => (
-                        <SelectItem key={t.value} value={t.value}>{t.icon} {t.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <p className="text-xs text-muted-foreground">
+                  Are you sure you want to delete <span className="font-semibold text-foreground">{accToDelete?.icon} {accToDelete?.name}</span>? This action cannot be undone. All linked transactions will lose their account reference.
+                </p>
                 <div className="flex gap-2">
-                  <Button size="sm" className="flex-1 h-8 text-xs" onClick={() => saveEdit(acc)}>Save</Button>
-                  <Button size="sm" variant="outline" className="flex-1 h-8 text-xs" onClick={() => setEditingId(null)}>Cancel</Button>
+                  <Button size="sm" variant="destructive" className="flex-1 h-8 text-xs" onClick={() => confirmDelete(deleteConfirmId)}>
+                    Yes, Delete Account
+                  </Button>
+                  <Button size="sm" variant="outline" className="flex-1 h-8 text-xs" onClick={() => setDeleteConfirmId(null)}>
+                    Cancel
+                  </Button>
                 </div>
               </div>
-            ) : (
-              <>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg">{acc.icon}</span>
-                    <div>
-                      <p className="font-medium text-foreground text-sm">{acc.name}</p>
-                      <p className="text-[10px] text-muted-foreground capitalize">{accountTypes.find(t => t.value === acc.type)?.label || acc.type}</p>
+            );
+          })()}
+
+          {accounts.map(acc => {
+            const isEditing = editingId === acc.id;
+            const isLocked = acc.locked ?? false;
+            const isHidden = hiddenBalances.has(acc.id);
+            const isQuickEdit = quickEditBalanceId === acc.id;
+            const currSymbol = CURRENCIES.find(c => c.value === (acc.currency || 'USD'))?.symbol || '$';
+
+            return (
+              <div key={acc.id} className={cn("bg-card border rounded-lg p-4 space-y-2 transition-all", isLocked ? "border-border opacity-80" : "border-border")}>
+                {isEditing && !isLocked ? (
+                  <div className="space-y-2">
+                    <div className="flex gap-2 items-end">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Icon</Label>
+                        <BudgetEmojiPicker value={editIcon} onChange={setEditIcon} />
+                      </div>
+                      <div className="space-y-1 flex-1">
+                        <Label className="text-xs">Name</Label>
+                        <Input value={editName} onChange={e => setEditName(e.target.value)} className="h-9 text-sm" />
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Balance</Label>
+                      <Input type="number" step="0.01" value={editBalance} onChange={e => setEditBalance(e.target.value)} className="h-9 text-sm" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Type</Label>
+                      <Select value={editType} onValueChange={setEditType}>
+                        <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {accountTypes.map(t => (
+                            <SelectItem key={t.value} value={t.value}>{t.icon} {t.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button size="sm" className="flex-1 h-8 text-xs" onClick={() => saveEdit(acc)}>Save</Button>
+                      <Button size="sm" variant="outline" className="flex-1 h-8 text-xs" onClick={() => setEditingId(null)}>Cancel</Button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1">
-                    <button onClick={() => toggleHide(acc.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors" title={isHidden ? 'Show balance' : 'Hide balance'}>
-                      {isHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                    </button>
-                    <button onClick={() => toggleLock(acc)} className={cn("p-1.5 rounded-md transition-colors", isLocked ? "text-muted-foreground hover:text-foreground hover:bg-muted/50" : "text-primary hover:bg-primary/10")} title={isLocked ? 'Unlock' : 'Lock'}>
-                      {isLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-                    </button>
-                    {!isLocked && (
-                      <>
-                        <button onClick={() => startEdit(acc)} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors" title="Edit">
-                          <Pencil className="w-3.5 h-3.5" />
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg">{acc.icon}</span>
+                        <div>
+                          <p className="font-medium text-foreground text-sm">{acc.name}</p>
+                          <p className="text-[10px] text-muted-foreground capitalize">{accountTypes.find(t => t.value === acc.type)?.label || acc.type}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button onClick={() => toggleHide(acc.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors" title={isHidden ? 'Show balance' : 'Hide balance'}>
+                          {isHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                         </button>
-                        <button onClick={() => setDeleteConfirmId(acc.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-loss hover:bg-loss/10 transition-colors" title="Delete">
-                          <Trash2 className="w-3.5 h-3.5" />
+                        <button onClick={() => toggleLock(acc)} className={cn("p-1.5 rounded-md transition-colors", isLocked ? "text-muted-foreground hover:text-foreground hover:bg-muted/50" : "text-primary hover:bg-primary/10")} title={isLocked ? 'Unlock' : 'Lock'}>
+                          {isLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
                         </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-                {/* Balance with quick edit */}
-                <div
-                  className={cn("bg-muted/50 border border-border rounded-lg px-4 py-2", !isLocked && !isHidden && "cursor-pointer hover:border-primary/30 transition-colors")}
-                  onClick={() => { if (!isLocked && !isHidden && !isQuickEdit) startQuickBalance(acc); }}
-                  title={!isLocked && !isHidden ? 'Click to quick edit balance' : undefined}
-                >
-                  <p className="text-xs text-muted-foreground">Balance {!isLocked && !isHidden && !isQuickEdit && <span className="text-[10px] text-primary ml-1">(tap to edit)</span>}</p>
-                  {isQuickEdit ? (
-                    <div className="flex items-center gap-2 mt-1" onClick={e => e.stopPropagation()}>
-                      <span className="text-sm font-bold text-muted-foreground">{currSymbol}</span>
-                      <Input
-                        ref={quickBalanceRef}
-                        type="number"
-                        step="0.01"
-                        value={quickBalanceValue}
-                        onChange={e => setQuickBalanceValue(e.target.value)}
-                        onKeyDown={e => { if (e.key === 'Enter') saveQuickBalance(acc); if (e.key === 'Escape') setQuickEditBalanceId(null); }}
-                        className="h-8 text-sm font-bold flex-1"
-                      />
-                      <Button size="sm" className="h-8 text-xs px-3" onClick={() => saveQuickBalance(acc)}>Save</Button>
+                        {!isLocked && (
+                          <>
+                            <button onClick={() => startEdit(acc)} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors" title="Edit">
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button onClick={() => setDeleteConfirmId(acc.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-loss hover:bg-loss/10 transition-colors" title="Delete">
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
-                  ) : (
-                    <p className={cn("text-base font-bold", CURRENCY_COLORS[acc.currency || 'USD'] || 'text-foreground')}>
-                      {isHidden ? '••••••' : `${currSymbol}${acc.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
-                    </p>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-        );
-      })}
+                    {/* Balance with quick edit */}
+                    <div
+                      className={cn("bg-muted/50 border border-border rounded-lg px-4 py-2", !isLocked && !isHidden && "cursor-pointer hover:border-primary/30 transition-colors")}
+                      onClick={() => { if (!isLocked && !isHidden && !isQuickEdit) startQuickBalance(acc); }}
+                      title={!isLocked && !isHidden ? 'Click to quick edit balance' : undefined}
+                    >
+                      <p className="text-xs text-muted-foreground">Balance {!isLocked && !isHidden && !isQuickEdit && <span className="text-[10px] text-primary ml-1">(tap to edit)</span>}</p>
+                      {isQuickEdit ? (
+                        <div className="flex items-center gap-2 mt-1" onClick={e => e.stopPropagation()}>
+                          <span className="text-sm font-bold text-muted-foreground">{currSymbol}</span>
+                          <Input
+                            ref={quickBalanceRef}
+                            type="number"
+                            step="0.01"
+                            value={quickBalanceValue}
+                            onChange={e => setQuickBalanceValue(e.target.value)}
+                            onKeyDown={e => { if (e.key === 'Enter') saveQuickBalance(acc); if (e.key === 'Escape') setQuickEditBalanceId(null); }}
+                            className="h-8 text-sm font-bold flex-1"
+                          />
+                          <Button size="sm" className="h-8 text-xs px-3" onClick={() => saveQuickBalance(acc)}>Save</Button>
+                        </div>
+                      ) : (
+                        <p className={cn("text-base font-bold", CURRENCY_COLORS[acc.currency || 'USD'] || 'text-foreground')}>
+                          {isHidden ? '••••••' : `${currSymbol}${acc.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </>
+      )}
     </div>
   );
 }
