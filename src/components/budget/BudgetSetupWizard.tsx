@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Check, ChevronDown, Lock, Plus, Trash2, Users, UserPlus, DollarSign, CalendarIcon, ArrowRight } from 'lucide-react';
+import { Check, ChevronDown, Lock, Unlock, Plus, Trash2, Users, UserPlus, DollarSign, CalendarIcon, ArrowRight, Pencil, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -70,9 +70,140 @@ const StepSection = ({ stepNumber, title, emoji, open, onOpenChange, completed, 
   </Collapsible>
 );
 
+interface ExistingAccountsSectionProps {
+  accounts: { id: string; name: string; type: string; balance: number; icon: string; locked?: boolean; currency?: string }[];
+  updateAccount: (a: any) => void;
+  deleteAccount: (id: string) => void;
+  accountTypes: { value: string; label: string; icon: string }[];
+}
+
+function ExistingAccountsSection({ accounts, updateAccount, deleteAccount, accountTypes }: ExistingAccountsSectionProps) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editBalance, setEditBalance] = useState('');
+  const [editType, setEditType] = useState('');
+  const [editIcon, setEditIcon] = useState('');
+  const [hiddenBalances, setHiddenBalances] = useState<Set<string>>(new Set());
+
+  const startEdit = (acc: typeof accounts[0]) => {
+    setEditingId(acc.id);
+    setEditName(acc.name);
+    setEditBalance(String(acc.balance));
+    setEditType(acc.type);
+    setEditIcon(acc.icon);
+  };
+
+  const saveEdit = (acc: typeof accounts[0]) => {
+    updateAccount({ ...acc, name: editName.trim() || acc.name, balance: parseFloat(editBalance) || acc.balance, type: editType, icon: editIcon });
+    setEditingId(null);
+    toast.success('Account updated');
+  };
+
+  const toggleLock = (acc: typeof accounts[0]) => {
+    updateAccount({ ...acc, locked: !acc.locked });
+    toast.success(acc.locked ? 'Account unlocked' : 'Account locked');
+  };
+
+  const toggleHide = (id: string) => {
+    setHiddenBalances(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  return (
+    <div className="space-y-2 mt-4">
+      <div className="bg-card border border-primary/20 rounded-lg px-6 py-3 glow-primary">
+        <h4 className="font-semibold text-foreground text-sm flex items-center gap-2">🏦 My Setup Accounts <span className="text-xs text-muted-foreground font-normal">({accounts.length})</span></h4>
+      </div>
+      {accounts.map(acc => {
+        const isEditing = editingId === acc.id;
+        const isLocked = acc.locked ?? false;
+        const isHidden = hiddenBalances.has(acc.id);
+        const currSymbol = CURRENCIES.find(c => c.value === (acc.currency || 'USD'))?.symbol || '$';
+
+        return (
+          <div key={acc.id} className={cn("bg-card border rounded-lg p-4 space-y-2 transition-all", isLocked ? "border-border opacity-80" : "border-border")}>
+            {isEditing && !isLocked ? (
+              <div className="space-y-2">
+                <div className="flex gap-2 items-end">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Icon</Label>
+                    <BudgetEmojiPicker value={editIcon} onChange={setEditIcon} />
+                  </div>
+                  <div className="space-y-1 flex-1">
+                    <Label className="text-xs">Name</Label>
+                    <Input value={editName} onChange={e => setEditName(e.target.value)} className="h-9 text-sm" />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Balance</Label>
+                  <Input type="number" step="0.01" value={editBalance} onChange={e => setEditBalance(e.target.value)} className="h-9 text-sm" />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Type</Label>
+                  <Select value={editType} onValueChange={setEditType}>
+                    <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {accountTypes.map(t => (
+                        <SelectItem key={t.value} value={t.value}>{t.icon} {t.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" className="flex-1 h-8 text-xs" onClick={() => saveEdit(acc)}>Save</Button>
+                  <Button size="sm" variant="outline" className="flex-1 h-8 text-xs" onClick={() => setEditingId(null)}>Cancel</Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-lg">{acc.icon}</span>
+                    <div>
+                      <p className="font-medium text-foreground text-sm">{acc.name}</p>
+                      <p className="text-[10px] text-muted-foreground capitalize">{accountTypes.find(t => t.value === acc.type)?.label || acc.type}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button onClick={() => toggleHide(acc.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors" title={isHidden ? 'Show balance' : 'Hide balance'}>
+                      {isHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                    <button onClick={() => toggleLock(acc)} className={cn("p-1.5 rounded-md transition-colors", isLocked ? "text-muted-foreground hover:text-foreground hover:bg-muted/50" : "text-primary hover:bg-primary/10")} title={isLocked ? 'Unlock' : 'Lock'}>
+                      {isLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                    </button>
+                    {!isLocked && (
+                      <>
+                        <button onClick={() => startEdit(acc)} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors" title="Edit">
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button onClick={() => { deleteAccount(acc.id); toast.success('Account deleted'); }} className="p-1.5 rounded-md text-muted-foreground hover:text-loss hover:bg-loss/10 transition-colors" title="Delete">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="bg-muted/50 border border-border rounded-lg px-4 py-2">
+                  <p className="text-xs text-muted-foreground">Balance</p>
+                  <p className={cn("text-base font-bold", CURRENCY_COLORS[acc.currency || 'USD'] || 'text-foreground')}>
+                    {isHidden ? '••••••' : `${currSymbol}${acc.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function BudgetSetupWizard({ onNavigate }: { onNavigate?: (tab: string) => void }) {
   const { user } = useAuth();
-  const { accounts, addAccount, accountTypes, addAccountType, incomeCategories, addIncomeCategory, addRecurringIncome, addTransaction } = useBudget();
+  const { accounts, addAccount, updateAccount, deleteAccount, accountTypes, addAccountType, incomeCategories, addIncomeCategory, addRecurringIncome, addTransaction } = useBudget();
 
   // People
   const [people, setPeople] = useState<Person[]>([]);
@@ -605,6 +736,11 @@ export default function BudgetSetupWizard({ onNavigate }: { onNavigate?: (tab: s
             </div>
           )}
         </div>
+      )}
+
+      {/* Existing Accounts Section */}
+      {accounts.length > 0 && (
+        <ExistingAccountsSection accounts={accounts} updateAccount={updateAccount} deleteAccount={deleteAccount} accountTypes={accountTypes} />
       )}
     </div>
   );
