@@ -1,6 +1,6 @@
 import { useBudget } from '@/context/BudgetContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TrendingUp, TrendingDown, Wallet, PiggyBank, Target, CreditCard, CalendarClock, Snowflake, ArrowRight } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, PiggyBank, Target, CreditCard, CalendarClock, Snowflake, ArrowRight, BarChart3 } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import AffirmationCard from '@/components/budget/AffirmationCard';
 import {
@@ -39,7 +39,7 @@ interface DashboardTabProps {
   onNavigate?: (tab: string) => void;
 }
 
-const BUDGET_DASH_SECTIONS = ['stat-cards', 'budget-vs-actual', 'monthly-trend', 'recurring-payments', 'upcoming-payments', 'debt-overview', 'goals', 'account-balances'];
+const BUDGET_DASH_SECTIONS = ['stat-cards', 'all-time-summary', 'budget-vs-actual', 'monthly-trend', 'recurring-payments', 'upcoming-payments', 'debt-overview', 'goals', 'account-balances'];
 
 export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProps) {
   const { transactions, budgetCategories, goals, debts, extraPayment, subscriptions, accounts } = useBudget();
@@ -53,6 +53,12 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
     const income = monthlyTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
     const expenses = monthlyTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
     return { income, expenses, net: income - expenses, savingsRate: income > 0 ? ((income - expenses) / income) * 100 : 0 };
+  }, [transactions]);
+
+  const allTimeStats = useMemo(() => {
+    const income = transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+    const expenses = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+    return { income, expenses, net: income - expenses, txCount: transactions.length };
   }, [transactions]);
 
   const categorySpending = useMemo(() => {
@@ -169,6 +175,38 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
                 </Card>
               ))}
             </div>
+          </div>
+        );
+
+      case 'all-time-summary':
+        return (
+          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
+            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">All-Time Summary</span></div>}
+            <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base flex items-center gap-2"><BarChart3 className="h-4 w-4 text-primary" /> All-Time Summary</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="p-3 rounded-lg bg-muted/30">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Income</p>
+                    <p className="text-lg font-bold font-mono text-profit">{formatCurrency(allTimeStats.income)}</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-muted/30">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Expenses</p>
+                    <p className="text-lg font-bold font-mono text-loss">{formatCurrency(allTimeStats.expenses)}</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-muted/30">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Net Balance</p>
+                    <p className={`text-lg font-bold font-mono ${allTimeStats.net >= 0 ? 'text-profit' : 'text-loss'}`}>{formatCurrency(allTimeStats.net)}</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-muted/30">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Transactions</p>
+                    <p className="text-lg font-bold font-mono text-primary">{allTimeStats.txCount}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         );
 

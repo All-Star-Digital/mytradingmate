@@ -106,6 +106,11 @@ export default function DebtSnowballTab() {
   const [manualPaidAmount, setManualPaidAmount] = useState('');
   const [manualPaidCurrency, setManualPaidCurrency] = useState<Currency>('USD');
   const [manualPaidDate, setManualPaidDate] = useState(new Date().toISOString().slice(0, 10));
+  const [editPaidId, setEditPaidId] = useState<string | null>(null);
+  const [editPaidName, setEditPaidName] = useState('');
+  const [editPaidAmount, setEditPaidAmount] = useState('');
+  const [editPaidCurrency, setEditPaidCurrency] = useState<Currency>('USD');
+  const [editPaidDate, setEditPaidDate] = useState('');
 
   const fetchPaidDebts = useCallback(async () => {
     if (!user?.id) return;
@@ -125,6 +130,27 @@ export default function DebtSnowballTab() {
     if (!user?.id) return;
     await supabase.from('budget_paid_debts').delete().eq('id', id) as any;
     setPaidDebts(prev => prev.filter(d => d.id !== id));
+  };
+
+  const startEditPaidDebt = (pd: typeof paidDebts[0]) => {
+    setEditPaidId(pd.id);
+    setEditPaidName(pd.name);
+    setEditPaidAmount(String(pd.total_paid));
+    setEditPaidCurrency(pd.currency as Currency);
+    setEditPaidDate(pd.paid_off_date);
+  };
+
+  const saveEditPaidDebt = async () => {
+    if (!user?.id || !editPaidId || !editPaidName || !editPaidAmount) return;
+    const amount = parseFloat(editPaidAmount);
+    if (isNaN(amount) || amount <= 0) return;
+    await supabase.from('budget_paid_debts').update({
+      name: editPaidName, total_paid: amount, original_balance: amount,
+      currency: editPaidCurrency, paid_off_date: editPaidDate,
+    } as any).eq('id', editPaidId);
+    setPaidDebts(prev => prev.map(d => d.id === editPaidId ? { ...d, name: editPaidName, total_paid: amount, original_balance: amount, currency: editPaidCurrency, paid_off_date: editPaidDate } : d));
+    setEditPaidId(null);
+    toast({ title: 'Updated', description: 'Paid debt record updated.' });
   };
 
   const handleManualPaidDebt = async () => {
@@ -626,6 +652,34 @@ export default function DebtSnowballTab() {
               )}
               {paidDebts.map(pd => {
                 const sym = CURRENCIES.find(c => c.value === pd.currency)?.symbol || '$';
+                if (editPaidId === pd.id) {
+                  return (
+                    <div key={pd.id} className="p-3 rounded-lg border border-primary/30 bg-muted/20 space-y-3">
+                      <Input value={editPaidName} onChange={e => setEditPaidName(e.target.value)} placeholder="Debt name" />
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <Label className="text-xs">Total Paid</Label>
+                          <Input type="number" step="0.01" min="0" value={editPaidAmount} onChange={e => setEditPaidAmount(e.target.value)} />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Currency</Label>
+                          <Select value={editPaidCurrency} onValueChange={(v) => setEditPaidCurrency(v as Currency)}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Date Paid Off</Label>
+                        <Input type="date" value={editPaidDate} onChange={e => setEditPaidDate(e.target.value)} />
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" className="flex-1" onClick={saveEditPaidDebt} disabled={!editPaidName || !editPaidAmount}>Save</Button>
+                        <Button size="sm" variant="ghost" onClick={() => setEditPaidId(null)}>Cancel</Button>
+                      </div>
+                    </div>
+                  );
+                }
                 return (
                   <div key={pd.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/30 group/paid">
                     <div className="flex items-center gap-3">
@@ -635,11 +689,14 @@ export default function DebtSnowballTab() {
                         <p className="text-xs text-muted-foreground">Paid off {new Date(pd.paid_off_date + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
                       <div className="text-right">
                         <p className="font-mono text-sm font-bold text-profit">{sym}{Number(pd.total_paid).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                         <p className="text-xs text-muted-foreground">total paid</p>
                       </div>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover/paid:opacity-100 hover:opacity-100 text-muted-foreground hover:text-primary" onClick={() => startEditPaidDebt(pd)}>
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
                       <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover/paid:opacity-100 hover:opacity-100 text-muted-foreground hover:text-destructive" onClick={() => deletePaidDebt(pd.id)}>
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
