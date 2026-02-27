@@ -47,8 +47,11 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('budget-dashboard-widget-order', BUDGET_DASH_SECTIONS);
 
   const stats = useMemo(() => {
-    const income = transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-    const expenses = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+    const now = new Date();
+    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const monthlyTx = transactions.filter(t => t.date.startsWith(currentMonth));
+    const income = monthlyTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+    const expenses = monthlyTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
     return { income, expenses, net: income - expenses, savingsRate: income > 0 ? ((income - expenses) / income) * 100 : 0 };
   }, [transactions]);
 
@@ -135,8 +138,8 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
   const totalAccountBalance = accounts.reduce((s, a) => s + a.balance, 0);
 
   const statCards = [
-    { label: 'Total Income', value: stats.income, icon: TrendingUp, className: 'text-profit' },
-    { label: 'Total Expenses', value: stats.expenses, icon: TrendingDown, className: 'text-loss' },
+    { label: 'Monthly Income', value: stats.income, icon: TrendingUp, className: 'text-profit' },
+    { label: 'Monthly Expenses', value: stats.expenses, icon: TrendingDown, className: 'text-loss' },
     { label: 'Net Balance', value: stats.net, icon: Wallet, className: 'text-primary' },
     { label: 'Savings Rate', value: stats.savingsRate, icon: PiggyBank, className: 'text-primary', isSuffix: '%' },
   ];
