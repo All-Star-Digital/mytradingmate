@@ -53,6 +53,7 @@ export default function AffirmationCard() {
   const [catalogueOpen, setCatalogueOpen] = useState(false);
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
   const [catalogue, setCatalogue] = useState<CatalogueQuote[]>([]);
+  const [displayMode, setDisplayMode] = useState<'daily' | 'manual'>('manual');
 
   useEffect(() => {
     if (!user) return;
@@ -60,12 +61,26 @@ export default function AffirmationCard() {
       supabase.from('user_quotes').select('*').eq('user_id', user.id).maybeSingle(),
       supabase.from('quote_catalogue' as any).select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
     ]).then(([quoteRes, catRes]) => {
+      const catData = ((catRes.data || []) as any) as CatalogueQuote[];
+      setCatalogue(catData);
+      
       if (quoteRes.data) {
+        const mode = (quoteRes.data as any).display_mode || 'manual';
+        setDisplayMode(mode);
         setUseCustom(quoteRes.data.use_custom_quote);
-        setCustomQuote(quoteRes.data.quote);
         setSelectedColor((quoteRes.data as any).color || 'primary');
+
+        if (mode === 'daily' && catData.length > 0) {
+          // Pick a daily quote from catalogue based on day of year
+          const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
+          const dailyQuote = catData[dayOfYear % catData.length];
+          setCustomQuote(dailyQuote.quote);
+          setSelectedColor(dailyQuote.color);
+          setUseCustom(true);
+        } else {
+          setCustomQuote(quoteRes.data.quote);
+        }
       }
-      if (catRes.data) setCatalogue(catRes.data as any);
       setLoading(false);
     });
   }, [user]);

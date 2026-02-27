@@ -1253,6 +1253,8 @@ export type Database = {
         Row: {
           color: string
           created_at: string
+          display_mode: string
+          display_pages: Json
           id: string
           quote: string
           updated_at: string
@@ -1262,6 +1264,8 @@ export type Database = {
         Insert: {
           color?: string
           created_at?: string
+          display_mode?: string
+          display_pages?: Json
           id?: string
           quote?: string
           updated_at?: string
@@ -1271,6 +1275,8 @@ export type Database = {
         Update: {
           color?: string
           created_at?: string
+          display_mode?: string
+          display_pages?: Json
           id?: string
           quote?: string
           updated_at?: string

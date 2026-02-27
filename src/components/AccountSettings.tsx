@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Sun, Moon, User, Bell, BellOff, Target, Save, Check, KeyRound, Smile, ChevronDown, Lock, GripVertical, ArrowUp, ArrowDown } from "lucide-react";
+import { Sun, Moon, User, Bell, BellOff, Target, Save, Check, KeyRound, Smile, ChevronDown, Lock, GripVertical, ArrowUp, ArrowDown, Sparkles, Library, Pencil, X, Palette, Trash2, Plus } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,6 +13,12 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const ASSET_OPTIONS = ["Crypto", "Shares", "ETFs", "Options", "Forex", "Commodities", "Bonds", "Other"];
 
@@ -40,7 +46,34 @@ const ASSET_EMOJIS: Record<string, string> = {
   Forex: "💱", Commodities: "🛢️", Bonds: "📜", Other: "📦",
 };
 
-const DEFAULT_SECTION_ORDER = ["profile-picture", "appearance", "profile", "password", "trading", "notifications"];
+const QUOTE_COLORS = [
+  { value: 'primary', label: 'Default Blue', from: 'hsl(217, 91%, 60%)', to: 'hsl(217, 91%, 50%)' },
+  { value: 'red', label: 'Bright Red', from: 'hsl(0, 85%, 55%)', to: 'hsl(0, 85%, 45%)' },
+  { value: 'green', label: 'Emerald', from: 'hsl(152, 70%, 45%)', to: 'hsl(152, 70%, 35%)' },
+  { value: 'purple', label: 'Purple', from: 'hsl(270, 70%, 55%)', to: 'hsl(270, 70%, 45%)' },
+  { value: 'orange', label: 'Sunset Orange', from: 'hsl(25, 90%, 55%)', to: 'hsl(25, 90%, 45%)' },
+  { value: 'pink', label: 'Hot Pink', from: 'hsl(330, 80%, 55%)', to: 'hsl(330, 80%, 45%)' },
+  { value: 'teal', label: 'Teal', from: 'hsl(180, 70%, 40%)', to: 'hsl(180, 70%, 30%)' },
+  { value: 'gold', label: 'Gold', from: 'hsl(45, 90%, 50%)', to: 'hsl(45, 90%, 40%)' },
+];
+
+const DISPLAY_PAGES = [
+  { value: 'budget-dashboard', label: 'Budget Dashboard' },
+  { value: 'trading-dashboard', label: 'Trading Dashboard' },
+  { value: 'goals', label: 'My Goals' },
+  { value: 'debt-snowball', label: 'Debt Snowball' },
+];
+
+interface CatalogueQuote {
+  id: string;
+  quote: string;
+  color: string;
+  locked: boolean;
+  created_at: string;
+  is_active: boolean;
+}
+
+const DEFAULT_SECTION_ORDER = ["profile-picture", "appearance", "profile", "password", "trading", "notifications", "my-quote"];
 
 interface CollapsibleSectionProps {
   title: string;
@@ -129,6 +162,15 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
   const [sectionOrder, setSectionOrder] = useState<string[]>(DEFAULT_SECTION_ORDER);
   const [isReordering, setIsReordering] = useState(false);
 
+  // My Quote state
+  const [quoteCatalogue, setQuoteCatalogue] = useState<CatalogueQuote[]>([]);
+  const [quoteDisplayMode, setQuoteDisplayMode] = useState<'daily' | 'manual'>('manual');
+  const [quoteDisplayPages, setQuoteDisplayPages] = useState<string[]>(['budget-dashboard']);
+  const [quoteLocked, setQuoteLocked] = useState(false);
+  const [newQuoteText, setNewQuoteText] = useState('');
+  const [newQuoteColor, setNewQuoteColor] = useState('primary');
+  const [showQuoteForm, setShowQuoteForm] = useState(false);
+
   useEffect(() => {
     if (!user) return;
     const load = async () => {
@@ -174,14 +216,27 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
         // Appearance is always set (theme), lock it on load
         setAppearanceLocked(true);
       }
+      // Load quote data
+      const [quoteRes, catRes] = await Promise.all([
+        supabase.from('user_quotes').select('*').eq('user_id', user.id).maybeSingle(),
+        supabase.from('quote_catalogue' as any).select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
+      ]);
+      if (quoteRes.data) {
+        setQuoteDisplayMode((quoteRes.data as any).display_mode || 'manual');
+        setQuoteDisplayPages((quoteRes.data as any).display_pages || ['budget-dashboard']);
+        if ((quoteRes.data as any).quote) setQuoteLocked(true);
+      }
+      if (catRes.data) setQuoteCatalogue(catRes.data as any);
+
       // Load saved section order from localStorage
       const savedOrder = localStorage.getItem(`profile-section-order-${user.id}`);
       if (savedOrder) {
         try {
           const parsed = JSON.parse(savedOrder);
-          if (Array.isArray(parsed) && parsed.length === DEFAULT_SECTION_ORDER.length) {
-            setSectionOrder(parsed);
-          }
+          // Accept saved order even if lengths differ (migration-safe)
+          const valid = parsed.filter((s: string) => DEFAULT_SECTION_ORDER.includes(s));
+          const missing = DEFAULT_SECTION_ORDER.filter(s => !parsed.includes(s));
+          if (valid.length > 0) setSectionOrder([...valid, ...missing]);
         } catch {}
       }
       setLoaded(true);
@@ -252,6 +307,90 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
 
   const insertEmojiToName = (emoji: string) => {
     setDisplayName((prev) => prev + emoji);
+  };
+
+  // Quote helpers
+  const saveQuoteSettings = async (mode: string, pages: string[]) => {
+    if (!user) return;
+    await supabase.from('user_quotes').upsert({
+      user_id: user.id,
+      display_mode: mode,
+      display_pages: pages,
+      updated_at: new Date().toISOString(),
+    } as any, { onConflict: 'user_id' });
+  };
+
+  const handleAddQuote = async () => {
+    if (!newQuoteText.trim() || !user) return;
+    const quoteText = newQuoteText.trim();
+
+    // Save to catalogue
+    const { data: newEntry } = await (supabase.from('quote_catalogue' as any) as any)
+      .insert({ user_id: user.id, quote: quoteText, color: newQuoteColor, locked: true, is_active: true })
+      .select().single();
+
+    // Deactivate others
+    if (newEntry) {
+      await (supabase.from('quote_catalogue' as any) as any)
+        .update({ is_active: false })
+        .eq('user_id', user.id)
+        .neq('id', newEntry.id);
+      setQuoteCatalogue(prev => [{ ...newEntry, is_active: true }, ...prev.map(q => ({ ...q, is_active: false }))]);
+    }
+
+    // Save to user_quotes as active
+    await supabase.from('user_quotes').upsert({
+      user_id: user.id,
+      use_custom_quote: true,
+      quote: quoteText,
+      color: newQuoteColor,
+      display_mode: quoteDisplayMode,
+      display_pages: quoteDisplayPages,
+      updated_at: new Date().toISOString(),
+    } as any, { onConflict: 'user_id' });
+
+    setNewQuoteText('');
+    setNewQuoteColor('primary');
+    setShowQuoteForm(false);
+    setQuoteLocked(true);
+    toast.success('Quote saved to catalogue! 📚');
+  };
+
+  const activateQuote = async (q: CatalogueQuote) => {
+    if (!user) return;
+    await (supabase.from('quote_catalogue' as any) as any).update({ is_active: false }).eq('user_id', user.id);
+    await (supabase.from('quote_catalogue' as any) as any).update({ is_active: true }).eq('id', q.id);
+    setQuoteCatalogue(prev => prev.map(x => ({ ...x, is_active: x.id === q.id })));
+    await supabase.from('user_quotes').upsert({
+      user_id: user.id,
+      use_custom_quote: true,
+      quote: q.quote,
+      color: q.color,
+      display_mode: quoteDisplayMode,
+      display_pages: quoteDisplayPages,
+      updated_at: new Date().toISOString(),
+    } as any, { onConflict: 'user_id' });
+    toast.success('Quote activated!');
+  };
+
+  const deleteQuote = async (id: string) => {
+    if (!user) return;
+    await (supabase.from('quote_catalogue' as any) as any).delete().eq('id', id);
+    setQuoteCatalogue(prev => prev.filter(q => q.id !== id));
+    toast.success('Quote removed');
+  };
+
+  const handleDisplayModeChange = async (mode: 'daily' | 'manual') => {
+    setQuoteDisplayMode(mode);
+    await saveQuoteSettings(mode, quoteDisplayPages);
+  };
+
+  const toggleDisplayPage = async (page: string) => {
+    const newPages = quoteDisplayPages.includes(page)
+      ? quoteDisplayPages.filter(p => p !== page)
+      : [...quoteDisplayPages, page];
+    setQuoteDisplayPages(newPages);
+    await saveQuoteSettings(quoteDisplayMode, newPages);
   };
 
   if (!loaded) {
@@ -719,6 +858,187 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
         <p className="text-xs text-muted-foreground">
           📬 Receive DCA reminders and trade alerts via push notifications
         </p>
+      </CollapsibleSection>
+    ),
+    "my-quote": (
+      <CollapsibleSection
+        key="my-quote"
+        title="My Quote"
+        icon={<Sparkles className="w-5 h-5 text-primary" />}
+        emoji="💬"
+        isReordering={isReordering}
+        canMoveUp={sectionOrder.indexOf("my-quote") > 0}
+        canMoveDown={sectionOrder.indexOf("my-quote") < sectionOrder.length - 1}
+        onMoveUp={() => moveSection(sectionOrder.indexOf("my-quote"), "up")}
+        onMoveDown={() => moveSection(sectionOrder.indexOf("my-quote"), "down")}
+      >
+        {quoteLocked ? (
+          <div className="space-y-3">
+            <div className="bg-muted/50 border border-border rounded-lg px-4 py-3 space-y-2">
+              <div className="flex items-center gap-2">
+                <Lock className="w-4 h-4 text-muted-foreground shrink-0" />
+                <span className="text-sm text-foreground font-medium">Quote Settings</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-sm text-foreground pl-6">
+                <span>🔄 Mode: <strong>{quoteDisplayMode === 'daily' ? 'Change Daily' : 'Manual'}</strong></span>
+                <span className="text-muted-foreground">•</span>
+                <span>📄 {quoteDisplayPages.length} page{quoteDisplayPages.length !== 1 ? 's' : ''} selected</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-sm text-foreground pl-6">
+                <span>📚 {quoteCatalogue.length} quote{quoteCatalogue.length !== 1 ? 's' : ''} in catalogue</span>
+                {(() => {
+                  const active = quoteCatalogue.find(q => q.is_active);
+                  if (active) return <span className="text-muted-foreground truncate max-w-[200px]">• Active: "{active.quote.slice(0, 30)}..."</span>;
+                  return null;
+                })()}
+              </div>
+            </div>
+            <button
+              onClick={() => setQuoteLocked(false)}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border border-border text-muted-foreground hover:text-foreground hover:border-primary/20 transition-colors"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              Unlock to Edit
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {/* Display Mode */}
+            <div className="space-y-2">
+              <label className="text-sm text-muted-foreground block font-medium">🔄 Quote Rotation</label>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => handleDisplayModeChange('daily')}
+                  className={cn(
+                    "flex-1 px-3 py-2.5 rounded-lg text-sm font-medium transition-all border text-center",
+                    quoteDisplayMode === 'daily'
+                      ? "bg-primary/10 border-primary/30 text-primary"
+                      : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+                  )}
+                >
+                  📅 Change Daily
+                </button>
+                <button
+                  onClick={() => handleDisplayModeChange('manual')}
+                  className={cn(
+                    "flex-1 px-3 py-2.5 rounded-lg text-sm font-medium transition-all border text-center",
+                    quoteDisplayMode === 'manual'
+                      ? "bg-primary/10 border-primary/30 text-primary"
+                      : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-primary/20"
+                  )}
+                >
+                  ✋ Manual
+                </button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {quoteDisplayMode === 'daily'
+                  ? 'A random quote from your catalogue will display each day.'
+                  : 'Your active quote stays until you manually change it.'}
+              </p>
+            </div>
+
+            {/* Display Pages */}
+            <div className="space-y-2">
+              <label className="text-sm text-muted-foreground block font-medium">📄 Show Quote On</label>
+              <div className="space-y-2">
+                {DISPLAY_PAGES.map(page => (
+                  <div key={page.value} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={`page-${page.value}`}
+                      checked={quoteDisplayPages.includes(page.value)}
+                      onCheckedChange={() => toggleDisplayPage(page.value)}
+                    />
+                    <Label htmlFor={`page-${page.value}`} className="text-sm cursor-pointer">{page.label}</Label>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Add New Quote */}
+            <div className="space-y-2">
+              <label className="text-sm text-muted-foreground block font-medium">✍️ Create Quote</label>
+              {!showQuoteForm ? (
+                <Button variant="outline" size="sm" className="w-full gap-2 border-dashed" onClick={() => setShowQuoteForm(true)}>
+                  <Plus className="h-3.5 w-3.5" /> Add New Quote
+                </Button>
+              ) : (
+                <div className="p-4 rounded-lg border border-border bg-muted/20 space-y-3">
+                  <Textarea
+                    value={newQuoteText}
+                    onChange={e => setNewQuoteText(e.target.value)}
+                    placeholder="Enter your personal quote or mantra..."
+                    className="resize-none"
+                    rows={3}
+                    autoFocus
+                  />
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUOTE_COLORS.map(c => (
+                      <button
+                        key={c.value}
+                        className={cn("h-7 w-7 rounded-full border-2 transition-transform", newQuoteColor === c.value ? 'border-primary scale-110' : 'border-transparent')}
+                        style={{ background: c.from }}
+                        onClick={() => setNewQuoteColor(c.value)}
+                        title={c.label}
+                      />
+                    ))}
+                  </div>
+                  {/* Preview */}
+                  {newQuoteText.trim() && (
+                    <div className="p-3 rounded-lg text-white text-sm italic" style={{ background: `linear-gradient(135deg, ${QUOTE_COLORS.find(c => c.value === newQuoteColor)?.from}, ${QUOTE_COLORS.find(c => c.value === newQuoteColor)?.to})` }}>
+                      "{newQuoteText.trim()}"
+                    </div>
+                  )}
+                  <div className="flex gap-2">
+                    <Button size="sm" className="flex-1" onClick={handleAddQuote} disabled={!newQuoteText.trim()}>
+                      <Check className="h-3.5 w-3.5 mr-1" /> Save to Catalogue
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => { setShowQuoteForm(false); setNewQuoteText(''); }}>
+                      <X className="h-3.5 w-3.5 mr-1" /> Cancel
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Catalogue */}
+            <div className="space-y-2">
+              <label className="text-sm text-muted-foreground block font-medium">📚 My Quote Catalogue ({quoteCatalogue.length})</label>
+              {quoteCatalogue.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">No quotes saved yet. Create one above!</p>
+              ) : (
+                <ScrollArea className="max-h-60">
+                  <div className="space-y-2 pr-1">
+                    {quoteCatalogue.map(q => (
+                      <div key={q.id} className={cn("p-3 rounded-lg border transition-all group/quote", q.is_active ? "ring-2 ring-primary border-primary/30" : "border-border hover:border-primary/20")}>
+                        <div className="flex items-start gap-2">
+                          <div className="h-4 w-4 rounded-full shrink-0 mt-0.5" style={{ background: (QUOTE_COLORS.find(c => c.value === q.color) || QUOTE_COLORS[0]).from }} />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium italic leading-snug">"{q.quote}"</p>
+                            <div className="flex items-center gap-2 mt-1.5">
+                              <Lock className="h-3 w-3 text-muted-foreground" />
+                              <span className="text-[10px] text-muted-foreground">{format(new Date(q.created_at), 'MMM d, yyyy')}</span>
+                              {q.is_active && <Badge variant="secondary" className="text-[9px] h-4 px-1.5">Active</Badge>}
+                            </div>
+                          </div>
+                          <div className="flex gap-1 opacity-0 group-hover/quote:opacity-100 transition-opacity">
+                            {!q.is_active && (
+                              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => activateQuote(q)} title="Set as active">
+                                <Check className="h-3.5 w-3.5 text-primary" />
+                              </Button>
+                            )}
+                            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteQuote(q.id)} title="Delete">
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              )}
+            </div>
+          </div>
+        )}
       </CollapsibleSection>
     ),
   };
