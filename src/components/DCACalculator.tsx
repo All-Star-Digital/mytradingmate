@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import AffirmationCard from "@/components/budget/AffirmationCard";
 import { useAutoLockSingle } from "@/hooks/useAutoLock";
 import { getCurrencySymbol } from "@/lib/currencyUtils";
 import { format } from "date-fns";
@@ -154,6 +155,7 @@ const DCACalculator = ({ addTrade, categoryTickers = [], getTickersForCategory =
 
   return (
     <div className="space-y-6">
+      <AffirmationCard page="dca" />
       <div>
         <h2 className="text-2xl font-bold text-foreground">Dollar Cost Average</h2>
         <p className="text-muted-foreground text-sm mt-1">Plan and track your DCA strategy</p>

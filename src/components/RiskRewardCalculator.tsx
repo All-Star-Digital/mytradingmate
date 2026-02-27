@@ -1,4 +1,5 @@
 import { useState, ReactNode } from "react";
+import AffirmationCard from "./budget/AffirmationCard";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import TokenPurchaseSection from "./risk-reward/TokenPurchaseSection";
 import ProfitRiskSetup from "./risk-reward/ProfitRiskSetup";
@@ -13,7 +14,7 @@ import calcProfitRiskImg from "@/assets/calc-profit-risk.jpg";
 import calcTokenPurchaseImg from "@/assets/calc-token-purchase.jpg";
 import calcCurrencyImg from "@/assets/calc-currency.jpg";
 
-const DEFAULT_ORDER = ["profitRisk", "tokenPurchase", "staking", "assetValue", "currencyConverter"];
+const DEFAULT_ORDER = ["my-quote", "profitRisk", "tokenPurchase", "staking", "assetValue", "currencyConverter"];
 
 interface RiskRewardCalculatorProps {
   accountSize?: number;
@@ -37,6 +38,12 @@ const RiskRewardCalculator = ({ accountSize = 0, activeAccountCurrency = "USD" }
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder("calc-widget-order", DEFAULT_ORDER);
 
   const widgets: Record<string, ReactNode> = {
+    "my-quote": (
+      <div key="my-quote" className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
+        {isReordering && <div className="flex items-center mb-2"><WidgetReorderControls id="my-quote" isFirst={order[0] === "my-quote"} isLast={order[order.length - 1] === "my-quote"} onMoveUp={moveUp} onMoveDown={moveDown} /><span className="text-xs text-muted-foreground">My Quote</span></div>}
+        <AffirmationCard page="calculators" />
+      </div>
+    ),
     profitRisk: (
       <div key="profitRisk">
         <div className="flex items-center">

@@ -236,7 +236,7 @@ function computeStats(trades: Trade[]) {
   return { winRate, winCount: wins, lossCount, totalCount: totalAllTrades, openCount, totalWinAmount, totalLossAmount, avgWinAmount, avgLossAmount, todayPnl, todayCount, monthPnl, monthCount, ytdPnl, ytdCount, avgRR, pnlByMonth, cumulativePnl, winRateByMonth, recentTrades };
 }
 
-const TRADING_DASH_SECTIONS = ['stat-cards', 'capital-flow', 'open-positions', 'staking-summary', 'charts-pnl', 'charts-winrate'];
+const TRADING_DASH_SECTIONS = ['my-quote', 'stat-cards', 'capital-flow', 'open-positions', 'staking-summary', 'charts-pnl', 'charts-winrate'];
 
 interface FullDashboardContentProps {
   stats: ReturnType<typeof computeStats>;
@@ -269,6 +269,13 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
     ) : null;
 
     switch (sectionId) {
+      case 'my-quote':
+        return (
+          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
+            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">My Quote</span></div>}
+            <AffirmationCard page="trading-dashboard" />
+          </div>
+        );
       case 'stat-cards':
         return (
           <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
@@ -733,7 +740,6 @@ const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, f
         )}
       </div>
 
-      <AffirmationCard page="trading-dashboard" />
 
       {showAllPlatforms ? (
         loadingAll ? (
