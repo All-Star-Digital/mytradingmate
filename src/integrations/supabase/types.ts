@@ -347,6 +347,39 @@ export type Database = {
         }
         Relationships: []
       }
+      budget_paid_debts: {
+        Row: {
+          created_at: string
+          currency: string
+          id: string
+          name: string
+          original_balance: number
+          paid_off_date: string
+          total_paid: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          id?: string
+          name?: string
+          original_balance?: number
+          paid_off_date?: string
+          total_paid?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          id?: string
+          name?: string
+          original_balance?: number
+          paid_off_date?: string
+          total_paid?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       budget_people: {
         Row: {
           created_at: string
