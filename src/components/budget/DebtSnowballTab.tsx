@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider';
 import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock, DollarSign, History, CheckCircle2, CreditCard } from 'lucide-react';
 import { useState, useMemo } from 'react';
+import DebtCelebration from '@/components/budget/DebtCelebration';
 import { Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } from '@/types/budget';
 import { useDisplayName } from '@/hooks/useDisplayName';
 import PersonPicker from '@/components/budget/PersonPicker';
@@ -92,7 +93,7 @@ export default function DebtSnowballTab() {
   const [confirmPaidDebtId, setConfirmPaidDebtId] = useState<string | null>(null);
   const [confirmPaidDate, setConfirmPaidDate] = useState(new Date().toISOString().slice(0, 10));
   const [confirmPaidReviewOpen, setConfirmPaidReviewOpen] = useState(false);
-
+  const [celebrationDebtName, setCelebrationDebtName] = useState<string | null>(null);
   const normalizedDebts = useMemo(() => debts.map(d => ({
     ...d,
     minimumPayment: toMonthlyPayment(d.minimumPayment, (d.paymentFrequency || 'monthly') as BillingCycle),
@@ -141,7 +142,6 @@ export default function DebtSnowballTab() {
     if (isNaN(amount) || amount <= 0) return;
 
     const newBalance = Math.max(0, debt.balance - amount);
-    updateDebt({ ...debt, balance: newBalance });
 
     const payAccountId = extraRepayAccountId && extraRepayAccountId !== 'none' ? extraRepayAccountId : debt.accountId;
     addTransaction({
@@ -158,7 +158,13 @@ export default function DebtSnowballTab() {
       }
     }
 
-    toast({ title: '✅ One-off payment recorded', description: `${formatCurrencyAmount(amount, debt.currency)} paid towards ${debt.name}. New balance: ${formatCurrencyAmount(newBalance, debt.currency)}` });
+    if (newBalance <= 0) {
+      deleteDebt(debt.id);
+      setCelebrationDebtName(debt.name);
+    } else {
+      updateDebt({ ...debt, balance: newBalance });
+      toast({ title: '✅ One-off payment recorded', description: `${formatCurrencyAmount(amount, debt.currency)} paid towards ${debt.name}. New balance: ${formatCurrencyAmount(newBalance, debt.currency)}` });
+    }
     setExtraRepayReviewOpen(false);
     setExtraRepayDebtId(null);
     setExtraRepayAmount('');
@@ -206,10 +212,13 @@ export default function DebtSnowballTab() {
       }
     }
 
-    // Update debt balance and next payment date
-    updateDebt({ ...debt, balance: newBalance, nextPaymentDate: nextDate });
-
-    toast({ title: '✅ Debt payment confirmed', description: `${formatCurrencyAmount(debt.minimumPayment, debt.currency)} paid on ${debt.name}. Balance: ${formatCurrencyAmount(newBalance, debt.currency)}. Next: ${nextDate}` });
+    if (newBalance <= 0) {
+      deleteDebt(debt.id);
+      setCelebrationDebtName(debt.name);
+    } else {
+      updateDebt({ ...debt, balance: newBalance, nextPaymentDate: nextDate });
+      toast({ title: '✅ Debt payment confirmed', description: `${formatCurrencyAmount(debt.minimumPayment, debt.currency)} paid on ${debt.name}. Balance: ${formatCurrencyAmount(newBalance, debt.currency)}. Next: ${nextDate}` });
+    }
     setConfirmPaidReviewOpen(false);
     setConfirmPaidDebtId(null);
     setConfirmPaidDate(new Date().toISOString().slice(0, 10));
@@ -511,6 +520,7 @@ export default function DebtSnowballTab() {
         </DialogContent>
       </Dialog>
       <DeleteConfirmDialog open={debtDeleteConfirm.isOpen} onOpenChange={() => debtDeleteConfirm.cancelDelete()} onConfirm={() => debtDeleteConfirm.confirmDelete(deleteDebt)} title="Delete Debt" description="Are you sure you want to delete this debt? This action cannot be undone." />
+      <DebtCelebration open={!!celebrationDebtName} onClose={() => setCelebrationDebtName(null)} debtName={celebrationDebtName || ''} />
     </div>
   );
 }
