@@ -100,6 +100,7 @@ export default function DebtSnowballTab() {
   const [celebrationDebtName, setCelebrationDebtName] = useState<string | null>(null);
   const [paidDebts, setPaidDebts] = useState<{ id: string; name: string; original_balance: number; total_paid: number; currency: string; paid_off_date: string }[]>([]);
   const [showPaidHistory, setShowPaidHistory] = useState(false);
+  const [showTimeline, setShowTimeline] = useState(false);
   const [manualPaidOpen, setManualPaidOpen] = useState(false);
   const [manualPaidName, setManualPaidName] = useState('');
   const [manualPaidAmount, setManualPaidAmount] = useState('');
@@ -397,22 +398,27 @@ export default function DebtSnowballTab() {
 
       {snowball.steps.length > 0 && (
         <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-          <CardHeader className="pb-2"><CardTitle className="text-base">Payoff Timeline</CardTitle></CardHeader>
-          <CardContent>
-            <div className="relative">
-              <div className="absolute left-5 top-0 bottom-0 w-px bg-border" />
-              <div className="space-y-4">
-                {snowball.steps.map((step, i) => (
-                  <div key={i} className="flex items-center gap-4 relative">
-                    <div className={`z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step.totalRemaining === 0 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>{step.month}</div>
-                    <div className="flex-1 flex items-center justify-between">
-                      <div><p className="text-sm font-medium">Month {step.month}</p><p className="text-xs text-muted-foreground">{step.totalRemaining === 0 ? '🎉 Debt free!' : `Focusing on: ${step.debtName}`}</p></div>
-                      <span className="font-mono text-sm font-medium">{formatCurrencyAmount(step.totalRemaining)}</span>
+          <CardContent className="pt-5 pb-4">
+            <button onClick={() => setShowTimeline(!showTimeline)} className="w-full flex items-center justify-between">
+              <CardTitle className="text-base">Payoff Timeline</CardTitle>
+              <span className="text-xs text-muted-foreground">{showTimeline ? 'Hide' : 'Show'}</span>
+            </button>
+            {showTimeline && (
+              <div className="relative mt-4">
+                <div className="absolute left-5 top-0 bottom-0 w-px bg-border" />
+                <div className="space-y-4">
+                  {snowball.steps.map((step, i) => (
+                    <div key={i} className="flex items-center gap-4 relative">
+                      <div className={`z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step.totalRemaining === 0 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>{step.month}</div>
+                      <div className="flex-1 flex items-center justify-between">
+                        <div><p className="text-sm font-medium">Month {step.month}</p><p className="text-xs text-muted-foreground">{step.totalRemaining === 0 ? '🎉 Debt free!' : `Focusing on: ${step.debtName}`}</p></div>
+                        <span className="font-mono text-sm font-medium">{formatCurrencyAmount(step.totalRemaining)}</span>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </CardContent>
         </Card>
       )}

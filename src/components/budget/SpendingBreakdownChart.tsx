@@ -1,7 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
-import { CURRENCIES } from '@/types/budget';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 
 const CHART_COLORS = [
   'hsl(var(--primary))',
@@ -18,6 +18,8 @@ interface SpendingBreakdownChartProps {
 }
 
 export default function SpendingBreakdownChart({ expenses }: SpendingBreakdownChartProps) {
+  const [expanded, setExpanded] = useState(false);
+
   const data = useMemo(() => {
     const map: Record<string, number> = {};
     expenses.forEach(t => { map[t.category] = (map[t.category] || 0) + t.amount; });
@@ -32,43 +34,65 @@ export default function SpendingBreakdownChart({ expenses }: SpendingBreakdownCh
 
   return (
     <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-base flex items-center justify-between">
-          <span>Spending Breakdown</span>
-          <span className="text-sm font-mono text-muted-foreground">${total.toFixed(2)} total</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="h-[220px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
-                data={data}
-                cx="50%"
-                cy="50%"
-                innerRadius={50}
-                outerRadius={85}
-                paddingAngle={2}
-                dataKey="value"
-              >
-                {data.map((_, i) => (
-                  <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip
-                formatter={(value: number) => [`$${value.toFixed(2)}`, '']}
-                contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px', fontSize: '12px' }}
-              />
-              <Legend
-                layout="vertical"
-                align="right"
-                verticalAlign="middle"
-                iconSize={8}
-                formatter={(value: string) => <span className="text-xs text-foreground">{value}</span>}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
+      <CardContent className="pt-5 pb-4">
+        <button onClick={() => setExpanded(!expanded)} className="w-full flex items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2">
+            Spending Breakdown
+          </CardTitle>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-mono text-muted-foreground">${total.toFixed(2)}</span>
+            <span className="text-xs text-muted-foreground">{expanded ? 'Hide' : 'Show'}</span>
+          </div>
+        </button>
+
+        {expanded && (
+          <div className="mt-4 space-y-4">
+            {/* Chart */}
+            <div className="flex items-center justify-center">
+              <div className="w-[200px] h-[200px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={data}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={45}
+                      outerRadius={80}
+                      paddingAngle={2}
+                      dataKey="value"
+                    >
+                      {data.map((_, i) => (
+                        <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      formatter={(value: number) => [`$${value.toFixed(2)}`, '']}
+                      contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px', fontSize: '12px' }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Category list */}
+            <div className="space-y-1.5">
+              {data.map((item, i) => {
+                const pct = total > 0 ? ((item.value / total) * 100).toFixed(1) : '0';
+                return (
+                  <div key={item.name} className="flex items-center gap-2 text-sm">
+                    <div
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: CHART_COLORS[i % CHART_COLORS.length] }}
+                    />
+                    <span className="flex-1 truncate text-muted-foreground">{item.name}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{pct}%</span>
+                    <span className="font-mono text-xs font-semibold tabular-nums w-20 text-right">${item.value.toFixed(2)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
