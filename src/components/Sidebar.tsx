@@ -46,6 +46,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
   const [goalsOpen, setGoalsOpen] = useState(activeTab === "goals" || activeTab === "firemeup" || activeTab === "healthgoals");
   const [budgetOpen, setBudgetOpen] = useState(activeTab.startsWith("budget"));
   const [strategiesOpen, setStrategiesOpen] = useState(activeTab.startsWith("strategies") || activeTab === "mystrategies");
+  const [budgetSubOpen, setBudgetSubOpen] = useState(activeTab === "budget-setup" || activeTab === "budget-budget");
   const [savedStrategies, setSavedStrategies] = useState<StrategyItem[]>([]);
   const [budgetSetupComplete, setBudgetSetupComplete] = useState(0); // 0-4 steps
 
@@ -303,7 +304,12 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                 </button>
                 <div>
                   <button
-                    onClick={() => handleTabChange("budget-budget")}
+                    onClick={() => {
+                      setBudgetSubOpen((prev) => !prev);
+                      if (activeTab !== "budget-budget" && activeTab !== "budget-setup") {
+                        handleTabChange("budget-budget");
+                      }
+                    }}
                     className={cn(
                       "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
                       activeTab === "budget-budget" || activeTab === "budget-setup" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
@@ -311,9 +317,9 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   >
                     <PieChart className="w-3.5 h-3.5 shrink-0" />
                     <span className="flex-1 text-left">My Budget</span>
-                    <ChevronDown className={cn("w-3 h-3 transition-transform duration-200", (activeTab === "budget-setup" || activeTab === "budget-budget") ? "rotate-180" : "")} />
+                    <ChevronDown className={cn("w-3 h-3 transition-transform duration-200", budgetSubOpen ? "rotate-180" : "")} />
                   </button>
-                  {(activeTab === "budget-setup" || activeTab === "budget-budget") && (
+                  {budgetSubOpen && (
                     <div className="ml-4 mt-0.5 space-y-0.5 border-l-2 border-border pl-3">
                       <button
                         onClick={() => handleTabChange("budget-setup")}
