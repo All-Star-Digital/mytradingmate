@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import AffirmationCard from "@/components/budget/AffirmationCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -301,6 +302,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
+      <AffirmationCard page="goals" />
       {/* Hero Header */}
       <div className="text-center space-y-2">
         <h1 className="text-3xl font-bold text-foreground">

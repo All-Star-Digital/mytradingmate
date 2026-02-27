@@ -39,7 +39,7 @@ interface DashboardTabProps {
   onNavigate?: (tab: string) => void;
 }
 
-const BUDGET_DASH_SECTIONS = ['stat-cards', 'all-time-summary', 'transfer-history', 'budget-vs-actual', 'monthly-trend', 'recurring-payments', 'upcoming-payments', 'debt-overview', 'goals', 'account-balances'];
+const BUDGET_DASH_SECTIONS = ['my-quote', 'stat-cards', 'all-time-summary', 'transfer-history', 'budget-vs-actual', 'monthly-trend', 'recurring-payments', 'upcoming-payments', 'debt-overview', 'goals', 'account-balances'];
 
 export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProps) {
   const { transactions, budgetCategories, goals, debts, extraPayment, subscriptions, accounts } = useBudget();
@@ -190,6 +190,13 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
     ) : null;
 
     switch (sectionId) {
+      case 'my-quote':
+        return (
+          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
+            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">My Quote</span></div>}
+            <AffirmationCard page="budget-dashboard" />
+          </div>
+        );
       case 'stat-cards':
         return (
           <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
@@ -576,7 +583,6 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
         </div>
         <ReorderToggle isReordering={isReordering} onToggle={() => setIsReordering(!isReordering)} onReset={resetOrder} />
       </div>
-      <AffirmationCard page="budget-dashboard" />
       {order.map((sectionId, idx) => renderSection(sectionId, idx))}
     </div>
   );

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import AffirmationCard from "@/components/budget/AffirmationCard";
 import { getCurrencySymbol } from "@/lib/currencyUtils";
 import { TrendingUp, TrendingDown, Plus, Minus, Wallet, Pencil, Trash2, Check, X, ChevronDown, ChevronRight, CalendarClock, CalendarIcon, Bell, Lock, Unlock, BellRing, Share2, UserPlus, Eye, EyeOff } from "lucide-react";
 import { useBalanceVisibility } from "@/context/BalanceVisibilityContext";
@@ -293,6 +294,7 @@ const MyAccounts = ({
 
   return (
     <div className="space-y-6">
+      <AffirmationCard page="my-accounts" />
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h2 className="text-2xl font-bold text-foreground">My Accounts</h2>

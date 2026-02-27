@@ -1,4 +1,5 @@
 import { Plus, X, Clock, Settings, Trash2, CalendarIcon, ArrowRightLeft, Pencil, ChevronDown } from "lucide-react";
+import AffirmationCard from "@/components/budget/AffirmationCard";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import LiveCryptoBanner from "@/components/LiveCryptoBanner";
 import LiveStockBanner from "@/components/LiveStockBanner";
@@ -536,6 +537,7 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
 
   return (
     <div className="space-y-6">
+      <AffirmationCard page="trade-journal" />
       {/* Account bubbles */}
       {accounts.length > 0 && (
         <div className="flex items-center gap-2 flex-wrap">
