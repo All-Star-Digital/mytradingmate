@@ -39,7 +39,11 @@ interface CatalogueQuote {
   is_active: boolean;
 }
 
-export default function AffirmationCard() {
+interface AffirmationCardProps {
+  page?: string;
+}
+
+export default function AffirmationCard({ page }: AffirmationCardProps = {}) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [affirmation, setAffirmation] = useState(getDailyAffirmation);
@@ -55,6 +59,8 @@ export default function AffirmationCard() {
   const [catalogue, setCatalogue] = useState<CatalogueQuote[]>([]);
   const [displayMode, setDisplayMode] = useState<'daily' | 'manual'>('manual');
 
+  const [displayPages, setDisplayPages] = useState<string[]>(['budget-dashboard']);
+
   useEffect(() => {
     if (!user) return;
     Promise.all([
@@ -69,9 +75,9 @@ export default function AffirmationCard() {
         setDisplayMode(mode);
         setUseCustom(quoteRes.data.use_custom_quote);
         setSelectedColor((quoteRes.data as any).color || 'primary');
+        setDisplayPages((quoteRes.data as any).display_pages || ['budget-dashboard']);
 
         if (mode === 'daily' && catData.length > 0) {
-          // Pick a daily quote from catalogue based on day of year
           const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
           const dailyQuote = catData[dayOfYear % catData.length];
           setCustomQuote(dailyQuote.quote);
@@ -167,6 +173,9 @@ export default function AffirmationCard() {
   const activeColor = useCustom ? selectedColor : 'primary';
 
   if (loading) return null;
+  
+  // If a page filter is provided, only render if this page is in the display_pages list
+  if (page && !displayPages.includes(page)) return null;
 
   return (
     <>
