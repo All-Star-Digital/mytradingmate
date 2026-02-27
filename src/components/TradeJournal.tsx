@@ -181,7 +181,26 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
   const [tpCount, setTpCount] = useState(1);
   const [tpLevels, setTpLevels] = useState<TakeProfitLevel[]>(createDefaultLevels(4));
 
-  // Sync selected account when active account changes
+  // TP data for trade table display
+  const [tradeTpData, setTradeTpData] = useState<Record<string, { tp_number: number; status: string; exit_price: string; target_value: string; target_type: string }[]>>({});
+
+  // Fetch TP levels for all trades
+  useEffect(() => {
+    if (!user || trades.length === 0) return;
+    const tradeDbIds = trades.map(t => t.dbId).filter(Boolean) as string[];
+    if (tradeDbIds.length === 0) return;
+    supabase.from("trade_take_profits").select("trade_id, tp_number, status, exit_price, target_value, target_type")
+      .in("trade_id", tradeDbIds).order("tp_number").then(({ data }) => {
+        if (!data) return;
+        const grouped: typeof tradeTpData = {};
+        data.forEach(row => {
+          if (!grouped[row.trade_id]) grouped[row.trade_id] = [];
+          grouped[row.trade_id].push(row);
+        });
+        setTradeTpData(grouped);
+      });
+  }, [user, trades]);
+
   useEffect(() => {
     if (activeAccountId) setSelectedAccountId(activeAccountId);
   }, [activeAccountId]);
@@ -1757,7 +1776,7 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
         });
         const totalHoldingValue = holdingTrades.reduce((sum, t) => sum + (parseFloat(t.entry) || 0), 0);
 
-        const regularHeaders = ["Date & Time", "Category", "Symbol", "Direction", "Entry", "Exit", "Stop Loss", "P&L", "Commission", "Days", "Status", "Notes", ""];
+        const regularHeaders = ["Date & Time", "Category", "Symbol", "Direction", "Entry", "Exit", "Stop Loss", "P&L", "Commission", "Days", "TP", "Status", "Notes", ""];
         const optionHeaders = ["Date & Time", "Category", "Symbol", "Direction", "Type", "Strategy", "Strike 1", "Strike 2", "Max Profit", "Max Loss", "Expiry", "Days", "Status", "Notes", ""];
 
         return (
@@ -1896,6 +1915,22 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
                           {`${getDaysInTrade(trade.date)}d`}
                         </td>
                         <td className="px-3 py-3">
+                          {trade.dbId && tradeTpData[trade.dbId] && tradeTpData[trade.dbId].length > 0 ? (
+                            <div className="flex flex-col gap-0.5">
+                              {tradeTpData[trade.dbId].map(tp => (
+                                <span key={tp.tp_number} className={cn(
+                                  "text-[10px] font-mono px-1.5 py-0.5 rounded whitespace-nowrap",
+                                  tp.status === "Closed" ? "bg-loss/10 text-loss" : "bg-profit/10 text-profit"
+                                )}>
+                                  TP{tp.tp_number} {tp.exit_price ? parseFloat(tp.exit_price).toFixed(2) : "—"} {tp.status === "Closed" ? "✓" : "○"}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-3">
                           {trade.category === "Crypto" && trade.tradeStatus === "Open" && ["USDT", "USDC", "BUSD", "DAI", "FDUSD"].includes(trade.pair) ? (
                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-500 border border-amber-500/30 animate-pulse">
                               💰 Holding
@@ -1941,7 +1976,7 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
                     ))}
                     {regularTrades.length === 0 && (
                       <tr>
-                        <td colSpan={13} className="px-4 py-12 text-center text-muted-foreground text-sm">
+                        <td colSpan={14} className="px-4 py-12 text-center text-muted-foreground text-sm">
                           {activeCategory === "All"
                             ? 'No regular trades logged yet. Click "New Trade" to get started.'
                             : `No ${activeCategory} trades yet.`}
