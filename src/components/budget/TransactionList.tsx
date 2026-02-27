@@ -7,17 +7,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Trash2, CheckCircle2, Pencil, Lock, Unlock } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { Plus, Trash2, CheckCircle2, Pencil, Lock, Unlock, Search, ArrowUpDown } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
 import { TransactionType, EXPENSE_CATEGORIES, INCOME_CATEGORIES, Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } from '@/types/budget';
 import PersonPicker from '@/components/budget/PersonPicker';
 import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
 import { useToast } from '@/hooks/use-toast';
+import SpendingBreakdownChart from '@/components/budget/SpendingBreakdownChart';
 
 interface TransactionListProps {
   preselectedAccountId?: string;
   autoOpen?: boolean;
 }
+
+type SortOption = 'date-desc' | 'date-asc' | 'amount-desc' | 'amount-asc' | 'category';
 
 export default function TransactionList({ preselectedAccountId, autoOpen = false }: TransactionListProps) {
   const { transactions, addTransaction, updateTransaction, deleteTransaction, accounts, budgetCategories, addBudgetCategory, incomeCategories, addIncomeCategory } = useBudget();
@@ -43,6 +46,8 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [newCat, setNewCat] = useState('');
   const [showNewCat, setShowNewCat] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<SortOption>('date-desc');
 
   // Edit state
   const [editId, setEditId] = useState<string | null>(null);
@@ -148,10 +153,46 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const displayTransactions = preselectedAccountId
     ? transactions.filter(t => t.accountId === preselectedAccountId)
     : transactions;
-  const filtered = filter === 'all' ? displayTransactions : displayTransactions.filter(t => t.type === filter);
+
+  const filtered = useMemo(() => {
+    let result = filter === 'all' ? displayTransactions : displayTransactions.filter(t => t.type === filter);
+    
+    // Search
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter(t =>
+        t.description?.toLowerCase().includes(q) ||
+        t.category.toLowerCase().includes(q) ||
+        t.amount.toString().includes(q)
+      );
+    }
+
+    // Sort
+    switch (sortBy) {
+      case 'date-desc': result = [...result].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()); break;
+      case 'date-asc': result = [...result].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()); break;
+      case 'amount-desc': result = [...result].sort((a, b) => b.amount - a.amount); break;
+      case 'amount-asc': result = [...result].sort((a, b) => a.amount - b.amount); break;
+      case 'category': result = [...result].sort((a, b) => a.category.localeCompare(b.category)); break;
+    }
+
+    return result;
+  }, [displayTransactions, filter, searchQuery, sortBy]);
+
+  // Expense data for chart
+  const expenseTransactions = useMemo(() => 
+    (preselectedAccountId ? transactions.filter(t => t.accountId === preselectedAccountId) : transactions)
+      .filter(t => t.type === 'expense'),
+    [transactions, preselectedAccountId]
+  );
 
   return (
     <div className="space-y-4">
+      {/* Spending Breakdown Chart */}
+      {expenseTransactions.length > 0 && (
+        <SpendingBreakdownChart expenses={expenseTransactions} />
+      )}
+
       <div className="flex items-center justify-between">
         <div className="flex gap-2">
           {(['all', 'income', 'expense'] as const).map(f => (
@@ -234,6 +275,32 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
             </form>
           </DialogContent>
         </Dialog>
+      </div>
+
+      {/* Search & Sort Bar */}
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Input
+            placeholder="Search transactions..."
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            className="pl-8 h-9 text-sm"
+          />
+        </div>
+        <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
+          <SelectTrigger className="w-[140px] h-9">
+            <ArrowUpDown className="h-3.5 w-3.5 mr-1.5" />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="date-desc">Newest First</SelectItem>
+            <SelectItem value="date-asc">Oldest First</SelectItem>
+            <SelectItem value="amount-desc">Highest Amount</SelectItem>
+            <SelectItem value="amount-asc">Lowest Amount</SelectItem>
+            <SelectItem value="category">Category A-Z</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       {/* New Transaction Confirmation Dialog */}
@@ -416,7 +483,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
                 </div>
               );
             })}
-            {filtered.length === 0 && <p className="text-muted-foreground text-center py-12">No transactions found</p>}
+            {filtered.length === 0 && <p className="text-muted-foreground text-center py-12">{searchQuery ? 'No matching transactions' : 'No transactions found'}</p>}
           </div>
         </CardContent>
       </Card>
