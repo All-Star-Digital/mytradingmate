@@ -172,7 +172,13 @@ export default function DebtSnowballTab() {
   };
   const resetForm = () => { setName(''); setBalance(''); setMinPayment(''); setRate(''); setEditId(null); setOpen(false); setDebtCurrency('USD'); setDebtPersonId(''); setPaymentFrequency('monthly'); setNextPaymentDate(new Date().toISOString().slice(0, 10)); setAccountId(''); setPriority('medium'); };
   const startEdit = (d: typeof debts[0]) => { setEditId(d.id); setName(d.name); setBalance(String(d.balance)); setMinPayment(String(d.minimumPayment)); setRate(String(d.interestRate)); setDebtCurrency(d.currency || 'USD'); setDebtPersonId(d.personId || ''); setPaymentFrequency((d.paymentFrequency || 'monthly') as BillingCycle); setNextPaymentDate(d.nextPaymentDate || new Date().toISOString().slice(0, 10)); setAccountId(d.accountId || ''); setPriority((d.priority || 'medium') as DebtPriority); setOpen(true); };
-  const sortedDebts = [...debts].sort((a, b) => a.balance - b.balance);
+  const priorityOrder: Record<string, number> = { high: 0, medium: 1, low: 2 };
+  const sortedDebts = [...debts].sort((a, b) => {
+    const pa = priorityOrder[(a.priority || 'medium')] ?? 1;
+    const pb = priorityOrder[(b.priority || 'medium')] ?? 1;
+    if (pa !== pb) return pa - pb;
+    return a.balance - b.balance;
+  });
 
   const [extraRepayReviewOpen, setExtraRepayReviewOpen] = useState(false);
 
@@ -341,7 +347,7 @@ export default function DebtSnowballTab() {
       </Card>
 
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold">Payoff Order (Smallest → Largest)</h2>
+        <h2 className="text-lg font-semibold">Payoff Order (Priority → Smallest Balance)</h2>
         {sortedDebts.map((d, i) => {
           const linkedAccount = d.accountId ? accounts.find(a => a.id === d.accountId) : null;
           const freqLabel = BILLING_CYCLES.find(b => b.value === (d.paymentFrequency || 'monthly'))?.label || 'Monthly';
@@ -596,6 +602,17 @@ export default function DebtSnowballTab() {
             </div>
             <span className="text-xs text-muted-foreground">{showPaidHistory ? 'Hide' : 'Show'}</span>
           </button>
+          {paidDebts.length > 0 && (
+            <div className="mt-3 flex items-center gap-4 p-3 rounded-lg bg-muted/30 border border-border/30">
+              <div className="flex-1">
+                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Total Debt Cleared</p>
+                <p className="text-xl font-bold font-mono text-profit">${paidDebts.reduce((s, d) => s + Number(d.total_paid), 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-xs text-muted-foreground">{paidDebts.length} debt{paidDebts.length !== 1 ? 's' : ''} paid off</p>
+              </div>
+            </div>
+          )}
           {showPaidHistory && (
             <div className="mt-4 space-y-3">
               {paidDebts.length === 0 && (
