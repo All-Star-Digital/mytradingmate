@@ -7,9 +7,11 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
-import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock, DollarSign, History, CheckCircle2, CreditCard } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock, DollarSign, History, CheckCircle2, CreditCard, Trophy } from 'lucide-react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import DebtCelebration from '@/components/budget/DebtCelebration';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES } from '@/types/budget';
 import { useDisplayName } from '@/hooks/useDisplayName';
 import PersonPicker from '@/components/budget/PersonPicker';
@@ -65,6 +67,7 @@ function calcSnowball(debts: { name: string; balance: number; minimumPayment: nu
 
 export default function DebtSnowballTab() {
   const { debts, addDebt, updateDebt, deleteDebt, extraPayment, setExtraPayment, people, accounts, addTransaction, updateAccount, transactions } = useBudget();
+  const { user } = useAuth();
   const debtAutoLock = useAutoLock((id) => { const debt = debts.find(d => d.id === id); if (debt && !debt.locked) updateDebt({ ...debt, locked: true }); });
   const debtDeleteConfirm = useDeleteConfirm();
   const displayName = useDisplayName();
@@ -94,6 +97,22 @@ export default function DebtSnowballTab() {
   const [confirmPaidDate, setConfirmPaidDate] = useState(new Date().toISOString().slice(0, 10));
   const [confirmPaidReviewOpen, setConfirmPaidReviewOpen] = useState(false);
   const [celebrationDebtName, setCelebrationDebtName] = useState<string | null>(null);
+  const [paidDebts, setPaidDebts] = useState<{ id: string; name: string; original_balance: number; total_paid: number; currency: string; paid_off_date: string }[]>([]);
+  const [showPaidHistory, setShowPaidHistory] = useState(false);
+
+  const fetchPaidDebts = useCallback(async () => {
+    if (!user?.id) return;
+    const { data } = await supabase.from('budget_paid_debts').select('*').eq('user_id', user.id).order('paid_off_date', { ascending: false }) as any;
+    if (data) setPaidDebts(data);
+  }, [user?.id]);
+
+  useEffect(() => { fetchPaidDebts(); }, [fetchPaidDebts]);
+
+  const savePaidDebt = async (debtName: string, originalBalance: number, totalPaid: number, currency: string) => {
+    if (!user?.id) return;
+    await supabase.from('budget_paid_debts').insert({ user_id: user.id, name: debtName, original_balance: originalBalance, total_paid: totalPaid, currency, paid_off_date: new Date().toISOString().slice(0, 10) } as any);
+    fetchPaidDebts();
+  };
   const normalizedDebts = useMemo(() => debts.map(d => ({
     ...d,
     minimumPayment: toMonthlyPayment(d.minimumPayment, (d.paymentFrequency || 'monthly') as BillingCycle),
@@ -159,6 +178,8 @@ export default function DebtSnowballTab() {
     }
 
     if (newBalance <= 0) {
+      const totalPaid = transactions.filter(t => t.category === 'Debt Payment' && t.description?.includes(debt.name)).reduce((s, t) => s + t.amount, 0) + amount;
+      savePaidDebt(debt.name, debt.balance + totalPaid - amount, totalPaid, debt.currency || 'USD');
       deleteDebt(debt.id);
       setCelebrationDebtName(debt.name);
     } else {
@@ -213,6 +234,8 @@ export default function DebtSnowballTab() {
     }
 
     if (newBalance <= 0) {
+      const totalPaid = transactions.filter(t => t.category === 'Debt Payment' && t.description?.includes(debt.name)).reduce((s, t) => s + t.amount, 0) + debt.minimumPayment;
+      savePaidDebt(debt.name, debt.balance + totalPaid - debt.minimumPayment, totalPaid, debt.currency || 'USD');
       deleteDebt(debt.id);
       setCelebrationDebtName(debt.name);
     } else {
@@ -521,6 +544,44 @@ export default function DebtSnowballTab() {
       </Dialog>
       <DeleteConfirmDialog open={debtDeleteConfirm.isOpen} onOpenChange={() => debtDeleteConfirm.cancelDelete()} onConfirm={() => debtDeleteConfirm.confirmDelete(deleteDebt)} title="Delete Debt" description="Are you sure you want to delete this debt? This action cannot be undone." />
       <DebtCelebration open={!!celebrationDebtName} onClose={() => setCelebrationDebtName(null)} debtName={celebrationDebtName || ''} />
+
+      {/* Paid-Off Debts History */}
+      {paidDebts.length > 0 && (
+        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+          <CardContent className="pt-5 pb-4">
+            <button onClick={() => setShowPaidHistory(!showPaidHistory)} className="w-full flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Trophy className="h-5 w-5 text-yellow-500" />
+                <h2 className="text-lg font-semibold">Debts Paid Off</h2>
+                <Badge variant="secondary" className="text-xs">{paidDebts.length}</Badge>
+              </div>
+              <span className="text-xs text-muted-foreground">{showPaidHistory ? 'Hide' : 'Show'}</span>
+            </button>
+            {showPaidHistory && (
+              <div className="mt-4 space-y-2">
+                {paidDebts.map(pd => {
+                  const sym = CURRENCIES.find(c => c.value === pd.currency)?.symbol || '$';
+                  return (
+                    <div key={pd.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/30">
+                      <div className="flex items-center gap-3">
+                        <span className="text-xl">🏆</span>
+                        <div>
+                          <p className="font-medium text-sm">{pd.name}</p>
+                          <p className="text-xs text-muted-foreground">Paid off {new Date(pd.paid_off_date + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-mono text-sm font-bold text-profit">{sym}{Number(pd.total_paid).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                        <p className="text-xs text-muted-foreground">total paid</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
