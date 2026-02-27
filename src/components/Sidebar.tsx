@@ -370,16 +370,6 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   <Snowflake className="w-3.5 h-3.5 shrink-0" />
                   <span>Debt Snowball</span>
                 </button>
-                <button
-                  onClick={() => handleTabChange("budget-addtx")}
-                  className={cn(
-                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-                    activeTab === "budget-addtx" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
-                  )}
-                >
-                  <Plus className="w-3.5 h-3.5 shrink-0" />
-                  <span>+ Transaction</span>
-                </button>
               </div>
             )}
           </div>
