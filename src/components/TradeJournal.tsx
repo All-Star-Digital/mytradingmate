@@ -182,14 +182,14 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
   const [tpLevels, setTpLevels] = useState<TakeProfitLevel[]>(createDefaultLevels(4));
 
   // TP data for trade table display
-  const [tradeTpData, setTradeTpData] = useState<Record<string, { tp_number: number; status: string; exit_price: string; target_value: string; target_type: string }[]>>({});
+  const [tradeTpData, setTradeTpData] = useState<Record<string, { tp_number: number; status: string; exit_price: string; target_value: string; target_type: string; capital_amount: string; capital_type: string }[]>>({});
 
   // Fetch TP levels for all trades
   useEffect(() => {
     if (!user || trades.length === 0) return;
     const tradeDbIds = trades.map(t => t.dbId).filter(Boolean) as string[];
     if (tradeDbIds.length === 0) return;
-    supabase.from("trade_take_profits").select("trade_id, tp_number, status, exit_price, target_value, target_type")
+    supabase.from("trade_take_profits").select("trade_id, tp_number, status, exit_price, target_value, target_type, capital_amount, capital_type")
       .in("trade_id", tradeDbIds).order("tp_number").then(({ data }) => {
         if (!data) return;
         const grouped: typeof tradeTpData = {};
@@ -1916,16 +1916,57 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
                         </td>
                         <td className="px-3 py-3">
                           {trade.dbId && tradeTpData[trade.dbId] && tradeTpData[trade.dbId].length > 0 ? (
-                            <div className="flex flex-col gap-0.5">
-                              {tradeTpData[trade.dbId].map(tp => (
-                                <span key={tp.tp_number} className={cn(
-                                  "text-[10px] font-mono px-1.5 py-0.5 rounded whitespace-nowrap",
-                                  tp.status === "Closed" ? "bg-loss/10 text-loss" : "bg-profit/10 text-profit"
-                                )}>
-                                  TP{tp.tp_number} {tp.exit_price ? parseFloat(tp.exit_price).toFixed(2) : "—"} {tp.status === "Closed" ? "✓" : "○"}
-                                </span>
-                              ))}
-                            </div>
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <button type="button" onClick={(e) => e.stopPropagation()} className="flex flex-col gap-0.5 cursor-pointer hover:opacity-80 transition-opacity">
+                                  {tradeTpData[trade.dbId].map(tp => (
+                                    <span key={tp.tp_number} className={cn(
+                                      "text-[10px] font-mono px-1.5 py-0.5 rounded whitespace-nowrap",
+                                      tp.status === "Closed" ? "bg-loss/10 text-loss" : "bg-profit/10 text-profit"
+                                    )}>
+                                      TP{tp.tp_number} {tp.exit_price ? parseFloat(tp.exit_price).toFixed(2) : "—"} {tp.status === "Closed" ? "✓" : "○"}
+                                    </span>
+                                  ))}
+                                </button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-72 p-0" align="start" onClick={(e) => e.stopPropagation()}>
+                                <div className="px-3 py-2 border-b border-border">
+                                  <p className="text-xs font-semibold text-foreground">🎯 Take Profit Plan</p>
+                                  <p className="text-[10px] text-muted-foreground">{trade.pair} · {trade.direction}</p>
+                                </div>
+                                <div className="divide-y divide-border">
+                                  {tradeTpData[trade.dbId].map(tp => {
+                                    const typeLabel = tp.target_type === "percent" ? "%" : tp.target_type === "dollar" ? currencySymbol : "R:R";
+                                    const capLabel = tp.capital_type === "percent" ? "%" : currencySymbol;
+                                    return (
+                                      <div key={tp.tp_number} className={cn("px-3 py-2 space-y-1", tp.status === "Closed" && "bg-muted/30")}>
+                                        <div className="flex items-center justify-between">
+                                          <span className="text-xs font-semibold text-primary">TP {tp.tp_number}</span>
+                                          <span className={cn(
+                                            "text-[10px] font-medium px-1.5 py-0.5 rounded",
+                                            tp.status === "Closed" ? "bg-loss/10 text-loss" : "bg-profit/10 text-profit"
+                                          )}>{tp.status}</span>
+                                        </div>
+                                        <div className="grid grid-cols-3 gap-2 text-[10px]">
+                                          <div>
+                                            <p className="text-muted-foreground">Target</p>
+                                            <p className="font-mono text-foreground">{tp.target_value}{typeLabel}</p>
+                                          </div>
+                                          <div>
+                                            <p className="text-muted-foreground">Exit Price</p>
+                                            <p className="font-mono text-profit">{tp.exit_price ? parseFloat(tp.exit_price).toFixed(4) : "—"}</p>
+                                          </div>
+                                          <div>
+                                            <p className="text-muted-foreground">Capital</p>
+                                            <p className="font-mono text-foreground">{tp.capital_amount || "—"}{tp.capital_amount ? capLabel : ""}</p>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </PopoverContent>
+                            </Popover>
                           ) : (
                             <span className="text-xs text-muted-foreground">—</span>
                           )}
