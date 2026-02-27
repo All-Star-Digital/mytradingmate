@@ -43,7 +43,16 @@ export interface Debt {
   paymentFrequency?: BillingCycle;
   nextPaymentDate?: string;
   accountId?: string;
+  priority?: DebtPriority;
 }
+
+export type DebtPriority = 'high' | 'medium' | 'low';
+
+export const DEBT_PRIORITIES: { value: DebtPriority; label: string; color: string }[] = [
+  { value: 'high', label: 'High', color: 'text-loss' },
+  { value: 'medium', label: 'Medium', color: 'text-warning' },
+  { value: 'low', label: 'Low', color: 'text-muted-foreground' },
+];
 
 export interface FinancialGoal {
   id: string;

@@ -269,6 +269,7 @@ export type Database = {
           paused: boolean
           payment_frequency: string
           person_id: string | null
+          priority: string
           user_id: string
         }
         Insert: {
@@ -285,6 +286,7 @@ export type Database = {
           paused?: boolean
           payment_frequency?: string
           person_id?: string | null
+          priority?: string
           user_id: string
         }
         Update: {
@@ -301,6 +303,7 @@ export type Database = {
           paused?: boolean
           payment_frequency?: string
           person_id?: string | null
+          priority?: string
           user_id?: string
         }
         Relationships: []
