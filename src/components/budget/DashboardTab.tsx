@@ -1,6 +1,6 @@
 import { useBudget } from '@/context/BudgetContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TrendingUp, TrendingDown, Wallet, PiggyBank, Target, CreditCard, CalendarClock, Snowflake, ArrowRight, BarChart3 } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, PiggyBank, Target, CreditCard, CalendarClock, Snowflake, ArrowRight, BarChart3, ArrowLeftRight } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import AffirmationCard from '@/components/budget/AffirmationCard';
 import {
@@ -55,7 +55,8 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
     const monthlyTx = transactions.filter(t => t.date.startsWith(currentMonth));
     const income = monthlyTx.filter(t => t.type === 'income' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
     const expenses = monthlyTx.filter(t => t.type === 'expense' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
-    return { income, expenses, net: income - expenses, savingsRate: income > 0 ? ((income - expenses) / income) * 100 : 0 };
+    const transfers = monthlyTx.filter(t => isTransfer(t) && t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+    return { income, expenses, net: income - expenses, savingsRate: income > 0 ? ((income - expenses) / income) * 100 : 0, transfers };
   }, [transactions]);
 
   const allTimeStats = useMemo(() => {
@@ -149,6 +150,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
   const statCards = [
     { label: 'Monthly Income', value: stats.income, icon: TrendingUp, className: 'text-profit' },
     { label: 'Monthly Expenses', value: stats.expenses, icon: TrendingDown, className: 'text-loss' },
+    { label: 'Transfers', value: stats.transfers, icon: ArrowLeftRight, className: 'text-muted-foreground' },
     { label: 'Net Balance', value: stats.net, icon: Wallet, className: 'text-primary' },
     { label: 'Savings Rate', value: stats.savingsRate, icon: PiggyBank, className: 'text-primary', isSuffix: '%' },
   ];
@@ -163,7 +165,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
         return (
           <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
             {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">Summary Stats</span></div>}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
               {statCards.map(s => (
                 <Card key={s.label} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
                   <CardContent className="pt-5 pb-4">
