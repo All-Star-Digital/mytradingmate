@@ -75,7 +75,7 @@ const getNowDate = (tz: string = "America/New_York"): string => {
 
 interface TradeJournalProps {
   trades: Trade[];
-  addTrade: (trade: Omit<Trade, "id"> & { accountId?: string }) => void;
+  addTrade: (trade: Omit<Trade, "id"> & { accountId?: string }) => Promise<string | null>;
   updateTrade: (tradeId: number, fields: Partial<Trade>) => void;
   deleteTrade: (tradeId: number) => void;
   categoryTickers: CategoryTicker[];
@@ -363,7 +363,7 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
     setSwapRate("");
   };
 
-  const handleAddTrade = () => {
+  const handleAddTrade = async () => {
     // Buy stablecoin validation
     if (isBuyStable) {
       if (!buyStableToken || !buyStableAmount) return;
@@ -463,7 +463,7 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
 
     const finalNotes = form.notes + tpNotesStr;
 
-    addTrade({
+    const tradeDbId = await addTrade({
       ...form,
       notes: finalNotes,
       category,
@@ -506,6 +506,34 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
       stakingReturnsType: isStaking ? stakingReturnsType : undefined,
       accountId: selectedAccountId || undefined,
     });
+
+    // Save TP levels to database
+    if (tradeDbId && tpEnabled && !isOption && user) {
+      const tpRows = tpLevels.slice(0, tpCount).filter(l => l.targetValue).map((l, i) => {
+        const exit = calculateExitPrice(
+          parseFloat(form.entry),
+          parseFloat(l.targetValue),
+          l.targetType,
+          form.direction as "Long" | "Short",
+          parseFloat(form.stopLoss),
+          stopLossType
+        );
+        return {
+          trade_id: tradeDbId,
+          user_id: user.id,
+          tp_number: i + 1,
+          target_value: l.targetValue,
+          target_type: l.targetType,
+          capital_amount: l.capitalAmount,
+          capital_type: l.capitalType,
+          exit_price: exit?.toFixed(4) || '',
+          status: l.status,
+        };
+      });
+      if (tpRows.length > 0) {
+        await supabase.from("trade_take_profits").insert(tpRows as any);
+      }
+    }
 
     if (selectedAccountId && selectedAccountId !== activeAccountId) {
       const targetAccount = accounts.find((a) => a.id === selectedAccountId);
@@ -2069,6 +2097,7 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
           onSave={(tradeId, fields) => updateTrade(tradeId, fields)}
           onClose={() => setEditingTrade(null)}
           currencySymbol={currencySymbol}
+          currentBalance={currentBalance}
         />
       )}
       <DeleteConfirmDialog open={tradeDeleteConfirm.isOpen} onOpenChange={() => tradeDeleteConfirm.cancelDelete()} onConfirm={() => tradeDeleteConfirm.confirmDelete((id) => deleteTrade(Number(id)))} title="Delete Trade" description="Are you sure you want to delete this trade? This action cannot be undone." />

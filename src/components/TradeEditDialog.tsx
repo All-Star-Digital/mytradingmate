@@ -8,6 +8,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import TakeProfitSection, { createDefaultLevels, calculateExitPrice, type TakeProfitLevel } from "@/components/trade-journal/TakeProfitSection";
 
 const CURRENCY_SYMBOL_MAP: Record<string, string> = {
   USD: "$", EUR: "€", GBP: "£", AUD: "A$", CAD: "C$", JPY: "¥", CHF: "Fr", NZD: "NZ$", SGD: "S$", HKD: "HK$", INR: "₹", BRL: "R$", ZAR: "R", KRW: "₩", MXN: "Mex$",
@@ -18,9 +21,11 @@ interface TradeEditDialogProps {
   onSave: (tradeId: number, fields: Partial<Trade>) => void;
   onClose: () => void;
   currencySymbol?: string;
+  currentBalance?: number;
 }
 
-const TradeEditDialog = ({ trade, onSave, onClose, currencySymbol = "$" }: TradeEditDialogProps) => {
+const TradeEditDialog = ({ trade, onSave, onClose, currencySymbol = "$", currentBalance = 0 }: TradeEditDialogProps) => {
+  const { user } = useAuth();
   const [pair, setPair] = useState(trade.pair);
   const [direction, setDirection] = useState(trade.direction);
   const [entry, setEntry] = useState(trade.entry);
@@ -54,10 +59,48 @@ const TradeEditDialog = ({ trade, onSave, onClose, currencySymbol = "$" }: Trade
   const [stakingReturns, setStakingReturns] = useState(trade.stakingReturns || "");
   const [stakingReturnsType, setStakingReturnsType] = useState(trade.stakingReturnsType || "dollar");
 
+  // Take Profit fields
+  const [tpEnabled, setTpEnabled] = useState(false);
+  const [tpCount, setTpCount] = useState(1);
+  const [tpLevels, setTpLevels] = useState<TakeProfitLevel[]>(createDefaultLevels(4));
+  const [stopLossType] = useState<"dollar" | "percent">("dollar");
+
+  // Load TP levels from DB
+  useEffect(() => {
+    if (!trade.dbId) return;
+    const loadTpLevels = async () => {
+      const { data } = await supabase
+        .from("trade_take_profits")
+        .select("*")
+        .eq("trade_id", trade.dbId!)
+        .order("tp_number");
+      if (data && data.length > 0) {
+        setTpEnabled(true);
+        setTpCount(data.length);
+        const loaded: TakeProfitLevel[] = createDefaultLevels(4);
+        (data as any[]).forEach((row, i) => {
+          if (i < 4) {
+            loaded[i] = {
+              id: row.id,
+              targetValue: row.target_value || "",
+              targetType: (row.target_type || "percent") as any,
+              capitalAmount: row.capital_amount || "",
+              capitalType: (row.capital_type || "percent") as any,
+              exitPrice: row.exit_price || "",
+              status: (row.status || "Open") as "Open" | "Closed",
+            };
+          }
+        });
+        setTpLevels(loaded);
+      }
+    };
+    loadTpLevels();
+  }, [trade.dbId]);
+
   const inputClass = "w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all";
   const labelClass = "text-sm text-muted-foreground block mb-1.5";
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!pair) return;
 
     const finalStatus = tradeStatus === "Closed" && tradeOutcome ? `Closed - ${tradeOutcome}` : tradeStatus;
@@ -90,6 +133,34 @@ const TradeEditDialog = ({ trade, onSave, onClose, currencySymbol = "$" }: Trade
       stakingReturns: isStaking ? stakingReturns : undefined,
       stakingReturnsType: isStaking ? stakingReturnsType : undefined,
     });
+
+    // Save TP levels to DB
+    if (trade.dbId && user) {
+      // Delete existing TP levels for this trade
+      await supabase.from("trade_take_profits").delete().eq("trade_id", trade.dbId);
+
+      if (tpEnabled && !isOption) {
+        const entryNum = parseFloat(isOption ? strike1 : entry);
+        const slNum = parseFloat(stopLoss);
+        const tpRows = tpLevels.slice(0, tpCount).filter(l => l.targetValue).map((l, i) => {
+          const exitCalc = calculateExitPrice(entryNum, parseFloat(l.targetValue), l.targetType, direction, slNum, stopLossType);
+          return {
+            trade_id: trade.dbId!,
+            user_id: user.id,
+            tp_number: i + 1,
+            target_value: l.targetValue,
+            target_type: l.targetType,
+            capital_amount: l.capitalAmount,
+            capital_type: l.capitalType,
+            exit_price: exitCalc?.toFixed(4) || '',
+            status: l.status,
+          };
+        });
+        if (tpRows.length > 0) {
+          await supabase.from("trade_take_profits").insert(tpRows as any);
+        }
+      }
+    }
 
     toast.success("Trade updated successfully");
     onClose();
@@ -265,6 +336,30 @@ const TradeEditDialog = ({ trade, onSave, onClose, currencySymbol = "$" }: Trade
               )}
             </div>
           </div>
+
+          {/* Take Profit Section - Regular trades only */}
+          {!isOption && (
+            <TakeProfitSection
+              enabled={tpEnabled}
+              onEnabledChange={setTpEnabled}
+              tpCount={tpCount}
+              onTpCountChange={setTpCount}
+              levels={tpLevels}
+              onLevelChange={(i, level) => {
+                const next = [...tpLevels];
+                next[i] = level;
+                setTpLevels(next);
+              }}
+              entryPrice={parseFloat(entry)}
+              direction={direction}
+              stopLossValue={parseFloat(stopLoss)}
+              stopLossType={stopLossType}
+              currencySymbol={currencySymbol}
+              currentBalance={currentBalance}
+              inputClass={inputClass}
+              labelClass={labelClass}
+            />
+          )}
 
           {/* Staking toggle for crypto */}
           {trade.category === "Crypto" && !isOption && (

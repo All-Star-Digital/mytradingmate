@@ -3,10 +3,13 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
 export interface TakeProfitLevel {
+  id?: string; // DB id when persisted
   targetValue: string;
   targetType: "percent" | "dollar" | "rr";
   capitalAmount: string;
   capitalType: "dollar" | "percent";
+  exitPrice?: string;
+  status: "Open" | "Closed";
 }
 
 interface TakeProfitSectionProps {
@@ -32,6 +35,7 @@ export const createDefaultLevels = (count: number): TakeProfitLevel[] =>
     targetType: "percent" as const,
     capitalAmount: "",
     capitalType: "percent" as const,
+    status: "Open" as const,
   }));
 
 export const calculateExitPrice = (
@@ -90,7 +94,7 @@ export const formatTpNotesString = (
       );
       const typeLabel = l.targetType === "percent" ? "%" : l.targetType === "dollar" ? currencySymbol : "R:R";
       const capLabel = l.capitalType === "percent" ? "%" : currencySymbol;
-      return `TP${i + 1}: ${l.targetValue}${typeLabel} → Exit ${exit?.toFixed(4) ?? "?"} | Take ${l.capitalAmount || "?"}${capLabel}`;
+      return `TP${i + 1}: ${l.targetValue}${typeLabel} → Exit ${exit?.toFixed(4) ?? "?"} | Take ${l.capitalAmount || "?"}${capLabel} [${l.status}]`;
     });
   return lines.length > 0 ? `\n📊 Take Profit Plan:\n${lines.join("\n")}` : "";
 };
@@ -111,12 +115,10 @@ const TakeProfitSection: React.FC<TakeProfitSectionProps> = ({
   inputClass,
   labelClass,
 }) => {
-  // Calculate total capital allocation
   const totalAllocation = useMemo(() => {
     return levels.slice(0, tpCount).reduce((sum, l) => {
       const val = parseFloat(l.capitalAmount) || 0;
       if (l.capitalType === "percent") return sum + val;
-      // Convert dollar to percent of balance for validation
       if (currentBalance > 0) return sum + (val / currentBalance) * 100;
       return sum;
     }, 0);
@@ -168,7 +170,6 @@ const TakeProfitSection: React.FC<TakeProfitSectionProps> = ({
                 stopLossType
               );
 
-              // Calculate capital value display
               const capVal = parseFloat(level.capitalAmount);
               const capitalDisplay =
                 level.capitalType === "percent" && !isNaN(capVal) && currentBalance > 0
@@ -178,11 +179,38 @@ const TakeProfitSection: React.FC<TakeProfitSectionProps> = ({
               return (
                 <div
                   key={i}
-                  className="bg-card border border-border rounded-lg p-3 space-y-3"
+                  className={cn(
+                    "border rounded-lg p-3 space-y-3",
+                    level.status === "Closed"
+                      ? "bg-muted/50 border-profit/30"
+                      : "bg-card border-border"
+                  )}
                 >
-                  <p className="text-xs font-semibold text-primary">
-                    🎯 TP {i + 1}
-                  </p>
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-semibold text-primary">
+                      🎯 TP {i + 1}
+                    </p>
+                    {/* Status toggle */}
+                    <div className="flex gap-1.5">
+                      {(["Open", "Closed"] as const).map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => onLevelChange(i, { ...level, status: s })}
+                          className={cn(
+                            "px-3 py-1 rounded-md text-xs font-medium border transition-all",
+                            level.status === s
+                              ? s === "Open"
+                                ? "bg-profit/10 border-profit text-profit"
+                                : "bg-loss/10 border-loss text-loss"
+                              : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                          )}
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {/* Target Profit */}
                     <div>
@@ -205,50 +233,25 @@ const TakeProfitSection: React.FC<TakeProfitSectionProps> = ({
                           className={`${inputClass} font-mono placeholder:text-muted-foreground disabled:opacity-40 flex-1`}
                         />
                         <div className="flex rounded-lg overflow-hidden border border-border">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onLevelChange(i, { ...level, targetType: "percent" })
-                            }
-                            className={`px-2 py-1.5 text-xs font-bold transition-colors ${
-                              level.targetType === "percent"
-                                ? "bg-primary text-primary-foreground"
-                                : "bg-muted text-muted-foreground hover:text-foreground"
-                            }`}
-                          >
-                            %
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onLevelChange(i, { ...level, targetType: "dollar" })
-                            }
-                            className={`px-2 py-1.5 text-xs font-bold transition-colors ${
-                              level.targetType === "dollar"
-                                ? "bg-primary text-primary-foreground"
-                                : "bg-muted text-muted-foreground hover:text-foreground"
-                            }`}
-                          >
-                            {currencySymbol}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onLevelChange(i, { ...level, targetType: "rr" })
-                            }
-                            className={`px-2 py-1.5 text-xs font-bold transition-colors ${
-                              level.targetType === "rr"
-                                ? "bg-primary text-primary-foreground"
-                                : "bg-muted text-muted-foreground hover:text-foreground"
-                            }`}
-                          >
-                            R:R
-                          </button>
+                          {(["percent", "dollar", "rr"] as const).map((t) => (
+                            <button
+                              key={t}
+                              type="button"
+                              onClick={() => onLevelChange(i, { ...level, targetType: t })}
+                              className={`px-2 py-1.5 text-xs font-bold transition-colors ${
+                                level.targetType === t
+                                  ? "bg-primary text-primary-foreground"
+                                  : "bg-muted text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              {t === "percent" ? "%" : t === "dollar" ? currencySymbol : "R:R"}
+                            </button>
+                          ))}
                         </div>
                       </div>
                     </div>
 
-                    {/* Exit Price (calculated) */}
+                    {/* Exit Price */}
                     <div>
                       <label className={labelClass}>Exit Price</label>
                       <div
@@ -274,41 +277,26 @@ const TakeProfitSection: React.FC<TakeProfitSectionProps> = ({
                           type="number"
                           value={level.capitalAmount}
                           onChange={(e) =>
-                            onLevelChange(i, {
-                              ...level,
-                              capitalAmount: e.target.value,
-                            })
+                            onLevelChange(i, { ...level, capitalAmount: e.target.value })
                           }
                           placeholder={level.capitalType === "percent" ? "50" : "500"}
                           className={`${inputClass} font-mono placeholder:text-muted-foreground flex-1`}
                         />
                         <div className="flex rounded-lg overflow-hidden border border-border">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onLevelChange(i, { ...level, capitalType: "dollar" })
-                            }
-                            className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${
-                              level.capitalType === "dollar"
-                                ? "bg-primary text-primary-foreground"
-                                : "bg-muted text-muted-foreground hover:text-foreground"
-                            }`}
-                          >
-                            {currencySymbol}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onLevelChange(i, { ...level, capitalType: "percent" })
-                            }
-                            className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${
-                              level.capitalType === "percent"
-                                ? "bg-primary text-primary-foreground"
-                                : "bg-muted text-muted-foreground hover:text-foreground"
-                            }`}
-                          >
-                            %
-                          </button>
+                          {(["dollar", "percent"] as const).map((ct) => (
+                            <button
+                              key={ct}
+                              type="button"
+                              onClick={() => onLevelChange(i, { ...level, capitalType: ct })}
+                              className={`px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                                level.capitalType === ct
+                                  ? "bg-primary text-primary-foreground"
+                                  : "bg-muted text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              {ct === "dollar" ? currencySymbol : "%"}
+                            </button>
+                          ))}
                         </div>
                       </div>
                       {capitalDisplay && (
@@ -355,6 +343,12 @@ const TakeProfitSection: React.FC<TakeProfitSectionProps> = ({
                       <p className="text-muted-foreground">
                         {l.capitalAmount || "?"}
                         {l.capitalType === "percent" ? "%" : currencySymbol}
+                      </p>
+                      <p className={cn(
+                        "text-xs font-medium mt-0.5",
+                        l.status === "Closed" ? "text-loss" : "text-profit"
+                      )}>
+                        {l.status}
                       </p>
                     </div>
                   );

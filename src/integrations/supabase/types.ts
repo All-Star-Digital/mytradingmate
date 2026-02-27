@@ -1085,6 +1085,48 @@ export type Database = {
           },
         ]
       }
+      trade_take_profits: {
+        Row: {
+          capital_amount: string
+          capital_type: string
+          created_at: string
+          exit_price: string
+          id: string
+          status: string
+          target_type: string
+          target_value: string
+          tp_number: number
+          trade_id: string
+          user_id: string
+        }
+        Insert: {
+          capital_amount?: string
+          capital_type?: string
+          created_at?: string
+          exit_price?: string
+          id?: string
+          status?: string
+          target_type?: string
+          target_value?: string
+          tp_number?: number
+          trade_id: string
+          user_id: string
+        }
+        Update: {
+          capital_amount?: string
+          capital_type?: string
+          created_at?: string
+          exit_price?: string
+          id?: string
+          status?: string
+          target_type?: string
+          target_value?: string
+          tp_number?: number
+          trade_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       trades: {
         Row: {
           account_id: string | null
