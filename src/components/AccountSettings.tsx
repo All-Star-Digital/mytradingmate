@@ -60,8 +60,12 @@ const QUOTE_COLORS = [
 const DISPLAY_PAGES = [
   { value: 'budget-dashboard', label: 'Budget Dashboard' },
   { value: 'trading-dashboard', label: 'Trading Dashboard' },
+  { value: 'trade-journal', label: 'Trade Journal' },
   { value: 'goals', label: 'My Goals' },
+  { value: 'dca', label: 'DCA' },
+  { value: 'my-accounts', label: 'My Accounts' },
   { value: 'debt-snowball', label: 'Debt Snowball' },
+  { value: 'calculators', label: 'Calculators' },
 ];
 
 interface CatalogueQuote {

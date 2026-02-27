@@ -11,6 +11,7 @@ import type { TradingAccount } from "@/hooks/useTradeData";
 import { getCurrencySymbol } from "@/lib/currencyUtils";
 import { useWidgetOrder } from "@/hooks/useWidgetOrder";
 import { WidgetReorderControls, ReorderToggle } from "@/components/WidgetReorderControls";
+import AffirmationCard from "@/components/budget/AffirmationCard";
 
 // --- Stat Card ---
 interface StatCardProps {
@@ -731,6 +732,8 @@ const DashboardView = ({ accountBalance, trades, accounts, capitalAdjustments, f
           </div>
         )}
       </div>
+
+      <AffirmationCard page="trading-dashboard" />
 
       {showAllPlatforms ? (
         loadingAll ? (

@@ -576,7 +576,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
         </div>
         <ReorderToggle isReordering={isReordering} onToggle={() => setIsReordering(!isReordering)} onReset={resetOrder} />
       </div>
-      <AffirmationCard />
+      <AffirmationCard page="budget-dashboard" />
       {order.map((sectionId, idx) => renderSection(sectionId, idx))}
     </div>
   );
