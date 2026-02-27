@@ -99,6 +99,11 @@ export default function DebtSnowballTab() {
   const [celebrationDebtName, setCelebrationDebtName] = useState<string | null>(null);
   const [paidDebts, setPaidDebts] = useState<{ id: string; name: string; original_balance: number; total_paid: number; currency: string; paid_off_date: string }[]>([]);
   const [showPaidHistory, setShowPaidHistory] = useState(false);
+  const [manualPaidOpen, setManualPaidOpen] = useState(false);
+  const [manualPaidName, setManualPaidName] = useState('');
+  const [manualPaidAmount, setManualPaidAmount] = useState('');
+  const [manualPaidCurrency, setManualPaidCurrency] = useState<Currency>('USD');
+  const [manualPaidDate, setManualPaidDate] = useState(new Date().toISOString().slice(0, 10));
 
   const fetchPaidDebts = useCallback(async () => {
     if (!user?.id) return;
@@ -113,6 +118,30 @@ export default function DebtSnowballTab() {
     await supabase.from('budget_paid_debts').insert({ user_id: user.id, name: debtName, original_balance: originalBalance, total_paid: totalPaid, currency, paid_off_date: new Date().toISOString().slice(0, 10) } as any);
     fetchPaidDebts();
   };
+
+  const deletePaidDebt = async (id: string) => {
+    if (!user?.id) return;
+    await supabase.from('budget_paid_debts').delete().eq('id', id) as any;
+    setPaidDebts(prev => prev.filter(d => d.id !== id));
+  };
+
+  const handleManualPaidDebt = async () => {
+    if (!user?.id || !manualPaidName || !manualPaidAmount) return;
+    const amount = parseFloat(manualPaidAmount);
+    if (isNaN(amount) || amount <= 0) return;
+    await supabase.from('budget_paid_debts').insert({
+      user_id: user.id, name: manualPaidName, original_balance: amount,
+      total_paid: amount, currency: manualPaidCurrency, paid_off_date: manualPaidDate,
+    } as any);
+    fetchPaidDebts();
+    setManualPaidOpen(false);
+    setManualPaidName('');
+    setManualPaidAmount('');
+    setManualPaidCurrency('USD');
+    setManualPaidDate(new Date().toISOString().slice(0, 10));
+    toast({ title: '🏆 Past debt added', description: `${manualPaidName} added to your paid-off history.` });
+  };
+
   const normalizedDebts = useMemo(() => debts.map(d => ({
     ...d,
     minimumPayment: toMonthlyPayment(d.minimumPayment, (d.paymentFrequency || 'monthly') as BillingCycle),
@@ -546,42 +575,83 @@ export default function DebtSnowballTab() {
       <DebtCelebration open={!!celebrationDebtName} onClose={() => setCelebrationDebtName(null)} debtName={celebrationDebtName || ''} />
 
       {/* Paid-Off Debts History */}
-      {paidDebts.length > 0 && (
-        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-          <CardContent className="pt-5 pb-4">
-            <button onClick={() => setShowPaidHistory(!showPaidHistory)} className="w-full flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Trophy className="h-5 w-5 text-yellow-500" />
-                <h2 className="text-lg font-semibold">Debts Paid Off</h2>
-                <Badge variant="secondary" className="text-xs">{paidDebts.length}</Badge>
-              </div>
-              <span className="text-xs text-muted-foreground">{showPaidHistory ? 'Hide' : 'Show'}</span>
-            </button>
-            {showPaidHistory && (
-              <div className="mt-4 space-y-2">
-                {paidDebts.map(pd => {
-                  const sym = CURRENCIES.find(c => c.value === pd.currency)?.symbol || '$';
-                  return (
-                    <div key={pd.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/30">
-                      <div className="flex items-center gap-3">
-                        <span className="text-xl">🏆</span>
-                        <div>
-                          <p className="font-medium text-sm">{pd.name}</p>
-                          <p className="text-xs text-muted-foreground">Paid off {new Date(pd.paid_off_date + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</p>
-                        </div>
+      <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+        <CardContent className="pt-5 pb-4">
+          <button onClick={() => setShowPaidHistory(!showPaidHistory)} className="w-full flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Trophy className="h-5 w-5 text-warning" />
+              <h2 className="text-lg font-semibold">Debts Paid Off</h2>
+              {paidDebts.length > 0 && <Badge variant="secondary" className="text-xs">{paidDebts.length}</Badge>}
+            </div>
+            <span className="text-xs text-muted-foreground">{showPaidHistory ? 'Hide' : 'Show'}</span>
+          </button>
+          {showPaidHistory && (
+            <div className="mt-4 space-y-3">
+              {paidDebts.length === 0 && (
+                <p className="text-sm text-muted-foreground text-center py-4">No debts paid off yet. Keep going! 💪</p>
+              )}
+              {paidDebts.map(pd => {
+                const sym = CURRENCIES.find(c => c.value === pd.currency)?.symbol || '$';
+                return (
+                  <div key={pd.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/30">
+                    <div className="flex items-center gap-3">
+                      <span className="text-xl">🏆</span>
+                      <div>
+                        <p className="font-medium text-sm">{pd.name}</p>
+                        <p className="text-xs text-muted-foreground">Paid off {new Date(pd.paid_off_date + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</p>
                       </div>
+                    </div>
+                    <div className="flex items-center gap-3">
                       <div className="text-right">
                         <p className="font-mono text-sm font-bold text-profit">{sym}{Number(pd.total_paid).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                         <p className="text-xs text-muted-foreground">total paid</p>
                       </div>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 hover:opacity-100 text-muted-foreground hover:text-destructive" onClick={() => deletePaidDebt(pd.id)}>
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
+                  </div>
+                );
+              })}
+
+              {/* Manual entry form */}
+              {!manualPaidOpen ? (
+                <Button variant="outline" size="sm" className="w-full gap-2 border-dashed" onClick={() => setManualPaidOpen(true)}>
+                  <Plus className="h-3.5 w-3.5" /> Add Past Paid-Off Debt
+                </Button>
+              ) : (
+                <div className="p-4 rounded-lg border border-border/50 bg-muted/20 space-y-3">
+                  <p className="text-sm font-medium">Add a previously paid-off debt</p>
+                  <div className="space-y-2">
+                    <Input placeholder="Debt name" value={manualPaidName} onChange={e => setManualPaidName(e.target.value)} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Total Amount Paid</Label>
+                      <Input type="number" step="0.01" min="0" placeholder="0.00" value={manualPaidAmount} onChange={e => setManualPaidAmount(e.target.value)} />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Currency</Label>
+                      <Select value={manualPaidCurrency} onValueChange={(v) => setManualPaidCurrency(v as Currency)}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Date Paid Off</Label>
+                    <Input type="date" value={manualPaidDate} onChange={e => setManualPaidDate(e.target.value)} />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button size="sm" className="flex-1" onClick={handleManualPaidDebt} disabled={!manualPaidName || !manualPaidAmount}>Add to History</Button>
+                    <Button size="sm" variant="ghost" onClick={() => { setManualPaidOpen(false); setManualPaidName(''); setManualPaidAmount(''); }}>Cancel</Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
