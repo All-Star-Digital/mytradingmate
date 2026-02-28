@@ -334,12 +334,18 @@ const TakeProfitSection: React.FC<TakeProfitSectionProps> = ({
                     stopLossValue,
                     stopLossType
                   );
+                  const profitPerUnit = exit !== null && !isNaN(exit) ? (direction === "Long" ? exit - entryPrice : entryPrice - exit) : null;
                   return (
                     <div key={i} className="text-center">
                       <p className="font-semibold text-primary">TP {i + 1}</p>
                       <p className="font-mono text-foreground">
                         {exit !== null && !isNaN(exit) ? exit.toFixed(4) : "—"}
                       </p>
+                      {profitPerUnit !== null && (
+                        <p className={cn("font-mono", profitPerUnit >= 0 ? "text-profit" : "text-loss")}>
+                          {profitPerUnit >= 0 ? "+" : ""}{currencySymbol}{profitPerUnit.toFixed(4)}
+                        </p>
+                      )}
                       <p className="text-muted-foreground">
                         {l.capitalAmount || "?"}
                         {l.capitalType === "percent" ? "%" : currencySymbol}
