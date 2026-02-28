@@ -13,7 +13,6 @@ import TradeJournal from "@/components/TradeJournal";
 import DCACalculator from "@/components/DCACalculator";
 import AccountSettings from "@/components/AccountSettings";
 import AccountSwitcher from "@/components/AccountSwitcher";
-// CurrencyConverter now embedded in RiskRewardCalculator
 import PasswordChangeReminder from "@/components/PasswordChangeReminder";
 import MyGoals from "@/components/MyGoals";
 import MyStrategies from "@/components/MyStrategies";
@@ -22,9 +21,9 @@ import BudgetView from "@/components/budget/BudgetView";
 import QuickAddTransaction from "@/components/QuickAddTransaction";
 import { BalanceVisibilityProvider } from "@/context/BalanceVisibilityContext";
 import { AvatarContext, useAvatarProvider } from "@/hooks/useAvatar";
-import { usePremiumStatus } from "@/hooks/usePremiumStatus";
+import { useSectionAccess } from "@/hooks/useSectionAccess";
 
-const PremiumLockedView = ({ label }: { label: string }) => (
+const LockedView = ({ label }: { label: string }) => (
   <div className="flex flex-col items-center justify-center py-20 space-y-4">
     <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
       <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -49,7 +48,6 @@ export interface Trade {
   stopLoss?: string;
   commission?: string;
   commissionType?: 'dollar' | 'percent';
-  // Options fields
   isOption?: boolean;
   optionStrategy?: string;
   tradeType?: string;
@@ -62,7 +60,6 @@ export interface Trade {
   tradeStatus?: string;
   emotionalState?: string;
   selfReflection?: string;
-  // Staking fields
   isStaking?: boolean;
   stakingDate?: string;
   stakingType?: string;
@@ -86,35 +83,20 @@ export type AddCapitalAdjustmentFn = (type: "deposit" | "withdrawal", amount: nu
 const Index = () => {
   const { user, loading: authLoading } = useAuth();
   const {
-    accounts,
-    activeAccountId,
-    activeAccount,
-    setActiveAccountId,
-    addAccount,
-    renameAccount,
-    deleteAccount,
-    trades,
-    capitalAdjustments,
-    initialCapital,
-    isLocked,
-    loading: dataLoading,
-    setInitialCapital,
-    setIsLocked,
-    addCapitalAdjustment,
-    updateCapitalAdjustment,
-    deleteCapitalAdjustment,
-    addTrade,
-    updateTrade,
-    deleteTrade,
-    fetchAllAccountsData,
-    fetchAllAdjustments,
+    accounts, activeAccountId, activeAccount, setActiveAccountId,
+    addAccount, renameAccount, deleteAccount,
+    trades, capitalAdjustments, initialCapital, isLocked,
+    loading: dataLoading, setInitialCapital, setIsLocked,
+    addCapitalAdjustment, updateCapitalAdjustment, deleteCapitalAdjustment,
+    addTrade, updateTrade, deleteTrade,
+    fetchAllAccountsData, fetchAllAdjustments,
   } = useTradeData();
   const { tickers: categoryTickers, addTicker, removeTicker, getTickersForCategory } = useCategoryTickers(activeAccountId);
   const [activeTab, setActiveTab] = useState("dashboard");
   const [triggerNewAccount, setTriggerNewAccount] = useState(false);
   const [profileDefaultCurrency, setProfileDefaultCurrency] = useState("USD");
   const avatarCtx = useAvatarProvider();
-  const { isPremium } = usePremiumStatus();
+  const { canAccess, defaults, isPremium } = useSectionAccess();
 
   useEffect(() => {
     if (!user) return;
@@ -163,63 +145,54 @@ const Index = () => {
 
   const currentAccountSize = initialCapital + totalAdjustments + totalPnl - totalCommissions;
 
+  const gated = (sectionKey: string, label: string, content: React.ReactNode) => {
+    if (!canAccess(sectionKey)) return <LockedView label={label} />;
+    return content;
+  };
+
   const renderView = () => {
-    if (activeTab === "position") return null; // Wizard-only view, no content underneath
+    if (activeTab === "position") return null;
     switch (activeTab) {
-      case "dashboard": return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} activeAccountId={activeAccountId} onNavigateToJournal={() => setActiveTab("journal")} defaultCurrency={profileDefaultCurrency} />;
+      case "dashboard": return gated("dashboard", "Dashboard", <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} activeAccountId={activeAccountId} onNavigateToJournal={() => setActiveTab("journal")} defaultCurrency={profileDefaultCurrency} />);
       case "myaccounts":
       case "capital":
-         return (
+         return gated("myaccounts", "My Accounts", (
           <MyAccounts
-            accountSize={currentAccountSize}
-            initialCapital={initialCapital}
-            capitalAdjustments={capitalAdjustments}
-            addCapitalAdjustment={addCapitalAdjustment}
-            updateCapitalAdjustment={updateCapitalAdjustment}
-            deleteCapitalAdjustment={deleteCapitalAdjustment}
-            totalPnl={totalPnl}
-            totalAdjustments={totalAdjustments}
-            accounts={accounts}
-            activeAccountId={activeAccountId}
-            onSelectAccount={setActiveAccountId}
-            onRenameAccount={renameAccount}
-            onDeleteAccount={deleteAccount}
-            fetchAllAccountsData={fetchAllAccountsData}
-            fetchAllAdjustments={fetchAllAdjustments}
-            autoShowCapital={activeTab === "capital"}
+            accountSize={currentAccountSize} initialCapital={initialCapital}
+            capitalAdjustments={capitalAdjustments} addCapitalAdjustment={addCapitalAdjustment}
+            updateCapitalAdjustment={updateCapitalAdjustment} deleteCapitalAdjustment={deleteCapitalAdjustment}
+            totalPnl={totalPnl} totalAdjustments={totalAdjustments}
+            accounts={accounts} activeAccountId={activeAccountId}
+            onSelectAccount={setActiveAccountId} onRenameAccount={renameAccount}
+            onDeleteAccount={deleteAccount} fetchAllAccountsData={fetchAllAccountsData}
+            fetchAllAdjustments={fetchAllAdjustments} autoShowCapital={activeTab === "capital"}
             defaultCurrency={profileDefaultCurrency}
           />
-        );
-      case "riskreward": return <RiskRewardCalculator accountSize={currentAccountSize} activeAccountCurrency={activeAccount?.currency || profileDefaultCurrency} />;
-      case "journal": return <TradeJournal trades={trades} addTrade={addTrade} updateTrade={updateTrade} deleteTrade={deleteTrade} categoryTickers={categoryTickers} addTicker={addTicker} removeTicker={removeTicker} getTickersForCategory={getTickersForCategory} currentBalance={currentAccountSize} accounts={accounts} activeAccountId={activeAccountId} onSelectAccount={setActiveAccountId} defaultCurrency={profileDefaultCurrency} />;
-      case "dca": return <DCACalculator addTrade={addTrade} categoryTickers={categoryTickers} getTickersForCategory={getTickersForCategory} currentBalance={currentAccountSize} addTicker={addTicker} defaultCurrency={profileDefaultCurrency} />;
-      case "converter": return <RiskRewardCalculator accountSize={currentAccountSize} activeAccountCurrency={activeAccount?.currency || profileDefaultCurrency} />;
-      case "goals": return <MyGoals defaultCurrency={activeAccount?.currency || profileDefaultCurrency} />;
+        ));
+      case "riskreward": return gated("riskreward", "Calculators", <RiskRewardCalculator accountSize={currentAccountSize} activeAccountCurrency={activeAccount?.currency || profileDefaultCurrency} />);
+      case "journal": return gated("journal", "Trade Journal", <TradeJournal trades={trades} addTrade={addTrade} updateTrade={updateTrade} deleteTrade={deleteTrade} categoryTickers={categoryTickers} addTicker={addTicker} removeTicker={removeTicker} getTickersForCategory={getTickersForCategory} currentBalance={currentAccountSize} accounts={accounts} activeAccountId={activeAccountId} onSelectAccount={setActiveAccountId} defaultCurrency={profileDefaultCurrency} />);
+      case "dca": return gated("dca", "DCA", <DCACalculator addTrade={addTrade} categoryTickers={categoryTickers} getTickersForCategory={getTickersForCategory} currentBalance={currentAccountSize} addTicker={addTicker} defaultCurrency={profileDefaultCurrency} />);
+      case "converter": return gated("riskreward", "Calculators", <RiskRewardCalculator accountSize={currentAccountSize} activeAccountCurrency={activeAccount?.currency || profileDefaultCurrency} />);
+      case "goals": return gated("goals", "My Goals", <MyGoals defaultCurrency={activeAccount?.currency || profileDefaultCurrency} />);
       case "settings": return <AccountSettings onDefaultCurrencyChange={setProfileDefaultCurrency} />;
-      case "strategies": return <MyStrategies onStrategySaved={() => {}} />;
-      case "mystrategies": return <MyStrategies onStrategySaved={() => {}} />;
-      case "firemeup": return isPremium ? (
-        <FireMeUpGoals />
-      ) : (
-        <PremiumLockedView label="Fire Me Up Goals" />
-      );
-      case "healthgoals": return isPremium ? (
+      case "strategies": return gated("strategies", "Create Strategies", <MyStrategies onStrategySaved={() => {}} />);
+      case "mystrategies": return gated("strategies", "Create Strategies", <MyStrategies onStrategySaved={() => {}} />);
+      case "firemeup": return gated("firemeup", "Fire Me Up Goals", <FireMeUpGoals />);
+      case "healthgoals": return gated("healthgoals", "My Health Goals", (
         <div className="p-6"><h2 className="text-xl font-bold text-foreground">My Health Goals</h2><p className="text-muted-foreground mt-2">Coming soon...</p></div>
-      ) : (
-        <PremiumLockedView label="My Health Goals" />
-      );
-      case "budget-setup": return <BudgetView initialTab="setup" onNavigate={setActiveTab} />;
-      case "budget-myaccounts": return <BudgetView initialTab="my-accounts" />;
-      case "budget-dashboard": return <BudgetView initialTab="dashboard" />;
-      case "budget-budget": return <BudgetView initialTab="budget" />;
-      case "budget-subscriptions": return <BudgetView initialTab="subscriptions" />;
-      case "budget-goals": return <BudgetView initialTab="goals" />;
-      case "budget-debt": return <BudgetView initialTab="debt" />;
-      case "budget-addtx": return <BudgetView initialTab="budget" autoAddTransaction />;
+      ));
+      case "budget-setup": return gated("budget-setup", "Budget Setup", <BudgetView initialTab="setup" onNavigate={setActiveTab} />);
+      case "budget-myaccounts": return gated("budget-myaccounts", "Budget Accounts", <BudgetView initialTab="my-accounts" />);
+      case "budget-dashboard": return gated("budget-dashboard", "Budget Dashboard", <BudgetView initialTab="dashboard" />);
+      case "budget-budget": return gated("budget-budget", "My Budget", <BudgetView initialTab="budget" />);
+      case "budget-subscriptions": return gated("budget-subscriptions", "Subscriptions", <BudgetView initialTab="subscriptions" />);
+      case "budget-goals": return gated("budget-goals", "Budget Goals", <BudgetView initialTab="goals" />);
+      case "budget-debt": return gated("budget-debt", "Debt Snowball", <BudgetView initialTab="debt" />);
+      case "budget-addtx": return gated("budget-addtx", "Add Transaction", <BudgetView initialTab="budget" autoAddTransaction />);
       default:
         if (activeTab.startsWith("strategies:")) {
           const stratId = activeTab.split(":")[1];
-          return <MyStrategies viewStrategyId={stratId} onStrategySaved={() => {}} />;
+          return gated("strategies", "Create Strategies", <MyStrategies viewStrategyId={stratId} onStrategySaved={() => {}} />);
         }
         return <DashboardView accountBalance={currentAccountSize} trades={trades} accounts={accounts} capitalAdjustments={capitalAdjustments} fetchAllAccountsData={fetchAllAccountsData} fetchAllAdjustments={fetchAllAdjustments} onSelectAccount={setActiveAccountId} activeAccountId={activeAccountId} onNavigateToJournal={() => setActiveTab("journal")} defaultCurrency={profileDefaultCurrency} />;
     }

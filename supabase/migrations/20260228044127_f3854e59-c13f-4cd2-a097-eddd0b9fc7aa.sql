@@ -1,0 +1,5 @@
+INSERT INTO public.app_settings (key, value, is_public) VALUES (
+  'section_defaults',
+  '{"dashboard":{"label":"Dashboard","free":true},"journal":{"label":"Trade Journal","free":true},"myaccounts":{"label":"My Accounts","free":true},"capital":{"label":"Capital Management","free":true},"riskreward":{"label":"Calculators","free":true},"dca":{"label":"DCA","free":true},"goals":{"label":"My Goals","free":true},"firemeup":{"label":"Fire Me Up Goals","free":false},"healthgoals":{"label":"My Health Goals","free":false},"strategies":{"label":"Create Strategies","free":true},"settings":{"label":"Customise Profile","free":true},"position":{"label":"Account Setup","free":true},"budget-dashboard":{"label":"Budget Dashboard","free":true},"budget-setup":{"label":"Budget Setup","free":true},"budget-budget":{"label":"My Budget","free":true},"budget-subscriptions":{"label":"Subscriptions","free":true},"budget-goals":{"label":"Budget Goals","free":true},"budget-debt":{"label":"Debt Snowball","free":true},"budget-addtx":{"label":"Add Transaction","free":true},"budget-myaccounts":{"label":"Budget Accounts","free":true}}',
+  true
+) ON CONFLICT DO NOTHING;
