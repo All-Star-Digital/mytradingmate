@@ -11,3 +11,5 @@ project_id = "jddbkumapnorbxahqrch"
     verify_jwt = false
   [functions.setup-vapid-keys]
     verify_jwt = false
+  [functions.admin-stats]
+    verify_jwt = false
