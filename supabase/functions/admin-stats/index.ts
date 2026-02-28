@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
       adminClient.from("trading_accounts").select("user_id"),
       adminClient.from("strategies").select("user_id"),
       adminClient.from("goal_areas").select("user_id"),
-      adminClient.from("profiles").select("user_id, display_name, default_currency, preferred_assets"),
+      adminClient.from("profiles").select("user_id, display_name, default_currency, preferred_assets, is_premium"),
     ]);
 
     const allUsers = usersRes.data?.users || [];
@@ -96,6 +96,7 @@ Deno.serve(async (req) => {
       displayName: profilesByUser[u.id]?.display_name || "",
       currency: profilesByUser[u.id]?.default_currency || "",
       preferredAssets: profilesByUser[u.id]?.preferred_assets || [],
+      isPremium: profilesByUser[u.id]?.is_premium || false,
     }));
 
     return new Response(

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Flame, Lock, HeartPulse, LayoutDashboard, PieChart, CalendarClock, Snowflake, Plus, CheckCircle2, Shield } from "lucide-react";
 import { useUserRole } from "@/hooks/useUserRole";
+import { usePremiumStatus } from "@/hooks/usePremiumStatus";
 import NotificationBell from "@/components/NotificationBell";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -37,6 +38,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
   const { user, signOut } = useAuth();
   const { avatarUrl, displayName: avatarDisplayName } = useAvatar();
   const { isAdmin } = useUserRole();
+  const { isPremium } = usePremiumStatus();
 
   const getInitials = (name: string) => {
     if (!name) return "👤";
@@ -276,7 +278,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                 >
                   <Flame className="w-3.5 h-3.5 shrink-0" />
                   <span className="flex-1 text-left">Fire Me Up Goals</span>
-                  <Lock className="w-3 h-3 shrink-0 text-muted-foreground" />
+                   {!isPremium && <Lock className="w-3 h-3 shrink-0 text-muted-foreground" />}
                 </button>
                 <button
                   onClick={() => handleTabChange("healthgoals")}
@@ -287,7 +289,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                 >
                   <HeartPulse className="w-3.5 h-3.5 shrink-0" />
                   <span className="flex-1 text-left">My Health Goals</span>
-                  <Lock className="w-3 h-3 shrink-0 text-muted-foreground" />
+                   {!isPremium && <Lock className="w-3 h-3 shrink-0 text-muted-foreground" />}
                 </button>
               </div>
             )}

@@ -1015,6 +1015,7 @@ export type Database = {
           display_name: string
           gender: string
           id: string
+          is_premium: boolean
           last_password_changed_at: string
           notifications_enabled: boolean
           preferred_assets: string[]
@@ -1029,6 +1030,7 @@ export type Database = {
           display_name?: string
           gender?: string
           id?: string
+          is_premium?: boolean
           last_password_changed_at?: string
           notifications_enabled?: boolean
           preferred_assets?: string[]
@@ -1043,6 +1045,7 @@ export type Database = {
           display_name?: string
           gender?: string
           id?: string
+          is_premium?: boolean
           last_password_changed_at?: string
           notifications_enabled?: boolean
           preferred_assets?: string[]
