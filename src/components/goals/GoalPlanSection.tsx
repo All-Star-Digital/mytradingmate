@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import GoalCelebration from "./GoalCelebration";
+import GoalAreaCards from "./GoalAreaCards";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -259,6 +260,55 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
         month: monthNumber,
       });
     }
+  };
+
+  // Direct add for area cards (no newItemTexts dependency)
+  const addItemDirect = async (periodType: PlanItem["periodType"], areaId: string, text: string) => {
+    const newItem: PlanItem = {
+      yearNumber: selectedYear,
+      periodType,
+      title: text,
+      completed: false,
+      locked: false,
+      areaId,
+    };
+    const saved = await saveItem(newItem);
+    setItems(prev => [...prev, saved]);
+    toast.success("Goal added ✅");
+
+    // Offer cascade
+    const nextPeriod = getNextPeriod(periodType);
+    if (nextPeriod) {
+      const area = areas.find(a => a.id === areaId) || null;
+      setCascadeDialog({ parentGoal: text, parentPeriod: periodType, area });
+    }
+  };
+
+  const editItemDirect = async (id: string, newTitle: string) => {
+    setItems(prev => prev.map(item => {
+      if (item.id !== id) return item;
+      const updated = { ...item, title: newTitle };
+      saveItem(updated);
+      return updated;
+    }));
+    toast.success("Goal updated ✏️");
+  };
+
+  const completeAllByArea = async (periodType: PlanItem["periodType"], areaId: string) => {
+    const filtered = items.filter(i => i.yearNumber === selectedYear && i.periodType === periodType && i.areaId === areaId);
+    if (filtered.length === 0) return;
+    const allCompleted = filtered.every(i => i.completed);
+    const now = new Date().toISOString();
+    setItems(prev => prev.map(item => {
+      if (item.yearNumber === selectedYear && item.periodType === periodType && item.areaId === areaId) {
+        const updated = { ...item, completed: !allCompleted, completedAt: !allCompleted ? now : undefined };
+        saveItem(updated);
+        return updated;
+      }
+      return item;
+    }));
+    if (!allCompleted) setCelebrationLevel(periodType);
+    toast.success(allCompleted ? "Goals uncompleted" : "All goals completed! 🎉");
   };
 
   const addCascadeGoal = async (periodType: PlanItem["periodType"], text: string, areaId: string | null, quarter?: number, month?: number) => {
@@ -856,6 +906,22 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
               })}
             </div>
           </div>
+
+          {/* Goal Area Cards Dashboard */}
+          {areas.length > 0 && (
+            <GoalAreaCards
+              areas={areas}
+              items={items}
+              selectedYear={selectedYear}
+              onToggleComplete={toggleComplete}
+              onToggleLock={toggleLock}
+              onDeleteItem={(id) => deleteConfirm.requestDelete(id)}
+              onAddItem={addItemDirect}
+              onEditItem={editItemDirect}
+              onCompleteAll={completeAllByArea}
+              onDeleteArea={(id) => deleteConfirm.requestDelete(`area-${id}`)}
+            />
+          )}
 
           {/* Year Content */}
           <div className="space-y-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
