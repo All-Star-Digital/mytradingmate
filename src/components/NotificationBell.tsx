@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
-import { Bell, Check, CheckCircle2, Trash2, X } from "lucide-react";
+import { Bell, Check, CheckCircle2, Clock, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import { toast } from "sonner";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
 
 interface Notification {
   id: string;
@@ -12,6 +14,13 @@ interface Notification {
   is_read: boolean;
   created_at: string;
 }
+
+const SNOOZE_OPTIONS = [
+  { label: "1 hour", hours: 1 },
+  { label: "2 hours", hours: 2 },
+  { label: "4 hours", hours: 4 },
+  { label: "Tomorrow", hours: 24 },
+];
 
 const NotificationBell = () => {
   const { user } = useAuth();
@@ -22,7 +31,6 @@ const NotificationBell = () => {
     if (!user) return;
     fetchNotifications();
 
-    // Realtime subscription
     const channel = supabase
       .channel(`notifications-${user.id}`)
       .on(
@@ -67,13 +75,9 @@ const NotificationBell = () => {
     setNotifications(prev => prev.filter(n => n.id !== id));
   };
 
-  // Confirm completion: mark notification read + stop all recurring reminders with matching source
   const confirmCompletion = async (n: Notification) => {
-    // Extract source pattern from message to find matching reminders
     await markRead(n.id);
     if (user) {
-      // Stop all unsent recurring reminders for this user
-      // Match by message content since notifications don't carry source_id
       await supabase.from("goal_reminders" as any)
         .update({ is_sent: true, is_recurring: false } as any)
         .eq("user_id", user.id)
@@ -81,6 +85,44 @@ const NotificationBell = () => {
         .eq("message", n.message);
     }
     toast.success("Goal confirmed complete! Reminders stopped ✅");
+  };
+
+  const snoozeReminder = async (n: Notification, hours: number) => {
+    await markRead(n.id);
+    if (user) {
+      // Pause current unsent reminders for this message
+      await supabase.from("goal_reminders" as any)
+        .update({ is_sent: true } as any)
+        .eq("user_id", user.id)
+        .eq("is_sent", false)
+        .eq("message", n.message);
+
+      // Create a new one-off reminder at snooze time
+      const snoozeAt = new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+      
+      // Also get the original reminder's recurrence to resume after snooze
+      const { data: origReminders } = await supabase.from("goal_reminders" as any)
+        .select("*")
+        .eq("user_id", user.id)
+        .eq("message", n.message)
+        .order("created_at", { ascending: false })
+        .limit(1);
+
+      const orig = origReminders?.[0] as any;
+      await supabase.from("goal_reminders" as any).insert({
+        user_id: user.id,
+        reminder_type: orig?.reminder_type || "daily",
+        remind_at: snoozeAt,
+        message: n.message,
+        is_sent: false,
+        is_recurring: orig?.is_recurring ?? true,
+        recurrence_interval_hours: orig?.recurrence_interval_hours || null,
+        recurrence_interval_days: orig?.recurrence_interval_days || null,
+        source_id: orig?.source_id || null,
+      });
+    }
+    const label = hours >= 24 ? "tomorrow" : `in ${hours}h`;
+    toast.success(`Snoozed! You'll be reminded ${label} 😴`);
   };
 
   const isGoalReminder = (n: Notification) => {
@@ -145,9 +187,32 @@ const NotificationBell = () => {
                     </div>
                     <div className="flex items-center gap-0.5 shrink-0">
                       {!n.is_read && isGoalReminder(n) && (
-                        <button onClick={() => confirmCompletion(n)} className="p-1 text-emerald-500 hover:bg-emerald-500/10 rounded" title="Confirm completed – stop reminders">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                        </button>
+                        <>
+                          <button onClick={() => confirmCompletion(n)} className="p-1 text-emerald-500 hover:bg-emerald-500/10 rounded" title="Confirm completed – stop reminders">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          </button>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <button className="p-1 text-amber-500 hover:bg-amber-500/10 rounded" title="Snooze reminder">
+                                <Clock className="w-3.5 h-3.5" />
+                              </button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-36 p-1" align="end" side="bottom">
+                              <p className="text-[10px] font-semibold text-muted-foreground px-2 py-1">Snooze for...</p>
+                              {SNOOZE_OPTIONS.map(opt => (
+                                <Button
+                                  key={opt.hours}
+                                  variant="ghost"
+                                  size="sm"
+                                  className="w-full justify-start text-xs h-7"
+                                  onClick={() => snoozeReminder(n, opt.hours)}
+                                >
+                                  😴 {opt.label}
+                                </Button>
+                              ))}
+                            </PopoverContent>
+                          </Popover>
+                        </>
                       )}
                       {!n.is_read && (
                         <button onClick={() => markRead(n.id)} className="p-1 text-primary hover:bg-primary/10 rounded" title="Mark read">

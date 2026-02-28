@@ -82,6 +82,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
   const [incomeEditSource, setIncomeEditSource] = useState<"monthly" | "yearly" | null>(null);
   const [targetDate, setTargetDate] = useState<Date | undefined>();
   const [goalSettingsLoaded, setGoalSettingsLoaded] = useState(false);
+  const [reminderFrequencyHours, setReminderFrequencyHours] = useState(4);
 
   // Sync currency with defaultCurrency prop when it changes (and user hasn't overridden)
   useEffect(() => {
@@ -107,6 +108,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
         setTargetDate(d.target_date ? new Date(d.target_date + "T00:00:00") : undefined);
         setMagicNumberLocked(d.is_locked || false);
         if (d.is_locked) setMagicNumberOpen(false);
+        setReminderFrequencyHours(d.reminder_frequency_hours ?? 4);
       } else {
         // No saved settings — use profile default currency
         setCurrency(defaultCurrency);
@@ -126,6 +128,7 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
       yearly_income: yearlyIncome,
       target_date: targetDate ? format(targetDate, "yyyy-MM-dd") : null,
       is_locked: locked,
+      reminder_frequency_hours: reminderFrequencyHours,
       updated_at: new Date().toISOString(),
     };
     const { data: existing } = await supabase
@@ -201,27 +204,28 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
       setWeeklyItems(prev => [...prev, item]);
       setNewWeeklyItem("");
       if (!weeklySetAt) setWeeklySetAt(new Date().toISOString());
-      // Create recurring reminder every 8 hours until completed
+      // Create recurring reminder using custom frequency
       if (user) {
-        const remindAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
+        const freqHours = reminderFrequencyHours * 2; // weekly = 2x the daily frequency
+        const remindAt = new Date(Date.now() + freqHours * 60 * 60 * 1000);
         await supabase.from("goal_reminders" as any).insert({
           user_id: user.id, reminder_type: "weekly", remind_at: remindAt.toISOString(),
           message: `📋 Weekly goal reminder: "${text.trim().substring(0, 60)}"`,
-          is_recurring: true, recurrence_interval_hours: 8, source_id: `weekly_${item.id}`,
+          is_recurring: true, recurrence_interval_hours: freqHours, source_id: `weekly_${item.id}`,
         });
       }
     } else {
       setDailyItems(prev => [...prev, item]);
       setNewDailyItem("");
       if (!dailySetAt) setDailySetAt(new Date().toISOString());
-      // Create multi-daily recurring reminder until completed (every 4 hours)
+      // Create multi-daily recurring reminder using custom frequency
       if (user) {
-        const remindAt = new Date(Date.now() + 4 * 60 * 60 * 1000);
+        const remindAt = new Date(Date.now() + reminderFrequencyHours * 60 * 60 * 1000);
         await supabase.from("goal_reminders" as any).insert([
           {
             user_id: user.id, reminder_type: "daily", remind_at: remindAt.toISOString(),
             message: `⚡ Daily action not yet completed: "${text.trim().substring(0, 60)}"`,
-            is_recurring: true, recurrence_interval_hours: 4, source_id: `daily_${item.id}`,
+            is_recurring: true, recurrence_interval_hours: reminderFrequencyHours, source_id: `daily_${item.id}`,
           },
           {
             user_id: user.id, reminder_type: "daily_tomorrow", remind_at: remindAt.toISOString(),
@@ -434,6 +438,26 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
                     )}
                   </div>
                 </div>
+              </div>
+
+              {/* Reminder Frequency */}
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">🔔 Reminder Frequency</label>
+                <Select value={String(reminderFrequencyHours)} onValueChange={(v) => { setReminderFrequencyHours(Number(v)); setTimeout(() => saveGoalSettings(magicNumberLocked), 100); }}>
+                  <SelectTrigger className="w-full bg-muted border-border">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">Every 1 hour</SelectItem>
+                    <SelectItem value="2">Every 2 hours</SelectItem>
+                    <SelectItem value="4">Every 4 hours</SelectItem>
+                    <SelectItem value="6">Every 6 hours</SelectItem>
+                    <SelectItem value="8">Every 8 hours</SelectItem>
+                    <SelectItem value="12">Every 12 hours</SelectItem>
+                    <SelectItem value="24">Once a day</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-[10px] text-muted-foreground mt-1">How often you'll be reminded about incomplete goals</p>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
