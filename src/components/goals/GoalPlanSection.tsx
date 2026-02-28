@@ -407,6 +407,9 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
                         setStartDateOpen(false);
                       }
                     }}
+                    captionLayout="dropdown-buttons"
+                    fromYear={2020}
+                    toYear={2040}
                     initialFocus
                     className={cn("p-3 pointer-events-auto")}
                   />
