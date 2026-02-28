@@ -7,7 +7,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
-import { CalendarIcon, Check, CheckCheck, ChevronDown, ChevronRight, FolderPlus, Lock, Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CalendarIcon, Check, CheckCheck, ChevronDown, ChevronRight, FolderPlus, Lock, Pencil, Plus, Save, Trash2, X, ArrowDown, Sparkles } from "lucide-react";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import { format, addMonths, addYears } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -63,8 +64,17 @@ const AREA_PRESETS = [
   { name: "Creative", icon: "🎨", color: "orange" },
 ];
 
+const PERIOD_ORDER: PlanItem["periodType"][] = ["yearly", "quarterly", "monthly", "weekly", "daily"];
+const PERIOD_LABELS: Record<string, string> = {
+  yearly: "Yearly",
+  quarterly: "Quarterly",
+  monthly: "Monthly",
+  weekly: "Weekly",
+  daily: "Daily",
+};
+
 const getQuarterLabel = (quarterIndex: number, startDate: Date | null) => {
-  if (!startDate) return QUARTER_LABELS_DEFAULT[quarterIndex];
+  if (!startDate) return QUARTER_LABELS_DEFAULT[quarterIndex % 4];
   const qStart = addMonths(startDate, quarterIndex * 3);
   const qEnd = addMonths(qStart, 2);
   return `${format(qStart, "MMM")}–${format(qEnd, "MMM")} ${format(qStart, "yyyy")}`;
@@ -110,7 +120,16 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
   const [newAreaName, setNewAreaName] = useState("");
   const [newAreaIcon, setNewAreaIcon] = useState("🎯");
   const [selectedAreaFilter, setSelectedAreaFilter] = useState<string | null>(null);
-  const [addingToArea, setAddingToArea] = useState<string | null>(null);
+
+  // Cascade flow state
+  const [cascadeDialog, setCascadeDialog] = useState<{
+    parentGoal: string;
+    parentPeriod: PlanItem["periodType"];
+    area: GoalArea | null;
+    quarter?: number;
+    month?: number;
+  } | null>(null);
+  const [cascadeTexts, setCascadeTexts] = useState<Record<string, string>>({});
 
   // Load from DB
   useEffect(() => {
@@ -203,6 +222,11 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
     return item;
   };
 
+  const getNextPeriod = (periodType: PlanItem["periodType"]): PlanItem["periodType"] | null => {
+    const idx = PERIOD_ORDER.indexOf(periodType);
+    return idx < PERIOD_ORDER.length - 1 ? PERIOD_ORDER[idx + 1] : null;
+  };
+
   const addItem = async (periodType: PlanItem["periodType"], quarterNumber?: number, monthNumber?: number, areaId?: string | null) => {
     const key = `${selectedYear}-${periodType}-${quarterNumber || ""}-${monthNumber || ""}-${areaId || ""}`;
     const text = (newItemTexts[key] || "").trim();
@@ -222,6 +246,76 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
     setItems(prev => [...prev, saved]);
     setNewItemTexts(prev => ({ ...prev, [key]: "" }));
     toast.success("Goal added ✅");
+
+    // Offer cascade flow for higher-level goals
+    const nextPeriod = getNextPeriod(periodType);
+    if (nextPeriod && areaId) {
+      const area = areas.find(a => a.id === areaId) || null;
+      setCascadeDialog({
+        parentGoal: text,
+        parentPeriod: periodType,
+        area,
+        quarter: quarterNumber,
+        month: monthNumber,
+      });
+    }
+  };
+
+  const addCascadeGoal = async (periodType: PlanItem["periodType"], text: string, areaId: string | null, quarter?: number, month?: number) => {
+    if (!text.trim()) return;
+    const newItem: PlanItem = {
+      yearNumber: selectedYear,
+      periodType,
+      quarterNumber: quarter,
+      monthNumber: month,
+      title: text.trim(),
+      completed: false,
+      locked: false,
+      areaId,
+    };
+    const saved = await saveItem(newItem);
+    setItems(prev => [...prev, saved]);
+  };
+
+  const handleCascadeSave = async () => {
+    if (!cascadeDialog) return;
+    const nextPeriod = getNextPeriod(cascadeDialog.parentPeriod);
+    if (!nextPeriod) return;
+
+    const areaId = cascadeDialog.area?.id || null;
+    const promises: Promise<void>[] = [];
+
+    // Save all non-empty cascade texts
+    const allNextPeriods = PERIOD_ORDER.slice(PERIOD_ORDER.indexOf(nextPeriod));
+    for (const period of allNextPeriods) {
+      const count = period === "quarterly" ? 4 : period === "monthly" ? 3 : 3;
+      for (let i = 0; i < count; i++) {
+        const key = `cascade-${period}-${i}`;
+        const text = cascadeTexts[key]?.trim();
+        if (text) {
+          let q: number | undefined;
+          let m: number | undefined;
+          if (period === "quarterly") q = i + 1;
+          if (period === "monthly") m = i + 1;
+          promises.push(addCascadeGoal(period, text, areaId, q, m));
+        }
+      }
+    }
+
+    await Promise.all(promises);
+    if (promises.length > 0) {
+      toast.success(`${promises.length} sub-goals created! 🎯`);
+    }
+
+    // Expand relevant sections
+    const sectionsToExpand = new Set(expandedSections);
+    for (const period of allNextPeriods) {
+      sectionsToExpand.add(`${period}-${selectedYear}`);
+    }
+    setExpandedSections(sectionsToExpand);
+
+    setCascadeDialog(null);
+    setCascadeTexts({});
   };
 
   const startEdit = (item: PlanItem) => {
@@ -325,7 +419,6 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
   const deleteArea = async (areaId: string) => {
     await supabase.from("goal_areas" as any).delete().eq("id", areaId);
     setAreas(prev => prev.filter(a => a.id !== areaId));
-    // Clear area_id from items
     setItems(prev => prev.map(item => {
       if (item.areaId === areaId) {
         const updated = { ...item, areaId: null };
@@ -399,7 +492,7 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
                 {item.title}
                 {item.areaId && areas.find(a => a.id === item.areaId) && (
                   <span className="ml-2 text-[10px] text-muted-foreground">
-                    {areas.find(a => a.id === item.areaId)!.icon}
+                    {areas.find(a => a.id === item.areaId)!.icon} {areas.find(a => a.id === item.areaId)!.name}
                   </span>
                 )}
               </span>
@@ -412,29 +505,19 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
             {editingId !== item.id && (
               <div className="flex items-center gap-0.5">
                 {!item.locked && (
-                  <button
-                    onClick={() => startEdit(item)}
-                    className="p-1 text-muted-foreground hover:text-foreground transition-colors"
-                    title="Edit"
-                  >
+                  <button onClick={() => startEdit(item)} className="p-1 text-muted-foreground hover:text-foreground transition-colors" title="Edit">
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
                 )}
                 <button
                   onClick={() => item.id && toggleLock(item.id)}
-                  className={cn(
-                    "p-1 rounded-md transition-colors",
-                    item.locked ? "text-primary hover:text-foreground" : "text-muted-foreground hover:text-foreground"
-                  )}
+                  className={cn("p-1 rounded-md transition-colors", item.locked ? "text-primary hover:text-foreground" : "text-muted-foreground hover:text-foreground")}
                   title={item.locked ? "Unlock" : "Lock"}
                 >
                   <Lock className="w-3.5 h-3.5" />
                 </button>
                 {!item.locked && (
-                  <button
-                    onClick={() => item.id && deleteConfirm.requestDelete(item.id)}
-                    className="p-1 text-muted-foreground hover:text-destructive transition-colors"
-                  >
+                  <button onClick={() => item.id && deleteConfirm.requestDelete(item.id)} className="p-1 text-muted-foreground hover:text-destructive transition-colors">
                     <X className="w-3.5 h-3.5" />
                   </button>
                 )}
@@ -490,6 +573,43 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
     );
   };
 
+  const renderWithAreas = (periodType: PlanItem["periodType"], quarter?: number, month?: number) => {
+    const uncategorized = getItems(periodType, quarter, month).filter(i => !i.areaId);
+    return (
+      <div className="space-y-4">
+        {/* Render by area filter or all */}
+        {selectedAreaFilter ? (
+          <div>{renderItemList(periodType, quarter, month, selectedAreaFilter)}</div>
+        ) : (
+          <div className="space-y-4">
+            {/* Uncategorized goals */}
+            {(uncategorized.length > 0 || areas.length === 0) && (
+              <div>
+                {areas.length > 0 && <p className="text-[10px] text-muted-foreground mb-1 font-medium uppercase tracking-wider">General</p>}
+                {renderItemList(periodType, quarter, month, null)}
+              </div>
+            )}
+            {/* Each area */}
+            {areas.map(area => {
+              const areaItems = getItems(periodType, quarter, month).filter(i => i.areaId === area.id);
+              return (
+                <div key={area.id}>
+                  <div className="flex items-center gap-2 mb-1">
+                    <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider flex items-center gap-1">
+                      {area.icon} {area.name}
+                    </p>
+                    <span className="text-[9px] text-muted-foreground">({areaItems.length})</span>
+                  </div>
+                  {renderItemList(periodType, quarter, month, area.id)}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderSection = (
     key: string,
     emoji: string,
@@ -503,10 +623,7 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
     const colors = PERIOD_COLORS[periodType];
     return (
       <div key={key} className="space-y-2">
-        <button
-          onClick={() => toggleSection(key)}
-          className="flex items-center gap-2 w-full text-left"
-        >
+        <button onClick={() => toggleSection(key)} className="flex items-center gap-2 w-full text-left">
           {isOpen ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
           <h3 className={cn("text-sm font-semibold flex items-center gap-2", colors.text)}>
             {emoji} {label}
@@ -515,128 +632,81 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
         </button>
         {isOpen && (
           <div className="ml-6">
-            {periodType === "yearly" ? renderYearlyWithAreas(quarter, month) : renderItemList(periodType, quarter, month)}
+            {renderWithAreas(periodType, quarter, month)}
           </div>
         )}
       </div>
     );
   };
 
-  const renderYearlyWithAreas = (quarter?: number, month?: number) => {
-    const uncategorized = getItems("yearly", quarter, month).filter(i => !i.areaId);
+  // Cascade flow dialog
+  const renderCascadeDialog = () => {
+    if (!cascadeDialog) return null;
+    const { parentGoal, parentPeriod, area } = cascadeDialog;
+    const nextPeriod = getNextPeriod(parentPeriod);
+    if (!nextPeriod) return null;
+
+    const remainingPeriods = PERIOD_ORDER.slice(PERIOD_ORDER.indexOf(nextPeriod));
+    const periodHints: Record<string, string[]> = {
+      quarterly: ["Q1 milestone", "Q2 milestone", "Q3 milestone", "Q4 milestone"],
+      monthly: ["Month 1 step", "Month 2 step", "Month 3 step"],
+      weekly: ["This week's action", "Next week's action", "Week 3 action"],
+      daily: ["Today's habit", "Morning routine", "Evening check-in"],
+    };
+
     return (
-      <div className="space-y-4">
-        {/* Area filter chips */}
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setSelectedAreaFilter(null)}
-            className={cn(
-              "px-3 py-1 rounded-full text-xs font-medium border transition-all",
-              !selectedAreaFilter ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-400" : "bg-muted border-border text-muted-foreground hover:text-foreground"
-            )}
-          >
-            All
-          </button>
-          {areas.map(area => (
-            <button
-              key={area.id}
-              onClick={() => setSelectedAreaFilter(selectedAreaFilter === area.id ? null : area.id)}
-              className={cn(
-                "px-3 py-1 rounded-full text-xs font-medium border transition-all flex items-center gap-1",
-                selectedAreaFilter === area.id ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-400" : "bg-muted border-border text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {area.icon} {area.name}
-            </button>
-          ))}
-          <button
-            onClick={() => setShowAreaCreator(true)}
-            className="px-3 py-1 rounded-full text-xs font-medium border border-dashed border-border text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-all flex items-center gap-1"
-          >
-            <Plus className="w-3 h-3" /> Area
-          </button>
-        </div>
-
-        {/* Area creator */}
-        {showAreaCreator && (
-          <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 space-y-3">
-            <p className="text-xs font-medium text-foreground">Create Goal Area</p>
-            {/* Presets */}
-            <div className="flex flex-wrap gap-1.5">
-              {AREA_PRESETS.filter(p => !areas.some(a => a.name === p.name)).map(preset => (
-                <button
-                  key={preset.name}
-                  onClick={() => addArea(preset.name, preset.icon)}
-                  className="px-2 py-1 rounded-md text-[11px] border border-border bg-muted text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-all flex items-center gap-1"
-                >
-                  {preset.icon} {preset.name}
-                </button>
-              ))}
-            </div>
-            {/* Custom */}
-            <div className="flex gap-2 items-center">
-              <Input
-                placeholder="Custom area name..."
-                value={newAreaName}
-                onChange={e => setNewAreaName(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && newAreaName.trim() && addArea(newAreaName, newAreaIcon)}
-                className="bg-muted border-border text-sm flex-1"
-              />
-              <Input
-                value={newAreaIcon}
-                onChange={e => setNewAreaIcon(e.target.value)}
-                className="bg-muted border-border text-sm w-14 text-center"
-                maxLength={2}
-              />
-              <Button size="sm" variant="outline" disabled={!newAreaName.trim()} onClick={() => addArea(newAreaName, newAreaIcon)}>
-                <Plus className="w-4 h-4" />
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setShowAreaCreator(false)}>
-                <X className="w-4 h-4" />
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {/* Render by area or all */}
-        {selectedAreaFilter ? (
-          <div>
-            {renderItemList("yearly", quarter, month, selectedAreaFilter)}
-          </div>
-        ) : (
+      <Dialog open={!!cascadeDialog} onOpenChange={(v) => { if (!v) { setCascadeDialog(null); setCascadeTexts({}); } }}>
+        <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-emerald-400" />
+              Break It Down
+            </DialogTitle>
+          </DialogHeader>
           <div className="space-y-4">
-            {/* Uncategorized goals */}
-            {(uncategorized.length > 0 || areas.length === 0) && (
-              <div>
-                {areas.length > 0 && <p className="text-[10px] text-muted-foreground mb-1 font-medium uppercase tracking-wider">General</p>}
-                {renderItemList("yearly", quarter, month, null)}
-              </div>
-            )}
-            {/* Each area */}
-            {areas.map(area => {
-              const areaItems = getItems("yearly", quarter, month).filter(i => i.areaId === area.id);
+            <div className="rounded-lg bg-muted/50 border border-border p-3">
+              <p className="text-xs text-muted-foreground mb-1">{PERIOD_LABELS[parentPeriod]} Goal {area ? `• ${area.icon} ${area.name}` : ""}</p>
+              <p className="text-sm font-medium">{parentGoal}</p>
+            </div>
+
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <ArrowDown className="w-4 h-4" />
+              <p className="text-xs">How will you achieve this? Break it into smaller steps:</p>
+            </div>
+
+            {remainingPeriods.map(period => {
+              const colors = PERIOD_COLORS[period];
+              const hints = periodHints[period] || ["Step 1", "Step 2", "Step 3"];
+              const count = period === "quarterly" ? 4 : 3;
               return (
-                <div key={area.id}>
-                  <div className="flex items-center gap-2 mb-1">
-                    <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider flex items-center gap-1">
-                      {area.icon} {area.name}
-                    </p>
-                    <span className="text-[9px] text-muted-foreground">({areaItems.length})</span>
-                    <button
-                      onClick={() => deleteConfirm.requestDelete(`area-${area.id}`)}
-                      className="p-0.5 text-muted-foreground hover:text-destructive transition-colors ml-auto"
-                      title="Delete area"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                  {renderItemList("yearly", quarter, month, area.id)}
+                <div key={period} className={cn("rounded-lg border p-3 space-y-2", colors.border, colors.bg)}>
+                  <p className={cn("text-xs font-semibold", colors.text)}>
+                    {PERIOD_LABELS[period]} Goals
+                  </p>
+                  {Array.from({ length: count }, (_, i) => (
+                    <Input
+                      key={`${period}-${i}`}
+                      placeholder={hints[i] || `${PERIOD_LABELS[period]} goal ${i + 1}...`}
+                      value={cascadeTexts[`cascade-${period}-${i}`] || ""}
+                      onChange={e => setCascadeTexts(prev => ({ ...prev, [`cascade-${period}-${i}`]: e.target.value }))}
+                      className="bg-background/50 border-border text-sm h-8"
+                    />
+                  ))}
                 </div>
               );
             })}
+
+            <div className="flex gap-2">
+              <Button className="flex-1 gap-2" onClick={handleCascadeSave}>
+                <Check className="w-4 h-4" /> Save Sub-Goals
+              </Button>
+              <Button variant="outline" onClick={() => { setCascadeDialog(null); setCascadeTexts({}); }}>
+                Skip
+              </Button>
+            </div>
           </div>
-        )}
-      </div>
+        </DialogContent>
+      </Dialog>
     );
   };
 
@@ -661,13 +731,7 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
             <div className="flex items-center gap-3">
               <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
                 <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className={cn(
-                      "w-[260px] justify-start text-left font-normal",
-                      !startDate && "text-muted-foreground"
-                    )}
-                  >
+                  <Button variant="outline" className={cn("w-[260px] justify-start text-left font-normal", !startDate && "text-muted-foreground")}>
                     <CalendarIcon className="mr-2 h-4 w-4" />
                     {startDate ? format(startDate, "PPP") : <span>Pick a start date...</span>}
                   </Button>
@@ -676,12 +740,7 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
                   <Calendar
                     mode="single"
                     selected={startDate || undefined}
-                    onSelect={(d) => {
-                      if (d) {
-                        saveStartDate(d);
-                        setStartDateOpen(false);
-                      }
-                    }}
+                    onSelect={(d) => { if (d) { saveStartDate(d); setStartDateOpen(false); } }}
                     captionLayout="dropdown-buttons"
                     fromYear={2020}
                     toYear={2040}
@@ -708,24 +767,67 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
             <label className="text-sm font-medium text-foreground">🗓️ How many years do you want to plan for?</label>
             <div className="flex gap-2 flex-wrap">
               {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => {
-                    setPlanYears(n);
-                    if (selectedYear > n) setSelectedYear(1);
-                  }}
-                  className={cn(
-                    "w-10 h-10 rounded-lg text-sm font-bold border transition-all",
-                    planYears === n
-                      ? "bg-primary/10 border-primary text-primary"
-                      : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                <button key={n} type="button" onClick={() => { setPlanYears(n); if (selectedYear > n) setSelectedYear(1); }}
+                  className={cn("w-10 h-10 rounded-lg text-sm font-bold border transition-all",
+                    planYears === n ? "bg-primary/10 border-primary text-primary" : "bg-muted border-border text-muted-foreground hover:text-foreground"
                   )}
-                >
-                  {n}
-                </button>
+                >{n}</button>
               ))}
             </div>
+          </div>
+
+          {/* Goal Areas - Top Level */}
+          <div className="space-y-3">
+            <label className="text-sm font-medium text-foreground">🏷️ Goal Areas</label>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => setSelectedAreaFilter(null)}
+                className={cn("px-3 py-1 rounded-full text-xs font-medium border transition-all",
+                  !selectedAreaFilter ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-400" : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                )}
+              >All</button>
+              {areas.map(area => (
+                <button key={area.id} onClick={() => setSelectedAreaFilter(selectedAreaFilter === area.id ? null : area.id)}
+                  className={cn("px-3 py-1 rounded-full text-xs font-medium border transition-all flex items-center gap-1",
+                    selectedAreaFilter === area.id ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-400" : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                  )}
+                >{area.icon} {area.name}
+                  <button onClick={(e) => { e.stopPropagation(); deleteConfirm.requestDelete(`area-${area.id}`); }}
+                    className="ml-1 p-0.5 hover:text-destructive transition-colors"><X className="w-2.5 h-2.5" /></button>
+                </button>
+              ))}
+              <button onClick={() => setShowAreaCreator(true)}
+                className="px-3 py-1 rounded-full text-xs font-medium border border-dashed border-border text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-all flex items-center gap-1">
+                <Plus className="w-3 h-3" /> Area
+              </button>
+            </div>
+
+            {showAreaCreator && (
+              <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 space-y-3">
+                <p className="text-xs font-medium text-foreground">Create Goal Area</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {AREA_PRESETS.filter(p => !areas.some(a => a.name === p.name)).map(preset => (
+                    <button key={preset.name} onClick={() => addArea(preset.name, preset.icon)}
+                      className="px-2 py-1 rounded-md text-[11px] border border-border bg-muted text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-all flex items-center gap-1">
+                      {preset.icon} {preset.name}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex gap-2 items-center">
+                  <Input placeholder="Custom area name..." value={newAreaName} onChange={e => setNewAreaName(e.target.value)}
+                    onKeyDown={e => e.key === "Enter" && newAreaName.trim() && addArea(newAreaName, newAreaIcon)}
+                    className="bg-muted border-border text-sm flex-1" />
+                  <Input value={newAreaIcon} onChange={e => setNewAreaIcon(e.target.value)}
+                    className="bg-muted border-border text-sm w-14 text-center" maxLength={2} />
+                  <Button size="sm" variant="outline" disabled={!newAreaName.trim()} onClick={() => addArea(newAreaName, newAreaIcon)}>
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setShowAreaCreator(false)}>
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Year Tabs */}
@@ -737,15 +839,9 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
                 const completedCount = yearItems.filter(i => i.completed).length;
                 const yearRange = getYearDateRange(yr - 1, startDate);
                 return (
-                  <button
-                    key={yr}
-                    type="button"
-                    onClick={() => setSelectedYear(yr)}
-                    className={cn(
-                      "px-4 py-2 rounded-lg text-sm font-semibold border transition-all relative",
-                      selectedYear === yr
-                        ? "bg-emerald-500/10 border-emerald-500 text-emerald-400"
-                        : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                  <button key={yr} type="button" onClick={() => setSelectedYear(yr)}
+                    className={cn("px-4 py-2 rounded-lg text-sm font-semibold border transition-all relative",
+                      selectedYear === yr ? "bg-emerald-500/10 border-emerald-500 text-emerald-400" : "bg-muted border-border text-muted-foreground hover:text-foreground"
                     )}
                     title={yearRange}
                   >
@@ -777,44 +873,21 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
 
             {/* Quarterly Breakdown */}
             <div className="space-y-3 pt-2 border-t border-emerald-500/10">
-              <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                📊 Quarterly Breakdown
-              </h3>
+              <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">📊 Quarterly Breakdown</h3>
               {[1, 2, 3, 4].map(q => {
                 const yearOffset = selectedYear - 1;
                 const quarterOffset = yearOffset * 4 + (q - 1);
-                const quarterLabel = startDate
-                  ? getQuarterLabel(quarterOffset, startDate)
-                  : QUARTER_LABELS_DEFAULT[q - 1];
+                const quarterLabel = startDate ? getQuarterLabel(quarterOffset, startDate) : QUARTER_LABELS_DEFAULT[q - 1];
                 return (
                   <div key={q} className="space-y-2">
-                    {renderSection(
-                      `q${q}-${selectedYear}`,
-                      "📆",
-                      quarterLabel,
-                      "quarterly",
-                      "3-month milestones",
-                      q
-                    )}
-
-                    {/* Monthly within quarter */}
+                    {renderSection(`q${q}-${selectedYear}`, "📆", quarterLabel, "quarterly", "3-month milestones", q)}
                     {expandedSections.has(`q${q}-${selectedYear}`) && (
                       <div className="ml-6 space-y-2 pt-1">
                         {[1, 2, 3].map(m => {
                           const actualMonth = (q - 1) * 3 + m;
                           const totalMonthOffset = (selectedYear - 1) * 12 + actualMonth - 1;
-                          const monthLabel = startDate
-                            ? getMonthLabel(totalMonthOffset, startDate)
-                            : `${MONTH_NAMES[actualMonth - 1]} (Month ${actualMonth})`;
-                          return renderSection(
-                            `m${actualMonth}-${selectedYear}`,
-                            "🗓️",
-                            monthLabel,
-                            "monthly",
-                            "What's the #1 focus?",
-                            q,
-                            actualMonth
-                          );
+                          const monthLabel = startDate ? getMonthLabel(totalMonthOffset, startDate) : `${MONTH_NAMES[actualMonth - 1]} (Month ${actualMonth})`;
+                          return renderSection(`m${actualMonth}-${selectedYear}`, "🗓️", monthLabel, "monthly", "What's the #1 focus?", q, actualMonth);
                         })}
                       </div>
                     )}
@@ -857,6 +930,7 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
         description="Are you sure? This action cannot be undone."
       />
       <GoalCelebration level={celebrationLevel} onComplete={clearCelebration} />
+      {renderCascadeDialog()}
     </Card>
   );
 };
