@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Flame, Lock, HeartPulse, LayoutDashboard, PieChart, CalendarClock, Snowflake, Plus, CheckCircle2, Shield } from "lucide-react";
 import { useUserRole } from "@/hooks/useUserRole";
 import NotificationBell from "@/components/NotificationBell";
@@ -397,13 +398,13 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
           )}
         </div>
         {!collapsed && isAdmin && (
-          <a
-            href="/admin"
+          <Link
+            to="/admin"
             className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-primary hover:bg-primary/10 transition-colors font-medium"
           >
             <Shield className="w-4 h-4 shrink-0" />
             Admin Dashboard
-          </a>
+          </Link>
         )}
         <button
           onClick={signOut}
