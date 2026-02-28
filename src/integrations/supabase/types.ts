@@ -732,6 +732,57 @@ export type Database = {
         }
         Relationships: []
       }
+      goal_plan_items: {
+        Row: {
+          completed: boolean
+          completed_at: string | null
+          created_at: string
+          id: string
+          locked: boolean
+          month_number: number | null
+          period_type: string
+          plan_years: number
+          quarter_number: number | null
+          target_date: string | null
+          title: string
+          updated_at: string
+          user_id: string
+          year_number: number
+        }
+        Insert: {
+          completed?: boolean
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          locked?: boolean
+          month_number?: number | null
+          period_type?: string
+          plan_years?: number
+          quarter_number?: number | null
+          target_date?: string | null
+          title?: string
+          updated_at?: string
+          user_id: string
+          year_number?: number
+        }
+        Update: {
+          completed?: boolean
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          locked?: boolean
+          month_number?: number | null
+          period_type?: string
+          plan_years?: number
+          quarter_number?: number | null
+          target_date?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+          year_number?: number
+        }
+        Relationships: []
+      }
       goal_reminders: {
         Row: {
           created_at: string
