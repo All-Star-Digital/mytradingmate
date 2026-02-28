@@ -201,27 +201,27 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
       setWeeklyItems(prev => [...prev, item]);
       setNewWeeklyItem("");
       if (!weeklySetAt) setWeeklySetAt(new Date().toISOString());
-      // Create recurring reminder every 2 days
+      // Create recurring reminder every 8 hours until completed
       if (user) {
-        const remindAt = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+        const remindAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
         await supabase.from("goal_reminders" as any).insert({
           user_id: user.id, reminder_type: "weekly", remind_at: remindAt.toISOString(),
           message: `📋 Weekly goal reminder: "${text.trim().substring(0, 60)}"`,
-          is_recurring: true, recurrence_interval_days: 2, source_id: `weekly_${item.id}`,
+          is_recurring: true, recurrence_interval_hours: 8, source_id: `weekly_${item.id}`,
         });
       }
     } else {
       setDailyItems(prev => [...prev, item]);
       setNewDailyItem("");
       if (!dailySetAt) setDailySetAt(new Date().toISOString());
-      // Create daily recurring reminder until completed
+      // Create multi-daily recurring reminder until completed (every 4 hours)
       if (user) {
-        const remindAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+        const remindAt = new Date(Date.now() + 4 * 60 * 60 * 1000);
         await supabase.from("goal_reminders" as any).insert([
           {
             user_id: user.id, reminder_type: "daily", remind_at: remindAt.toISOString(),
             message: `⚡ Daily action not yet completed: "${text.trim().substring(0, 60)}"`,
-            is_recurring: true, recurrence_interval_days: 1, source_id: `daily_${item.id}`,
+            is_recurring: true, recurrence_interval_hours: 4, source_id: `daily_${item.id}`,
           },
           {
             user_id: user.id, reminder_type: "daily_tomorrow", remind_at: remindAt.toISOString(),
@@ -234,13 +234,15 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
     toast.success("Action item added ✅");
   };
 
-  const toggleItem = (type: "weekly" | "daily", id: string) => {
+  const toggleItem = async (type: "weekly" | "daily", id: string) => {
     const setter = type === "weekly" ? setWeeklyItems : setDailyItems;
+    let wasCompleting = false;
     setter(prev => {
+      const item = prev.find(i => i.id === id);
+      wasCompleting = item ? !item.completed : false;
       const updated = prev.map(item =>
         item.id === id ? { ...item, completed: !item.completed, completedAt: !item.completed ? new Date().toISOString() : undefined } : item
       );
-      // Check if all items now complete
       const allDone = updated.length > 0 && updated.every(i => i.completed);
       if (allDone) {
         const todayStr = format(new Date(), "yyyy-MM-dd");
@@ -254,6 +256,19 @@ const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
       }
       return updated;
     });
+    // Cancel recurring reminders when confirmed complete
+    if (wasCompleting && user) {
+      const sourcePatterns = type === "daily" 
+        ? [`daily_${id}`, `tomorrow_${id}`] 
+        : [`weekly_${id}`];
+      for (const src of sourcePatterns) {
+        await supabase.from("goal_reminders" as any)
+          .update({ is_sent: true, is_recurring: false } as any)
+          .eq("user_id", user.id)
+          .eq("source_id", src)
+          .eq("is_sent", false);
+      }
+    }
   };
 
   const checklistDeleteConfirm = useDeleteConfirm();

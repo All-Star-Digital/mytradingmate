@@ -13,7 +13,6 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // Only allow service-role or cron invocations
     const authHeader = req.headers.get("Authorization");
     const token = authHeader?.replace("Bearer ", "") || "";
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -25,7 +24,6 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Use service role for DB operations
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       serviceRoleKey
@@ -33,7 +31,6 @@ Deno.serve(async (req) => {
 
     const now = new Date().toISOString();
 
-    // Get all due reminders that haven't been sent
     const { data: reminders, error } = await supabase
       .from("goal_reminders")
       .select("*")
@@ -51,12 +48,11 @@ Deno.serve(async (req) => {
     let sent = 0;
 
     for (const reminder of reminders) {
-      // Create in-app notification
       const { error: notifError } = await supabase
         .from("notifications")
         .insert({
           user_id: reminder.user_id,
-          title: reminder.reminder_type === "daily" ? "⚡ Daily Action Reminder" 
+          title: reminder.reminder_type === "daily" ? "⚡ Action Required" 
             : reminder.reminder_type === "weekly" ? "📋 Weekly Goal Reminder"
             : reminder.reminder_type === "daily_tomorrow" ? "🌅 Plan Tomorrow's Actions"
             : reminder.reminder_type === "monthly_14d" ? "📅 Monthly Goal Check-in"
@@ -70,31 +66,39 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      // Mark as sent
+      // Mark current reminder as sent
       await supabase
         .from("goal_reminders")
         .update({ is_sent: true })
         .eq("id", reminder.id);
 
-      // If recurring, create next reminder
-      if (reminder.is_recurring && reminder.recurrence_interval_days) {
-        const nextRemindAt = new Date(
-          new Date(reminder.remind_at).getTime() + 
-          reminder.recurrence_interval_days * 24 * 60 * 60 * 1000
-        ).toISOString();
+      // If recurring, create next reminder using hours or days
+      if (reminder.is_recurring) {
+        const intervalMs = reminder.recurrence_interval_hours
+          ? reminder.recurrence_interval_hours * 60 * 60 * 1000
+          : reminder.recurrence_interval_days
+            ? reminder.recurrence_interval_days * 24 * 60 * 60 * 1000
+            : null;
 
-        await supabase
-          .from("goal_reminders")
-          .insert({
-            user_id: reminder.user_id,
-            reminder_type: reminder.reminder_type,
-            remind_at: nextRemindAt,
-            message: reminder.message,
-            is_sent: false,
-            is_recurring: true,
-            recurrence_interval_days: reminder.recurrence_interval_days,
-            source_id: reminder.source_id,
-          });
+        if (intervalMs) {
+          const nextRemindAt = new Date(
+            new Date(reminder.remind_at).getTime() + intervalMs
+          ).toISOString();
+
+          await supabase
+            .from("goal_reminders")
+            .insert({
+              user_id: reminder.user_id,
+              reminder_type: reminder.reminder_type,
+              remind_at: nextRemindAt,
+              message: reminder.message,
+              is_sent: false,
+              is_recurring: true,
+              recurrence_interval_days: reminder.recurrence_interval_days,
+              recurrence_interval_hours: reminder.recurrence_interval_hours,
+              source_id: reminder.source_id,
+            });
+        }
       }
 
       sent++;

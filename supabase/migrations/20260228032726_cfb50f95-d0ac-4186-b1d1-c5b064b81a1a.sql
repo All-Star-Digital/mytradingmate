@@ -1,0 +1,1 @@
+ALTER TABLE public.goal_reminders ADD COLUMN IF NOT EXISTS recurrence_interval_hours integer DEFAULT NULL;
