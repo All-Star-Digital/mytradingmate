@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, Check, CheckCheck, ChevronDown, ChevronRight, Lock, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { CalendarIcon, Check, CheckCheck, ChevronDown, ChevronRight, FolderPlus, Lock, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import { format, addMonths, addYears } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,15 @@ interface PlanItem {
   completedAt?: string;
   locked: boolean;
   targetDate?: string;
+  areaId?: string | null;
+}
+
+interface GoalArea {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+  sortOrder: number;
 }
 
 interface GoalPlanSectionProps {
@@ -41,6 +51,17 @@ const PERIOD_COLORS: Record<string, { border: string; bg: string; text: string; 
 };
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const AREA_PRESETS = [
+  { name: "Mental Health", icon: "🧠", color: "purple" },
+  { name: "Physical Health", icon: "💪", color: "red" },
+  { name: "Relationships", icon: "❤️", color: "pink" },
+  { name: "Career", icon: "💼", color: "blue" },
+  { name: "Finance", icon: "💰", color: "green" },
+  { name: "Education", icon: "📚", color: "amber" },
+  { name: "Spiritual", icon: "🙏", color: "indigo" },
+  { name: "Creative", icon: "🎨", color: "orange" },
+];
 
 const getQuarterLabel = (quarterIndex: number, startDate: Date | null) => {
   if (!startDate) return QUARTER_LABELS_DEFAULT[quarterIndex];
@@ -79,11 +100,22 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
   const clearCelebration = useCallback(() => setCelebrationLevel(null), []);
   const deleteConfirm = useDeleteConfirm();
 
+  // Edit state
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editText, setEditText] = useState("");
+
+  // Goal areas
+  const [areas, setAreas] = useState<GoalArea[]>([]);
+  const [showAreaCreator, setShowAreaCreator] = useState(false);
+  const [newAreaName, setNewAreaName] = useState("");
+  const [newAreaIcon, setNewAreaIcon] = useState("🎯");
+  const [selectedAreaFilter, setSelectedAreaFilter] = useState<string | null>(null);
+  const [addingToArea, setAddingToArea] = useState<string | null>(null);
+
   // Load from DB
   useEffect(() => {
     if (!userId) return;
     const load = async () => {
-      // Load plan items
       const { data } = await supabase
         .from("goal_plan_items" as any)
         .select("*")
@@ -103,9 +135,9 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
           completedAt: r.completed_at,
           locked: r.locked,
           targetDate: r.target_date,
+          areaId: r.area_id,
         })));
       }
-      // Load start date from goal_settings
       const { data: settings } = await supabase
         .from("goal_settings")
         .select("plan_start_date")
@@ -113,6 +145,17 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
         .maybeSingle();
       if (settings?.plan_start_date) {
         setStartDate(new Date(settings.plan_start_date + "T00:00:00"));
+      }
+      // Load areas
+      const { data: areasData } = await supabase
+        .from("goal_areas" as any)
+        .select("*")
+        .eq("user_id", userId)
+        .order("sort_order", { ascending: true });
+      if (areasData) {
+        setAreas((areasData as any[]).map((a: any) => ({
+          id: a.id, name: a.name, icon: a.icon, color: a.color, sortOrder: a.sort_order,
+        })));
       }
       setLoaded(true);
     };
@@ -149,6 +192,7 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
       locked: item.locked,
       target_date: item.targetDate || null,
       updated_at: new Date().toISOString(),
+      area_id: item.areaId || null,
     };
     if (item.id) {
       await supabase.from("goal_plan_items" as any).update(payload).eq("id", item.id);
@@ -159,8 +203,8 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
     return item;
   };
 
-  const addItem = async (periodType: PlanItem["periodType"], quarterNumber?: number, monthNumber?: number) => {
-    const key = `${selectedYear}-${periodType}-${quarterNumber || ""}-${monthNumber || ""}`;
+  const addItem = async (periodType: PlanItem["periodType"], quarterNumber?: number, monthNumber?: number, areaId?: string | null) => {
+    const key = `${selectedYear}-${periodType}-${quarterNumber || ""}-${monthNumber || ""}-${areaId || ""}`;
     const text = (newItemTexts[key] || "").trim();
     if (!text) return;
 
@@ -172,11 +216,37 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
       title: text,
       completed: false,
       locked: false,
+      areaId: areaId || null,
     };
     const saved = await saveItem(newItem);
     setItems(prev => [...prev, saved]);
     setNewItemTexts(prev => ({ ...prev, [key]: "" }));
     toast.success("Goal added ✅");
+  };
+
+  const startEdit = (item: PlanItem) => {
+    if (item.locked) return;
+    setEditingId(item.id || null);
+    setEditText(item.title);
+  };
+
+  const saveEdit = async (id: string) => {
+    const trimmed = editText.trim();
+    if (!trimmed) return;
+    setItems(prev => prev.map(item => {
+      if (item.id !== id) return item;
+      const updated = { ...item, title: trimmed };
+      saveItem(updated);
+      return updated;
+    }));
+    setEditingId(null);
+    setEditText("");
+    toast.success("Goal updated ✏️");
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditText("");
   };
 
   const toggleComplete = async (id: string) => {
@@ -232,6 +302,42 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
     toast.success(allCompleted ? "All goals uncompleted" : "All goals completed! 🎉");
   };
 
+  // Goal Areas CRUD
+  const addArea = async (name: string, icon: string) => {
+    if (!name.trim()) return;
+    const { data } = await supabase.from("goal_areas" as any).insert({
+      user_id: userId,
+      name: name.trim(),
+      icon,
+      color: "emerald",
+      sort_order: areas.length,
+    }).select("*").single();
+    if (data) {
+      const a = data as any;
+      setAreas(prev => [...prev, { id: a.id, name: a.name, icon: a.icon, color: a.color, sortOrder: a.sort_order }]);
+      toast.success(`"${name}" area created 🎯`);
+    }
+    setNewAreaName("");
+    setNewAreaIcon("🎯");
+    setShowAreaCreator(false);
+  };
+
+  const deleteArea = async (areaId: string) => {
+    await supabase.from("goal_areas" as any).delete().eq("id", areaId);
+    setAreas(prev => prev.filter(a => a.id !== areaId));
+    // Clear area_id from items
+    setItems(prev => prev.map(item => {
+      if (item.areaId === areaId) {
+        const updated = { ...item, areaId: null };
+        saveItem(updated);
+        return updated;
+      }
+      return item;
+    }));
+    if (selectedAreaFilter === areaId) setSelectedAreaFilter(null);
+    toast.success("Area removed");
+  };
+
   const toggleSection = (key: string) => {
     setExpandedSections(prev => {
       const next = new Set(prev);
@@ -248,9 +354,12 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
       (month === undefined || i.monthNumber === month)
     );
 
-  const renderItemList = (periodType: PlanItem["periodType"], quarter?: number, month?: number) => {
-    const key = `${selectedYear}-${periodType}-${quarter || ""}-${month || ""}`;
-    const filtered = getItems(periodType, quarter, month);
+  const renderItemList = (periodType: PlanItem["periodType"], quarter?: number, month?: number, areaId?: string | null) => {
+    const key = `${selectedYear}-${periodType}-${quarter || ""}-${month || ""}-${areaId || ""}`;
+    let filtered = getItems(periodType, quarter, month);
+    if (areaId !== undefined) {
+      filtered = filtered.filter(i => (areaId ? i.areaId === areaId : !i.areaId));
+    }
     const colors = PERIOD_COLORS[periodType];
     const inputText = newItemTexts[key] || "";
 
@@ -267,34 +376,70 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
               disabled={item.locked}
               className={colors.checkbox}
             />
-            <span className={cn("flex-1 text-sm", item.completed && "line-through text-muted-foreground")}>
-              {item.title}
-            </span>
-            {item.completedAt && (
+            {editingId === item.id ? (
+              <div className="flex-1 flex items-center gap-2">
+                <Input
+                  value={editText}
+                  onChange={e => setEditText(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === "Enter" && editText.trim()) saveEdit(item.id!);
+                    if (e.key === "Escape") cancelEdit();
+                  }}
+                  className="bg-background border-primary/50 text-sm h-8"
+                  autoFocus
+                />
+                <button onClick={() => saveEdit(item.id!)} className="p-1 text-emerald-400 hover:text-emerald-300"><Save className="w-3.5 h-3.5" /></button>
+                <button onClick={cancelEdit} className="p-1 text-muted-foreground hover:text-foreground"><X className="w-3.5 h-3.5" /></button>
+              </div>
+            ) : (
+              <span
+                className={cn("flex-1 text-sm cursor-pointer hover:text-foreground transition-colors", item.completed && "line-through text-muted-foreground", item.locked && "cursor-default")}
+                onDoubleClick={() => startEdit(item)}
+              >
+                {item.title}
+                {item.areaId && areas.find(a => a.id === item.areaId) && (
+                  <span className="ml-2 text-[10px] text-muted-foreground">
+                    {areas.find(a => a.id === item.areaId)!.icon}
+                  </span>
+                )}
+              </span>
+            )}
+            {item.completedAt && editingId !== item.id && (
               <span className="text-[10px] text-muted-foreground whitespace-nowrap">
                 ✓ {format(new Date(item.completedAt), "dd MMM yyyy, h:mm a")}
               </span>
             )}
-            <div className="flex items-center gap-0.5">
-              <button
-                onClick={() => item.id && toggleLock(item.id)}
-                className={cn(
-                  "p-1 rounded-md transition-colors",
-                  item.locked ? "text-primary hover:text-foreground" : "text-muted-foreground hover:text-foreground"
+            {editingId !== item.id && (
+              <div className="flex items-center gap-0.5">
+                {!item.locked && (
+                  <button
+                    onClick={() => startEdit(item)}
+                    className="p-1 text-muted-foreground hover:text-foreground transition-colors"
+                    title="Edit"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
                 )}
-                title={item.locked ? "Unlock" : "Lock"}
-              >
-                <Lock className="w-3.5 h-3.5" />
-              </button>
-              {!item.locked && (
                 <button
-                  onClick={() => item.id && deleteConfirm.requestDelete(item.id)}
-                  className="p-1 text-muted-foreground hover:text-destructive transition-colors"
+                  onClick={() => item.id && toggleLock(item.id)}
+                  className={cn(
+                    "p-1 rounded-md transition-colors",
+                    item.locked ? "text-primary hover:text-foreground" : "text-muted-foreground hover:text-foreground"
+                  )}
+                  title={item.locked ? "Unlock" : "Lock"}
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <Lock className="w-3.5 h-3.5" />
                 </button>
-              )}
-            </div>
+                {!item.locked && (
+                  <button
+                    onClick={() => item.id && deleteConfirm.requestDelete(item.id)}
+                    className="p-1 text-muted-foreground hover:text-destructive transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         ))}
         <div className="flex gap-2">
@@ -302,14 +447,14 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
             placeholder={`Add ${periodType} goal...`}
             value={inputText}
             onChange={e => setNewItemTexts(prev => ({ ...prev, [key]: e.target.value }))}
-            onKeyDown={e => e.key === "Enter" && inputText.trim() && addItem(periodType, quarter, month)}
+            onKeyDown={e => e.key === "Enter" && inputText.trim() && addItem(periodType, quarter, month, areaId)}
             className="bg-muted border-border text-sm"
           />
           <Button
             size="sm"
             variant="outline"
             disabled={!inputText.trim()}
-            onClick={() => addItem(periodType, quarter, month)}
+            onClick={() => addItem(periodType, quarter, month, areaId)}
             className={`${colors.border} ${colors.text} hover:${colors.bg}`}
           >
             <Plus className="w-4 h-4" />
@@ -370,7 +515,125 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
         </button>
         {isOpen && (
           <div className="ml-6">
-            {renderItemList(periodType, quarter, month)}
+            {periodType === "yearly" && areas.length > 0 ? renderYearlyWithAreas(quarter, month) : renderItemList(periodType, quarter, month)}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderYearlyWithAreas = (quarter?: number, month?: number) => {
+    const uncategorized = getItems("yearly", quarter, month).filter(i => !i.areaId);
+    return (
+      <div className="space-y-4">
+        {/* Area filter chips */}
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setSelectedAreaFilter(null)}
+            className={cn(
+              "px-3 py-1 rounded-full text-xs font-medium border transition-all",
+              !selectedAreaFilter ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-400" : "bg-muted border-border text-muted-foreground hover:text-foreground"
+            )}
+          >
+            All
+          </button>
+          {areas.map(area => (
+            <button
+              key={area.id}
+              onClick={() => setSelectedAreaFilter(selectedAreaFilter === area.id ? null : area.id)}
+              className={cn(
+                "px-3 py-1 rounded-full text-xs font-medium border transition-all flex items-center gap-1",
+                selectedAreaFilter === area.id ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-400" : "bg-muted border-border text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {area.icon} {area.name}
+            </button>
+          ))}
+          <button
+            onClick={() => setShowAreaCreator(true)}
+            className="px-3 py-1 rounded-full text-xs font-medium border border-dashed border-border text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-all flex items-center gap-1"
+          >
+            <Plus className="w-3 h-3" /> Area
+          </button>
+        </div>
+
+        {/* Area creator */}
+        {showAreaCreator && (
+          <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 space-y-3">
+            <p className="text-xs font-medium text-foreground">Create Goal Area</p>
+            {/* Presets */}
+            <div className="flex flex-wrap gap-1.5">
+              {AREA_PRESETS.filter(p => !areas.some(a => a.name === p.name)).map(preset => (
+                <button
+                  key={preset.name}
+                  onClick={() => addArea(preset.name, preset.icon)}
+                  className="px-2 py-1 rounded-md text-[11px] border border-border bg-muted text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-all flex items-center gap-1"
+                >
+                  {preset.icon} {preset.name}
+                </button>
+              ))}
+            </div>
+            {/* Custom */}
+            <div className="flex gap-2 items-center">
+              <Input
+                placeholder="Custom area name..."
+                value={newAreaName}
+                onChange={e => setNewAreaName(e.target.value)}
+                onKeyDown={e => e.key === "Enter" && newAreaName.trim() && addArea(newAreaName, newAreaIcon)}
+                className="bg-muted border-border text-sm flex-1"
+              />
+              <Input
+                value={newAreaIcon}
+                onChange={e => setNewAreaIcon(e.target.value)}
+                className="bg-muted border-border text-sm w-14 text-center"
+                maxLength={2}
+              />
+              <Button size="sm" variant="outline" disabled={!newAreaName.trim()} onClick={() => addArea(newAreaName, newAreaIcon)}>
+                <Plus className="w-4 h-4" />
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setShowAreaCreator(false)}>
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Render by area or all */}
+        {selectedAreaFilter ? (
+          <div>
+            {renderItemList("yearly", quarter, month, selectedAreaFilter)}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {/* Uncategorized goals */}
+            {(uncategorized.length > 0 || areas.length === 0) && (
+              <div>
+                {areas.length > 0 && <p className="text-[10px] text-muted-foreground mb-1 font-medium uppercase tracking-wider">General</p>}
+                {renderItemList("yearly", quarter, month, null)}
+              </div>
+            )}
+            {/* Each area */}
+            {areas.map(area => {
+              const areaItems = getItems("yearly", quarter, month).filter(i => i.areaId === area.id);
+              return (
+                <div key={area.id}>
+                  <div className="flex items-center gap-2 mb-1">
+                    <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider flex items-center gap-1">
+                      {area.icon} {area.name}
+                    </p>
+                    <span className="text-[9px] text-muted-foreground">({areaItems.length})</span>
+                    <button
+                      onClick={() => deleteConfirm.requestDelete(`area-${area.id}`)}
+                      className="p-0.5 text-muted-foreground hover:text-destructive transition-colors ml-auto"
+                      title="Delete area"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                  {renderItemList("yearly", quarter, month, area.id)}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
@@ -583,9 +846,15 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
       <DeleteConfirmDialog
         open={deleteConfirm.isOpen}
         onOpenChange={() => deleteConfirm.cancelDelete()}
-        onConfirm={() => deleteConfirm.confirmDelete((id) => deleteItem(id))}
-        title="Remove Goal"
-        description="Are you sure you want to remove this goal? This action cannot be undone."
+        onConfirm={() => deleteConfirm.confirmDelete((id) => {
+          if (id.startsWith("area-")) {
+            deleteArea(id.replace("area-", ""));
+          } else {
+            deleteItem(id);
+          }
+        })}
+        title="Remove"
+        description="Are you sure? This action cannot be undone."
       />
       <GoalCelebration level={celebrationLevel} onComplete={clearCelebration} />
     </Card>
