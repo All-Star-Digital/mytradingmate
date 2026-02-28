@@ -1008,6 +1008,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string
+          billing_cycle: string
           created_at: string
           date_of_birth: string | null
           default_currency: string
@@ -1019,10 +1020,14 @@ export type Database = {
           last_password_changed_at: string
           notifications_enabled: boolean
           preferred_assets: string[]
+          subscription_expires_at: string | null
+          subscription_started_at: string | null
+          subscription_tier: string
           user_id: string
         }
         Insert: {
           avatar_url?: string
+          billing_cycle?: string
           created_at?: string
           date_of_birth?: string | null
           default_currency?: string
@@ -1034,10 +1039,14 @@ export type Database = {
           last_password_changed_at?: string
           notifications_enabled?: boolean
           preferred_assets?: string[]
+          subscription_expires_at?: string | null
+          subscription_started_at?: string | null
+          subscription_tier?: string
           user_id: string
         }
         Update: {
           avatar_url?: string
+          billing_cycle?: string
           created_at?: string
           date_of_birth?: string | null
           default_currency?: string
@@ -1049,6 +1058,9 @@ export type Database = {
           last_password_changed_at?: string
           notifications_enabled?: boolean
           preferred_assets?: string[]
+          subscription_expires_at?: string | null
+          subscription_started_at?: string | null
+          subscription_tier?: string
           user_id?: string
         }
         Relationships: []
