@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Flame, Lock, HeartPulse, LayoutDashboard, PieChart, CalendarClock, Snowflake, Plus, CheckCircle2 } from "lucide-react";
+import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Flame, Lock, HeartPulse, LayoutDashboard, PieChart, CalendarClock, Snowflake, Plus, CheckCircle2, Shield } from "lucide-react";
+import { useUserRole } from "@/hooks/useUserRole";
 import NotificationBell from "@/components/NotificationBell";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -34,6 +35,7 @@ interface SidebarProps {
 const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSelectAccount, onNewAccountSetup }: SidebarProps) => {
   const { user, signOut } = useAuth();
   const { avatarUrl, displayName: avatarDisplayName } = useAvatar();
+  const { isAdmin } = useUserRole();
 
   const getInitials = (name: string) => {
     if (!name) return "👤";
@@ -394,6 +396,15 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
             <span className="text-xs font-medium text-foreground truncate">{avatarDisplayName}</span>
           )}
         </div>
+        {!collapsed && isAdmin && (
+          <a
+            href="/admin"
+            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-primary hover:bg-primary/10 transition-colors font-medium"
+          >
+            <Shield className="w-4 h-4 shrink-0" />
+            Admin Dashboard
+          </a>
+        )}
         <button
           onClick={signOut}
           title={collapsed ? "Sign Out" : undefined}
