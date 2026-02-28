@@ -1,0 +1,1 @@
+ALTER TABLE public.goal_settings ADD COLUMN IF NOT EXISTS reminder_frequency_hours integer NOT NULL DEFAULT 4;
