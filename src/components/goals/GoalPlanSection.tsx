@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, ChevronDown, ChevronRight, Lock, Pencil, Plus, Trash2, X } from "lucide-react";
+import { CalendarIcon, Check, CheckCheck, ChevronDown, ChevronRight, Lock, Pencil, Plus, Trash2, X } from "lucide-react";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import { format, addMonths, addYears } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -200,6 +200,26 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
     toast.success("Goal removed");
   };
 
+  const completeAll = async (periodType: PlanItem["periodType"], quarter?: number, month?: number) => {
+    const filtered = getItems(periodType, quarter, month);
+    const allCompleted = filtered.every(i => i.completed);
+    const now = new Date().toISOString();
+    setItems(prev => prev.map(item => {
+      if (
+        item.yearNumber === selectedYear &&
+        item.periodType === periodType &&
+        (quarter === undefined || item.quarterNumber === quarter) &&
+        (month === undefined || item.monthNumber === month)
+      ) {
+        const updated = { ...item, completed: !allCompleted, completedAt: !allCompleted ? now : undefined };
+        saveItem(updated);
+        return updated;
+      }
+      return item;
+    }));
+    toast.success(allCompleted ? "All goals uncompleted" : "All goals completed! 🎉");
+  };
+
   const toggleSection = (key: string) => {
     setExpandedSections(prev => {
       const next = new Set(prev);
@@ -239,8 +259,8 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
               {item.title}
             </span>
             {item.completedAt && (
-              <span className="text-[10px] text-muted-foreground">
-                ✓ {format(new Date(item.completedAt), "dd MMM")}
+              <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                ✓ {format(new Date(item.completedAt), "dd MMM yyyy, h:mm a")}
               </span>
             )}
             <div className="flex items-center gap-0.5">
@@ -294,6 +314,19 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
             <span className="text-[10px] text-muted-foreground font-medium">
               {filtered.filter(i => i.completed).length}/{filtered.length}
             </span>
+            <button
+              onClick={() => completeAll(periodType, quarter, month)}
+              className={cn(
+                "flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border transition-all",
+                filtered.every(i => i.completed)
+                  ? `${colors.border} ${colors.text} ${colors.bg}`
+                  : "border-border text-muted-foreground hover:text-foreground hover:border-foreground/30"
+              )}
+              title={filtered.every(i => i.completed) ? "Uncomplete All" : "Complete All"}
+            >
+              <CheckCheck className="w-3 h-3" />
+              {filtered.every(i => i.completed) ? "Undo All" : "Complete All"}
+            </button>
           </div>
         )}
       </div>
