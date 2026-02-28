@@ -1,0 +1,1 @@
+ALTER TABLE public.goal_settings ADD COLUMN IF NOT EXISTS plan_start_date date DEFAULT NULL;

@@ -829,6 +829,7 @@ export type Database = {
           id: string
           is_locked: boolean
           monthly_income: string
+          plan_start_date: string | null
           target_date: string | null
           updated_at: string
           user_id: string
@@ -840,6 +841,7 @@ export type Database = {
           id?: string
           is_locked?: boolean
           monthly_income?: string
+          plan_start_date?: string | null
           target_date?: string | null
           updated_at?: string
           user_id: string
@@ -851,6 +853,7 @@ export type Database = {
           id?: string
           is_locked?: boolean
           monthly_income?: string
+          plan_start_date?: string | null
           target_date?: string | null
           updated_at?: string
           user_id?: string

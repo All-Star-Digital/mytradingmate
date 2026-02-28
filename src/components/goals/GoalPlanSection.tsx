@@ -7,7 +7,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CalendarIcon, ChevronDown, ChevronRight, Lock, Pencil, Plus, Trash2, X } from "lucide-react";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
-import { format } from "date-fns";
+import { format, addMonths, addYears } from "date-fns";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -39,11 +39,37 @@ const PERIOD_COLORS: Record<string, { border: string; bg: string; text: string; 
   daily: { border: "border-rose-500/20", bg: "bg-rose-500/5", text: "text-rose-400", checkbox: "border-rose-500/50 data-[state=checked]:bg-rose-500 data-[state=checked]:border-rose-500" },
 };
 
-const QUARTER_LABELS = ["1st Quarter (Jan–Mar)", "2nd Quarter (Apr–Jun)", "3rd Quarter (Jul–Sep)", "4th Quarter (Oct–Dec)"];
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const getQuarterLabel = (quarterIndex: number, startDate: Date | null) => {
+  if (!startDate) return QUARTER_LABELS_DEFAULT[quarterIndex];
+  const qStart = addMonths(startDate, quarterIndex * 3);
+  const qEnd = addMonths(qStart, 2);
+  return `${format(qStart, "MMM")}–${format(qEnd, "MMM")} ${format(qStart, "yyyy")}`;
+};
+
+const getMonthLabel = (monthOffset: number, startDate: Date | null) => {
+  if (!startDate) {
+    return `${MONTH_NAMES[monthOffset % 12]} (Month ${monthOffset + 1})`;
+  }
+  const d = addMonths(startDate, monthOffset);
+  return `${format(d, "MMM yyyy")} (Month ${monthOffset + 1})`;
+};
+
+const getYearDateRange = (yearIndex: number, startDate: Date | null) => {
+  if (!startDate) return "";
+  const yStart = addYears(startDate, yearIndex);
+  const yEnd = addMonths(yStart, 11);
+  return `${format(yStart, "MMM yyyy")} – ${format(yEnd, "MMM yyyy")}`;
+};
+
+const QUARTER_LABELS_DEFAULT = ["1st Quarter (Jan–Mar)", "2nd Quarter (Apr–Jun)", "3rd Quarter (Jul–Sep)", "4th Quarter (Oct–Dec)"];
 
 const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
   const [planYears, setPlanYears] = useState(5);
   const [selectedYear, setSelectedYear] = useState(1);
+  const [startDate, setStartDate] = useState<Date | null>(null);
+  const [startDateOpen, setStartDateOpen] = useState(false);
   const [items, setItems] = useState<PlanItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(["yearly"]));
@@ -54,6 +80,7 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
   useEffect(() => {
     if (!userId) return;
     const load = async () => {
+      // Load plan items
       const { data } = await supabase
         .from("goal_plan_items" as any)
         .select("*")
@@ -75,10 +102,35 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
           targetDate: r.target_date,
         })));
       }
+      // Load start date from goal_settings
+      const { data: settings } = await supabase
+        .from("goal_settings")
+        .select("plan_start_date")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (settings?.plan_start_date) {
+        setStartDate(new Date(settings.plan_start_date + "T00:00:00"));
+      }
       setLoaded(true);
     };
     load();
   }, [userId]);
+
+  const saveStartDate = async (date: Date | null) => {
+    setStartDate(date);
+    const dateStr = date ? format(date, "yyyy-MM-dd") : null;
+    const { data: existing } = await supabase
+      .from("goal_settings")
+      .select("id")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (existing) {
+      await supabase.from("goal_settings").update({ plan_start_date: dateStr } as any).eq("user_id", userId);
+    } else {
+      await supabase.from("goal_settings").insert({ user_id: userId, plan_start_date: dateStr } as any);
+    }
+    toast.success(date ? `Plan starts ${format(date, "PPP")} 📅` : "Start date cleared");
+  };
 
   const saveItem = async (item: PlanItem) => {
     const payload = {
@@ -295,9 +347,54 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
       </CardHeader>
       {open && (
         <CardContent className="space-y-6">
+          {/* Start Date Picker */}
+          <div className="space-y-3">
+            <label className="text-sm font-medium text-foreground">📅 When do you want to start?</label>
+            <div className="flex items-center gap-3">
+              <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className={cn(
+                      "w-[260px] justify-start text-left font-normal",
+                      !startDate && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {startDate ? format(startDate, "PPP") : <span>Pick a start date...</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={startDate || undefined}
+                    onSelect={(d) => {
+                      if (d) {
+                        saveStartDate(d);
+                        setStartDateOpen(false);
+                      }
+                    }}
+                    initialFocus
+                    className={cn("p-3 pointer-events-auto")}
+                  />
+                </PopoverContent>
+              </Popover>
+              {startDate && (
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => saveStartDate(null)}>
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+            {startDate && (
+              <p className="text-xs text-muted-foreground">
+                Your plan runs from <span className="text-emerald-400 font-medium">{format(startDate, "PPP")}</span> to <span className="text-emerald-400 font-medium">{format(addYears(startDate, planYears - 1), "MMM yyyy")}</span>
+              </p>
+            )}
+          </div>
+
           {/* Year Plan Selector */}
           <div className="space-y-3">
-            <label className="text-sm font-medium text-foreground">📅 How many years do you want to plan for?</label>
+            <label className="text-sm font-medium text-foreground">🗓️ How many years do you want to plan for?</label>
             <div className="flex gap-2 flex-wrap">
               {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
                 <button
@@ -327,6 +424,7 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
               {Array.from({ length: planYears }, (_, i) => i + 1).map(yr => {
                 const yearItems = items.filter(i => i.yearNumber === yr);
                 const completedCount = yearItems.filter(i => i.completed).length;
+                const yearRange = getYearDateRange(yr - 1, startDate);
                 return (
                   <button
                     key={yr}
@@ -338,6 +436,7 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
                         ? "bg-emerald-500/10 border-emerald-500 text-emerald-400"
                         : "bg-muted border-border text-muted-foreground hover:text-foreground"
                     )}
+                    title={yearRange}
                   >
                     Year {yr}
                     {yearItems.length > 0 && (
@@ -355,6 +454,11 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
           <div className="space-y-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
               📌 Year {selectedYear} Goals
+              {startDate && (
+                <span className="text-xs font-normal text-muted-foreground ml-1">
+                  ({getYearDateRange(selectedYear - 1, startDate)})
+                </span>
+              )}
             </h2>
 
             {/* Yearly Goals */}
@@ -365,37 +469,47 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
               <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
                 📊 Quarterly Breakdown
               </h3>
-              {[1, 2, 3, 4].map(q => (
-                <div key={q} className="space-y-2">
-                  {renderSection(
-                    `q${q}-${selectedYear}`,
-                    "📆",
-                    QUARTER_LABELS[q - 1],
-                    "quarterly",
-                    "3-month milestones",
-                    q
-                  )}
+              {[1, 2, 3, 4].map(q => {
+                const yearOffset = selectedYear - 1;
+                const quarterOffset = yearOffset * 4 + (q - 1);
+                const quarterLabel = startDate
+                  ? getQuarterLabel(quarterOffset, startDate)
+                  : QUARTER_LABELS_DEFAULT[q - 1];
+                return (
+                  <div key={q} className="space-y-2">
+                    {renderSection(
+                      `q${q}-${selectedYear}`,
+                      "📆",
+                      quarterLabel,
+                      "quarterly",
+                      "3-month milestones",
+                      q
+                    )}
 
-                  {/* Monthly within quarter */}
-                  {expandedSections.has(`q${q}-${selectedYear}`) && (
-                    <div className="ml-6 space-y-2 pt-1">
-                      {[1, 2, 3].map(m => {
-                        const actualMonth = (q - 1) * 3 + m;
-                        const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-                        return renderSection(
-                          `m${actualMonth}-${selectedYear}`,
-                          "🗓️",
-                          `${monthNames[actualMonth - 1]} (Month ${actualMonth})`,
-                          "monthly",
-                          "What's the #1 focus?",
-                          q,
-                          actualMonth
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              ))}
+                    {/* Monthly within quarter */}
+                    {expandedSections.has(`q${q}-${selectedYear}`) && (
+                      <div className="ml-6 space-y-2 pt-1">
+                        {[1, 2, 3].map(m => {
+                          const actualMonth = (q - 1) * 3 + m;
+                          const totalMonthOffset = (selectedYear - 1) * 12 + actualMonth - 1;
+                          const monthLabel = startDate
+                            ? getMonthLabel(totalMonthOffset, startDate)
+                            : `${MONTH_NAMES[actualMonth - 1]} (Month ${actualMonth})`;
+                          return renderSection(
+                            `m${actualMonth}-${selectedYear}`,
+                            "🗓️",
+                            monthLabel,
+                            "monthly",
+                            "What's the #1 focus?",
+                            q,
+                            actualMonth
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             {/* Weekly Goals */}
