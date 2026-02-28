@@ -732,8 +732,39 @@ export type Database = {
         }
         Relationships: []
       }
+      goal_areas: {
+        Row: {
+          color: string
+          created_at: string
+          icon: string
+          id: string
+          name: string
+          sort_order: number
+          user_id: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          icon?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          user_id: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          icon?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       goal_plan_items: {
         Row: {
+          area_id: string | null
           completed: boolean
           completed_at: string | null
           created_at: string
@@ -750,6 +781,7 @@ export type Database = {
           year_number: number
         }
         Insert: {
+          area_id?: string | null
           completed?: boolean
           completed_at?: string | null
           created_at?: string
@@ -766,6 +798,7 @@ export type Database = {
           year_number?: number
         }
         Update: {
+          area_id?: string | null
           completed?: boolean
           completed_at?: string | null
           created_at?: string
@@ -781,7 +814,15 @@ export type Database = {
           user_id?: string
           year_number?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "goal_plan_items_area_id_fkey"
+            columns: ["area_id"]
+            isOneToOne: false
+            referencedRelation: "goal_areas"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       goal_reminders: {
         Row: {
