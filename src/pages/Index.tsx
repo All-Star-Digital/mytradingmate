@@ -24,22 +24,22 @@ import { AvatarContext, useAvatarProvider } from "@/hooks/useAvatar";
 import { useSectionAccess } from "@/hooks/useSectionAccess";
 import PremiumUpgradeDialog from "@/components/PremiumUpgradeDialog";
 
-const LockedView = ({ label }: { label: string }) => {
+const LockedView = ({ label, requiredTier }: { label: string; requiredTier?: string }) => {
   const [showUpgrade, setShowUpgrade] = useState(false);
   return (
     <div className="flex flex-col items-center justify-center py-20 space-y-4">
       <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
         <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
       </div>
-      <h2 className="text-xl font-bold text-foreground">🔒 Premium Feature</h2>
-      <p className="text-muted-foreground text-center max-w-md">{label} — You Need To Upgrade For This Section</p>
+      <h2 className="text-xl font-bold text-foreground">🔒 {requiredTier || 'Premium'} Feature</h2>
+      <p className="text-muted-foreground text-center max-w-md">{label} — Upgrade to {requiredTier || 'a paid plan'} to access this section</p>
       <button
         onClick={() => setShowUpgrade(true)}
         className="mt-2 px-6 py-2.5 rounded-lg bg-gradient-to-r from-yellow-500 to-amber-600 text-white font-semibold shadow-lg shadow-amber-500/25 hover:from-yellow-400 hover:to-amber-500 transition-all"
       >
-        ✨ Upgrade to Premium
+        ✨ View Plans
       </button>
-      <PremiumUpgradeDialog open={showUpgrade} onOpenChange={setShowUpgrade} lockedLabel={label} />
+      <PremiumUpgradeDialog open={showUpgrade} onOpenChange={setShowUpgrade} lockedLabel={label} requiredTier={requiredTier} />
     </div>
   );
 };
@@ -107,7 +107,7 @@ const Index = () => {
   const [triggerNewAccount, setTriggerNewAccount] = useState(false);
   const [profileDefaultCurrency, setProfileDefaultCurrency] = useState("USD");
   const avatarCtx = useAvatarProvider();
-  const { canAccess, defaults, isPremium } = useSectionAccess();
+  const { canAccess, isPremium, tier, requiredTierLabel } = useSectionAccess();
 
   useEffect(() => {
     if (!user) return;
@@ -157,7 +157,7 @@ const Index = () => {
   const currentAccountSize = initialCapital + totalAdjustments + totalPnl - totalCommissions;
 
   const gated = (sectionKey: string, label: string, content: React.ReactNode) => {
-    if (!canAccess(sectionKey)) return <LockedView label={label} />;
+    if (!canAccess(sectionKey)) return <LockedView label={label} requiredTier={requiredTierLabel(sectionKey)} />;
     return content;
   };
 

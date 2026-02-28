@@ -51,17 +51,20 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { targetUserId, isPremium } = await req.json();
-    if (!targetUserId || typeof isPremium !== "boolean") {
-      return new Response(JSON.stringify({ error: "Missing targetUserId or isPremium" }), {
+    const { targetUserId, isPremium, subscriptionTier } = await req.json();
+    if (!targetUserId) {
+      return new Response(JSON.stringify({ error: "Missing targetUserId" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
+    const tier = subscriptionTier || (isPremium ? 'platinum' : 'free');
+    const premium = tier !== 'free';
+
     const { error: updateError } = await adminClient
       .from("profiles")
-      .update({ is_premium: isPremium })
+      .update({ is_premium: premium, subscription_tier: tier })
       .eq("user_id", targetUserId);
 
     if (updateError) {

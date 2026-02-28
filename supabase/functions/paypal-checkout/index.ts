@@ -10,6 +10,19 @@ const PAYPAL_CLIENT_ID = Deno.env.get("PAYPAL_CLIENT_ID")!;
 const PAYPAL_SECRET_KEY = Deno.env.get("PAYPAL_SECRET_KEY")!;
 const PAYPAL_BASE = "https://api-m.sandbox.paypal.com"; // Switch to https://api-m.paypal.com for production
 
+const TIER_PRICING: Record<string, Record<string, number>> = {
+  bronze:   { monthly: 4.99, quarterly: 13.47, yearly: 47.90 },
+  silver:   { monthly: 9.99, quarterly: 26.97, yearly: 95.90 },
+  gold:     { monthly: 14.99, quarterly: 40.47, yearly: 143.90 },
+  platinum: { monthly: 24.99, quarterly: 67.47, yearly: 239.90 },
+};
+
+const CYCLE_DAYS: Record<string, number> = {
+  monthly: 30,
+  quarterly: 90,
+  yearly: 365,
+};
+
 async function getAccessToken(): Promise<string> {
   const res = await fetch(`${PAYPAL_BASE}/v1/oauth2/token`, {
     method: "POST",
@@ -24,7 +37,8 @@ async function getAccessToken(): Promise<string> {
   return data.access_token;
 }
 
-async function createOrder(accessToken: string) {
+async function createOrder(accessToken: string, tier: string, billingCycle: string, amount: number) {
+  const tierLabel = tier.charAt(0).toUpperCase() + tier.slice(1);
   const res = await fetch(`${PAYPAL_BASE}/v2/checkout/orders`, {
     method: "POST",
     headers: {
@@ -37,9 +51,9 @@ async function createOrder(accessToken: string) {
         {
           amount: {
             currency_code: "USD",
-            value: "9.99",
+            value: amount.toFixed(2),
           },
-          description: "MyTradingMate Premium Upgrade",
+          description: `MyTradingMate ${tierLabel} - ${billingCycle}`,
         },
       ],
     }),
@@ -88,11 +102,28 @@ Deno.serve(async (req) => {
     }
 
     const userId = claimsData.claims.sub as string;
-    const { action, orderId } = await req.json();
+    const body = await req.json();
+    const { action, orderId, tier, billingCycle } = body;
     const accessToken = await getAccessToken();
 
     if (action === "create") {
-      const order = await createOrder(accessToken);
+      // Validate tier and billing cycle
+      if (!tier || !TIER_PRICING[tier]) {
+        return new Response(JSON.stringify({ error: "Invalid tier" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const cycle = billingCycle || 'monthly';
+      const amount = TIER_PRICING[tier][cycle];
+      if (!amount) {
+        return new Response(JSON.stringify({ error: "Invalid billing cycle" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const order = await createOrder(accessToken, tier, cycle, amount);
       return new Response(JSON.stringify({ id: order.id }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -109,18 +140,30 @@ Deno.serve(async (req) => {
       const capture = await captureOrder(accessToken, orderId);
 
       if (capture.status === "COMPLETED") {
-        // Upgrade user to premium
         const adminClient = createClient(
           Deno.env.get("SUPABASE_URL")!,
           Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
         );
+
+        const validTier = tier && TIER_PRICING[tier] ? tier : 'platinum';
+        const cycle = billingCycle || 'monthly';
+        const cycleDays = CYCLE_DAYS[cycle] || 30;
+        const now = new Date();
+        const expiresAt = new Date(now.getTime() + cycleDays * 24 * 60 * 60 * 1000);
+
         await adminClient
           .from("profiles")
-          .update({ is_premium: true })
+          .update({
+            is_premium: true,
+            subscription_tier: validTier,
+            billing_cycle: cycle,
+            subscription_started_at: now.toISOString(),
+            subscription_expires_at: expiresAt.toISOString(),
+          })
           .eq("user_id", userId);
 
         return new Response(
-          JSON.stringify({ success: true, status: capture.status }),
+          JSON.stringify({ success: true, status: capture.status, tier: validTier }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
