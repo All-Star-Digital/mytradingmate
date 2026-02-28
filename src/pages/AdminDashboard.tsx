@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -151,9 +151,8 @@ const AdminDashboard = () => {
                   filteredUsers.map((u) => {
                     const isExpanded = expandedUserId === u.id;
                     return (
-                      <>
+                      <React.Fragment key={u.id}>
                         <tr
-                          key={u.id}
                           onClick={() => setExpandedUserId(isExpanded ? null : u.id)}
                           className="border-b border-border/50 hover:bg-muted/30 transition-colors cursor-pointer"
                         >
@@ -190,14 +189,14 @@ const AdminDashboard = () => {
                                 <DetailCard icon={Lightbulb} label="Strategies" value={u.strategies} color="text-yellow-400" />
                                 <DetailCard icon={Target} label="Goal Areas" value={u.goals} color="text-blue-400" />
                               </div>
-                              {(u.currency || u.preferredAssets.length > 0) && (
+                              {(u.currency || (u.preferredAssets && u.preferredAssets.length > 0)) && (
                                 <div className="mt-3 flex flex-wrap gap-2 text-xs">
                                   {u.currency && (
                                     <span className="px-2 py-1 rounded-md bg-muted border border-border text-muted-foreground">
                                       Currency: <span className="text-foreground font-medium">{u.currency}</span>
                                     </span>
                                   )}
-                                  {u.preferredAssets.map((a) => (
+                                  {(u.preferredAssets || []).map((a) => (
                                     <span key={a} className="px-2 py-1 rounded-md bg-primary/10 text-primary font-medium">
                                       {a}
                                     </span>
@@ -207,7 +206,7 @@ const AdminDashboard = () => {
                             </td>
                           </tr>
                         )}
-                      </>
+                      </React.Fragment>
                     );
                   })
                 )}
