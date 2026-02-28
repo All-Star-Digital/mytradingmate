@@ -8,7 +8,7 @@ const corsHeaders = {
 
 const PAYPAL_CLIENT_ID = Deno.env.get("PAYPAL_CLIENT_ID")!;
 const PAYPAL_SECRET_KEY = Deno.env.get("PAYPAL_SECRET_KEY")!;
-const PAYPAL_BASE = "https://api-m.paypal.com"; // Change to sandbox for testing: https://api-m.sandbox.paypal.com
+const PAYPAL_BASE = "https://api-m.sandbox.paypal.com"; // Switch to https://api-m.paypal.com for production
 
 async function getAccessToken(): Promise<string> {
   const res = await fetch(`${PAYPAL_BASE}/v1/oauth2/token`, {

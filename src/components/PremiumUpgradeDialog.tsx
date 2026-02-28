@@ -126,7 +126,7 @@ const PremiumUpgradeDialog = ({ open, onOpenChange, lockedLabel }: PremiumUpgrad
       renderButtons();
     } else if (!existingScript) {
       const script = document.createElement("script");
-      script.src = `https://www.paypal.com/sdk/js?client-id=${PAYPAL_CLIENT_ID}&currency=USD`;
+      script.src = `https://www.paypal.com/sdk/js?client-id=${PAYPAL_CLIENT_ID}&currency=USD&buyer-country=US&components=buttons`;
       script.async = true;
       script.onload = renderButtons;
       document.body.appendChild(script);
