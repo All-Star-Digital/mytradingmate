@@ -3,7 +3,7 @@ import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
-import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface UserRow {
@@ -11,6 +11,13 @@ interface UserRow {
   email: string;
   created_at: string;
   last_sign_in_at: string | null;
+  trades: number;
+  accounts: number;
+  strategies: number;
+  goals: number;
+  displayName: string;
+  currency: string;
+  preferredAssets: string[];
 }
 
 interface StatsData {
@@ -27,6 +34,7 @@ const AdminDashboard = () => {
   const [stats, setStats] = useState<StatsData>({ totalUsers: 0, totalTrades: 0, totalAccounts: 0, activeToday: 0 });
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isAdmin || roleLoading) return;
@@ -35,14 +43,11 @@ const AdminDashboard = () => {
 
   const fetchData = async () => {
     setLoading(true);
-
-    // Fetch stats via edge function (admin-only)
     const { data: statsData } = await supabase.functions.invoke("admin-stats");
     if (statsData) {
       setStats(statsData.stats);
       setUsers(statsData.users || []);
     }
-
     setLoading(false);
   };
 
@@ -58,7 +63,8 @@ const AdminDashboard = () => {
   if (!isAdmin) return <Navigate to="/" replace />;
 
   const filteredUsers = users.filter(u =>
-    u.email?.toLowerCase().includes(search.toLowerCase())
+    u.email?.toLowerCase().includes(search.toLowerCase()) ||
+    u.displayName?.toLowerCase().includes(search.toLowerCase())
   );
 
   const statCards = [
@@ -117,7 +123,7 @@ const AdminDashboard = () => {
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
-                placeholder="Search by email..."
+                placeholder="Search by email or name..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-9 pr-3 py-1.5 text-sm bg-muted border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
@@ -128,28 +134,82 @@ const AdminDashboard = () => {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-muted-foreground">
-                  <th className="text-left px-4 py-3 font-medium">Email</th>
+                  <th className="text-left px-4 py-3 font-medium w-8"></th>
+                  <th className="text-left px-4 py-3 font-medium">User</th>
                   <th className="text-left px-4 py-3 font-medium">Joined</th>
                   <th className="text-left px-4 py-3 font-medium">Last Sign In</th>
+                  <th className="text-center px-4 py-3 font-medium">Trades</th>
+                  <th className="text-center px-4 py-3 font-medium">Accounts</th>
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
-                  <tr><td colSpan={3} className="px-4 py-8 text-center text-muted-foreground">Loading...</td></tr>
+                  <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">Loading...</td></tr>
                 ) : filteredUsers.length === 0 ? (
-                  <tr><td colSpan={3} className="px-4 py-8 text-center text-muted-foreground">No users found</td></tr>
+                  <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">No users found</td></tr>
                 ) : (
-                  filteredUsers.map((u) => (
-                    <tr key={u.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
-                      <td className="px-4 py-3 text-foreground">{u.email}</td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {new Date(u.created_at).toLocaleDateString()}
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString() : "Never"}
-                      </td>
-                    </tr>
-                  ))
+                  filteredUsers.map((u) => {
+                    const isExpanded = expandedUserId === u.id;
+                    return (
+                      <>
+                        <tr
+                          key={u.id}
+                          onClick={() => setExpandedUserId(isExpanded ? null : u.id)}
+                          className="border-b border-border/50 hover:bg-muted/30 transition-colors cursor-pointer"
+                        >
+                          <td className="px-4 py-3">
+                            <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", isExpanded && "rotate-180")} />
+                          </td>
+                          <td className="px-4 py-3">
+                            <p className="text-foreground font-medium">{u.email}</p>
+                            {u.displayName && <p className="text-xs text-muted-foreground">{u.displayName}</p>}
+                          </td>
+                          <td className="px-4 py-3 text-muted-foreground">
+                            {new Date(u.created_at).toLocaleDateString()}
+                          </td>
+                          <td className="px-4 py-3 text-muted-foreground">
+                            {u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString() : "Never"}
+                          </td>
+                          <td className="px-4 py-3 text-center">
+                            <span className={cn("px-2 py-0.5 rounded-full text-xs font-bold", u.trades > 0 ? "bg-profit/15 text-profit" : "bg-muted text-muted-foreground")}>
+                              {u.trades}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-center">
+                            <span className={cn("px-2 py-0.5 rounded-full text-xs font-bold", u.accounts > 0 ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}>
+                              {u.accounts}
+                            </span>
+                          </td>
+                        </tr>
+                        {isExpanded && (
+                          <tr key={`${u.id}-detail`} className="border-b border-border/50 bg-muted/20">
+                            <td colSpan={6} className="px-6 py-4">
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                                <DetailCard icon={BookOpen} label="Trades" value={u.trades} color="text-profit" />
+                                <DetailCard icon={Wallet} label="Accounts" value={u.accounts} color="text-primary" />
+                                <DetailCard icon={Lightbulb} label="Strategies" value={u.strategies} color="text-yellow-400" />
+                                <DetailCard icon={Target} label="Goal Areas" value={u.goals} color="text-blue-400" />
+                              </div>
+                              {(u.currency || u.preferredAssets.length > 0) && (
+                                <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                                  {u.currency && (
+                                    <span className="px-2 py-1 rounded-md bg-muted border border-border text-muted-foreground">
+                                      Currency: <span className="text-foreground font-medium">{u.currency}</span>
+                                    </span>
+                                  )}
+                                  {u.preferredAssets.map((a) => (
+                                    <span key={a} className="px-2 py-1 rounded-md bg-primary/10 text-primary font-medium">
+                                      {a}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        )}
+                      </>
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -159,5 +219,15 @@ const AdminDashboard = () => {
     </div>
   );
 };
+
+const DetailCard = ({ icon: Icon, label, value, color }: { icon: any; label: string; value: number; color: string }) => (
+  <div className="bg-card border border-border rounded-lg p-3 flex items-center gap-3">
+    <Icon className={cn("w-4 h-4 shrink-0", color)} />
+    <div>
+      <p className="text-lg font-bold text-foreground">{value}</p>
+      <p className="text-[10px] text-muted-foreground">{label}</p>
+    </div>
+  </div>
+);
 
 export default AdminDashboard;
