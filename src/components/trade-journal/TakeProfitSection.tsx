@@ -343,9 +343,21 @@ const TakeProfitSection: React.FC<TakeProfitSectionProps> = ({
                       </p>
                       {profitPerUnit !== null && (
                         <p className={cn("font-mono", profitPerUnit >= 0 ? "text-profit" : "text-loss")}>
-                          {profitPerUnit >= 0 ? "+" : ""}{currencySymbol}{profitPerUnit.toFixed(4)}
+                          {profitPerUnit >= 0 ? "+" : ""}{currencySymbol}{profitPerUnit.toFixed(4)}/u
                         </p>
                       )}
+                      {profitPerUnit !== null && (() => {
+                        const capVal = parseFloat(l.capitalAmount);
+                        if (isNaN(capVal) || capVal <= 0 || entryPrice <= 0) return null;
+                        const riskedCapital = l.capitalType === "percent" ? (currentBalance * capVal) / 100 : capVal;
+                        const units = riskedCapital / entryPrice;
+                        const totalProfit = units * profitPerUnit;
+                        return (
+                          <p className={cn("font-mono font-semibold", totalProfit >= 0 ? "text-profit" : "text-loss")}>
+                            {totalProfit >= 0 ? "+" : ""}{currencySymbol}{totalProfit.toFixed(2)}
+                          </p>
+                        );
+                      })()}
                       <p className="text-muted-foreground">
                         {l.capitalAmount || "?"}
                         {l.capitalType === "percent" ? "%" : currencySymbol}
