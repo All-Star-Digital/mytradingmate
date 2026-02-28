@@ -30,7 +30,7 @@ export const TIER_PRICING: Record<Exclude<SubscriptionTier, 'free'>, { monthly: 
   bronze: { monthly: 4.99, quarterly: 13.47, yearly: 47.90 },
   silver: { monthly: 9.99, quarterly: 26.97, yearly: 95.90 },
   gold: { monthly: 14.99, quarterly: 40.47, yearly: 143.90 },
-  platinum: { monthly: 24.99, quarterly: 67.47, yearly: 239.90 },
+  platinum: { monthly: 24.99, quarterly: 67.47, yearly: 199.92 },
 };
 
 // Map section keys to the minimum tier required
