@@ -5,6 +5,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
 import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import AnalyticsCharts from "@/components/admin/AnalyticsCharts";
+import SectionControlCard from "@/components/admin/SectionControlCard";
 
 interface UserRow {
   id: string;
@@ -26,13 +28,24 @@ interface StatsData {
   totalTrades: number;
   totalAccounts: number;
   activeToday: number;
+  premiumCount: number;
+  freeCount: number;
+}
+
+interface ChartDataPoint {
+  month: string;
+  signups: number;
+  active: number;
+  trades: number;
 }
 
 const AdminDashboard = () => {
   const { user, loading: authLoading } = useAuth();
   const { isAdmin, loading: roleLoading } = useUserRole();
   const [users, setUsers] = useState<UserRow[]>([]);
-  const [stats, setStats] = useState<StatsData>({ totalUsers: 0, totalTrades: 0, totalAccounts: 0, activeToday: 0 });
+  const [stats, setStats] = useState<StatsData>({ totalUsers: 0, totalTrades: 0, totalAccounts: 0, activeToday: 0, premiumCount: 0, freeCount: 0 });
+  const [chartData, setChartData] = useState<ChartDataPoint[]>([]);
+  const [sectionDefaults, setSectionDefaults] = useState<Record<string, { label: string; free: boolean }>>({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
@@ -49,6 +62,8 @@ const AdminDashboard = () => {
     if (statsData) {
       setStats(statsData.stats);
       setUsers(statsData.users || []);
+      setChartData(statsData.chartData || []);
+      if (statsData.sectionDefaults) setSectionDefaults(statsData.sectionDefaults);
     }
     setLoading(false);
   };
@@ -116,6 +131,23 @@ const AdminDashboard = () => {
             </div>
           ))}
         </div>
+
+        {/* Analytics Charts */}
+        {!loading && (
+          <AnalyticsCharts
+            chartData={chartData}
+            premiumCount={stats.premiumCount}
+            freeCount={stats.freeCount}
+          />
+        )}
+
+        {/* Section Control */}
+        {!loading && Object.keys(sectionDefaults).length > 0 && (
+          <SectionControlCard
+            sectionDefaults={sectionDefaults}
+            onUpdate={setSectionDefaults}
+          />
+        )}
 
         {/* Users Table */}
         <div className="bg-card border border-border rounded-xl overflow-hidden">

@@ -24,7 +24,6 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 
-    // Verify the calling user is an admin
     const userClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authHeader } },
     });
@@ -36,7 +35,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Check admin role
     const adminClient = createClient(supabaseUrl, supabaseServiceKey);
     const { data: roleData } = await adminClient
       .from("user_roles")
@@ -52,10 +50,27 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Check if this is a section defaults update
+    const contentType = req.headers.get("content-type") || "";
+    if (req.method === "POST" && contentType.includes("application/json")) {
+      const body = await req.json();
+      if (body.action === "update_section_defaults" && body.defaults) {
+        const { error } = await adminClient
+          .from("app_settings")
+          .update({ value: JSON.stringify(body.defaults) })
+          .eq("key", "section_defaults");
+        if (error) throw error;
+        return new Response(JSON.stringify({ success: true }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
     // Fetch stats using service role
     const [usersRes, tradesRes, accountsRes, strategiesRes, goalsRes, profilesRes] = await Promise.all([
       adminClient.auth.admin.listUsers({ perPage: 1000 }),
-      adminClient.from("trades").select("user_id"),
+      adminClient.from("trades").select("user_id, created_at"),
       adminClient.from("trading_accounts").select("user_id"),
       adminClient.from("strategies").select("user_id"),
       adminClient.from("goal_areas").select("user_id"),
@@ -84,6 +99,48 @@ Deno.serve(async (req) => {
     const profilesByUser: Record<string, any> = {};
     (profilesRes.data || []).forEach((p: any) => { profilesByUser[p.user_id] = p; });
 
+    // Analytics: signups over last 12 months
+    const now = new Date();
+    const months: string[] = [];
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+    }
+
+    const signupsByMonth: Record<string, number> = {};
+    const activeByMonth: Record<string, number> = {};
+    const tradesByMonth: Record<string, number> = {};
+    months.forEach((m) => { signupsByMonth[m] = 0; activeByMonth[m] = 0; tradesByMonth[m] = 0; });
+
+    allUsers.forEach((u: any) => {
+      const m = u.created_at?.substring(0, 7);
+      if (m && signupsByMonth[m] !== undefined) signupsByMonth[m]++;
+      const lm = u.last_sign_in_at?.substring(0, 7);
+      if (lm && activeByMonth[lm] !== undefined) activeByMonth[lm]++;
+    });
+
+    (tradesRes.data || []).forEach((t: any) => {
+      const m = t.created_at?.substring(0, 7);
+      if (m && tradesByMonth[m] !== undefined) tradesByMonth[m]++;
+    });
+
+    const premiumCount = (profilesRes.data || []).filter((p: any) => p.is_premium).length;
+    const freeCount = allUsers.length - premiumCount;
+
+    const chartData = months.map((m) => ({
+      month: m,
+      signups: signupsByMonth[m],
+      active: activeByMonth[m],
+      trades: tradesByMonth[m],
+    }));
+
+    // Fetch section defaults
+    const { data: sectionData } = await adminClient
+      .from("app_settings")
+      .select("value")
+      .eq("key", "section_defaults")
+      .maybeSingle();
+
     const users = allUsers.map((u: any) => ({
       id: u.id,
       email: u.email,
@@ -106,8 +163,12 @@ Deno.serve(async (req) => {
           totalTrades: tradesRes.data?.length || 0,
           totalAccounts: accountsRes.data?.length || 0,
           activeToday,
+          premiumCount,
+          freeCount,
         },
         users,
+        chartData,
+        sectionDefaults: sectionData ? JSON.parse(sectionData.value) : null,
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
