@@ -1526,6 +1526,31 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
                     <option value="Short">Short</option>
                   </select>
                 </div>
+                <div>
+                  <label className={labelClass}>Tokens / Shares</label>
+                  {(() => {
+                    const rc = parseFloat(riskedCapital);
+                    const ep = parseFloat(form.entry);
+                    const actualRisked = riskedCapitalType === "percent" && !isNaN(rc)
+                      ? (currentBalance * rc) / 100
+                      : rc;
+                    const units = !isNaN(actualRisked) && actualRisked > 0 && !isNaN(ep) && ep > 0
+                      ? actualRisked / ep
+                      : 0;
+                    return (
+                      <div className={`${inputClass} font-mono flex items-center justify-between`}>
+                        <span className={units > 0 ? "text-foreground" : "text-muted-foreground"}>
+                          {units > 0 ? units.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 6 }) : "—"}
+                        </span>
+                        {units > 0 && !isNaN(parseFloat(riskedCapital)) && (
+                          <span className="text-[10px] text-muted-foreground ml-1">
+                            {currencySymbol}{(riskedCapitalType === "percent" ? (currentBalance * parseFloat(riskedCapital)) / 100 : parseFloat(riskedCapital)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} @ {currencySymbol}{parseFloat(form.entry).toFixed(4)}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </div>
                 {/* Entry, Stop Loss, Exit in one row */}
                 <div className="col-span-1 sm:col-span-2 md:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
@@ -1961,6 +1986,36 @@ const TradeJournal = ({ trades, addTrade, updateTrade, deleteTrade, categoryTick
                                             <p className="font-mono text-foreground">{tp.capital_amount || "—"}{tp.capital_amount ? capLabel : ""}</p>
                                           </div>
                                         </div>
+                                        {(() => {
+                                          const exitP = parseFloat(tp.exit_price);
+                                          const entryP = parseFloat(trade.entry);
+                                          if (isNaN(exitP) || isNaN(entryP) || entryP <= 0) return null;
+                                          const profitPerUnit = trade.direction === "Long" ? exitP - entryP : entryP - exitP;
+                                          const capVal = parseFloat(tp.capital_amount);
+                                          const riskedCap = !isNaN(capVal) && capVal > 0
+                                            ? (tp.capital_type === "percent" ? (currentBalance * capVal) / 100 : capVal)
+                                            : null;
+                                          const units = riskedCap ? riskedCap / entryP : null;
+                                          const totalProfit = units ? units * profitPerUnit : null;
+                                          return (
+                                            <div className="grid grid-cols-2 gap-2 text-[10px] mt-1 pt-1 border-t border-border/50">
+                                              <div>
+                                                <p className="text-muted-foreground">Profit/Unit</p>
+                                                <p className={cn("font-mono", profitPerUnit >= 0 ? "text-profit" : "text-loss")}>
+                                                  {profitPerUnit >= 0 ? "+" : ""}{currencySymbol}{profitPerUnit.toFixed(4)}
+                                                </p>
+                                              </div>
+                                              {totalProfit !== null && (
+                                                <div>
+                                                  <p className="text-muted-foreground">Total Profit</p>
+                                                  <p className={cn("font-mono font-semibold", totalProfit >= 0 ? "text-profit" : "text-loss")}>
+                                                    {totalProfit >= 0 ? "+" : ""}{currencySymbol}{totalProfit.toFixed(2)}
+                                                  </p>
+                                                </div>
+                                              )}
+                                            </div>
+                                          );
+                                        })()}
                                       </div>
                                     );
                                   })}
