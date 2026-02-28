@@ -53,10 +53,13 @@ Deno.serve(async (req) => {
     }
 
     // Fetch stats using service role
-    const [usersRes, tradesRes, accountsRes] = await Promise.all([
+    const [usersRes, tradesRes, accountsRes, strategiesRes, goalsRes, profilesRes] = await Promise.all([
       adminClient.auth.admin.listUsers({ perPage: 1000 }),
-      adminClient.from("trades").select("id", { count: "exact", head: true }),
-      adminClient.from("trading_accounts").select("id", { count: "exact", head: true }),
+      adminClient.from("trades").select("user_id"),
+      adminClient.from("trading_accounts").select("user_id"),
+      adminClient.from("strategies").select("user_id"),
+      adminClient.from("goal_areas").select("user_id"),
+      adminClient.from("profiles").select("user_id, display_name, default_currency, preferred_assets"),
     ]);
 
     const allUsers = usersRes.data?.users || [];
@@ -65,19 +68,42 @@ Deno.serve(async (req) => {
       (u: any) => u.last_sign_in_at && u.last_sign_in_at.startsWith(today)
     ).length;
 
+    // Build per-user detail counts
+    const tradesByUser: Record<string, number> = {};
+    (tradesRes.data || []).forEach((t: any) => { tradesByUser[t.user_id] = (tradesByUser[t.user_id] || 0) + 1; });
+
+    const accountsByUser: Record<string, number> = {};
+    (accountsRes.data || []).forEach((a: any) => { accountsByUser[a.user_id] = (accountsByUser[a.user_id] || 0) + 1; });
+
+    const strategiesByUser: Record<string, number> = {};
+    (strategiesRes.data || []).forEach((s: any) => { strategiesByUser[s.user_id] = (strategiesByUser[s.user_id] || 0) + 1; });
+
+    const goalsByUser: Record<string, number> = {};
+    (goalsRes.data || []).forEach((g: any) => { goalsByUser[g.user_id] = (goalsByUser[g.user_id] || 0) + 1; });
+
+    const profilesByUser: Record<string, any> = {};
+    (profilesRes.data || []).forEach((p: any) => { profilesByUser[p.user_id] = p; });
+
     const users = allUsers.map((u: any) => ({
       id: u.id,
       email: u.email,
       created_at: u.created_at,
       last_sign_in_at: u.last_sign_in_at,
+      trades: tradesByUser[u.id] || 0,
+      accounts: accountsByUser[u.id] || 0,
+      strategies: strategiesByUser[u.id] || 0,
+      goals: goalsByUser[u.id] || 0,
+      displayName: profilesByUser[u.id]?.display_name || "",
+      currency: profilesByUser[u.id]?.default_currency || "",
+      preferredAssets: profilesByUser[u.id]?.preferred_assets || [],
     }));
 
     return new Response(
       JSON.stringify({
         stats: {
           totalUsers: allUsers.length,
-          totalTrades: tradesRes.count || 0,
-          totalAccounts: accountsRes.count || 0,
+          totalTrades: tradesRes.data?.length || 0,
+          totalAccounts: accountsRes.data?.length || 0,
           activeToday,
         },
         users,
