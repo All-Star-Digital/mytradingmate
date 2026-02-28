@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import GoalCelebration from "./GoalCelebration";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -74,6 +75,8 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
   const [loaded, setLoaded] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(["yearly"]));
   const [newItemTexts, setNewItemTexts] = useState<Record<string, string>>({});
+  const [celebrationLevel, setCelebrationLevel] = useState<"daily" | "weekly" | "monthly" | "quarterly" | "yearly" | null>(null);
+  const clearCelebration = useCallback(() => setCelebrationLevel(null), []);
   const deleteConfirm = useDeleteConfirm();
 
   // Load from DB
@@ -177,12 +180,18 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
   };
 
   const toggleComplete = async (id: string) => {
-    setItems(prev => prev.map(item => {
-      if (item.id !== id) return item;
-      const updated = { ...item, completed: !item.completed, completedAt: !item.completed ? new Date().toISOString() : undefined };
+    const item = items.find(i => i.id === id);
+    if (!item) return;
+    const nowCompleting = !item.completed;
+    setItems(prev => prev.map(i => {
+      if (i.id !== id) return i;
+      const updated = { ...i, completed: nowCompleting, completedAt: nowCompleting ? new Date().toISOString() : undefined };
       saveItem(updated);
       return updated;
     }));
+    if (nowCompleting) {
+      setCelebrationLevel(item.periodType);
+    }
   };
 
   const toggleLock = async (id: string) => {
@@ -217,6 +226,9 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
       }
       return item;
     }));
+    if (!allCompleted) {
+      setCelebrationLevel(periodType);
+    }
     toast.success(allCompleted ? "All goals uncompleted" : "All goals completed! 🎉");
   };
 
@@ -575,6 +587,7 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
         title="Remove Goal"
         description="Are you sure you want to remove this goal? This action cannot be undone."
       />
+      <GoalCelebration level={celebrationLevel} onComplete={clearCelebration} />
     </Card>
   );
 };
