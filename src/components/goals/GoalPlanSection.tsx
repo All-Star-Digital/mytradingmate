@@ -515,7 +515,7 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
         </button>
         {isOpen && (
           <div className="ml-6">
-            {periodType === "yearly" && areas.length > 0 ? renderYearlyWithAreas(quarter, month) : renderItemList(periodType, quarter, month)}
+            {periodType === "yearly" ? renderYearlyWithAreas(quarter, month) : renderItemList(periodType, quarter, month)}
           </div>
         )}
       </div>
