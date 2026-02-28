@@ -22,6 +22,17 @@ import BudgetView from "@/components/budget/BudgetView";
 import QuickAddTransaction from "@/components/QuickAddTransaction";
 import { BalanceVisibilityProvider } from "@/context/BalanceVisibilityContext";
 import { AvatarContext, useAvatarProvider } from "@/hooks/useAvatar";
+import { usePremiumStatus } from "@/hooks/usePremiumStatus";
+
+const PremiumLockedView = ({ label }: { label: string }) => (
+  <div className="flex flex-col items-center justify-center py-20 space-y-4">
+    <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
+      <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </div>
+    <h2 className="text-xl font-bold text-foreground">🔒 Premium Feature</h2>
+    <p className="text-muted-foreground text-center max-w-md">{label} — You Need To Upgrade For This Section</p>
+  </div>
+);
 
 export interface Trade {
   id: number;
@@ -103,6 +114,7 @@ const Index = () => {
   const [triggerNewAccount, setTriggerNewAccount] = useState(false);
   const [profileDefaultCurrency, setProfileDefaultCurrency] = useState("USD");
   const avatarCtx = useAvatarProvider();
+  const { isPremium } = usePremiumStatus();
 
   useEffect(() => {
     if (!user) return;
@@ -186,23 +198,15 @@ const Index = () => {
       case "settings": return <AccountSettings onDefaultCurrencyChange={setProfileDefaultCurrency} />;
       case "strategies": return <MyStrategies onStrategySaved={() => {}} />;
       case "mystrategies": return <MyStrategies onStrategySaved={() => {}} />;
-      case "firemeup": return (
-        <div className="flex flex-col items-center justify-center py-20 space-y-4">
-          <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
-            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          </div>
-          <h2 className="text-xl font-bold text-foreground">🔒 Premium Feature</h2>
-          <p className="text-muted-foreground text-center max-w-md">You Need To Upgrade For This Section</p>
-        </div>
+      case "firemeup": return isPremium ? (
+        <FireMeUpGoals />
+      ) : (
+        <PremiumLockedView label="Fire Me Up Goals" />
       );
-      case "healthgoals": return (
-        <div className="flex flex-col items-center justify-center py-20 space-y-4">
-          <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
-            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          </div>
-          <h2 className="text-xl font-bold text-foreground">🔒 Premium Feature</h2>
-          <p className="text-muted-foreground text-center max-w-md">You Need To Upgrade For This Section</p>
-        </div>
+      case "healthgoals": return isPremium ? (
+        <div className="p-6"><h2 className="text-xl font-bold text-foreground">My Health Goals</h2><p className="text-muted-foreground mt-2">Coming soon...</p></div>
+      ) : (
+        <PremiumLockedView label="My Health Goals" />
       );
       case "budget-setup": return <BudgetView initialTab="setup" onNavigate={setActiveTab} />;
       case "budget-myaccounts": return <BudgetView initialTab="my-accounts" />;
