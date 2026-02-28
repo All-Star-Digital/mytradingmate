@@ -405,6 +405,12 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
     }));
     if (nowCompleting) {
       setCelebrationLevel(item.periodType);
+      // Cancel all recurring reminders linked to this goal
+      await supabase.from("goal_reminders" as any)
+        .update({ is_sent: true, is_recurring: false } as any)
+        .eq("user_id", userId)
+        .like("source_id", `%${id}%`)
+        .eq("is_sent", false);
     }
   };
 

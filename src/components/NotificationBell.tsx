@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { Bell, Check, Trash2, X } from "lucide-react";
+import { Bell, Check, CheckCircle2, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
+import { toast } from "sonner";
 
 interface Notification {
   id: string;
@@ -66,6 +67,26 @@ const NotificationBell = () => {
     setNotifications(prev => prev.filter(n => n.id !== id));
   };
 
+  // Confirm completion: mark notification read + stop all recurring reminders with matching source
+  const confirmCompletion = async (n: Notification) => {
+    // Extract source pattern from message to find matching reminders
+    await markRead(n.id);
+    if (user) {
+      // Stop all unsent recurring reminders for this user
+      // Match by message content since notifications don't carry source_id
+      await supabase.from("goal_reminders" as any)
+        .update({ is_sent: true, is_recurring: false } as any)
+        .eq("user_id", user.id)
+        .eq("is_sent", false)
+        .eq("message", n.message);
+    }
+    toast.success("Goal confirmed complete! Reminders stopped ✅");
+  };
+
+  const isGoalReminder = (n: Notification) => {
+    return n.title.includes("Action Required") || n.title.includes("Goal Reminder") || n.title.includes("Weekly Goal") || n.title.includes("Plan Tomorrow");
+  };
+
   const unreadCount = notifications.filter(n => !n.is_read).length;
 
   const formatTime = (dateStr: string) => {
@@ -123,6 +144,11 @@ const NotificationBell = () => {
                       <p className="text-[10px] text-muted-foreground/60 mt-1">{formatTime(n.created_at)}</p>
                     </div>
                     <div className="flex items-center gap-0.5 shrink-0">
+                      {!n.is_read && isGoalReminder(n) && (
+                        <button onClick={() => confirmCompletion(n)} className="p-1 text-emerald-500 hover:bg-emerald-500/10 rounded" title="Confirm completed – stop reminders">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                       {!n.is_read && (
                         <button onClick={() => markRead(n.id)} className="p-1 text-primary hover:bg-primary/10 rounded" title="Mark read">
                           <Check className="w-3 h-3" />

@@ -832,6 +832,7 @@ export type Database = {
           is_sent: boolean
           message: string
           recurrence_interval_days: number | null
+          recurrence_interval_hours: number | null
           remind_at: string
           reminder_type: string
           source_id: string | null
@@ -844,6 +845,7 @@ export type Database = {
           is_sent?: boolean
           message: string
           recurrence_interval_days?: number | null
+          recurrence_interval_hours?: number | null
           remind_at: string
           reminder_type: string
           source_id?: string | null
@@ -856,6 +858,7 @@ export type Database = {
           is_sent?: boolean
           message?: string
           recurrence_interval_days?: number | null
+          recurrence_interval_hours?: number | null
           remind_at?: string
           reminder_type?: string
           source_id?: string | null
