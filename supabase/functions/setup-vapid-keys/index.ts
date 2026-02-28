@@ -101,14 +101,12 @@ Deno.serve(async (req) => {
     );
 
     if (!secretRes.ok) {
-      // Management API can't store secrets in Lovable Cloud — return the private key
-      // so the user can manually add it via the secrets tool
-      console.warn("Management API secret storage unavailable. Returning private key for manual configuration.");
+      // Log privately server-side only — never expose private key to client
+      console.error("Failed to auto-store VAPID_PRIVATE_KEY via Management API. Private key (server log only):", privateKeyBase64);
       return new Response(
         JSON.stringify({
           publicKey: publicKeyBase64,
-          privateKey: privateKeyBase64,
-          message: "VAPID keys generated. The VAPID_PRIVATE_KEY secret must be added manually.",
+          message: "VAPID public key generated. Private key must be added manually via backend secrets.",
           manualSetupRequired: true,
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
