@@ -7,6 +7,7 @@ import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, Che
 import { cn } from "@/lib/utils";
 import AnalyticsCharts from "@/components/admin/AnalyticsCharts";
 import SectionControlCard from "@/components/admin/SectionControlCard";
+import { TIER_LABELS, TIER_COLORS, type SubscriptionTier } from "@/lib/tierConfig";
 
 interface UserRow {
   id: string;
@@ -21,6 +22,7 @@ interface UserRow {
   currency: string;
   preferredAssets: string[];
   isPremium: boolean;
+  subscriptionTier: SubscriptionTier;
 }
 
 interface StatsData {
@@ -194,7 +196,20 @@ const AdminDashboard = () => {
                             <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", isExpanded && "rotate-180")} />
                           </td>
                           <td className="px-4 py-3">
-                            <p className="text-foreground font-medium">{u.email}</p>
+                            <div className="flex items-center gap-2">
+                              <p className="text-foreground font-medium">{u.email}</p>
+                              {u.subscriptionTier && u.subscriptionTier !== 'free' && (
+                                <span className={cn(
+                                  "px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase",
+                                  u.subscriptionTier === 'bronze' && "bg-amber-700/15 text-amber-700",
+                                  u.subscriptionTier === 'silver' && "bg-slate-400/15 text-slate-400",
+                                  u.subscriptionTier === 'gold' && "bg-yellow-500/15 text-yellow-500",
+                                  u.subscriptionTier === 'platinum' && "bg-violet-400/15 text-violet-400",
+                                )}>
+                                  {TIER_LABELS[u.subscriptionTier]}
+                                </span>
+                              )}
+                            </div>
                             {u.displayName && <p className="text-xs text-muted-foreground">{u.displayName}</p>}
                           </td>
                           <td className="px-4 py-3 text-muted-foreground">
@@ -224,27 +239,33 @@ const AdminDashboard = () => {
                                 <DetailCard icon={Target} label="Goal Areas" value={u.goals} color="text-blue-400" />
                               </div>
                               <div className="mt-3 flex items-center gap-4 flex-wrap">
-                                <button
-                                  disabled={togglingPremium === u.id}
-                                  onClick={async (e) => {
-                                    e.stopPropagation();
-                                    setTogglingPremium(u.id);
-                                    await supabase.functions.invoke("toggle-premium", {
-                                      body: { targetUserId: u.id, isPremium: !u.isPremium },
-                                    });
-                                    setUsers(prev => prev.map(usr => usr.id === u.id ? { ...usr, isPremium: !usr.isPremium } : usr));
-                                    setTogglingPremium(null);
-                                  }}
-                                  className={cn(
-                                    "flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all",
-                                    u.isPremium
-                                      ? "bg-yellow-500/20 text-yellow-400 hover:bg-yellow-500/30"
-                                      : "bg-muted text-muted-foreground hover:bg-accent"
-                                  )}
-                                >
-                                  <Crown className="w-3.5 h-3.5" />
-                                  {togglingPremium === u.id ? "Updating..." : u.isPremium ? "Premium ✓" : "Set Premium"}
-                                </button>
+                                {/* Tier selector */}
+                                <div className="flex items-center gap-2">
+                                  <Crown className="w-3.5 h-3.5 text-yellow-400" />
+                                  <select
+                                    value={u.subscriptionTier || 'free'}
+                                    disabled={togglingPremium === u.id}
+                                    onChange={async (e) => {
+                                      e.stopPropagation();
+                                      const newTier = e.target.value as SubscriptionTier;
+                                      setTogglingPremium(u.id);
+                                      await supabase.functions.invoke("toggle-premium", {
+                                        body: { targetUserId: u.id, subscriptionTier: newTier },
+                                      });
+                                      setUsers(prev => prev.map(usr => usr.id === u.id ? { ...usr, subscriptionTier: newTier, isPremium: newTier !== 'free' } : usr));
+                                      setTogglingPremium(null);
+                                    }}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="px-2 py-1 rounded-md text-xs font-bold bg-muted border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                                  >
+                                    <option value="free">Free</option>
+                                    <option value="bronze">Bronze</option>
+                                    <option value="silver">Silver</option>
+                                    <option value="gold">Gold</option>
+                                    <option value="platinum">Platinum</option>
+                                  </select>
+                                  {togglingPremium === u.id && <span className="text-xs text-muted-foreground">Updating...</span>}
+                                </div>
                                 {u.currency && (
                                   <span className="px-2 py-1 rounded-md bg-muted border border-border text-muted-foreground text-xs">
                                     Currency: <span className="text-foreground font-medium">{u.currency}</span>

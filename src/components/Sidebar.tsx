@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Flame, Lock, HeartPulse, LayoutDashboard, PieChart, CalendarClock, Snowflake, Plus, CheckCircle2, Shield } from "lucide-react";
+import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Flame, Lock, HeartPulse, LayoutDashboard, PieChart, CalendarClock, Snowflake, Plus, CheckCircle2, Shield, Crown } from "lucide-react";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useSectionAccess } from "@/hooks/useSectionAccess";
+import { useSubscriptionTier } from "@/hooks/useSubscriptionTier";
+import { TIER_LABELS, TIER_COLORS } from "@/lib/tierConfig";
 import NotificationBell from "@/components/NotificationBell";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -39,6 +41,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
   const { avatarUrl, displayName: avatarDisplayName } = useAvatar();
   const { isAdmin } = useUserRole();
   const { canAccess } = useSectionAccess();
+  const { tier } = useSubscriptionTier();
 
   const getInitials = (name: string) => {
     if (!name) return "👤";
@@ -395,8 +398,18 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
               {getInitials(avatarDisplayName)}
             </AvatarFallback>
           </Avatar>
-          {!collapsed && avatarDisplayName && (
-            <span className="text-xs font-medium text-foreground truncate">{avatarDisplayName}</span>
+          {!collapsed && (
+            <div className="min-w-0 flex-1">
+              {avatarDisplayName && (
+                <span className="text-xs font-medium text-foreground truncate block">{avatarDisplayName}</span>
+              )}
+              {tier !== 'free' && (
+                <span className={cn("text-[10px] font-bold uppercase flex items-center gap-1", TIER_COLORS[tier])}>
+                  <Crown className="w-3 h-3" />
+                  {TIER_LABELS[tier]}
+                </span>
+              )}
+            </div>
           )}
         </div>
         {!collapsed && isAdmin && (

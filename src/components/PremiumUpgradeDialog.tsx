@@ -229,6 +229,11 @@ const PremiumUpgradeDialog = ({ open, onOpenChange, lockedLabel, requiredTier }:
                       <span className="text-[10px] text-muted-foreground block">
                         /{billingCycle === 'monthly' ? 'mo' : billingCycle === 'quarterly' ? '3mo' : 'yr'}
                       </span>
+                      {billingCycle === 'yearly' && tier === 'platinum' && (
+                        <span className="inline-block mt-1 px-1.5 py-0.5 rounded-full bg-profit/15 text-profit text-[9px] font-bold">
+                          2 MONTHS FREE
+                        </span>
+                      )}
                     </div>
                     {isSelected && (
                       <div className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-primary flex items-center justify-center">
