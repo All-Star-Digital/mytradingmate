@@ -20,6 +20,8 @@ import EmailPreferencesSection from "@/components/admin/EmailPreferencesSection"
 import AdminBudgetSection from "@/components/admin/AdminBudgetSection";
 import AdminCalendarSection from "@/components/admin/AdminCalendarSection";
 import AdminTasksSection from "@/components/admin/AdminTasksSection";
+import UserBehaviorChart from "@/components/admin/UserBehaviorChart";
+import TierMigrationChart from "@/components/admin/TierMigrationChart";
 
 interface UserRow {
   id: string;
@@ -164,7 +166,15 @@ const AdminDashboard = () => {
       case 'budget':
         return loading ? null : <AdminBudgetSection users={users} />;
       case 'revenue':
-        return loading ? null : <RevenueSection users={users} onUserTierChange={(userId, newTier) => setUsers(prev => prev.map(u => u.id === userId ? { ...u, subscriptionTier: newTier, isPremium: newTier !== 'free' } : u))} />;
+        return loading ? null : (
+          <div className="space-y-6">
+            <RevenueSection users={users} onUserTierChange={(userId, newTier) => setUsers(prev => prev.map(u => u.id === userId ? { ...u, subscriptionTier: newTier, isPremium: newTier !== 'free' } : u))} />
+            <div className="border-t border-border pt-6">
+              <h2 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">🔄 Tier Migration & Billing Rules</h2>
+              <TierMigrationChart />
+            </div>
+          </div>
+        );
       case 'referrals':
         return loading ? null : <ReferralSection />;
       case 'trial-signups':
@@ -187,7 +197,15 @@ const AdminDashboard = () => {
           emailDripCampaign: u.emailDripCampaign ?? true,
         }))} />;
       case 'charts':
-        return loading ? null : <AnalyticsCharts chartData={chartData} premiumCount={stats.premiumCount} freeCount={stats.freeCount} />;
+        return loading ? null : (
+          <div className="space-y-6">
+            <AnalyticsCharts chartData={chartData} premiumCount={stats.premiumCount} freeCount={stats.freeCount} />
+            <div className="border-t border-border pt-6">
+              <h2 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">📊 User Behavior & Tier Metrics</h2>
+              <UserBehaviorChart totalUsers={stats.totalUsers} premiumCount={stats.premiumCount} freeCount={stats.freeCount} />
+            </div>
+          </div>
+        );
       case 'section-control':
         return (loading || Object.keys(sectionDefaults).length === 0) ? null : (
           <SectionControlCard
