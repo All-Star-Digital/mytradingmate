@@ -6,11 +6,20 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+// Sender address map — all use the verified mytradingmate.app domain
+const senderMap: Record<string, string> = {
+  alerts:  "My Trading Mate <alerts@mytradingmate.app>",
+  hello:   "My Trading Mate <hello@mytradingmate.app>",
+  support: "My Trading Mate <support@mytradingmate.app>",
+  info:    "My Trading Mate <info@mytradingmate.app>",
+};
+
 interface EmailRequest {
   to: string;
   subject: string;
   html: string;
-  from?: string;
+  from?: string;       // full "Name <email>" override
+  sender_type?: string; // shortcut: "alerts" | "hello" | "support" | "info"
 }
 
 Deno.serve(async (req) => {
@@ -49,7 +58,10 @@ Deno.serve(async (req) => {
       );
     }
 
-    const { to, subject, html, from } = (await req.json()) as EmailRequest;
+    const { to, subject, html, from, sender_type } = (await req.json()) as EmailRequest;
+
+    // Resolve sender: explicit from > sender_type shortcut > default
+    const resolvedFrom = from || senderMap[sender_type || ""] || senderMap.info;
 
     if (!to || !subject || !html) {
       return new Response(
@@ -65,7 +77,7 @@ Deno.serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: from || "My Trading Mate <info@mytradingmate.app>",
+        from: resolvedFrom,
         to: [to],
         subject,
         html,
