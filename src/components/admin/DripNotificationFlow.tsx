@@ -371,17 +371,48 @@ const DripNotificationFlow = () => {
 
                       {/* AI Customization */}
                       {aiPromptIdx === reviewStep ? (
-                        <div className="bg-muted/50 border border-border rounded-lg p-3 space-y-2 animate-fade-in">
+                        <div className="bg-muted/50 border border-border rounded-lg p-3 space-y-3 animate-fade-in">
                           <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                             <Sparkles className="w-3.5 h-3.5 text-primary" /> AI Email Customization
                           </p>
-                          <Textarea
-                            value={aiInstruction}
-                            onChange={e => setAiInstruction(e.target.value)}
-                            placeholder="e.g. Make it more urgent, add a countdown feel, shorten it, make it friendlier..."
-                            className="text-sm min-h-[60px]"
-                            autoFocus
-                          />
+                          {/* Tone presets */}
+                          <div className="space-y-1">
+                            <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Quick Tones</p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {[
+                                { label: "🔥 Urgent", value: "Make the tone more urgent with a sense of FOMO and countdown pressure" },
+                                { label: "😊 Friendly", value: "Make it warm, friendly and conversational like a helpful friend" },
+                                { label: "💼 Professional", value: "Make it professional and polished, suitable for business users" },
+                                { label: "🎉 Excited", value: "Make it enthusiastic and exciting, celebrating the opportunity" },
+                                { label: "✂️ Shorter", value: "Make it significantly shorter and more concise, keep only the essentials" },
+                                { label: "💡 Educational", value: "Make it educational and informative, focus on value and learning" },
+                                { label: "🤝 Personal", value: "Add a personal touch, make it feel like a 1-on-1 message" },
+                                { label: "⚡ Action", value: "Make it action-oriented with a strong clear call-to-action" },
+                              ].map(tone => (
+                                <button
+                                  key={tone.label}
+                                  onClick={() => setAiInstruction(tone.value)}
+                                  className={cn(
+                                    "px-2 py-1 rounded-full text-[10px] font-medium border transition-colors",
+                                    aiInstruction === tone.value
+                                      ? "border-primary bg-primary/10 text-primary"
+                                      : "border-border text-muted-foreground hover:text-foreground hover:border-primary/30"
+                                  )}
+                                >
+                                  {tone.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          <div>
+                            <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mb-1">Or type custom instructions</p>
+                            <Textarea
+                              value={aiInstruction}
+                              onChange={e => setAiInstruction(e.target.value)}
+                              placeholder="e.g. Make it more urgent, add a countdown feel, shorten it, make it friendlier..."
+                              className="text-sm min-h-[60px]"
+                            />
+                          </div>
                           <div className="flex gap-2">
                             <Button size="sm" onClick={() => handleAiCustomize(reviewStep)} disabled={aiLoading || !aiInstruction.trim()} className="gap-1.5 h-7 text-xs">
                               {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
@@ -414,15 +445,13 @@ const DripNotificationFlow = () => {
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex gap-2">
                           {!currentReviewMsg.locked && (
-                            <>
-                              <Button size="sm" variant="outline" onClick={() => startReviewEdit(reviewStep)} className="gap-1.5 h-8 text-xs">
-                                <Edit2 className="w-3.5 h-3.5" /> Edit
-                              </Button>
-                              <Button size="sm" variant="outline" onClick={() => { setAiPromptIdx(reviewStep); setAiInstruction(""); setAiPreview(null); }} className="gap-1.5 h-8 text-xs border-primary/30 text-primary hover:bg-primary/10">
-                                <Sparkles className="w-3.5 h-3.5" /> AI Customize
-                              </Button>
-                            </>
+                            <Button size="sm" variant="outline" onClick={() => startReviewEdit(reviewStep)} className="gap-1.5 h-8 text-xs">
+                              <Edit2 className="w-3.5 h-3.5" /> Edit
+                            </Button>
                           )}
+                          <Button size="sm" variant="outline" onClick={() => { setAiPromptIdx(reviewStep); setAiInstruction(""); setAiPreview(null); }} className="gap-1.5 h-8 text-xs border-primary/30 text-primary hover:bg-primary/10">
+                            <Sparkles className="w-3.5 h-3.5" /> AI Customize
+                          </Button>
                         </div>
                         <div className="flex gap-2">
                           {reviewStep > 0 && (
