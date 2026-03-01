@@ -301,7 +301,12 @@ const DripNotificationFlow = () => {
                       "border-border text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    {confirmedSteps.has(i) ? <CheckCircle2 className="w-3 h-3" /> : <Circle className="w-3 h-3" />}
+                    {confirmedSteps.has(i) ? (
+                      <>
+                        <Rocket className="w-3 h-3" />
+                        <Lock className="w-2.5 h-2.5" />
+                      </>
+                    ) : <Circle className="w-3 h-3" />}
                     Day {m.day_number}
                   </button>
                 ))}
@@ -353,8 +358,10 @@ const DripNotificationFlow = () => {
                         </div>
                         <div className="flex gap-1">
                           {confirmedSteps.has(reviewStep) && (
-                            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-profit/10 text-profit">
-                              <CheckCircle2 className="w-3 h-3" /> Confirmed
+                            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-profit/10 text-profit border border-profit/20">
+                              <Rocket className="w-3.5 h-3.5" />
+                              <Lock className="w-3 h-3" />
+                              Ready to Launch!
                             </span>
                           )}
                         </div>
