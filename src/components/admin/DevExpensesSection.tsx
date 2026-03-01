@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { Plus, Trash2, Edit2, X, Check, Tag, Calendar as CalendarIcon, Upload, FileText, Eye } from "lucide-react";
+import { Plus, Trash2, Edit2, X, Check, Tag, Calendar as CalendarIcon, Upload, FileText, Eye, Lock, Unlock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
@@ -36,6 +36,7 @@ interface DevExpense {
   invoice_number: string;
   receipt_url: string;
   created_at: string;
+  locked: boolean;
 }
 
 interface DevCategory {
@@ -168,6 +169,12 @@ const DevExpensesSection: React.FC = () => {
   const handleDelete = async (id: string) => {
     await supabase.from("admin_dev_expenses").delete().eq("id", id);
     toast.success("Expense deleted");
+    fetchAll();
+  };
+
+  const toggleLock = async (e: DevExpense) => {
+    await supabase.from("admin_dev_expenses").update({ locked: !e.locked }).eq("id", e.id);
+    toast.success(e.locked ? "Expense unlocked" : "Expense locked");
     fetchAll();
   };
 
@@ -482,12 +489,20 @@ const DevExpensesSection: React.FC = () => {
                         <FileText className="w-3.5 h-3.5" />
                       </button>
                     )}
-                    <button onClick={() => startEdit(e)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
-                      <Edit2 className="w-3.5 h-3.5" />
+                    <button onClick={() => toggleLock(e)} title={e.locked ? "Unlock" : "Lock"}
+                      className={cn("p-1.5 rounded-lg transition-colors", e.locked ? "text-yellow-500 hover:bg-yellow-500/20" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+                      {e.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
                     </button>
-                    <button onClick={() => handleDelete(e.id)} className="p-1.5 rounded-lg hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition-colors">
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {!e.locked && (
+                      <>
+                        <button onClick={() => startEdit(e)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button onClick={() => handleDelete(e.id)} className="p-1.5 rounded-lg hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition-colors">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               ))}
