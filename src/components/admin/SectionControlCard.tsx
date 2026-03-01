@@ -335,17 +335,30 @@ const SectionControlCard = ({ sectionDefaults, onUpdate, users = [], onSelectUse
           {/* Section toggles with reorder */}
           <div className="p-4">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Section Toggles</h3>
-              <button
-                onClick={() => setReorderMode(!reorderMode)}
-                className={cn(
-                  "flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold transition-colors",
-                  reorderMode ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground hover:text-foreground"
+              <h3 className="text-sm font-bold text-foreground uppercase tracking-wider">Section Toggles</h3>
+              <div className="flex items-center gap-2">
+                {reorderMode && (
+                  <button
+                    onClick={() => {
+                      setSectionOrder(getAllUniqueKeys().flatMap(g => g.keys));
+                      localStorage.removeItem('admin-section-order');
+                    }}
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Reset
+                  </button>
                 )}
-              >
-                <ArrowUp className="w-3 h-3" />
-                {reorderMode ? "Done Reordering" : "Reorder"}
-              </button>
+                <button
+                  onClick={() => setReorderMode(!reorderMode)}
+                  className={cn(
+                    "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors",
+                    reorderMode ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary hover:bg-primary/20"
+                  )}
+                >
+                  <ArrowUp className="w-3.5 h-3.5" />
+                  {reorderMode ? "Done" : "Reorder"}
+                </button>
+              </div>
             </div>
 
             {reorderMode ? (
