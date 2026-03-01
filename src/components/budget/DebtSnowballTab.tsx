@@ -402,7 +402,7 @@ export default function DebtSnowballTab() {
       </div>
 
       {/* Snowball Savings Summary */}
-      {extraPayment > 0 && debts.length > 0 && (monthsSaved > 0 || interestSaved > 0) && (
+      {extraPayment > 0 && debts.length > 0 && (
         <Card className="bg-primary/5 border border-primary/20 shadow-sm">
           <CardContent className="pt-5 pb-4">
             <div className="flex items-center gap-2 mb-3">
@@ -412,11 +412,11 @@ export default function DebtSnowballTab() {
             <div className="grid grid-cols-3 gap-4">
               <div>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-0.5">Months Saved</p>
-                <p className="text-xl font-bold font-mono text-primary">{monthsSaved > 0 ? monthsSaved : '—'}</p>
+                <p className="text-xl font-bold font-mono text-primary">{monthsSaved > 0 ? monthsSaved : '0'}</p>
               </div>
               <div>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-0.5">Interest Saved</p>
-                <p className="text-xl font-bold font-mono text-profit">{interestSaved > 0 ? formatCurrencyAmount(interestSaved) : '—'}</p>
+                <p className="text-xl font-bold font-mono text-profit">{interestSaved > 0 ? formatCurrencyAmount(interestSaved) : formatCurrencyAmount(0)}</p>
               </div>
               <div>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-0.5">Extra/Month</p>
@@ -424,13 +424,70 @@ export default function DebtSnowballTab() {
               </div>
             </div>
             <p className="text-xs text-muted-foreground mt-2">
-              By paying an extra {formatCurrencyAmount(extraPayment)}/mo, you'll be debt-free{' '}
-              <span className="font-semibold text-primary">{monthsSaved} month{monthsSaved !== 1 ? 's' : ''} sooner</span>
-              {interestSaved > 0 && <> and save <span className="font-semibold text-profit">{formatCurrencyAmount(interestSaved)}</span> in interest</>}.
+              {monthsSaved > 0 ? (
+                <>By paying an extra {formatCurrencyAmount(extraPayment)}/mo, you'll be debt-free{' '}
+                <span className="font-semibold text-primary">{monthsSaved} month{monthsSaved !== 1 ? 's' : ''} sooner</span>
+                {interestSaved > 0 && <> and save <span className="font-semibold text-profit">{formatCurrencyAmount(interestSaved)}</span> in interest</>}.</>
+              ) : (
+                <>You're paying an extra {formatCurrencyAmount(extraPayment)}/mo towards your debts. Keep it up!</>
+              )}
             </p>
           </CardContent>
         </Card>
       )}
+
+      {/* Keep Going - Allocate freed money from nearly paid debts */}
+      {(() => {
+        const nearlyPaidDebts = debts.filter(d => d.balance > 0 && d.balance <= d.minimumPayment);
+        const otherDebts = debts.filter(d => d.balance > 0 && d.balance > d.minimumPayment);
+        if (nearlyPaidDebts.length === 0 || otherDebts.length === 0) return null;
+        return nearlyPaidDebts.map(npd => {
+          const surplus = npd.minimumPayment - npd.balance;
+          if (surplus <= 0) return null;
+          return (
+            <Card key={`keepgoing-${npd.id}`} className="bg-profit/5 border border-profit/20 shadow-sm">
+              <CardContent className="pt-5 pb-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-lg">🚀</span>
+                  <h3 className="text-sm font-semibold text-foreground">Keep Going!</h3>
+                </div>
+                <p className="text-xs text-muted-foreground mb-3">
+                  <strong>{npd.name}</strong> only has <span className="font-mono font-semibold text-profit">{formatCurrencyAmount(npd.balance, npd.currency)}</span> left.
+                  You have <span className="font-mono font-semibold text-primary">{formatCurrencyAmount(surplus, npd.currency)}</span> available next month — allocate this money to reduce debt faster!
+                </p>
+                <div className="space-y-2">
+                  {otherDebts.map(od => (
+                    <button
+                      key={od.id}
+                      onClick={() => {
+                        const newMin = od.minimumPayment + surplus;
+                        updateDebt({ ...od, minimumPayment: newMin });
+                        toast({
+                          title: '🚀 Extra allocation applied!',
+                          description: `${formatCurrencyAmount(surplus, npd.currency)} from ${npd.name} surplus added to ${od.name}'s payment (now ${formatCurrencyAmount(newMin, od.currency)}).`,
+                        });
+                      }}
+                      className="w-full flex items-center justify-between p-3 rounded-lg border border-border/50 bg-muted/20 hover:bg-primary/10 hover:border-primary/30 transition-colors"
+                    >
+                      <div className="text-left">
+                        <p className="font-medium text-sm">{od.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Balance: {formatCurrencyAmount(od.balance, od.currency)} · Min: {formatCurrencyAmount(od.minimumPayment, od.currency)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs text-primary font-medium">
+                          → {formatCurrencyAmount(od.minimumPayment + surplus, od.currency)}
+                        </p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          );
+        });
+      })()}
 
       <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
         <CardContent className="pt-5 pb-4">
