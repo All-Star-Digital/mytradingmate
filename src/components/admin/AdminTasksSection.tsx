@@ -90,6 +90,10 @@ const AdminTasksSection: React.FC = () => {
   const [aiSuggestions, setAiSuggestions] = useState<any[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [aiContext, setAiContext] = useState("");
+  const [selectedSuggestions, setSelectedSuggestions] = useState<Set<number>>(new Set());
+  const [editingSuggestionIdx, setEditingSuggestionIdx] = useState<number | null>(null);
+  const [reworkFeedback, setReworkFeedback] = useState("");
+  const [showReworkInput, setShowReworkInput] = useState(false);
 
   // Subtask expand
   const [expandedTasks, setExpandedTasks] = useState<Set<string>>(new Set());
@@ -184,12 +188,19 @@ const AdminTasksSection: React.FC = () => {
   };
 
   // ─── AI Actions ───
-  const handleAiSuggest = async () => {
+  const handleAiSuggest = async (reworkItems?: any[], feedback?: string) => {
     setAiLoading(true);
     setShowSuggestions(true);
+    setSelectedSuggestions(new Set());
+    setEditingSuggestionIdx(null);
+    setShowReworkInput(false);
     try {
+      let context = aiContext;
+      if (reworkItems?.length) {
+        context = `Please rework these suggestions that were not satisfactory:\n${JSON.stringify(reworkItems)}\n\nUser feedback: ${feedback || "Please provide different/better alternatives."}${aiContext ? `\n\nOriginal context: ${aiContext}` : ""}`;
+      }
       const { data, error } = await supabase.functions.invoke("admin-ai-tasks", {
-        body: { action: "suggest_tasks", context: aiContext },
+        body: { action: "suggest_tasks", context },
       });
       if (error) throw error;
       setAiSuggestions(data?.items || []);
@@ -340,7 +351,7 @@ const AdminTasksSection: React.FC = () => {
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
               <Plus className="w-4 h-4" /> New Task
             </button>
-            <button onClick={handleAiSuggest} disabled={aiLoading}
+            <button onClick={() => handleAiSuggest()} disabled={aiLoading}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm bg-violet-500/10 text-violet-400 hover:bg-violet-500/20 transition-colors disabled:opacity-50">
               <Sparkles className="w-4 h-4" /> AI Suggest Tasks
             </button>
@@ -369,7 +380,7 @@ const AdminTasksSection: React.FC = () => {
                   <Sparkles className="w-4 h-4" />
                   {aiLoading ? "AI is thinking…" : `AI Suggestions (${aiSuggestions.length})`}
                 </h3>
-                <button onClick={() => { setShowSuggestions(false); setAiSuggestions([]); }}
+                <button onClick={() => { setShowSuggestions(false); setAiSuggestions([]); setSelectedSuggestions(new Set()); setShowReworkInput(false); }}
                   className="text-muted-foreground hover:text-foreground"><X className="w-4 h-4" /></button>
               </div>
               {aiLoading ? (
@@ -377,52 +388,166 @@ const AdminTasksSection: React.FC = () => {
               ) : aiSuggestions.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-4">No suggestions generated</p>
               ) : (
-                <div className="space-y-2 max-h-[400px] overflow-y-auto">
-                  {aiSuggestions.map((item, i) => (
-                    <div key={i} className="p-3 rounded-lg border border-violet-500/20 bg-card">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-foreground">{item.title}</p>
-                          <p className="text-xs text-muted-foreground mt-0.5">{item.description}</p>
-                          <div className="flex items-center gap-2 mt-1.5">
-                            {item.priority && (
-                              <span className={cn("text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full",
-                                PRIORITY_COLORS[item.priority] || "bg-muted text-muted-foreground")}>
-                                {item.priority}
-                              </span>
-                            )}
-                            {item.category && <span className="text-[10px] text-muted-foreground">{item.category}</span>}
-                            {item.due_date && <span className="text-[10px] text-muted-foreground">Due: {item.due_date}</span>}
-                            {item.frequency && <span className="text-[10px] text-primary">{item.frequency}</span>}
-                          </div>
-                          {item.subtasks?.length > 0 && (
-                            <div className="mt-2 space-y-1">
-                              {item.subtasks.map((st: any, j: number) => (
-                                <p key={j} className="text-[11px] text-muted-foreground pl-3 border-l border-violet-500/20">
-                                  • {st.title}
-                                </p>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex gap-1 shrink-0">
-                          <button onClick={() => handleAcceptSuggestion(item)}
-                            className="p-1.5 rounded-lg bg-profit/10 text-profit hover:bg-profit/20 transition-colors"
-                            title="Add as task">
-                            <Plus className="w-3.5 h-3.5" />
-                          </button>
-                          {item.prompt && (
-                            <button onClick={() => handleAcceptSuggestion(item, true)}
-                              className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 transition-colors"
-                              title="Save as automation">
-                              <Bot className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
+                <>
+                  {/* Bulk action bar */}
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+                      <input type="checkbox"
+                        checked={selectedSuggestions.size === aiSuggestions.length && aiSuggestions.length > 0}
+                        onChange={(e) => {
+                          if (e.target.checked) setSelectedSuggestions(new Set(aiSuggestions.map((_, i) => i)));
+                          else setSelectedSuggestions(new Set());
+                        }}
+                        className="accent-primary w-3.5 h-3.5" />
+                      Select All
+                    </label>
+                    <div className="flex gap-2">
+                      {selectedSuggestions.size > 0 && (
+                        <button onClick={async () => {
+                          for (const idx of Array.from(selectedSuggestions)) {
+                            await handleAcceptSuggestion(aiSuggestions[idx]);
+                          }
+                          const remaining = aiSuggestions.filter((_, i) => !selectedSuggestions.has(i));
+                          setAiSuggestions(remaining);
+                          setSelectedSuggestions(new Set());
+                          toast.success(`${selectedSuggestions.size} task(s) accepted`);
+                        }}
+                          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs bg-profit/10 text-profit hover:bg-profit/20 transition-colors">
+                          <Check className="w-3.5 h-3.5" /> Accept Selected ({selectedSuggestions.size})
+                        </button>
+                      )}
+                      {selectedSuggestions.size > 0 && selectedSuggestions.size < aiSuggestions.length && (
+                        <button onClick={() => setShowReworkInput(true)}
+                          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 transition-colors">
+                          <RefreshCw className="w-3.5 h-3.5" /> Rework Unselected ({aiSuggestions.length - selectedSuggestions.size})
+                        </button>
+                      )}
                     </div>
-                  ))}
-                </div>
+                  </div>
+
+                  {/* Rework feedback input */}
+                  {showReworkInput && (
+                    <div className="flex gap-2 items-end bg-card p-3 rounded-lg border border-amber-500/20">
+                      <div className="flex-1">
+                        <label className="text-xs text-muted-foreground mb-1 block">What should the AI change about the unselected items?</label>
+                        <input value={reworkFeedback} onChange={e => setReworkFeedback(e.target.value)}
+                          placeholder="e.g. Make them more specific to marketing, change priorities…"
+                          className="w-full px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground placeholder:text-muted-foreground" />
+                      </div>
+                      <button onClick={async () => {
+                        const unselected = aiSuggestions.filter((_, i) => !selectedSuggestions.has(i));
+                        for (const idx of Array.from(selectedSuggestions)) {
+                          await handleAcceptSuggestion(aiSuggestions[idx]);
+                        }
+                        toast.success(`${selectedSuggestions.size} task(s) accepted, reworking ${unselected.length}…`);
+                        handleAiSuggest(unselected, reworkFeedback);
+                        setReworkFeedback("");
+                      }}
+                        disabled={aiLoading}
+                        className="px-3 py-2 rounded-lg text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium whitespace-nowrap">
+                        Accept & Rework
+                      </button>
+                      <button onClick={() => setShowReworkInput(false)}
+                        className="px-3 py-2 rounded-lg text-sm bg-muted text-muted-foreground hover:text-foreground">Cancel</button>
+                    </div>
+                  )}
+
+                  <div className="space-y-2 max-h-[400px] overflow-y-auto">
+                    {aiSuggestions.map((item, i) => {
+                      const isSelected = selectedSuggestions.has(i);
+                      const isEditing = editingSuggestionIdx === i;
+                      return (
+                        <div key={i} className={cn("p-3 rounded-lg border bg-card transition-colors",
+                          isSelected ? "border-profit/40 bg-profit/5" : "border-violet-500/20")}>
+                          <div className="flex items-start gap-2">
+                            <input type="checkbox" checked={isSelected}
+                              onChange={() => {
+                                setSelectedSuggestions(prev => {
+                                  const next = new Set(prev);
+                                  next.has(i) ? next.delete(i) : next.add(i);
+                                  return next;
+                                });
+                              }}
+                              className="accent-primary w-4 h-4 mt-0.5 shrink-0 cursor-pointer" />
+                            <div className="flex-1 min-w-0">
+                              {isEditing ? (
+                                <div className="space-y-2">
+                                  <input value={item.title}
+                                    onChange={e => { const updated = [...aiSuggestions]; updated[i] = { ...updated[i], title: e.target.value }; setAiSuggestions(updated); }}
+                                    className="w-full px-2 py-1 text-sm bg-muted border border-border rounded text-foreground" />
+                                  <input value={item.description}
+                                    onChange={e => { const updated = [...aiSuggestions]; updated[i] = { ...updated[i], description: e.target.value }; setAiSuggestions(updated); }}
+                                    className="w-full px-2 py-1 text-xs bg-muted border border-border rounded text-foreground" />
+                                  <div className="flex gap-2">
+                                    <select value={item.priority || "medium"}
+                                      onChange={e => { const updated = [...aiSuggestions]; updated[i] = { ...updated[i], priority: e.target.value }; setAiSuggestions(updated); }}
+                                      className="px-2 py-1 text-xs bg-muted border border-border rounded text-foreground">
+                                      {PRIORITIES.map(p => <option key={p} value={p}>{p}</option>)}
+                                    </select>
+                                    <select value={item.category || "General"}
+                                      onChange={e => { const updated = [...aiSuggestions]; updated[i] = { ...updated[i], category: e.target.value }; setAiSuggestions(updated); }}
+                                      className="px-2 py-1 text-xs bg-muted border border-border rounded text-foreground">
+                                      {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                                    </select>
+                                    <input type="date" value={item.due_date || ""}
+                                      onChange={e => { const updated = [...aiSuggestions]; updated[i] = { ...updated[i], due_date: e.target.value || null }; setAiSuggestions(updated); }}
+                                      className="px-2 py-1 text-xs bg-muted border border-border rounded text-foreground" />
+                                  </div>
+                                  <button onClick={() => setEditingSuggestionIdx(null)}
+                                    className="text-xs text-primary hover:underline">Done editing</button>
+                                </div>
+                              ) : (
+                                <>
+                                  <p className="text-sm font-medium text-foreground">{item.title}</p>
+                                  <p className="text-xs text-muted-foreground mt-0.5">{item.description}</p>
+                                  <div className="flex items-center gap-2 mt-1.5">
+                                    {item.priority && (
+                                      <span className={cn("text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full",
+                                        PRIORITY_COLORS[item.priority] || "bg-muted text-muted-foreground")}>
+                                        {item.priority}
+                                      </span>
+                                    )}
+                                    {item.category && <span className="text-[10px] text-muted-foreground">{item.category}</span>}
+                                    {item.due_date && <span className="text-[10px] text-muted-foreground">Due: {item.due_date}</span>}
+                                    {item.frequency && <span className="text-[10px] text-primary">{item.frequency}</span>}
+                                  </div>
+                                  {item.subtasks?.length > 0 && (
+                                    <div className="mt-2 space-y-1">
+                                      {item.subtasks.map((st: any, j: number) => (
+                                        <p key={j} className="text-[11px] text-muted-foreground pl-3 border-l border-violet-500/20">
+                                          • {st.title}
+                                        </p>
+                                      ))}
+                                    </div>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                            <div className="flex gap-1 shrink-0">
+                              <button onClick={() => setEditingSuggestionIdx(isEditing ? null : i)}
+                                className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                                title="Edit suggestion">
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button onClick={() => handleAcceptSuggestion(item)}
+                                className="p-1.5 rounded-lg bg-profit/10 text-profit hover:bg-profit/20 transition-colors"
+                                title="Add as task">
+                                <Plus className="w-3.5 h-3.5" />
+                              </button>
+                              {item.prompt && (
+                                <button onClick={() => handleAcceptSuggestion(item, true)}
+                                  className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 transition-colors"
+                                  title="Save as automation">
+                                  <Bot className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
               )}
             </div>
           )}
