@@ -164,10 +164,10 @@ const JournalPreview = () => (
 
 const FEATURE_SHOWCASES = [
   { key: "dashboard", icon: BarChart3, label: "Trading Dashboard", desc: "Track your P&L, win rate, performance stats, capital flow, and open positions — all in real-time.", Preview: DashboardPreview },
+  { key: "journal", icon: BookOpen, label: "Trade Journal", desc: "Log every trade with entry/exit, P&L, emotions, self-reflection, take profits, and options strategies.", Preview: JournalPreview },
   { key: "calculators", icon: Calculator, label: "Smart Calculators", desc: "Profit & Risk, Position Sizing, DCA, Staking, Asset Value, and Currency Converter — all built in.", Preview: CalculatorsPreview },
   { key: "goals", icon: Target, label: "Goal Planning", desc: "Set trading & life goals with visual progress tracking, reminders, and milestone celebrations.", Preview: GoalPlanningPreview },
   { key: "budget", icon: Wallet, label: "Budget Manager", desc: "Full budgeting suite — income tracking, category budgets, recurring payments, savings goals & debt snowball.", Preview: BudgetPreview },
-  { key: "journal", icon: BookOpen, label: "Trade Journal", desc: "Log every trade with entry/exit, P&L, emotions, self-reflection, take profits, and options strategies.", Preview: JournalPreview },
 ];
 
 const SalesPage = () => {
