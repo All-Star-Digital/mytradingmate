@@ -183,6 +183,9 @@ export default function DebtSnowballTab() {
     minimumPayment: toMonthlyPayment(d.minimumPayment, (d.paymentFrequency || 'monthly') as BillingCycle),
   })), [debts]);
   const snowball = useMemo(() => calcSnowball(normalizedDebts, extraPayment), [normalizedDebts, extraPayment]);
+  const snowballNoExtra = useMemo(() => calcSnowball(normalizedDebts, 0), [normalizedDebts]);
+  const monthsSaved = snowballNoExtra.totalMonths - snowball.totalMonths;
+  const interestSaved = snowballNoExtra.totalInterest - snowball.totalInterest;
   const totalDebt = debts.reduce((s, d) => s + d.balance, 0);
   const totalMinPayments = normalizedDebts.reduce((s, d) => s + d.minimumPayment, 0);
 
@@ -398,6 +401,37 @@ export default function DebtSnowballTab() {
         <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><div className="flex items-center gap-1 mb-1"><TrendingDown className="h-3 w-3 text-muted-foreground" /><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Interest Paid</p></div><p className="text-2xl font-bold tracking-tight font-mono text-warning">{formatCurrencyAmount(snowball.totalInterest)}</p></CardContent></Card>
       </div>
 
+      {/* Snowball Savings Summary */}
+      {extraPayment > 0 && debts.length > 0 && (monthsSaved > 0 || interestSaved > 0) && (
+        <Card className="bg-primary/5 border border-primary/20 shadow-sm">
+          <CardContent className="pt-5 pb-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Snowflake className="h-5 w-5 text-primary" />
+              <h3 className="text-sm font-semibold text-foreground">Snowball Savings Summary</h3>
+            </div>
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-0.5">Months Saved</p>
+                <p className="text-xl font-bold font-mono text-primary">{monthsSaved > 0 ? monthsSaved : '—'}</p>
+              </div>
+              <div>
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-0.5">Interest Saved</p>
+                <p className="text-xl font-bold font-mono text-profit">{interestSaved > 0 ? formatCurrencyAmount(interestSaved) : '—'}</p>
+              </div>
+              <div>
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-0.5">Extra/Month</p>
+                <p className="text-xl font-bold font-mono text-primary">{formatCurrencyAmount(extraPayment)}</p>
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              By paying an extra {formatCurrencyAmount(extraPayment)}/mo, you'll be debt-free{' '}
+              <span className="font-semibold text-primary">{monthsSaved} month{monthsSaved !== 1 ? 's' : ''} sooner</span>
+              {interestSaved > 0 && <> and save <span className="font-semibold text-profit">{formatCurrencyAmount(interestSaved)}</span> in interest</>}.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
       <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
         <CardContent className="pt-5 pb-4">
           <div className="flex items-center justify-between mb-3"><Label className="text-sm font-medium">Extra Monthly Payment</Label><span className="font-mono font-semibold text-primary">{formatCurrencyAmount(extraPayment)}</span></div>
@@ -421,8 +455,11 @@ export default function DebtSnowballTab() {
                   <div className="flex items-center gap-4">
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm">{i + 1}</div>
                     <div>
-                      <p className="font-medium flex items-center gap-1.5">{d.name}{d.locked && <Lock className="h-3 w-3 text-muted-foreground" />}
+                      <p className="font-medium flex items-center gap-1.5 flex-wrap">{d.name}{d.locked && <Lock className="h-3 w-3 text-muted-foreground" />}
                         <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${DEBT_PRIORITIES.find(p => p.value === (d.priority || 'medium'))?.color}`}>{DEBT_PRIORITIES.find(p => p.value === (d.priority || 'medium'))?.label}</Badge>
+                        {d.balance <= d.minimumPayment && d.balance > 0 && (
+                          <Badge className="text-[10px] px-1.5 py-0 bg-profit/15 text-profit border-profit/30">🎯 Nearly Paid Off</Badge>
+                        )}
                         {d.nextPaymentDate && (() => {
                           const today = new Date(); today.setHours(0,0,0,0);
                           const next = new Date(d.nextPaymentDate); next.setHours(0,0,0,0);
@@ -433,7 +470,7 @@ export default function DebtSnowballTab() {
                           return null;
                         })()}
                       </p>
-                      <p className="text-xs text-muted-foreground">{d.interestRate}% APR · Min: {formatCurrencyAmount(d.minimumPayment, d.currency || 'USD')}{freqSuffix((d.paymentFrequency || 'monthly') as BillingCycle)}</p>
+                      <p className="text-xs text-muted-foreground">{d.interestRate}% APR · Next payment: {formatCurrencyAmount(Math.min(d.minimumPayment, d.balance), d.currency || 'USD')}{freqSuffix((d.paymentFrequency || 'monthly') as BillingCycle)}</p>
                     </div>
                   </div>
                     <div className="flex items-center gap-3">
@@ -458,8 +495,9 @@ export default function DebtSnowballTab() {
                         <p className="text-sm font-bold font-mono text-loss">{formatCurrencyAmount(d.balance, d.currency || 'USD')}</p>
                       </div>
                       <div className="bg-muted/50 rounded-lg p-3">
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Min Payment</p>
-                        <p className="text-sm font-bold font-mono">{formatCurrencyAmount(d.minimumPayment, d.currency || 'USD')}{freqSuffix((d.paymentFrequency || 'monthly') as BillingCycle)}</p>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Next Payment</p>
+                        <p className="text-sm font-bold font-mono">{formatCurrencyAmount(Math.min(d.minimumPayment, d.balance), d.currency || 'USD')}{freqSuffix((d.paymentFrequency || 'monthly') as BillingCycle)}</p>
+                        {d.balance < d.minimumPayment && <p className="text-[9px] text-profit mt-0.5">Capped at remaining balance</p>}
                       </div>
                       <div className="bg-muted/50 rounded-lg p-3">
                         <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Interest Rate</p>
@@ -640,14 +678,18 @@ export default function DebtSnowballTab() {
             const debt = debts.find(d => d.id === confirmPaidDebtId);
             if (!debt) return null;
             const freq = (debt.paymentFrequency || 'monthly') as BillingCycle;
-            const newBalance = Math.max(0, debt.balance - debt.minimumPayment);
+            const actualPayment = Math.min(debt.minimumPayment, debt.balance);
+            const newBalance = Math.max(0, debt.balance - actualPayment);
             const nextDate = getNextDate(debt.nextPaymentDate || new Date().toISOString().slice(0, 10), freq);
             const linkedAcct = accounts.find(a => a.id === debt.accountId);
             return (
               <div className="space-y-3">
                 <div className="rounded-lg border p-3 space-y-2 text-sm">
                   <div className="flex justify-between"><span className="text-muted-foreground">Debt</span><span className="font-semibold">{debt.name}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Payment Amount</span><span className="font-mono font-semibold text-primary">{formatCurrencyAmount(debt.minimumPayment, debt.currency)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Payment Amount</span><span className="font-mono font-semibold text-primary">{formatCurrencyAmount(actualPayment, debt.currency)}</span></div>
+                  {debt.balance < debt.minimumPayment && (
+                    <p className="text-xs text-profit">✓ Final payment — capped at remaining balance</p>
+                  )}
                   <div className="flex justify-between"><span className="text-muted-foreground">Current Balance</span><span className="font-mono text-loss">{formatCurrencyAmount(debt.balance, debt.currency)}</span></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">New Balance</span><span className="font-mono font-semibold text-profit">{formatCurrencyAmount(newBalance, debt.currency)}</span></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">Payment Date</span><span>{confirmPaidDate}</span></div>
