@@ -3,10 +3,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, Lightbulb, Users, MessageCircle, Clock, CheckCircle2, ChevronDown, Send, Loader2, X } from "lucide-react";
+import { AlertTriangle, Lightbulb, Users, MessageCircle, ChevronDown, Send, Loader2, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { format } from "date-fns";
+import { format, formatDistanceToNow, differenceInMinutes, differenceInHours, differenceInDays } from "date-fns";
 
 interface Submission {
   id: string;
@@ -51,10 +51,21 @@ const STATUS_OPTIONS = [
   { value: "closed", label: "Closed", color: "bg-muted text-muted-foreground" },
 ];
 
+const formatResponseTime = (createdAt: string, firstReplyAt: string | null): string => {
+  if (!firstReplyAt) return "Awaiting response";
+  const mins = differenceInMinutes(new Date(firstReplyAt), new Date(createdAt));
+  if (mins < 60) return `${mins}m`;
+  const hrs = differenceInHours(new Date(firstReplyAt), new Date(createdAt));
+  if (hrs < 24) return `${hrs}h ${mins % 60}m`;
+  const days = differenceInDays(new Date(firstReplyAt), new Date(createdAt));
+  return `${days}d ${hrs % 24}h`;
+};
+
 const ContactSubmissionsSection = () => {
   const { user } = useAuth();
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [replies, setReplies] = useState<Record<string, Reply[]>>({});
+  const [allReplies, setAllReplies] = useState<Reply[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
@@ -68,15 +79,24 @@ const ContactSubmissionsSection = () => {
 
   const fetchSubmissions = async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from("contact_admin_submissions")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (data) setSubmissions(data as any);
+    const [{ data: subs }, { data: reps }] = await Promise.all([
+      supabase.from("contact_admin_submissions").select("*").order("created_at", { ascending: false }),
+      supabase.from("admin_submission_replies" as any).select("*").order("created_at", { ascending: true }),
+    ]);
+    if (subs) setSubmissions(subs as any);
+    if (reps) {
+      setAllReplies(reps as any);
+      const grouped: Record<string, Reply[]> = {};
+      (reps as any[]).forEach((r: Reply) => {
+        if (!grouped[r.submission_id]) grouped[r.submission_id] = [];
+        grouped[r.submission_id].push(r);
+      });
+      setReplies(grouped);
+    }
     setLoading(false);
   };
 
-  const fetchReplies = async (submissionId: string) => {
+  const fetchRepliesForSubmission = async (submissionId: string) => {
     const { data } = await supabase
       .from("admin_submission_replies" as any)
       .select("*")
@@ -86,57 +106,51 @@ const ContactSubmissionsSection = () => {
   };
 
   const handleExpand = async (id: string) => {
-    if (expandedId === id) {
-      setExpandedId(null);
-      return;
-    }
+    if (expandedId === id) { setExpandedId(null); return; }
     setExpandedId(id);
     setReplyText("");
-    await fetchReplies(id);
+    if (!replies[id]) await fetchRepliesForSubmission(id);
   };
 
   const sendReply = async (submissionId: string, targetUserId: string) => {
     if (!replyText.trim() || !user) return;
     setSendingReply(true);
-    
-    // Insert reply
     await supabase.from("admin_submission_replies" as any).insert({
-      submission_id: submissionId,
-      user_id: user.id,
-      message: replyText.trim(),
-      is_admin: true,
+      submission_id: submissionId, user_id: user.id, message: replyText.trim(), is_admin: true,
     } as any);
-
-    // Send notification to user
     await supabase.from("notifications").insert({
-      user_id: targetUserId,
-      title: "📩 Admin Response",
-      message: replyText.trim().slice(0, 200),
+      user_id: targetUserId, title: "📩 Admin Response", message: replyText.trim().slice(0, 200),
     });
-
     setReplyText("");
-    await fetchReplies(submissionId);
+    await fetchRepliesForSubmission(submissionId);
     toast({ title: "Reply sent", description: "User has been notified." });
     setSendingReply(false);
   };
 
   const updateStatus = async (submissionId: string, newStatus: string) => {
     setUpdatingStatus(submissionId);
-    await supabase
-      .from("contact_admin_submissions")
-      .update({ status: newStatus } as any)
-      .eq("id", submissionId);
+    await supabase.from("contact_admin_submissions").update({ status: newStatus } as any).eq("id", submissionId);
     setSubmissions(prev => prev.map(s => s.id === submissionId ? { ...s, status: newStatus } : s));
     setUpdatingStatus(null);
   };
 
+  const getFirstAdminReply = (submissionId: string): string | null => {
+    const subReplies = replies[submissionId] || [];
+    const adminReply = subReplies.find(r => r.is_admin);
+    return adminReply?.created_at || null;
+  };
+
   const grouped = Object.entries(CATEGORY_CONFIG).map(([key, config]) => ({
-    key,
-    ...config,
+    key, ...config,
     items: submissions.filter(s => s.category === key),
   }));
 
   if (loading) return <p className="text-muted-foreground text-sm p-4">Loading submissions...</p>;
+
+  // Summary stats
+  const totalOpen = submissions.filter(s => s.status === "open").length;
+  const totalInProgress = submissions.filter(s => s.status === "in_progress").length;
+  const totalResolved = submissions.filter(s => s.status === "resolved" || s.status === "closed").length;
 
   return (
     <div className="space-y-6">
@@ -144,6 +158,26 @@ const ContactSubmissionsSection = () => {
         <MessageCircle className="w-5 h-5 text-primary" />
         Contact Admin Submissions
       </h2>
+
+      {/* Summary cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="bg-card border border-border rounded-xl p-3 text-center">
+          <p className="text-2xl font-bold text-foreground">{submissions.length}</p>
+          <p className="text-xs text-muted-foreground">Total</p>
+        </div>
+        <div className="bg-card border border-border rounded-xl p-3 text-center">
+          <p className="text-2xl font-bold text-yellow-600">{totalOpen}</p>
+          <p className="text-xs text-muted-foreground">Waiting</p>
+        </div>
+        <div className="bg-card border border-border rounded-xl p-3 text-center">
+          <p className="text-2xl font-bold text-primary">{totalInProgress}</p>
+          <p className="text-xs text-muted-foreground">In Progress</p>
+        </div>
+        <div className="bg-card border border-border rounded-xl p-3 text-center">
+          <p className="text-2xl font-bold text-emerald-600">{totalResolved}</p>
+          <p className="text-xs text-muted-foreground">Completed</p>
+        </div>
+      </div>
 
       {grouped.map(({ key, label, icon: Icon, color, items }) => {
         const openCount = items.filter(i => i.status === "open" || i.status === "in_progress").length;
@@ -170,6 +204,9 @@ const ContactSubmissionsSection = () => {
                   const isExpanded = expandedId === sub.id;
                   const subReplies = replies[sub.id] || [];
                   const statusConfig = STATUS_OPTIONS.find(s => s.value === sub.status) || STATUS_OPTIONS[0];
+                  const firstAdminReply = getFirstAdminReply(sub.id);
+                  const responseTime = formatResponseTime(sub.created_at, firstAdminReply);
+                  const isWaiting = !firstAdminReply;
 
                   return (
                     <div key={sub.id}>
@@ -187,9 +224,18 @@ const ContactSubmissionsSection = () => {
                               <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-destructive/15 text-destructive">HIGH</span>
                             )}
                           </div>
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            {sub.full_name || sub.email || sub.user_id.slice(0, 8)} · {format(new Date(sub.created_at), "MMM d, yyyy h:mm a")}
-                          </p>
+                          <div className="flex items-center gap-3 mt-0.5 flex-wrap">
+                            <p className="text-xs text-muted-foreground">
+                              {sub.full_name || sub.email || sub.user_id.slice(0, 8)}
+                            </p>
+                            <span className="text-xs text-muted-foreground flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              {format(new Date(sub.created_at), "MMM d, yyyy · h:mm a")}
+                            </span>
+                            <span className={cn("text-[10px] font-semibold flex items-center gap-1 px-1.5 py-0.5 rounded", isWaiting ? "bg-yellow-500/15 text-yellow-600" : "bg-emerald-500/15 text-emerald-600")}>
+                              ⏱ {responseTime}
+                            </span>
+                          </div>
                         </div>
                         <select
                           value={sub.status}
@@ -206,6 +252,15 @@ const ContactSubmissionsSection = () => {
 
                       {isExpanded && (
                         <div className="px-6 pb-4 space-y-4 bg-muted/10">
+                          {/* Timing info */}
+                          <div className="flex items-center gap-4 text-xs text-muted-foreground bg-muted/30 rounded-lg px-3 py-2 flex-wrap">
+                            <span>📅 Submitted: <strong className="text-foreground">{format(new Date(sub.created_at), "EEEE, MMM d yyyy · h:mm:ss a")}</strong></span>
+                            <span>⏳ Age: <strong className="text-foreground">{formatDistanceToNow(new Date(sub.created_at), { addSuffix: true })}</strong></span>
+                            {firstAdminReply && (
+                              <span>✅ First response: <strong className="text-foreground">{format(new Date(firstAdminReply), "MMM d · h:mm a")} ({formatResponseTime(sub.created_at, firstAdminReply)})</strong></span>
+                            )}
+                          </div>
+
                           {/* Details */}
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                             {sub.notes && <div className="sm:col-span-2"><label className="text-xs font-medium text-muted-foreground">Notes</label><p className="text-foreground mt-1 whitespace-pre-wrap">{sub.notes}</p></div>}
@@ -221,13 +276,7 @@ const ContactSubmissionsSection = () => {
                                 <label className="text-xs font-medium text-muted-foreground">Attachments ({sub.attachment_urls.length})</label>
                                 <div className="flex gap-2 mt-1 flex-wrap">
                                   {(sub.attachment_urls as string[]).map((url, i) => (
-                                    <a
-                                      key={i}
-                                      href={supabase.storage.from("contact-screenshots").getPublicUrl(url).data.publicUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="px-2 py-1 rounded bg-primary/10 text-primary text-xs hover:bg-primary/20"
-                                    >
+                                    <a key={i} href={supabase.storage.from("contact-screenshots").getPublicUrl(url).data.publicUrl} target="_blank" rel="noopener noreferrer" className="px-2 py-1 rounded bg-primary/10 text-primary text-xs hover:bg-primary/20">
                                       📎 Attachment {i + 1}
                                     </a>
                                   ))}
@@ -238,7 +287,7 @@ const ContactSubmissionsSection = () => {
 
                           {/* Thread */}
                           <div className="border-t border-border pt-3">
-                            <h4 className="text-xs font-semibold text-muted-foreground mb-2">Conversation</h4>
+                            <h4 className="text-xs font-semibold text-muted-foreground mb-2">Conversation ({subReplies.length} {subReplies.length === 1 ? 'reply' : 'replies'})</h4>
                             {subReplies.length === 0 && (
                               <p className="text-xs text-muted-foreground italic">No replies yet.</p>
                             )}
@@ -249,7 +298,7 @@ const ContactSubmissionsSection = () => {
                                     <span className={cn("text-xs font-bold", r.is_admin ? "text-primary" : "text-foreground")}>
                                       {r.is_admin ? "Admin" : "User"}
                                     </span>
-                                    <span className="text-[10px] text-muted-foreground">{format(new Date(r.created_at), "MMM d, h:mm a")}</span>
+                                    <span className="text-[10px] text-muted-foreground">{format(new Date(r.created_at), "MMM d, yyyy · h:mm a")}</span>
                                   </div>
                                   <p className="text-foreground whitespace-pre-wrap">{r.message}</p>
                                 </div>
