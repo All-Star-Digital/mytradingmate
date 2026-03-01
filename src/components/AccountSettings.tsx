@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Sun, Moon, User, Bell, BellOff, Target, Save, Check, KeyRound, Smile, ChevronDown, Lock, GripVertical, ArrowUp, ArrowDown, Sparkles, Library, Pencil, X, Palette, Trash2, Plus } from "lucide-react";
+import { Sun, Moon, User, Bell, BellOff, Target, Save, Check, KeyRound, Smile, ChevronDown, Lock, GripVertical, ArrowUp, ArrowDown, Sparkles, Library, Pencil, X, Palette, Trash2, Plus, Mail } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -149,6 +149,11 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
   const [defaultRisk, setDefaultRisk] = useState("2");
   const [preferredAssets, setPreferredAssets] = useState<string[]>([]);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [emailReminders, setEmailReminders] = useState(true);
+  const [emailWeeklySummary, setEmailWeeklySummary] = useState(true);
+  const [emailSupportReplies, setEmailSupportReplies] = useState(true);
+  const [emailWelcome, setEmailWelcome] = useState(true);
+  const [emailDripCampaign, setEmailDripCampaign] = useState(true);
   const [defaultCurrency, setDefaultCurrency] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -180,7 +185,7 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
     const load = async () => {
       const { data } = await supabase
         .from("profiles")
-        .select("display_name, default_risk_percent, preferred_assets, notifications_enabled, avatar_url, default_currency, date_of_birth, gender")
+        .select("display_name, default_risk_percent, preferred_assets, notifications_enabled, avatar_url, default_currency, date_of_birth, gender, email_reminders, email_weekly_summary, email_support_replies, email_welcome, email_drip_campaign")
         .eq("user_id", user.id)
         .single();
       if (data) {
@@ -198,6 +203,11 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
         setDefaultRisk(String((data as any).default_risk_percent ?? 2));
         setPreferredAssets((data as any).preferred_assets || []);
         setNotificationsEnabled((data as any).notifications_enabled ?? true);
+        setEmailReminders((data as any).email_reminders ?? true);
+        setEmailWeeklySummary((data as any).email_weekly_summary ?? true);
+        setEmailSupportReplies((data as any).email_support_replies ?? true);
+        setEmailWelcome((data as any).email_welcome ?? true);
+        setEmailDripCampaign((data as any).email_drip_campaign ?? true);
         setDefaultCurrency((data as any).default_currency || "");
         // Lock trading defaults if currency and risk are already set
         if ((data as any).default_currency && (data as any).preferred_assets?.length > 0) {
@@ -274,6 +284,11 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
         default_currency: defaultCurrency,
         date_of_birth: dateOfBirth ? format(dateOfBirth, "yyyy-MM-dd") : null,
         gender: gender,
+        email_reminders: emailReminders,
+        email_weekly_summary: emailWeeklySummary,
+        email_support_replies: emailSupportReplies,
+        email_welcome: emailWelcome,
+        email_drip_campaign: emailDripCampaign,
       } as any)
       .eq("user_id", user.id);
 
@@ -834,7 +849,7 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
     "notifications": (
       <CollapsibleSection
         key="notifications"
-        title="Notifications"
+        title="Notifications & Email Preferences"
         icon={<Bell className="w-5 h-5 text-primary" />}
         emoji="🔔"
         isReordering={isReordering}
@@ -843,6 +858,7 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
         onMoveUp={() => moveSection(sectionOrder.indexOf("notifications"), "up")}
         onMoveDown={() => moveSection(sectionOrder.indexOf("notifications"), "down")}
       >
+        {/* Push notifications toggle */}
         <button
           onClick={() => setNotificationsEnabled(!notificationsEnabled)}
           className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all border ${
@@ -853,15 +869,52 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
         >
           {notificationsEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
           <span className="flex-1 text-left">
-            {notificationsEnabled ? "🔔 Notifications enabled" : "🔕 Notifications disabled"}
+            {notificationsEnabled ? "🔔 Push notifications enabled" : "🔕 Push notifications disabled"}
           </span>
           <div className={`w-10 h-5 rounded-full transition-all relative ${notificationsEnabled ? "bg-primary" : "bg-border"}`}>
             <div className={`w-4 h-4 rounded-full bg-background absolute top-0.5 transition-all ${notificationsEnabled ? "left-5.5" : "left-0.5"}`} />
           </div>
         </button>
-        <p className="text-xs text-muted-foreground">
-          📬 Receive DCA reminders and trade alerts via push notifications
-        </p>
+
+        {/* Email preferences */}
+        <div className="mt-4">
+          <h4 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+            <Mail className="w-4 h-4 text-primary" /> Email Notifications
+          </h4>
+          <p className="text-xs text-muted-foreground mb-4">Choose which emails you'd like to receive from My Trading Mate.</p>
+          <div className="space-y-3">
+            {[
+              { key: 'reminders', label: '⏰ Reminders', desc: 'DCA contributions & goal reminders', value: emailReminders, setter: setEmailReminders, from: 'alerts@' },
+              { key: 'weekly', label: '📈 Weekly Summary', desc: 'Your weekly streak & goal progress report', value: emailWeeklySummary, setter: setEmailWeeklySummary, from: 'alerts@' },
+              { key: 'support', label: '💬 Support Replies', desc: 'Responses to your contact submissions', value: emailSupportReplies, setter: setEmailSupportReplies, from: 'support@' },
+              { key: 'welcome', label: '🎉 Welcome Email', desc: 'Onboarding email when you sign up', value: emailWelcome, setter: setEmailWelcome, from: 'hello@' },
+              { key: 'drip', label: '🚀 Trial Tips', desc: 'Helpful tips during your trial period', value: emailDripCampaign, setter: setEmailDripCampaign, from: 'hello@' },
+            ].map(item => (
+              <button
+                key={item.key}
+                onClick={() => item.setter(!item.value)}
+                className={cn(
+                  "w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm transition-all border text-left",
+                  item.value
+                    ? "bg-primary/5 border-primary/20"
+                    : "bg-muted/50 border-border opacity-60"
+                )}
+              >
+                <div className={cn(
+                  "w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors",
+                  item.value ? "bg-primary border-primary" : "border-muted-foreground/30"
+                )}>
+                  {item.value && <Check className="w-3 h-3 text-primary-foreground" />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-foreground">{item.label}</p>
+                  <p className="text-xs text-muted-foreground">{item.desc}</p>
+                </div>
+                <span className="text-[10px] font-mono text-muted-foreground shrink-0">{item.from}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </CollapsibleSection>
     ),
     "my-quote": (

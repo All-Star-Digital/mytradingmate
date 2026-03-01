@@ -125,20 +125,23 @@ const ContactSubmissionsSection = () => {
       user_id: targetUserId, title: "📩 Admin Response", message: replyText.trim().slice(0, 200),
     });
 
-    // Send email notification via support@
+    // Send email notification via support@ (if user opted in)
     if (submission?.email) {
-      const html = `
-        <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
-          <h2 style="color:#1a1a1a;margin-bottom:16px;">📩 Response to Your Submission</h2>
-          <p style="color:#555;font-size:14px;margin-bottom:8px;">Regarding: <strong>${submission.subject || 'Your enquiry'}</strong></p>
-          <div style="background:#f9fafb;border-radius:8px;padding:16px;margin:16px 0;">
-            <p style="color:#333;font-size:15px;line-height:1.6;white-space:pre-wrap;">${replyText.trim()}</p>
-          </div>
-          <p style="color:#888;font-size:14px;margin-top:24px;">— My Trading Mate Support Team</p>
-        </div>`;
-      await supabase.functions.invoke("send-resend-email", {
-        body: { to: submission.email, subject: `Re: ${submission.subject || 'Your enquiry'}`, html, sender_type: "support" },
-      });
+      const { data: profile } = await supabase.from("profiles").select("email_support_replies").eq("user_id", targetUserId).single();
+      if ((profile as any)?.email_support_replies !== false) {
+        const html = `
+          <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
+            <h2 style="color:#1a1a1a;margin-bottom:16px;">📩 Response to Your Submission</h2>
+            <p style="color:#555;font-size:14px;margin-bottom:8px;">Regarding: <strong>${submission.subject || 'Your enquiry'}</strong></p>
+            <div style="background:#f9fafb;border-radius:8px;padding:16px;margin:16px 0;">
+              <p style="color:#333;font-size:15px;line-height:1.6;white-space:pre-wrap;">${replyText.trim()}</p>
+            </div>
+            <p style="color:#888;font-size:14px;margin-top:24px;">— My Trading Mate Support Team</p>
+          </div>`;
+        await supabase.functions.invoke("send-resend-email", {
+          body: { to: submission.email, subject: `Re: ${submission.subject || 'Your enquiry'}`, html, sender_type: "support" },
+        });
+      }
     }
 
     setReplyText("");
