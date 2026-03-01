@@ -410,10 +410,26 @@ const AdminTasksSection: React.FC = () => {
                           const remaining = aiSuggestions.filter((_, i) => !selectedSuggestions.has(i));
                           setAiSuggestions(remaining);
                           setSelectedSuggestions(new Set());
+                          if (remaining.length === 0) setShowSuggestions(false);
                           toast.success(`${selectedSuggestions.size} task(s) accepted`);
                         }}
-                          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs bg-profit/10 text-profit hover:bg-profit/20 transition-colors">
-                          <Check className="w-3.5 h-3.5" /> Accept Selected ({selectedSuggestions.size})
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm bg-profit/10 text-profit hover:bg-profit/20 transition-colors font-medium">
+                          <Check className="w-4 h-4" /> Accept Selected ({selectedSuggestions.size})
+                        </button>
+                      )}
+                      {selectedSuggestions.size > 0 && (
+                        <button onClick={async () => {
+                          const selected = Array.from(selectedSuggestions);
+                          for (const idx of selected) {
+                            await handleAcceptSuggestion(aiSuggestions[idx]);
+                          }
+                          setAiSuggestions([]);
+                          setSelectedSuggestions(new Set());
+                          setShowSuggestions(false);
+                          toast.success(`🚀 ${selected.length} task(s) created — let's go!`);
+                        }}
+                          className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-bold shadow-md">
+                          <Play className="w-4 h-4" /> Let's Go! 🚀
                         </button>
                       )}
                       {selectedSuggestions.size > 0 && selectedSuggestions.size < aiSuggestions.length && (
@@ -514,10 +530,45 @@ const AdminTasksSection: React.FC = () => {
                                   {item.subtasks?.length > 0 && (
                                     <div className="mt-2 space-y-1">
                                       {item.subtasks.map((st: any, j: number) => (
-                                        <p key={j} className="text-[11px] text-muted-foreground pl-3 border-l border-violet-500/20">
-                                          • {st.title}
-                                        </p>
+                                        <div key={j} className="flex items-center gap-1.5 pl-3 border-l border-violet-500/20 group">
+                                          {editingSuggestionIdx === i ? (
+                                            <div className="flex-1 flex gap-1.5">
+                                              <input value={st.title}
+                                                onChange={e => {
+                                                  const updated = [...aiSuggestions];
+                                                  const subs = [...(updated[i].subtasks || [])];
+                                                  subs[j] = { ...subs[j], title: e.target.value };
+                                                  updated[i] = { ...updated[i], subtasks: subs };
+                                                  setAiSuggestions(updated);
+                                                }}
+                                                className="flex-1 px-1.5 py-0.5 text-[11px] bg-muted border border-border rounded text-foreground" />
+                                              <button onClick={() => {
+                                                const updated = [...aiSuggestions];
+                                                const subs = [...(updated[i].subtasks || [])];
+                                                subs.splice(j, 1);
+                                                updated[i] = { ...updated[i], subtasks: subs };
+                                                setAiSuggestions(updated);
+                                              }}
+                                                className="p-0.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400">
+                                                <X className="w-3 h-3" />
+                                              </button>
+                                            </div>
+                                          ) : (
+                                            <p className="text-[11px] text-muted-foreground flex-1">• {st.title}</p>
+                                          )}
+                                        </div>
                                       ))}
+                                      {editingSuggestionIdx === i && (
+                                        <button onClick={() => {
+                                          const updated = [...aiSuggestions];
+                                          const subs = [...(updated[i].subtasks || []), { title: "New subtask" }];
+                                          updated[i] = { ...updated[i], subtasks: subs };
+                                          setAiSuggestions(updated);
+                                        }}
+                                          className="text-[10px] text-primary hover:underline pl-3 mt-0.5">
+                                          + Add subtask
+                                        </button>
+                                      )}
                                     </div>
                                   )}
                                 </>
