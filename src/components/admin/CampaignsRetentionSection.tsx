@@ -1,0 +1,490 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  Megaphone, ChevronDown, Plus, Pencil, Save, Trash2, X, Lock, Unlock,
+  Rocket, CheckCircle2, Circle, Eye, Edit2, ArrowRight, FolderPlus, Folder,
+  ToggleLeft, ToggleRight, GripVertical
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+
+interface CampaignCategory {
+  id: string;
+  name: string;
+  icon: string;
+  sort_order: number;
+}
+
+interface CampaignStep {
+  id: string;
+  title: string;
+  message: string;
+  day_number: number;
+  confirmed: boolean;
+}
+
+interface Campaign {
+  id: string;
+  category_id: string | null;
+  name: string;
+  description: string;
+  status: string;
+  locked: boolean;
+  is_active: boolean;
+  flow_type: string;
+  steps: CampaignStep[];
+  created_at: string;
+}
+
+const CampaignsRetentionSection = () => {
+  const { user } = useAuth();
+  const [categories, setCategories] = useState<CampaignCategory[]>([]);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [expanded, setExpanded] = useState(true);
+
+  // Category add
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [newCatName, setNewCatName] = useState("");
+  const [newCatIcon, setNewCatIcon] = useState("📧");
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [editCatName, setEditCatName] = useState("");
+  const [editCatIcon, setEditCatIcon] = useState("");
+
+  // Campaign add/edit
+  const [addingCampaign, setAddingCampaign] = useState(false);
+  const [newCampName, setNewCampName] = useState("");
+  const [newCampDesc, setNewCampDesc] = useState("");
+  const [newCampCatId, setNewCampCatId] = useState<string | null>(null);
+  const [newCampType, setNewCampType] = useState("drip");
+
+  // Opened campaign for review
+  const [openCampaignId, setOpenCampaignId] = useState<string | null>(null);
+  const [reviewStep, setReviewStep] = useState(0);
+  const [editingStepIdx, setEditingStepIdx] = useState<number | null>(null);
+  const [stepTitle, setStepTitle] = useState("");
+  const [stepMessage, setStepMessage] = useState("");
+  const [stepDay, setStepDay] = useState(1);
+  const [addingStep, setAddingStep] = useState(false);
+
+  // Edit campaign meta
+  const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
+  const [editCampName, setEditCampName] = useState("");
+  const [editCampDesc, setEditCampDesc] = useState("");
+  const [editCampCatId, setEditCampCatId] = useState<string | null>(null);
+
+  const deleteConfirm = useDeleteConfirm();
+  const [pendingDeleteFn, setPendingDeleteFn] = useState<(() => void) | null>(null);
+
+  // Filter
+  const [filterCatId, setFilterCatId] = useState<string | null>(null);
+
+  useEffect(() => { fetchAll(); }, []);
+
+  const fetchAll = async () => {
+    setLoading(true);
+    const [{ data: cats }, { data: camps }] = await Promise.all([
+      supabase.from("admin_campaign_categories").select("*").order("sort_order"),
+      supabase.from("admin_campaigns").select("*").order("created_at", { ascending: false }),
+    ]);
+    if (cats) setCategories(cats as any);
+    if (camps) setCampaigns((camps as any).map((c: any) => ({ ...c, steps: Array.isArray(c.steps) ? c.steps : [] })));
+    setLoading(false);
+  };
+
+  // ── Category CRUD ──
+  const addCategory = async () => {
+    if (!newCatName.trim() || !user) return;
+    const { data } = await supabase.from("admin_campaign_categories").insert({
+      name: newCatName.trim(), icon: newCatIcon, sort_order: categories.length, created_by: user.id
+    } as any).select("*").single();
+    if (data) { setCategories(prev => [...prev, data as any]); setNewCatName(""); setNewCatIcon("📧"); setAddingCategory(false); toast.success("Category added"); }
+  };
+
+  const saveEditCategory = async () => {
+    if (!editingCatId || !editCatName.trim()) return;
+    await supabase.from("admin_campaign_categories").update({ name: editCatName.trim(), icon: editCatIcon } as any).eq("id", editingCatId);
+    setCategories(prev => prev.map(c => c.id === editingCatId ? { ...c, name: editCatName.trim(), icon: editCatIcon } : c));
+    setEditingCatId(null); toast.success("Category updated");
+  };
+
+  const deleteCategory = async (id: string) => {
+    await supabase.from("admin_campaign_categories").delete().eq("id", id);
+    setCategories(prev => prev.filter(c => c.id !== id));
+    setCampaigns(prev => prev.map(c => c.category_id === id ? { ...c, category_id: null } : c));
+    if (filterCatId === id) setFilterCatId(null);
+    toast.success("Category removed");
+  };
+
+  // ── Campaign CRUD ──
+  const addCampaign = async () => {
+    if (!newCampName.trim() || !user) return;
+    const { data } = await supabase.from("admin_campaigns").insert({
+      name: newCampName.trim(), description: newCampDesc.trim(), category_id: newCampCatId, flow_type: newCampType, created_by: user.id, steps: []
+    } as any).select("*").single();
+    if (data) { setCampaigns(prev => [{ ...(data as any), steps: [] }, ...prev]); setNewCampName(""); setNewCampDesc(""); setNewCampCatId(null); setAddingCampaign(false); toast.success("Campaign created"); }
+  };
+
+  const saveEditCampaign = async () => {
+    if (!editingCampaignId) return;
+    await supabase.from("admin_campaigns").update({ name: editCampName.trim(), description: editCampDesc.trim(), category_id: editCampCatId } as any).eq("id", editingCampaignId);
+    setCampaigns(prev => prev.map(c => c.id === editingCampaignId ? { ...c, name: editCampName.trim(), description: editCampDesc.trim(), category_id: editCampCatId } : c));
+    setEditingCampaignId(null); toast.success("Campaign updated");
+  };
+
+  const deleteCampaign = async (id: string) => {
+    await supabase.from("admin_campaigns").delete().eq("id", id);
+    setCampaigns(prev => prev.filter(c => c.id !== id));
+    if (openCampaignId === id) setOpenCampaignId(null);
+    toast.success("Campaign removed");
+  };
+
+  const toggleCampaignLock = async (c: Campaign) => {
+    const newLocked = !c.locked;
+    await supabase.from("admin_campaigns").update({ locked: newLocked } as any).eq("id", c.id);
+    setCampaigns(prev => prev.map(camp => camp.id === c.id ? { ...camp, locked: newLocked } : camp));
+    toast.success(newLocked ? "Campaign locked 🔒" : "Campaign unlocked 🔓");
+  };
+
+  const toggleCampaignActive = async (c: Campaign) => {
+    if (c.locked) return;
+    const newActive = !c.is_active;
+    const newStatus = newActive ? "active" : "draft";
+    await supabase.from("admin_campaigns").update({ is_active: newActive, status: newStatus } as any).eq("id", c.id);
+    setCampaigns(prev => prev.map(camp => camp.id === c.id ? { ...camp, is_active: newActive, status: newStatus } : camp));
+    toast.success(newActive ? "Campaign activated" : "Campaign deactivated");
+  };
+
+  // ── Steps ──
+  const openCampaign = campaigns.find(c => c.id === openCampaignId);
+
+  const updateSteps = async (campaignId: string, steps: CampaignStep[]) => {
+    await supabase.from("admin_campaigns").update({ steps: steps as any } as any).eq("id", campaignId);
+    setCampaigns(prev => prev.map(c => c.id === campaignId ? { ...c, steps } : c));
+  };
+
+  const addStep = async () => {
+    if (!openCampaign || !stepTitle.trim()) return;
+    const newStep: CampaignStep = { id: crypto.randomUUID(), title: stepTitle.trim(), message: stepMessage.trim(), day_number: stepDay, confirmed: false };
+    const newSteps = [...openCampaign.steps, newStep].sort((a, b) => a.day_number - b.day_number);
+    await updateSteps(openCampaign.id, newSteps);
+    setStepTitle(""); setStepMessage(""); setStepDay(Math.max(...newSteps.map(s => s.day_number), 0) + 1); setAddingStep(false);
+    toast.success("Step added");
+  };
+
+  const saveStepEdit = async (idx: number) => {
+    if (!openCampaign) return;
+    const newSteps = [...openCampaign.steps];
+    newSteps[idx] = { ...newSteps[idx], title: stepTitle.trim(), message: stepMessage.trim(), day_number: stepDay };
+    newSteps.sort((a, b) => a.day_number - b.day_number);
+    await updateSteps(openCampaign.id, newSteps);
+    setEditingStepIdx(null); toast.success("Step updated");
+  };
+
+  const deleteStep = async (idx: number) => {
+    if (!openCampaign) return;
+    const newSteps = openCampaign.steps.filter((_, i) => i !== idx);
+    await updateSteps(openCampaign.id, newSteps);
+    toast.success("Step removed");
+  };
+
+  const confirmStep = async (idx: number) => {
+    if (!openCampaign) return;
+    const newSteps = [...openCampaign.steps];
+    newSteps[idx] = { ...newSteps[idx], confirmed: true };
+    await updateSteps(openCampaign.id, newSteps);
+  };
+
+  const allStepsConfirmed = openCampaign && openCampaign.steps.length > 0 && openCampaign.steps.every(s => s.confirmed);
+
+  const launchCampaign = async () => {
+    if (!openCampaign) return;
+    await supabase.from("admin_campaigns").update({ is_active: true, status: "active", locked: true } as any).eq("id", openCampaign.id);
+    setCampaigns(prev => prev.map(c => c.id === openCampaign.id ? { ...c, is_active: true, status: "active", locked: true } : c));
+    toast.success("🚀 Campaign launched and locked!", { description: `${openCampaign.steps.length} steps activated.`, duration: 5000 });
+    setOpenCampaignId(null);
+  };
+
+  // ── Filtered campaigns ──
+  const filteredCampaigns = filterCatId ? campaigns.filter(c => c.category_id === filterCatId) : campaigns;
+  const uncategorized = campaigns.filter(c => !c.category_id);
+  const getCatName = (id: string | null) => categories.find(c => c.id === id)?.name || "Uncategorized";
+  const getCatIcon = (id: string | null) => categories.find(c => c.id === id)?.icon || "📁";
+
+  const statusBadge = (status: string) => {
+    switch (status) {
+      case "active": return "bg-profit/10 text-profit";
+      case "paused": return "bg-yellow-500/10 text-yellow-500";
+      default: return "bg-muted text-muted-foreground";
+    }
+  };
+
+  return (
+    <div className="bg-card border border-border rounded-xl overflow-hidden">
+      <button onClick={() => setExpanded(!expanded)} className="w-full p-4 border-b border-border flex items-center justify-between hover:bg-muted/30 transition-colors">
+        <h2 className="font-semibold text-foreground flex items-center gap-2">
+          <Megaphone className="w-5 h-5 text-primary" />
+          Campaigns & Retention
+          <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold">{campaigns.length}</span>
+        </h2>
+        <ChevronDown className={cn("w-5 h-5 text-muted-foreground transition-transform", expanded && "rotate-180")} />
+      </button>
+
+      {expanded && !loading && (
+        <div className="p-4 space-y-4">
+          {/* ── Categories bar ── */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <button onClick={() => setFilterCatId(null)} className={cn("px-3 py-1.5 rounded-full text-xs font-medium border transition-colors", !filterCatId ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>
+              All ({campaigns.length})
+            </button>
+            {categories.map(cat => {
+              const count = campaigns.filter(c => c.category_id === cat.id).length;
+              return (
+                <div key={cat.id} className="flex items-center gap-0.5">
+                  <button onClick={() => setFilterCatId(cat.id)} className={cn("px-3 py-1.5 rounded-full text-xs font-medium border transition-colors", filterCatId === cat.id ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>
+                    {cat.icon} {cat.name} ({count})
+                  </button>
+                  {/* Edit / delete category */}
+                  {editingCatId === cat.id ? (
+                    <div className="flex items-center gap-1 ml-1">
+                      <Input value={editCatIcon} onChange={e => setEditCatIcon(e.target.value)} className="w-10 h-7 text-center text-sm p-0" />
+                      <Input value={editCatName} onChange={e => setEditCatName(e.target.value)} className="w-24 h-7 text-xs" />
+                      <Button size="icon" variant="ghost" className="h-6 w-6" onClick={saveEditCategory}><Save className="w-3 h-3" /></Button>
+                      <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setEditingCatId(null)}><X className="w-3 h-3" /></Button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-0.5 ml-0.5">
+                      <button onClick={() => { setEditingCatId(cat.id); setEditCatName(cat.name); setEditCatIcon(cat.icon); }} className="text-muted-foreground hover:text-foreground"><Pencil className="w-3 h-3" /></button>
+                      <button onClick={() => { setPendingDeleteFn(() => () => deleteCategory(cat.id)); deleteConfirm.requestDelete(cat.id); }} className="text-muted-foreground hover:text-destructive"><Trash2 className="w-3 h-3" /></button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {/* Add category */}
+            {addingCategory ? (
+              <div className="flex items-center gap-1">
+                <Input value={newCatIcon} onChange={e => setNewCatIcon(e.target.value)} className="w-10 h-7 text-center text-sm p-0" placeholder="📧" />
+                <Input value={newCatName} onChange={e => setNewCatName(e.target.value)} className="w-28 h-7 text-xs" placeholder="Category name" autoFocus />
+                <Button size="icon" variant="ghost" className="h-6 w-6" onClick={addCategory}><Save className="w-3 h-3" /></Button>
+                <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setAddingCategory(false)}><X className="w-3 h-3" /></Button>
+              </div>
+            ) : (
+              <button onClick={() => setAddingCategory(true)} className="flex items-center gap-1 px-2 py-1.5 rounded-full text-xs text-muted-foreground hover:text-foreground border border-dashed border-border hover:border-primary/30 transition-colors">
+                <FolderPlus className="w-3 h-3" /> Add Category
+              </button>
+            )}
+          </div>
+
+          {/* ── Add Campaign ── */}
+          {addingCampaign ? (
+            <div className="border border-border rounded-xl p-4 space-y-3 bg-muted/30">
+              <p className="text-sm font-semibold text-foreground">New Campaign</p>
+              <Input value={newCampName} onChange={e => setNewCampName(e.target.value)} placeholder="Campaign name" className="text-sm" autoFocus />
+              <Textarea value={newCampDesc} onChange={e => setNewCampDesc(e.target.value)} placeholder="Description (optional)" className="text-sm min-h-[60px]" />
+              <div className="flex gap-3 flex-wrap">
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Category</label>
+                  <select value={newCampCatId || ""} onChange={e => setNewCampCatId(e.target.value || null)} className="h-8 text-xs rounded-md border border-input bg-background px-2">
+                    <option value="">Uncategorized</option>
+                    {categories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Flow Type</label>
+                  <select value={newCampType} onChange={e => setNewCampType(e.target.value)} className="h-8 text-xs rounded-md border border-input bg-background px-2">
+                    <option value="drip">Drip / Email</option>
+                    <option value="onboarding">Onboarding</option>
+                    <option value="retention">Retention</option>
+                    <option value="reactivation">Reactivation</option>
+                    <option value="upsell">Upsell</option>
+                  </select>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" onClick={addCampaign} className="gap-1.5 h-8 text-xs"><Save className="w-3.5 h-3.5" /> Create</Button>
+                <Button size="sm" variant="ghost" onClick={() => setAddingCampaign(false)} className="h-8 text-xs">Cancel</Button>
+              </div>
+            </div>
+          ) : (
+            <Button size="sm" variant="outline" onClick={() => setAddingCampaign(true)} className="gap-1.5 text-xs">
+              <Plus className="w-3.5 h-3.5" /> New Campaign
+            </Button>
+          )}
+
+          {/* ── Campaign List (grouped) ── */}
+          {filteredCampaigns.length === 0 ? (
+            <p className="text-center text-muted-foreground py-6 text-sm">No campaigns yet. Create one above.</p>
+          ) : (
+            <div className="space-y-2">
+              {filteredCampaigns.map(camp => (
+                <div key={camp.id} className={cn("rounded-xl border transition-all", camp.locked ? "border-primary/20 bg-primary/5" : "border-border bg-muted/30", openCampaignId === camp.id && "ring-2 ring-primary/30")}>
+                  {/* Campaign header */}
+                  {editingCampaignId === camp.id ? (
+                    <div className="p-3 space-y-2">
+                      <Input value={editCampName} onChange={e => setEditCampName(e.target.value)} className="text-sm h-8" />
+                      <Textarea value={editCampDesc} onChange={e => setEditCampDesc(e.target.value)} className="text-sm min-h-[50px]" />
+                      <select value={editCampCatId || ""} onChange={e => setEditCampCatId(e.target.value || null)} className="h-8 text-xs rounded-md border border-input bg-background px-2">
+                        <option value="">Uncategorized</option>
+                        {categories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
+                      </select>
+                      <div className="flex gap-2">
+                        <Button size="sm" onClick={saveEditCampaign} className="gap-1 h-7 text-xs"><Save className="w-3 h-3" /> Save</Button>
+                        <Button size="sm" variant="ghost" onClick={() => setEditingCampaignId(null)} className="h-7 text-xs">Cancel</Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-3 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer" onClick={() => setOpenCampaignId(openCampaignId === camp.id ? null : camp.id)}>
+                        <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-primary/10 text-lg shrink-0">{getCatIcon(camp.category_id)}</div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-foreground truncate">{camp.name}</p>
+                          <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                            <span>{getCatName(camp.category_id)}</span>
+                            <span>•</span>
+                            <span className="capitalize">{camp.flow_type}</span>
+                            <span>•</span>
+                            <span>{camp.steps.length} steps</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold capitalize", statusBadge(camp.status))}>{camp.status}</span>
+                        <button onClick={() => toggleCampaignActive(camp)} className="p-1 rounded hover:bg-muted transition-colors" title={camp.is_active ? "Deactivate" : "Activate"}>
+                          {camp.is_active ? <ToggleRight className="w-4 h-4 text-profit" /> : <ToggleLeft className="w-4 h-4 text-muted-foreground" />}
+                        </button>
+                        <button onClick={() => toggleCampaignLock(camp)} className="p-1 rounded hover:bg-muted transition-colors">
+                          {camp.locked ? <Lock className="w-4 h-4 text-primary" /> : <Unlock className="w-4 h-4 text-muted-foreground" />}
+                        </button>
+                        {!camp.locked && (
+                          <>
+                            <button onClick={() => { setEditingCampaignId(camp.id); setEditCampName(camp.name); setEditCampDesc(camp.description); setEditCampCatId(camp.category_id); }} className="p-1 rounded hover:bg-muted transition-colors"><Pencil className="w-3.5 h-3.5 text-muted-foreground" /></button>
+                            <button onClick={() => { setPendingDeleteFn(() => () => deleteCampaign(camp.id)); deleteConfirm.requestDelete(camp.id); }} className="p-1 rounded hover:bg-muted transition-colors"><Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive" /></button>
+                          </>
+                        )}
+                        <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", openCampaignId === camp.id && "rotate-180")} />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ── Expanded: Steps Review ── */}
+                  {openCampaignId === camp.id && (
+                    <div className="border-t border-border p-4 space-y-3 animate-fade-in">
+                      {camp.description && <p className="text-xs text-muted-foreground">{camp.description}</p>}
+
+                      {/* Steps list */}
+                      {camp.steps.length === 0 ? (
+                        <p className="text-center text-muted-foreground text-xs py-4">No steps yet. Add your first step below.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {/* Progress */}
+                          <div className="flex gap-1">
+                            {camp.steps.map((s, i) => (
+                              <button key={s.id} onClick={() => setReviewStep(i)} className={cn("h-2 flex-1 rounded-full transition-colors", s.confirmed ? "bg-profit" : i === reviewStep ? "bg-primary" : "bg-muted")} />
+                            ))}
+                          </div>
+
+                          {camp.steps.map((step, idx) => (
+                            <div key={step.id} className={cn("rounded-lg border p-3 transition-all", step.confirmed ? "border-profit/30 bg-profit/5" : "border-border bg-card")}>
+                              {editingStepIdx === idx ? (
+                                <div className="space-y-2">
+                                  <div className="flex items-center gap-2">
+                                    <label className="text-xs text-muted-foreground">Day</label>
+                                    <Input type="number" min={1} value={stepDay} onChange={e => setStepDay(parseInt(e.target.value) || 1)} className="w-16 h-7 text-xs" />
+                                  </div>
+                                  <Input value={stepTitle} onChange={e => setStepTitle(e.target.value)} placeholder="Step title" className="text-sm h-8" />
+                                  <Textarea value={stepMessage} onChange={e => setStepMessage(e.target.value)} placeholder="Content / email body" className="text-sm min-h-[80px]" />
+                                  <div className="flex gap-2">
+                                    <Button size="sm" onClick={() => saveStepEdit(idx)} className="gap-1 h-7 text-xs"><Save className="w-3 h-3" /> Save</Button>
+                                    <Button size="sm" variant="ghost" onClick={() => setEditingStepIdx(null)} className="h-7 text-xs">Cancel</Button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <div className="flex items-center justify-center w-7 h-7 rounded-full bg-primary/10 text-primary text-[10px] font-bold shrink-0">{step.day_number}</div>
+                                    <div className="min-w-0">
+                                      <p className="text-sm font-medium text-foreground truncate">{step.title}</p>
+                                      {step.message && <p className="text-[10px] text-muted-foreground line-clamp-1">{step.message}</p>}
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    {step.confirmed ? (
+                                      <span className="flex items-center gap-0.5 text-[10px] text-profit font-bold"><CheckCircle2 className="w-3.5 h-3.5" /> Ready</span>
+                                    ) : (
+                                      <Button size="sm" variant="outline" onClick={() => confirmStep(idx)} className="gap-1 h-6 text-[10px] px-2">
+                                        <CheckCircle2 className="w-3 h-3" /> Confirm
+                                      </Button>
+                                    )}
+                                    {!camp.locked && (
+                                      <>
+                                        <button onClick={() => { setEditingStepIdx(idx); setStepTitle(step.title); setStepMessage(step.message); setStepDay(step.day_number); }} className="p-1 hover:bg-muted rounded"><Pencil className="w-3 h-3 text-muted-foreground" /></button>
+                                        <button onClick={() => { setPendingDeleteFn(() => () => deleteStep(idx)); deleteConfirm.requestDelete(step.id); }} className="p-1 hover:bg-muted rounded"><Trash2 className="w-3 h-3 text-muted-foreground hover:text-destructive" /></button>
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Add step */}
+                      {!camp.locked && (
+                        <>
+                          {addingStep ? (
+                            <div className="border border-dashed border-border rounded-lg p-3 space-y-2 bg-muted/20">
+                              <div className="flex items-center gap-2">
+                                <label className="text-xs text-muted-foreground">Day</label>
+                                <Input type="number" min={1} value={stepDay} onChange={e => setStepDay(parseInt(e.target.value) || 1)} className="w-16 h-7 text-xs" />
+                              </div>
+                              <Input value={stepTitle} onChange={e => setStepTitle(e.target.value)} placeholder="Step title" className="text-sm h-8" autoFocus />
+                              <Textarea value={stepMessage} onChange={e => setStepMessage(e.target.value)} placeholder="Content / email body" className="text-sm min-h-[60px]" />
+                              <div className="flex gap-2">
+                                <Button size="sm" onClick={addStep} className="gap-1 h-7 text-xs"><Plus className="w-3 h-3" /> Add Step</Button>
+                                <Button size="sm" variant="ghost" onClick={() => { setAddingStep(false); setStepTitle(""); setStepMessage(""); }} className="h-7 text-xs">Cancel</Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <button onClick={() => { setAddingStep(true); setStepDay(Math.max(...(camp.steps.map(s => s.day_number)), 0) + 1); }} className="w-full py-2 border border-dashed border-border rounded-lg text-xs text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors flex items-center justify-center gap-1">
+                              <Plus className="w-3.5 h-3.5" /> Add Step
+                            </button>
+                          )}
+                        </>
+                      )}
+
+                      {/* Launch */}
+                      {allStepsConfirmed && !camp.is_active && (
+                        <div className="bg-gradient-to-r from-primary/10 to-profit/10 border border-primary/30 rounded-xl p-4 text-center space-y-2 animate-fade-in">
+                          <div className="flex items-center justify-center gap-2 text-primary">
+                            <Rocket className="w-5 h-5" />
+                            <p className="font-bold text-foreground">All {camp.steps.length} steps confirmed!</p>
+                          </div>
+                          <p className="text-[10px] text-muted-foreground">Launching will activate and lock this campaign.</p>
+                          <Button size="sm" onClick={launchCampaign} className="gap-2 px-6 bg-primary text-primary-foreground hover:bg-primary/90 font-bold">
+                            <Rocket className="w-4 h-4" /> Launch Campaign 🚀
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {loading && expanded && <div className="p-6 text-center text-muted-foreground text-sm">Loading...</div>}
+      <DeleteConfirmDialog open={deleteConfirm.isOpen} onOpenChange={(open) => { if (!open) deleteConfirm.cancelDelete(); }} onConfirm={() => { if (pendingDeleteFn) { pendingDeleteFn(); setPendingDeleteFn(null); } deleteConfirm.cancelDelete(); }} />
+    </div>
+  );
+};
+
+export default CampaignsRetentionSection;
