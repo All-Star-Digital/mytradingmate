@@ -213,9 +213,7 @@ const AdminDashboard = () => {
               <LayoutGrid className="w-3.5 h-3.5" /> Cards
             </button>
           </div>
-          {viewMode === 'list' && (
-            <ReorderToggle isReordering={isReordering} onToggle={() => setIsReordering(!isReordering)} onReset={resetOrder} />
-          )}
+          <ReorderToggle isReordering={isReordering} onToggle={() => setIsReordering(!isReordering)} onReset={resetOrder} />
           <button onClick={fetchData} disabled={loading} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50">
             <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} /> Refresh
           </button>
@@ -224,25 +222,35 @@ const AdminDashboard = () => {
 
       <main className="max-w-7xl mx-auto p-6 space-y-6">
         {viewMode === 'cards' && !activeCard ? (
-          /* Card Menu Grid */
+          /* Card Menu Grid — respect saved order */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {CARD_MENU_ITEMS.map((item, i) => (
-              <button
-                key={item.key}
-                onClick={() => setActiveCard(item.key)}
-                className={cn(
-                  "group text-left p-5 rounded-2xl border border-border bg-gradient-to-br transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30 animate-fade-in",
-                  item.color
-                )}
-                style={{ animationDelay: `${i * 0.05}s` }}
-              >
-                <div className={cn("w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform", item.iconColor)}>
-                  <item.icon className="w-5 h-5" />
-                </div>
-                <h3 className="font-bold text-foreground text-sm mb-1">{item.label}</h3>
-                <p className="text-xs text-muted-foreground">{item.desc}</p>
-              </button>
-            ))}
+            {/* Reorder controls for card view */}
+            {isReordering && (
+              <div className="col-span-full text-xs text-muted-foreground bg-muted/30 rounded-lg p-2 text-center">
+                Use the arrows in List View to reorder sections. Card order syncs automatically.
+              </div>
+            )}
+            {order.map((key, i) => {
+              const item = CARD_MENU_ITEMS.find(c => c.key === key);
+              if (!item) return null;
+              return (
+                <button
+                  key={item.key}
+                  onClick={() => setActiveCard(item.key)}
+                  className={cn(
+                    "group text-left p-5 rounded-2xl border border-border bg-gradient-to-br transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30 animate-fade-in",
+                    item.color
+                  )}
+                  style={{ animationDelay: `${i * 0.05}s` }}
+                >
+                  <div className={cn("w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform", item.iconColor)}>
+                    <item.icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">{item.label}</h3>
+                  <p className="text-xs text-muted-foreground">{item.desc}</p>
+                </button>
+              );
+            })}
           </div>
         ) : viewMode === 'cards' && activeCard ? (
           /* Single Card Content */

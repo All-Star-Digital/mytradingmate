@@ -44,6 +44,29 @@ const AuthPage = () => {
         if (referralCode.trim() && data.user) {
           await supabase.from('profiles').update({ referral_code_used: referralCode.trim().toUpperCase() } as any).eq('user_id', data.user.id);
         }
+        // Send welcome email from hello@
+        if (data.user?.email) {
+          const welcomeHtml = `
+            <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
+              <h2 style="color:#1a1a1a;margin-bottom:16px;">🎉 Welcome to My Trading Mate!</h2>
+              <p style="color:#555;font-size:16px;line-height:1.6;">
+                Thanks for signing up! We're excited to have you on board.
+              </p>
+              <p style="color:#555;font-size:16px;line-height:1.6;">
+                My Trading Mate gives you the tools to track trades, manage your portfolio, set goals, and grow as a trader.
+              </p>
+              <div style="margin-top:24px;">
+                <a href="https://mytradingmate.lovable.app"
+                   style="display:inline-block;background:#0066ff;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">
+                  Get Started
+                </a>
+              </div>
+              <p style="color:#888;font-size:14px;margin-top:24px;">— The My Trading Mate Team</p>
+            </div>`;
+          supabase.functions.invoke("send-resend-email", {
+            body: { to: data.user.email, subject: "🎉 Welcome to My Trading Mate!", html: welcomeHtml, sender_type: "hello" },
+          });
+        }
         setMessage("Check your email for a confirmation link!");
       }
     }

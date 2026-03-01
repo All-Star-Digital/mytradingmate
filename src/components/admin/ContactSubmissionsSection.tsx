@@ -115,15 +115,35 @@ const ContactSubmissionsSection = () => {
   const sendReply = async (submissionId: string, targetUserId: string) => {
     if (!replyText.trim() || !user) return;
     setSendingReply(true);
+
+    const submission = submissions.find(s => s.id === submissionId);
+
     await supabase.from("admin_submission_replies" as any).insert({
       submission_id: submissionId, user_id: user.id, message: replyText.trim(), is_admin: true,
     } as any);
     await supabase.from("notifications").insert({
       user_id: targetUserId, title: "📩 Admin Response", message: replyText.trim().slice(0, 200),
     });
+
+    // Send email notification via support@
+    if (submission?.email) {
+      const html = `
+        <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
+          <h2 style="color:#1a1a1a;margin-bottom:16px;">📩 Response to Your Submission</h2>
+          <p style="color:#555;font-size:14px;margin-bottom:8px;">Regarding: <strong>${submission.subject || 'Your enquiry'}</strong></p>
+          <div style="background:#f9fafb;border-radius:8px;padding:16px;margin:16px 0;">
+            <p style="color:#333;font-size:15px;line-height:1.6;white-space:pre-wrap;">${replyText.trim()}</p>
+          </div>
+          <p style="color:#888;font-size:14px;margin-top:24px;">— My Trading Mate Support Team</p>
+        </div>`;
+      await supabase.functions.invoke("send-resend-email", {
+        body: { to: submission.email, subject: `Re: ${submission.subject || 'Your enquiry'}`, html, sender_type: "support" },
+      });
+    }
+
     setReplyText("");
     await fetchRepliesForSubmission(submissionId);
-    toast({ title: "Reply sent", description: "User has been notified." });
+    toast({ title: "Reply sent", description: "User has been notified via app and email." });
     setSendingReply(false);
   };
 

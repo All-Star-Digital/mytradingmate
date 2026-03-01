@@ -14,12 +14,23 @@ const senderMap: Record<string, string> = {
   info:    "My Trading Mate <info@mytradingmate.app>",
 };
 
+// Unsubscribe footer appended to all outgoing emails
+const unsubscribeFooter = `
+  <div style="margin-top:40px;padding-top:20px;border-top:1px solid #e5e7eb;text-align:center;">
+    <p style="color:#9ca3af;font-size:12px;line-height:1.5;">
+      You're receiving this because you have an account at My Trading Mate.<br/>
+      To manage your email preferences, go to <a href="https://mytradingmate.lovable.app" style="color:#0066ff;text-decoration:underline;">Account Settings → Notifications</a>.<br/>
+      <a href="https://mytradingmate.lovable.app" style="color:#9ca3af;text-decoration:underline;">Unsubscribe from all emails</a>
+    </p>
+  </div>`;
+
 interface EmailRequest {
   to: string;
   subject: string;
   html: string;
-  from?: string;       // full "Name <email>" override
-  sender_type?: string; // shortcut: "alerts" | "hello" | "support" | "info"
+  from?: string;
+  sender_type?: string;
+  skip_unsubscribe?: boolean; // for auth emails that shouldn't have unsubscribe
 }
 
 Deno.serve(async (req) => {
@@ -28,14 +39,12 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // Authenticate: accept service-role OR logged-in user
     const authHeader = req.headers.get("Authorization");
     const token = authHeader?.replace("Bearer ", "") || "";
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const isServiceRole = token === serviceRoleKey;
 
     if (!isServiceRole) {
-      // Validate user JWT
       const supabase = createClient(
         Deno.env.get("SUPABASE_URL")!,
         Deno.env.get("SUPABASE_ANON_KEY")!,
@@ -58,9 +67,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    const { to, subject, html, from, sender_type } = (await req.json()) as EmailRequest;
+    const { to, subject, html, from, sender_type, skip_unsubscribe } = (await req.json()) as EmailRequest;
 
-    // Resolve sender: explicit from > sender_type shortcut > default
     const resolvedFrom = from || senderMap[sender_type || ""] || senderMap.info;
 
     if (!to || !subject || !html) {
@@ -69,6 +77,9 @@ Deno.serve(async (req) => {
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    // Append unsubscribe footer unless explicitly skipped
+    const finalHtml = skip_unsubscribe ? html : html + unsubscribeFooter;
 
     const resendRes = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -80,7 +91,7 @@ Deno.serve(async (req) => {
         from: resolvedFrom,
         to: [to],
         subject,
-        html,
+        html: finalHtml,
       }),
     });
 
