@@ -1,14 +1,25 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { Plus, Trash2, Edit2, X, Check, Tag, Calendar as CalendarIcon } from "lucide-react";
+import { Plus, Trash2, Edit2, X, Check, Tag, Calendar as CalendarIcon, Upload, FileText, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+
+const ADMIN_CURRENCIES = [
+  { value: "USD", symbol: "$" }, { value: "AUD", symbol: "A$" }, { value: "EUR", symbol: "€" },
+  { value: "GBP", symbol: "£" }, { value: "CAD", symbol: "C$" }, { value: "JPY", symbol: "¥" },
+  { value: "CHF", symbol: "Fr" }, { value: "NZD", symbol: "NZ$" }, { value: "SGD", symbol: "S$" },
+  { value: "INR", symbol: "₹" }, { value: "BRL", symbol: "R$" }, { value: "ZAR", symbol: "R" },
+];
+
+function getCurrencySymbol(code: string) {
+  return ADMIN_CURRENCIES.find(c => c.value === code)?.symbol || "$";
+}
 
 interface DevExpense {
   id: string;
@@ -21,6 +32,9 @@ interface DevExpense {
   expense_date: string;
   is_recurring: boolean;
   frequency: string;
+  receipt_number: string;
+  invoice_number: string;
+  receipt_url: string;
   created_at: string;
 }
 
@@ -49,12 +63,18 @@ const DevExpensesSection: React.FC = () => {
   const [editing, setEditing] = useState<DevExpense | null>(null);
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
+  const [currency, setCurrency] = useState("USD");
   const [category, setCategory] = useState("General");
   const [icon, setIcon] = useState("🏗️");
   const [notes, setNotes] = useState("");
   const [expenseDate, setExpenseDate] = useState<Date>(new Date());
   const [isRecurring, setIsRecurring] = useState(false);
   const [frequency, setFrequency] = useState("monthly");
+  const [receiptNumber, setReceiptNumber] = useState("");
+  const [invoiceNumber, setInvoiceNumber] = useState("");
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // New category form
   const [showCatForm, setShowCatForm] = useState(false);
@@ -80,27 +100,53 @@ const DevExpensesSection: React.FC = () => {
   }, [categories]);
 
   const resetForm = () => {
-    setName(""); setAmount(""); setCategory("General"); setIcon("🏗️");
+    setName(""); setAmount(""); setCurrency("USD"); setCategory("General"); setIcon("🏗️");
     setNotes(""); setExpenseDate(new Date()); setIsRecurring(false);
-    setFrequency("monthly"); setEditing(null); setShowForm(false);
+    setFrequency("monthly"); setReceiptNumber(""); setInvoiceNumber("");
+    setReceiptFile(null); setEditing(null); setShowForm(false);
+  };
+
+  const uploadReceipt = async (file: File, expenseId: string): Promise<string> => {
+    const ext = file.name.split('.').pop();
+    const path = `${expenseId}/${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from("admin-receipts").upload(path, file);
+    if (error) throw error;
+    return path;
   };
 
   const handleSave = async () => {
     if (!name || !amount || !user) return;
-    const data = {
-      name, amount: parseFloat(amount), category, icon, notes,
-      expense_date: format(expenseDate, "yyyy-MM-dd"),
-      is_recurring: isRecurring, frequency, created_by: user.id,
-    };
-    if (editing) {
-      await supabase.from("admin_dev_expenses").update(data).eq("id", editing.id);
-      toast.success("Expense updated");
-    } else {
-      await supabase.from("admin_dev_expenses").insert(data);
-      toast.success("Startup expense added");
+    setUploading(true);
+    try {
+      const data: any = {
+        name, amount: parseFloat(amount), currency, category, icon, notes,
+        expense_date: format(expenseDate, "yyyy-MM-dd"),
+        is_recurring: isRecurring, frequency, created_by: user.id,
+        receipt_number: receiptNumber, invoice_number: invoiceNumber,
+      };
+
+      if (editing) {
+        if (receiptFile) {
+          const path = await uploadReceipt(receiptFile, editing.id);
+          data.receipt_url = path;
+        }
+        await supabase.from("admin_dev_expenses").update(data).eq("id", editing.id);
+        toast.success("Expense updated");
+      } else {
+        const { data: inserted, error } = await supabase.from("admin_dev_expenses").insert(data).select().single();
+        if (error) throw error;
+        if (receiptFile && inserted) {
+          const path = await uploadReceipt(receiptFile, inserted.id);
+          await supabase.from("admin_dev_expenses").update({ receipt_url: path }).eq("id", inserted.id);
+        }
+        toast.success("Startup expense added");
+      }
+      resetForm();
+      fetchAll();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save");
     }
-    resetForm();
-    fetchAll();
+    setUploading(false);
   };
 
   const handleDelete = async (id: string) => {
@@ -110,10 +156,11 @@ const DevExpensesSection: React.FC = () => {
   };
 
   const startEdit = (e: DevExpense) => {
-    setEditing(e); setName(e.name); setAmount(String(e.amount));
+    setEditing(e); setName(e.name); setAmount(String(e.amount)); setCurrency(e.currency);
     setCategory(e.category); setIcon(e.icon); setNotes(e.notes);
     setExpenseDate(new Date(e.expense_date)); setIsRecurring(e.is_recurring);
-    setFrequency(e.frequency); setShowForm(true);
+    setFrequency(e.frequency); setReceiptNumber(e.receipt_number || "");
+    setInvoiceNumber(e.invoice_number || ""); setShowForm(true);
   };
 
   const handleAddCategory = async () => {
@@ -131,6 +178,12 @@ const DevExpensesSection: React.FC = () => {
     await supabase.from("admin_dev_categories").delete().eq("id", id);
     toast.success("Category removed");
     fetchAll();
+  };
+
+  const viewReceipt = async (path: string) => {
+    const { data } = await supabase.storage.from("admin-receipts").createSignedUrl(path, 300);
+    if (data?.signedUrl) window.open(data.signedUrl, "_blank");
+    else toast.error("Could not load receipt");
   };
 
   // Totals
@@ -204,7 +257,7 @@ const DevExpensesSection: React.FC = () => {
         </div>
       )}
 
-      {/* Expense Form with Calendar */}
+      {/* Expense Form */}
       {showForm && (
         <div className="bg-card border border-border rounded-xl p-4 space-y-3 animate-fade-in">
           <h4 className="text-xs font-bold text-foreground">{editing ? "Edit Expense" : "Add Startup Expense"}</h4>
@@ -215,18 +268,22 @@ const DevExpensesSection: React.FC = () => {
                 className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
             </div>
             <div>
-              <label className="text-xs text-muted-foreground">Amount ($)</label>
-              <input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="500.00"
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+              <label className="text-xs text-muted-foreground">Amount</label>
+              <div className="flex gap-1 mt-1">
+                <select value={currency} onChange={e => setCurrency(e.target.value)}
+                  className="w-20 px-2 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
+                  {ADMIN_CURRENCIES.map(c => <option key={c.value} value={c.value}>{c.value}</option>)}
+                </select>
+                <input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="500.00"
+                  className="flex-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+              </div>
             </div>
             <div>
               <label className="text-xs text-muted-foreground">Category</label>
-              <div className="flex gap-1 mt-1">
-                <select value={category} onChange={e => setCategory(e.target.value)}
-                  className="flex-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
-                  {allCategories.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
+              <select value={category} onChange={e => setCategory(e.target.value)}
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
+                {allCategories.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
             </div>
             <div>
               <label className="text-xs text-muted-foreground">Date</label>
@@ -238,18 +295,39 @@ const DevExpensesSection: React.FC = () => {
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={expenseDate}
-                    onSelect={(d) => d && setExpenseDate(d)}
-                    captionLayout="dropdown-buttons"
-                    fromYear={2020}
-                    toYear={new Date().getFullYear()}
-                    initialFocus
-                    className="pointer-events-auto"
-                  />
+                  <Calendar mode="single" selected={expenseDate} onSelect={(d) => d && setExpenseDate(d)}
+                    captionLayout="dropdown-buttons" fromYear={2020} toYear={new Date().getFullYear()}
+                    initialFocus className="pointer-events-auto" />
                 </PopoverContent>
               </Popover>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Receipt #</label>
+              <input value={receiptNumber} onChange={e => setReceiptNumber(e.target.value)} placeholder="REC-001"
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Invoice #</label>
+              <input value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} placeholder="INV-001"
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+            </div>
+            <div className="col-span-2">
+              <label className="text-xs text-muted-foreground">Upload Receipt / Invoice</label>
+              <input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="hidden"
+                onChange={e => { if (e.target.files?.[0]) setReceiptFile(e.target.files[0]); }} />
+              <div className="flex items-center gap-2 mt-1">
+                <Button variant="outline" size="sm" className="gap-1.5 text-xs h-[38px]"
+                  onClick={() => fileInputRef.current?.click()}>
+                  <Upload className="w-3.5 h-3.5" />
+                  {receiptFile ? receiptFile.name : (editing?.receipt_url ? "Replace File" : "Choose File")}
+                </Button>
+                {editing?.receipt_url && !receiptFile && (
+                  <Button variant="ghost" size="sm" className="gap-1 text-xs h-[38px] text-primary"
+                    onClick={() => viewReceipt(editing.receipt_url)}>
+                    <Eye className="w-3.5 h-3.5" /> View Current
+                  </Button>
+                )}
+              </div>
             </div>
             <div>
               <label className="text-xs text-muted-foreground">Icon</label>
@@ -284,9 +362,9 @@ const DevExpensesSection: React.FC = () => {
             )}
           </div>
           <div className="flex gap-2">
-            <button onClick={handleSave}
-              className="px-4 py-2 rounded-lg text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium">
-              {editing ? "Update" : "Add Expense"}
+            <button onClick={handleSave} disabled={uploading}
+              className="px-4 py-2 rounded-lg text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium disabled:opacity-50">
+              {uploading ? "Saving…" : editing ? "Update" : "Add Expense"}
             </button>
             <button onClick={resetForm}
               className="px-4 py-2 rounded-lg text-sm bg-muted text-muted-foreground hover:text-foreground transition-colors">
@@ -342,11 +420,24 @@ const DevExpensesSection: React.FC = () => {
                     <p className="text-sm font-medium text-foreground truncate">{e.name}</p>
                     <p className="text-[11px] text-muted-foreground">
                       {e.category} · {format(new Date(e.expense_date), "dd MMM yyyy")}
+                      {e.receipt_number && <> · <span className="text-primary">REC: {e.receipt_number}</span></>}
+                      {e.invoice_number && <> · <span className="text-primary">INV: {e.invoice_number}</span></>}
                       {e.notes && <> · {e.notes}</>}
                     </p>
                   </div>
-                  <span className="font-mono text-sm font-bold text-foreground">${e.amount.toFixed(2)}</span>
+                  <div className="text-right">
+                    <span className="font-mono text-sm font-bold text-foreground">
+                      {getCurrencySymbol(e.currency)}{e.amount.toFixed(2)}
+                    </span>
+                    <p className="text-[10px] text-muted-foreground">{e.currency}</p>
+                  </div>
                   <div className="flex items-center gap-1">
+                    {e.receipt_url && (
+                      <button onClick={() => viewReceipt(e.receipt_url)} title="View Receipt"
+                        className="p-1.5 rounded-lg hover:bg-primary/20 text-primary transition-colors">
+                        <FileText className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     <button onClick={() => startEdit(e)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>

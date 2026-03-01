@@ -176,9 +176,12 @@ export type Database = {
           frequency: string
           icon: string
           id: string
+          invoice_number: string
           is_recurring: boolean
           name: string
           notes: string
+          receipt_number: string
+          receipt_url: string
           updated_at: string
         }
         Insert: {
@@ -191,9 +194,12 @@ export type Database = {
           frequency?: string
           icon?: string
           id?: string
+          invoice_number?: string
           is_recurring?: boolean
           name?: string
           notes?: string
+          receipt_number?: string
+          receipt_url?: string
           updated_at?: string
         }
         Update: {
@@ -206,9 +212,12 @@ export type Database = {
           frequency?: string
           icon?: string
           id?: string
+          invoice_number?: string
           is_recurring?: boolean
           name?: string
           notes?: string
+          receipt_number?: string
+          receipt_url?: string
           updated_at?: string
         }
         Relationships: []
