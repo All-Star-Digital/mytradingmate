@@ -9,6 +9,7 @@ const AuthPage = () => {
   const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [referralCode, setReferralCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -32,13 +33,19 @@ const AuthPage = () => {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setError(error.message);
     } else {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: { emailRedirectTo: window.location.origin },
       });
       if (error) setError(error.message);
-      else setMessage("Check your email for a confirmation link!");
+      else {
+        // Save referral code to profile if provided
+        if (referralCode.trim() && data.user) {
+          await supabase.from('profiles').update({ referral_code_used: referralCode.trim().toUpperCase() } as any).eq('user_id', data.user.id);
+        }
+        setMessage("Check your email for a confirmation link!");
+      }
     }
     setLoading(false);
   };
@@ -94,6 +101,18 @@ const AuthPage = () => {
                   required
                   minLength={6}
                   className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                />
+              </div>
+            )}
+            {mode === "signup" && (
+              <div>
+                <label className="text-sm text-muted-foreground block mb-1.5">Referral Code <span className="text-xs opacity-60">(optional)</span></label>
+                <input
+                  type="text"
+                  value={referralCode}
+                  onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                  placeholder="REF-XXXXXX"
+                  className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
                 />
               </div>
             )}
