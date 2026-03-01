@@ -7,7 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
-import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock, DollarSign, History, CheckCircle2, CreditCard, Trophy } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock, DollarSign, History, CheckCircle2, CreditCard, Trophy, ChevronDown } from 'lucide-react';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import DebtCelebration from '@/components/budget/DebtCelebration';
 import { supabase } from '@/integrations/supabase/client';
@@ -18,6 +19,9 @@ import PersonPicker from '@/components/budget/PersonPicker';
 import { useToast } from '@/hooks/use-toast';
 import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
 import { Badge } from '@/components/ui/badge';
+import { useWidgetOrder } from '@/hooks/useWidgetOrder';
+import { WidgetReorderControls, ReorderToggle } from '@/components/WidgetReorderControls';
+import { cn } from '@/lib/utils';
 
 const formatCurrencyAmount = (n: number, cur: Currency = 'USD') => {
   const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
@@ -72,6 +76,11 @@ export default function DebtSnowballTab() {
   const debtDeleteConfirm = useDeleteConfirm();
   const displayName = useDisplayName();
   const { toast } = useToast();
+
+  const DEBT_SECTIONS = ['stat-cards', 'savings-summary', 'keep-going', 'extra-payment', 'payoff-order', 'payoff-timeline', 'paid-history'];
+  const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('debt-snowball-widget-order', DEBT_SECTIONS);
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
+  const toggleCollapse = (id: string) => setCollapsedSections(prev => ({ ...prev, [id]: !prev[id] }));
   const [open, setOpen] = useState(false);
   const [debtReviewOpen, setDebtReviewOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -347,158 +356,163 @@ export default function DebtSnowballTab() {
     setSnowballRedirectOpen(false);
   };
 
-  return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2"><Snowflake className="h-8 w-8 text-primary" /> {displayName ? `${displayName}'s Debt Snowball` : "Debt Snowball"}</h1>
-          <p className="text-muted-foreground">Pay off debt fast, smallest balance first</p>
+  const renderSection = (sectionId: string, idx: number) => {
+    const isFirst = idx === 0;
+    const isLast = idx === order.length - 1;
+    const reorderHandle = isReordering ? (
+      <WidgetReorderControls id={sectionId} isFirst={isFirst} isLast={isLast} onMoveUp={moveUp} onMoveDown={moveDown} />
+    ) : null;
+    const isCollapsed = collapsedSections[sectionId] ?? false;
+
+    const sectionLabels: Record<string, string> = {
+      'stat-cards': 'Summary Stats',
+      'savings-summary': 'Snowball Savings',
+      'keep-going': 'Keep Going',
+      'extra-payment': 'Extra Payment Slider',
+      'payoff-order': 'Payoff Order',
+      'payoff-timeline': 'Payoff Timeline',
+      'paid-history': 'Debts Paid Off',
+    };
+
+    const CollapsibleSection = ({ children, id }: { children: React.ReactNode; id: string }) => (
+      <Collapsible open={!isCollapsed} onOpenChange={() => toggleCollapse(id)}>
+        <div className={cn(isReordering && 'ring-1 ring-primary/20 rounded-lg p-1')}>
+          <div className="flex items-center gap-2 mb-2">
+            {reorderHandle}
+            <CollapsibleTrigger asChild>
+              <button className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">
+                <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", isCollapsed && "-rotate-90")} />
+                {sectionLabels[id] || id}
+              </button>
+            </CollapsibleTrigger>
+          </div>
+          <CollapsibleContent>{children}</CollapsibleContent>
         </div>
-        <Dialog open={open} onOpenChange={(v) => { if (!v) resetForm(); setOpen(v); }}>
-          <DialogTrigger asChild><Button className="gap-2"><Plus className="h-4 w-4" /> Add Debt</Button></DialogTrigger>
-          <DialogContent>
-            <DialogHeader><DialogTitle>{editId ? 'Edit' : 'Add'} Debt</DialogTitle></DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2"><Label>Debt Name</Label><Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Credit Card" required /></div>
-              <div className="space-y-2"><Label>Current Balance</Label><Input type="number" step="0.01" min="0" value={balance} onChange={e => setBalance(e.target.value)} placeholder="0.00" required /></div>
-              <div className="space-y-2"><Label>Minimum {BILLING_CYCLES.find(b => b.value === paymentFrequency)?.label || 'Monthly'} Payment</Label><Input type="number" step="0.01" min="0" value={minPayment} onChange={e => setMinPayment(e.target.value)} placeholder="0.00" required /></div>
-              <div className="space-y-2"><Label>Interest Rate (%)</Label><Input type="number" step="0.01" min="0" value={rate} onChange={e => setRate(e.target.value)} placeholder="0.00" required /></div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <Label>Currency</Label>
-                  <Select value={debtCurrency} onValueChange={(v) => setDebtCurrency(v as Currency)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent></Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>Payment Frequency</Label>
-                  <Select value={paymentFrequency} onValueChange={(v) => setPaymentFrequency(v as BillingCycle)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent></Select>
-                </div>
-              </div>
-              <div className="space-y-2"><Label>Next Payment Date</Label><Input type="date" value={nextPaymentDate} onChange={e => setNextPaymentDate(e.target.value)} /></div>
-              {accounts.length > 0 && (
-                <div className="space-y-2">
-                  <Label>Linked Bank Account (optional)</Label>
-                  <Select value={accountId} onValueChange={setAccountId}><SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger><SelectContent><SelectItem value="none">No account</SelectItem>{accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}</SelectContent></Select>
-                </div>
-              )}
-              <div className="space-y-2">
-                <Label>Priority</Label>
-                <Select value={priority} onValueChange={(v) => setPriority(v as DebtPriority)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{DEBT_PRIORITIES.map(p => <SelectItem key={p.value} value={p.value}><span className={p.color}>{p.label}</span></SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-              <PersonPicker value={debtPersonId} onChange={setDebtPersonId} />
-              <Button type="submit" className="w-full">Review Debt</Button>
-            </form>
-          </DialogContent>
-        </Dialog>
-      </div>
+      </Collapsible>
+    );
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Total Debt</p><p className="text-2xl font-bold tracking-tight font-mono text-loss">{formatCurrencyAmount(totalDebt)}</p></CardContent></Card>
-        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Monthly Min</p><p className="text-2xl font-bold tracking-tight font-mono">{formatCurrencyAmount(totalMinPayments)}</p></CardContent></Card>
-        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><div className="flex items-center gap-1 mb-1"><Calendar className="h-3 w-3 text-muted-foreground" /><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Debt-Free In</p></div><p className="text-2xl font-bold tracking-tight font-mono text-primary">{snowball.totalMonths > 0 ? `${Math.floor(snowball.totalMonths / 12)}y ${snowball.totalMonths % 12}m` : '—'}</p></CardContent></Card>
-        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><div className="flex items-center gap-1 mb-1"><TrendingDown className="h-3 w-3 text-muted-foreground" /><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Interest Paid</p></div><p className="text-2xl font-bold tracking-tight font-mono text-warning">{formatCurrencyAmount(snowball.totalInterest)}</p></CardContent></Card>
-      </div>
-
-      {/* Snowball Savings Summary */}
-      {extraPayment > 0 && debts.length > 0 && (
-        <Card className="bg-primary/5 border border-primary/20 shadow-sm">
-          <CardContent className="pt-5 pb-4">
-            <div className="flex items-center gap-2 mb-3">
-              <Snowflake className="h-5 w-5 text-primary" />
-              <h3 className="text-sm font-semibold text-foreground">Snowball Savings Summary</h3>
+    switch (sectionId) {
+      case 'stat-cards':
+        return (
+          <CollapsibleSection key={sectionId} id={sectionId}>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Total Debt</p><p className="text-2xl font-bold tracking-tight font-mono text-loss">{formatCurrencyAmount(totalDebt)}</p></CardContent></Card>
+              <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Monthly Min</p><p className="text-2xl font-bold tracking-tight font-mono">{formatCurrencyAmount(totalMinPayments)}</p></CardContent></Card>
+              <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><div className="flex items-center gap-1 mb-1"><Calendar className="h-3 w-3 text-muted-foreground" /><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Debt-Free In</p></div><p className="text-2xl font-bold tracking-tight font-mono text-primary">{snowball.totalMonths > 0 ? `${Math.floor(snowball.totalMonths / 12)}y ${snowball.totalMonths % 12}m` : '—'}</p></CardContent></Card>
+              <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><div className="flex items-center gap-1 mb-1"><TrendingDown className="h-3 w-3 text-muted-foreground" /><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Interest Paid</p></div><p className="text-2xl font-bold tracking-tight font-mono text-warning">{formatCurrencyAmount(snowball.totalInterest)}</p></CardContent></Card>
             </div>
-            <div className="grid grid-cols-3 gap-4">
-              <div>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-0.5">Months Saved</p>
-                <p className="text-xl font-bold font-mono text-primary">{monthsSaved > 0 ? monthsSaved : '0'}</p>
-              </div>
-              <div>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-0.5">Interest Saved</p>
-                <p className="text-xl font-bold font-mono text-profit">{interestSaved > 0 ? formatCurrencyAmount(interestSaved) : formatCurrencyAmount(0)}</p>
-              </div>
-              <div>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-0.5">Extra/Month</p>
-                <p className="text-xl font-bold font-mono text-primary">{formatCurrencyAmount(extraPayment)}</p>
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground mt-2">
-              {monthsSaved > 0 ? (
-                <>By paying an extra {formatCurrencyAmount(extraPayment)}/mo, you'll be debt-free{' '}
-                <span className="font-semibold text-primary">{monthsSaved} month{monthsSaved !== 1 ? 's' : ''} sooner</span>
-                {interestSaved > 0 && <> and save <span className="font-semibold text-profit">{formatCurrencyAmount(interestSaved)}</span> in interest</>}.</>
-              ) : (
-                <>You're paying an extra {formatCurrencyAmount(extraPayment)}/mo towards your debts. Keep it up!</>
-              )}
-            </p>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Keep Going - Allocate freed money from nearly paid debts */}
-      {(() => {
+          </CollapsibleSection>
+        );
+      case 'savings-summary':
+        if (!(extraPayment > 0 && debts.length > 0)) return null;
+        return (
+          <CollapsibleSection key={sectionId} id={sectionId}>
+            <Card className="bg-primary/5 border border-primary/20 shadow-sm">
+              <CardContent className="pt-5 pb-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <Snowflake className="h-5 w-5 text-primary" />
+                  <h3 className="text-sm font-semibold text-foreground">Snowball Savings Summary</h3>
+                </div>
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-0.5">Months Saved</p>
+                    <p className="text-xl font-bold font-mono text-primary">{monthsSaved > 0 ? monthsSaved : '0'}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-0.5">Interest Saved</p>
+                    <p className="text-xl font-bold font-mono text-profit">{interestSaved > 0 ? formatCurrencyAmount(interestSaved) : formatCurrencyAmount(0)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-0.5">Extra/Month</p>
+                    <p className="text-xl font-bold font-mono text-primary">{formatCurrencyAmount(extraPayment)}</p>
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground mt-2">
+                  {monthsSaved > 0 ? (
+                    <>By paying an extra {formatCurrencyAmount(extraPayment)}/mo, you'll be debt-free{' '}
+                    <span className="font-semibold text-primary">{monthsSaved} month{monthsSaved !== 1 ? 's' : ''} sooner</span>
+                    {interestSaved > 0 && <> and save <span className="font-semibold text-profit">{formatCurrencyAmount(interestSaved)}</span> in interest</>}.</>
+                  ) : (
+                    <>You're paying an extra {formatCurrencyAmount(extraPayment)}/mo towards your debts. Keep it up!</>
+                  )}
+                </p>
+              </CardContent>
+            </Card>
+          </CollapsibleSection>
+        );
+      case 'keep-going': {
         const nearlyPaidDebts = debts.filter(d => d.balance > 0 && d.balance <= d.minimumPayment);
         const otherDebts = debts.filter(d => d.balance > 0 && d.balance > d.minimumPayment);
         if (nearlyPaidDebts.length === 0 || otherDebts.length === 0) return null;
-        return nearlyPaidDebts.map(npd => {
-          const surplus = npd.minimumPayment - npd.balance;
-          if (surplus <= 0) return null;
-          return (
-            <Card key={`keepgoing-${npd.id}`} className="bg-profit/5 border border-profit/20 shadow-sm">
+        const validNpd = nearlyPaidDebts.filter(npd => npd.minimumPayment - npd.balance > 0);
+        if (validNpd.length === 0) return null;
+        return (
+          <CollapsibleSection key={sectionId} id={sectionId}>
+            {validNpd.map(npd => {
+              const surplus = npd.minimumPayment - npd.balance;
+              return (
+                <Card key={`keepgoing-${npd.id}`} className="bg-profit/5 border border-profit/20 shadow-sm mb-3">
+                  <CardContent className="pt-5 pb-4">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-lg">🚀</span>
+                      <h3 className="text-sm font-semibold text-foreground">Keep Going!</h3>
+                    </div>
+                    <p className="text-xs text-muted-foreground mb-3">
+                      <strong>{npd.name}</strong> only has <span className="font-mono font-semibold text-profit">{formatCurrencyAmount(npd.balance, npd.currency)}</span> left.
+                      You have <span className="font-mono font-semibold text-primary">{formatCurrencyAmount(surplus, npd.currency)}</span> available next month — allocate this money to reduce debt faster!
+                    </p>
+                    <div className="space-y-2">
+                      {otherDebts.map(od => (
+                        <button
+                          key={od.id}
+                          onClick={() => {
+                            const newMin = od.minimumPayment + surplus;
+                            updateDebt({ ...od, minimumPayment: newMin });
+                            toast({
+                              title: '🚀 Extra allocation applied!',
+                              description: `${formatCurrencyAmount(surplus, npd.currency)} from ${npd.name} surplus added to ${od.name}'s payment (now ${formatCurrencyAmount(newMin, od.currency)}).`,
+                            });
+                          }}
+                          className="w-full flex items-center justify-between p-3 rounded-lg border border-border/50 bg-muted/20 hover:bg-primary/10 hover:border-primary/30 transition-colors"
+                        >
+                          <div className="text-left">
+                            <p className="font-medium text-sm">{od.name}</p>
+                            <p className="text-xs text-muted-foreground">
+                              Balance: {formatCurrencyAmount(od.balance, od.currency)} · Min: {formatCurrencyAmount(od.minimumPayment, od.currency)}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-xs text-primary font-medium">
+                              → {formatCurrencyAmount(od.minimumPayment + surplus, od.currency)}
+                            </p>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </CollapsibleSection>
+        );
+      }
+      case 'extra-payment':
+        return (
+          <CollapsibleSection key={sectionId} id={sectionId}>
+            <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
               <CardContent className="pt-5 pb-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-lg">🚀</span>
-                  <h3 className="text-sm font-semibold text-foreground">Keep Going!</h3>
-                </div>
-                <p className="text-xs text-muted-foreground mb-3">
-                  <strong>{npd.name}</strong> only has <span className="font-mono font-semibold text-profit">{formatCurrencyAmount(npd.balance, npd.currency)}</span> left.
-                  You have <span className="font-mono font-semibold text-primary">{formatCurrencyAmount(surplus, npd.currency)}</span> available next month — allocate this money to reduce debt faster!
-                </p>
-                <div className="space-y-2">
-                  {otherDebts.map(od => (
-                    <button
-                      key={od.id}
-                      onClick={() => {
-                        const newMin = od.minimumPayment + surplus;
-                        updateDebt({ ...od, minimumPayment: newMin });
-                        toast({
-                          title: '🚀 Extra allocation applied!',
-                          description: `${formatCurrencyAmount(surplus, npd.currency)} from ${npd.name} surplus added to ${od.name}'s payment (now ${formatCurrencyAmount(newMin, od.currency)}).`,
-                        });
-                      }}
-                      className="w-full flex items-center justify-between p-3 rounded-lg border border-border/50 bg-muted/20 hover:bg-primary/10 hover:border-primary/30 transition-colors"
-                    >
-                      <div className="text-left">
-                        <p className="font-medium text-sm">{od.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          Balance: {formatCurrencyAmount(od.balance, od.currency)} · Min: {formatCurrencyAmount(od.minimumPayment, od.currency)}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-xs text-primary font-medium">
-                          → {formatCurrencyAmount(od.minimumPayment + surplus, od.currency)}
-                        </p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
+                <div className="flex items-center justify-between mb-3"><Label className="text-sm font-medium">Extra Monthly Payment</Label><span className="font-mono font-semibold text-primary">{formatCurrencyAmount(extraPayment)}</span></div>
+                <Slider value={[extraPayment]} onValueChange={([v]) => setExtraPayment(v)} min={0} max={2000} step={25} className="w-full" />
+                <div className="flex justify-between mt-1"><span className="text-xs text-muted-foreground">$0</span><span className="text-xs text-muted-foreground">$2,000</span></div>
               </CardContent>
             </Card>
-          );
-        });
-      })()}
-
-      <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-        <CardContent className="pt-5 pb-4">
-          <div className="flex items-center justify-between mb-3"><Label className="text-sm font-medium">Extra Monthly Payment</Label><span className="font-mono font-semibold text-primary">{formatCurrencyAmount(extraPayment)}</span></div>
-          <Slider value={[extraPayment]} onValueChange={([v]) => setExtraPayment(v)} min={0} max={2000} step={25} className="w-full" />
-          <div className="flex justify-between mt-1"><span className="text-xs text-muted-foreground">$0</span><span className="text-xs text-muted-foreground">$2,000</span></div>
-        </CardContent>
-      </Card>
-
-      <div className="space-y-3">
-        <h2 className="text-lg font-semibold">Payoff Order (Priority → Smallest Balance)</h2>
+          </CollapsibleSection>
+        );
+      case 'payoff-order':
+        return (
+          <CollapsibleSection key={sectionId} id={sectionId}>
+            <div className="space-y-3">
+              <h2 className="text-lg font-semibold">Payoff Order (Priority → Smallest Balance)</h2>
         {sortedDebts.map((d, i) => {
           const linkedAccount = d.accountId ? accounts.find(a => a.id === d.accountId) : null;
           const freqLabel = BILLING_CYCLES.find(b => b.value === (d.paymentFrequency || 'monthly'))?.label || 'Monthly';
@@ -610,34 +624,217 @@ export default function DebtSnowballTab() {
             </Card>
           );
         })}
+            </div>
+          </CollapsibleSection>
+        );
+      case 'payoff-timeline':
+        if (snowball.steps.length === 0) return null;
+        return (
+          <CollapsibleSection key={sectionId} id={sectionId}>
+            <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+              <CardContent className="pt-5 pb-4">
+                <button onClick={() => setShowTimeline(!showTimeline)} className="w-full flex items-center justify-between">
+                  <CardTitle className="text-base">Payoff Timeline</CardTitle>
+                  <span className="text-xs text-muted-foreground">{showTimeline ? 'Hide' : 'Show'}</span>
+                </button>
+                {showTimeline && (
+                  <div className="relative mt-4">
+                    <div className="absolute left-5 top-0 bottom-0 w-px bg-border" />
+                    <div className="space-y-4">
+                      {snowball.steps.map((step, i) => (
+                        <div key={i} className="flex items-center gap-4 relative">
+                          <div className={`z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step.totalRemaining === 0 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>{step.month}</div>
+                          <div className="flex-1 flex items-center justify-between">
+                            <div><p className="text-sm font-medium">Month {step.month}</p><p className="text-xs text-muted-foreground">{step.totalRemaining === 0 ? '🎉 Debt free!' : `Focusing on: ${step.debtName}`}</p></div>
+                            <span className="font-mono text-sm font-medium">{formatCurrencyAmount(step.totalRemaining)}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </CollapsibleSection>
+        );
+      case 'paid-history':
+        return (
+          <CollapsibleSection key={sectionId} id={sectionId}>
+            <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+              <CardContent className="pt-5 pb-4">
+                <button onClick={() => setShowPaidHistory(!showPaidHistory)} className="w-full flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Trophy className="h-5 w-5 text-warning" />
+                    <h2 className="text-lg font-semibold">Debts Paid Off</h2>
+                    {paidDebts.length > 0 && <Badge variant="secondary" className="text-xs">{paidDebts.length}</Badge>}
+                  </div>
+                  <span className="text-xs text-muted-foreground">{showPaidHistory ? 'Hide' : 'Show'}</span>
+                </button>
+                {paidDebts.length > 0 && (
+                  <div className="mt-3 flex items-center gap-4 p-3 rounded-lg bg-muted/30 border border-border/30">
+                    <div className="flex-1">
+                      <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Total Debt Cleared</p>
+                      <p className="text-xl font-bold font-mono text-profit">${paidDebts.reduce((s, d) => s + Number(d.total_paid), 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs text-muted-foreground">{paidDebts.length} debt{paidDebts.length !== 1 ? 's' : ''} paid off</p>
+                    </div>
+                  </div>
+                )}
+                {showPaidHistory && (
+                  <div className="mt-4 space-y-3">
+                    {paidDebts.length === 0 && (
+                      <p className="text-sm text-muted-foreground text-center py-4">No debts paid off yet. Keep going! 💪</p>
+                    )}
+                    {paidDebts.map(pd => {
+                      const sym = CURRENCIES.find(c => c.value === pd.currency)?.symbol || '$';
+                      if (editPaidId === pd.id) {
+                        return (
+                          <div key={pd.id} className="p-3 rounded-lg border border-primary/30 bg-muted/20 space-y-3">
+                            <Input value={editPaidName} onChange={e => setEditPaidName(e.target.value)} placeholder="Debt name" />
+                            <div className="grid grid-cols-2 gap-3">
+                              <div className="space-y-1">
+                                <Label className="text-xs">Total Paid</Label>
+                                <Input type="number" step="0.01" min="0" value={editPaidAmount} onChange={e => setEditPaidAmount(e.target.value)} />
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-xs">Currency</Label>
+                                <Select value={editPaidCurrency} onValueChange={(v) => setEditPaidCurrency(v as Currency)}>
+                                  <SelectTrigger><SelectValue /></SelectTrigger>
+                                  <SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent>
+                                </Select>
+                              </div>
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs">Date Paid Off</Label>
+                              <Input type="date" value={editPaidDate} onChange={e => setEditPaidDate(e.target.value)} />
+                            </div>
+                            <div className="flex gap-2">
+                              <Button size="sm" className="flex-1" onClick={saveEditPaidDebt} disabled={!editPaidName || !editPaidAmount}>Save</Button>
+                              <Button size="sm" variant="ghost" onClick={() => setEditPaidId(null)}>Cancel</Button>
+                            </div>
+                          </div>
+                        );
+                      }
+                      return (
+                        <div key={pd.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/30 group/paid">
+                          <div className="flex items-center gap-3">
+                            <span className="text-xl">🏆</span>
+                            <div>
+                              <p className="font-medium text-sm">{pd.name}</p>
+                              <p className="text-xs text-muted-foreground">Paid off {new Date(pd.paid_off_date + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <div className="text-right">
+                              <p className="font-mono text-sm font-bold text-profit">{sym}{Number(pd.total_paid).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                              <p className="text-xs text-muted-foreground">total paid</p>
+                            </div>
+                            <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover/paid:opacity-100 hover:opacity-100 text-muted-foreground hover:text-primary" onClick={() => startEditPaidDebt(pd)}>
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover/paid:opacity-100 hover:opacity-100 text-muted-foreground hover:text-destructive" onClick={() => deletePaidDebt(pd.id)}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {!manualPaidOpen ? (
+                      <Button variant="outline" size="sm" className="w-full gap-2 border-dashed" onClick={() => setManualPaidOpen(true)}>
+                        <Plus className="h-3.5 w-3.5" /> Add Past Paid-Off Debt
+                      </Button>
+                    ) : (
+                      <div className="p-4 rounded-lg border border-border/50 bg-muted/20 space-y-3">
+                        <p className="text-sm font-medium">Add a previously paid-off debt</p>
+                        <div className="space-y-2">
+                          <Input placeholder="Debt name" value={manualPaidName} onChange={e => setManualPaidName(e.target.value)} />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs">Total Amount Paid</Label>
+                            <Input type="number" step="0.01" min="0" placeholder="0.00" value={manualPaidAmount} onChange={e => setManualPaidAmount(e.target.value)} />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Currency</Label>
+                            <Select value={manualPaidCurrency} onValueChange={(v) => setManualPaidCurrency(v as Currency)}>
+                              <SelectTrigger><SelectValue /></SelectTrigger>
+                              <SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Date Paid Off</Label>
+                          <Input type="date" value={manualPaidDate} onChange={e => setManualPaidDate(e.target.value)} />
+                        </div>
+                        <div className="flex gap-2">
+                          <Button size="sm" className="flex-1" onClick={handleManualPaidDebt} disabled={!manualPaidName || !manualPaidAmount}>Add to History</Button>
+                          <Button size="sm" variant="ghost" onClick={() => { setManualPaidOpen(false); setManualPaidName(''); setManualPaidAmount(''); }}>Cancel</Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </CollapsibleSection>
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold flex items-center gap-2"><Snowflake className="h-8 w-8 text-primary" /> {displayName ? `${displayName}'s Debt Snowball` : "Debt Snowball"}</h1>
+          <p className="text-muted-foreground">Pay off debt fast, smallest balance first</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <ReorderToggle isReordering={isReordering} onToggle={() => setIsReordering(!isReordering)} onReset={resetOrder} />
+          <Dialog open={open} onOpenChange={(v) => { if (!v) resetForm(); setOpen(v); }}>
+            <DialogTrigger asChild><Button className="gap-2"><Plus className="h-4 w-4" /> Add Debt</Button></DialogTrigger>
+            <DialogContent>
+              <DialogHeader><DialogTitle>{editId ? 'Edit' : 'Add'} Debt</DialogTitle></DialogHeader>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-2"><Label>Debt Name</Label><Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Credit Card" required /></div>
+                <div className="space-y-2"><Label>Current Balance</Label><Input type="number" step="0.01" min="0" value={balance} onChange={e => setBalance(e.target.value)} placeholder="0.00" required /></div>
+                <div className="space-y-2"><Label>Minimum {BILLING_CYCLES.find(b => b.value === paymentFrequency)?.label || 'Monthly'} Payment</Label><Input type="number" step="0.01" min="0" value={minPayment} onChange={e => setMinPayment(e.target.value)} placeholder="0.00" required /></div>
+                <div className="space-y-2"><Label>Interest Rate (%)</Label><Input type="number" step="0.01" min="0" value={rate} onChange={e => setRate(e.target.value)} placeholder="0.00" required /></div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label>Currency</Label>
+                    <Select value={debtCurrency} onValueChange={(v) => setDebtCurrency(v as Currency)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent></Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Payment Frequency</Label>
+                    <Select value={paymentFrequency} onValueChange={(v) => setPaymentFrequency(v as BillingCycle)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent></Select>
+                  </div>
+                </div>
+                <div className="space-y-2"><Label>Next Payment Date</Label><Input type="date" value={nextPaymentDate} onChange={e => setNextPaymentDate(e.target.value)} /></div>
+                {accounts.length > 0 && (
+                  <div className="space-y-2">
+                    <Label>Linked Bank Account (optional)</Label>
+                    <Select value={accountId} onValueChange={setAccountId}><SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger><SelectContent><SelectItem value="none">No account</SelectItem>{accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}</SelectContent></Select>
+                  </div>
+                )}
+                <div className="space-y-2">
+                  <Label>Priority</Label>
+                  <Select value={priority} onValueChange={(v) => setPriority(v as DebtPriority)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{DEBT_PRIORITIES.map(p => <SelectItem key={p.value} value={p.value}><span className={p.color}>{p.label}</span></SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <PersonPicker value={debtPersonId} onChange={setDebtPersonId} />
+                <Button type="submit" className="w-full">Review Debt</Button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
-      {snowball.steps.length > 0 && (
-        <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-          <CardContent className="pt-5 pb-4">
-            <button onClick={() => setShowTimeline(!showTimeline)} className="w-full flex items-center justify-between">
-              <CardTitle className="text-base">Payoff Timeline</CardTitle>
-              <span className="text-xs text-muted-foreground">{showTimeline ? 'Hide' : 'Show'}</span>
-            </button>
-            {showTimeline && (
-              <div className="relative mt-4">
-                <div className="absolute left-5 top-0 bottom-0 w-px bg-border" />
-                <div className="space-y-4">
-                  {snowball.steps.map((step, i) => (
-                    <div key={i} className="flex items-center gap-4 relative">
-                      <div className={`z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step.totalRemaining === 0 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>{step.month}</div>
-                      <div className="flex-1 flex items-center justify-between">
-                        <div><p className="text-sm font-medium">Month {step.month}</p><p className="text-xs text-muted-foreground">{step.totalRemaining === 0 ? '🎉 Debt free!' : `Focusing on: ${step.debtName}`}</p></div>
-                        <span className="font-mono text-sm font-medium">{formatCurrencyAmount(step.totalRemaining)}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
+      {order.map((sectionId, idx) => renderSection(sectionId, idx))}
 
       {/* Debt Review Dialog */}
       <Dialog open={debtReviewOpen} onOpenChange={(v) => { if (!v) { setDebtReviewOpen(false); setOpen(true); } }}>
@@ -695,7 +892,6 @@ export default function DebtSnowballTab() {
           })()}
         </DialogContent>
       </Dialog>
-
 
       {/* One-Off Payment Review Dialog */}
       <Dialog open={extraRepayReviewOpen} onOpenChange={(v) => { if (!v) { setExtraRepayReviewOpen(false); } }}>
@@ -816,127 +1012,6 @@ export default function DebtSnowballTab() {
       </Dialog>
       <DeleteConfirmDialog open={debtDeleteConfirm.isOpen} onOpenChange={() => debtDeleteConfirm.cancelDelete()} onConfirm={() => debtDeleteConfirm.confirmDelete(deleteDebt)} title="Delete Debt" description="Are you sure you want to delete this debt? This action cannot be undone." />
       <DebtCelebration open={!!celebrationDebtName} onClose={() => setCelebrationDebtName(null)} debtName={celebrationDebtName || ''} />
-
-      {/* Paid-Off Debts History */}
-      <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-        <CardContent className="pt-5 pb-4">
-          <button onClick={() => setShowPaidHistory(!showPaidHistory)} className="w-full flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Trophy className="h-5 w-5 text-warning" />
-              <h2 className="text-lg font-semibold">Debts Paid Off</h2>
-              {paidDebts.length > 0 && <Badge variant="secondary" className="text-xs">{paidDebts.length}</Badge>}
-            </div>
-            <span className="text-xs text-muted-foreground">{showPaidHistory ? 'Hide' : 'Show'}</span>
-          </button>
-          {paidDebts.length > 0 && (
-            <div className="mt-3 flex items-center gap-4 p-3 rounded-lg bg-muted/30 border border-border/30">
-              <div className="flex-1">
-                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Total Debt Cleared</p>
-                <p className="text-xl font-bold font-mono text-profit">${paidDebts.reduce((s, d) => s + Number(d.total_paid), 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-              </div>
-              <div className="text-right">
-                <p className="text-xs text-muted-foreground">{paidDebts.length} debt{paidDebts.length !== 1 ? 's' : ''} paid off</p>
-              </div>
-            </div>
-          )}
-          {showPaidHistory && (
-            <div className="mt-4 space-y-3">
-              {paidDebts.length === 0 && (
-                <p className="text-sm text-muted-foreground text-center py-4">No debts paid off yet. Keep going! 💪</p>
-              )}
-              {paidDebts.map(pd => {
-                const sym = CURRENCIES.find(c => c.value === pd.currency)?.symbol || '$';
-                if (editPaidId === pd.id) {
-                  return (
-                    <div key={pd.id} className="p-3 rounded-lg border border-primary/30 bg-muted/20 space-y-3">
-                      <Input value={editPaidName} onChange={e => setEditPaidName(e.target.value)} placeholder="Debt name" />
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1">
-                          <Label className="text-xs">Total Paid</Label>
-                          <Input type="number" step="0.01" min="0" value={editPaidAmount} onChange={e => setEditPaidAmount(e.target.value)} />
-                        </div>
-                        <div className="space-y-1">
-                          <Label className="text-xs">Currency</Label>
-                          <Select value={editPaidCurrency} onValueChange={(v) => setEditPaidCurrency(v as Currency)}>
-                            <SelectTrigger><SelectValue /></SelectTrigger>
-                            <SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs">Date Paid Off</Label>
-                        <Input type="date" value={editPaidDate} onChange={e => setEditPaidDate(e.target.value)} />
-                      </div>
-                      <div className="flex gap-2">
-                        <Button size="sm" className="flex-1" onClick={saveEditPaidDebt} disabled={!editPaidName || !editPaidAmount}>Save</Button>
-                        <Button size="sm" variant="ghost" onClick={() => setEditPaidId(null)}>Cancel</Button>
-                      </div>
-                    </div>
-                  );
-                }
-                return (
-                  <div key={pd.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/30 group/paid">
-                    <div className="flex items-center gap-3">
-                      <span className="text-xl">🏆</span>
-                      <div>
-                        <p className="font-medium text-sm">{pd.name}</p>
-                        <p className="text-xs text-muted-foreground">Paid off {new Date(pd.paid_off_date + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="text-right">
-                        <p className="font-mono text-sm font-bold text-profit">{sym}{Number(pd.total_paid).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-                        <p className="text-xs text-muted-foreground">total paid</p>
-                      </div>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover/paid:opacity-100 hover:opacity-100 text-muted-foreground hover:text-primary" onClick={() => startEditPaidDebt(pd)}>
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover/paid:opacity-100 hover:opacity-100 text-muted-foreground hover:text-destructive" onClick={() => deletePaidDebt(pd.id)}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-
-              {/* Manual entry form */}
-              {!manualPaidOpen ? (
-                <Button variant="outline" size="sm" className="w-full gap-2 border-dashed" onClick={() => setManualPaidOpen(true)}>
-                  <Plus className="h-3.5 w-3.5" /> Add Past Paid-Off Debt
-                </Button>
-              ) : (
-                <div className="p-4 rounded-lg border border-border/50 bg-muted/20 space-y-3">
-                  <p className="text-sm font-medium">Add a previously paid-off debt</p>
-                  <div className="space-y-2">
-                    <Input placeholder="Debt name" value={manualPaidName} onChange={e => setManualPaidName(e.target.value)} />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <Label className="text-xs">Total Amount Paid</Label>
-                      <Input type="number" step="0.01" min="0" placeholder="0.00" value={manualPaidAmount} onChange={e => setManualPaidAmount(e.target.value)} />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs">Currency</Label>
-                      <Select value={manualPaidCurrency} onValueChange={(v) => setManualPaidCurrency(v as Currency)}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Date Paid Off</Label>
-                    <Input type="date" value={manualPaidDate} onChange={e => setManualPaidDate(e.target.value)} />
-                  </div>
-                  <div className="flex gap-2">
-                    <Button size="sm" className="flex-1" onClick={handleManualPaidDebt} disabled={!manualPaidName || !manualPaidAmount}>Add to History</Button>
-                    <Button size="sm" variant="ghost" onClick={() => { setManualPaidOpen(false); setManualPaidName(''); setManualPaidAmount(''); }}>Cancel</Button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
 
       {/* Snowball Redirect Dialog */}
       <Dialog open={snowballRedirectOpen} onOpenChange={setSnowballRedirectOpen}>

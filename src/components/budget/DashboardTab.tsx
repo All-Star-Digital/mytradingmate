@@ -495,6 +495,27 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
                       <span>Min payments: {formatCurrency(totalMinPayments)}/mo</span>
                       <span>Extra: {formatCurrency(extraPayment)}/mo</span>
                     </div>
+                    {/* Recent debt payments */}
+                    {(() => {
+                      const recentDebtPayments = transactions
+                        .filter(t => t.type === 'expense' && t.category === 'Debt Payment')
+                        .sort((a, b) => b.date.localeCompare(a.date))
+                        .slice(0, 5);
+                      if (recentDebtPayments.length === 0) return null;
+                      return (
+                        <div className="pt-2 border-t border-border/50">
+                          <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1.5">Recent Payments</p>
+                          <div className="space-y-1">
+                            {recentDebtPayments.map(t => (
+                              <div key={t.id} className="flex items-center justify-between text-xs px-2 py-1.5 rounded bg-muted/30">
+                                <span className="text-muted-foreground">{t.date} · {t.description}</span>
+                                <span className="font-mono font-semibold text-loss">-{formatCurrency(t.amount)}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 ) : <p className="text-muted-foreground text-center py-16 text-sm">No debts tracked</p>}
               </CardContent>

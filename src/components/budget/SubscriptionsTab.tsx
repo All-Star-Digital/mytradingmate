@@ -2,6 +2,8 @@ import { useBudget } from '@/context/BudgetContext';
 import BudgetEmojiPicker from '@/components/budget/BudgetEmojiPicker';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -38,7 +40,8 @@ function getDaysUntil(dateStr: string): number {
 }
 
 export default function SubscriptionsTab() {
-  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory, people, addTransaction, updateAccount, budgetCategories, updateBudgetCategory, deleteBudgetCategory, debts, updateDebt, transactions } = useBudget();
+  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, accounts, subscriptionCategories, addSubscriptionCategory, updateSubscriptionCategory, deleteSubscriptionCategory, people, addTransaction, updateAccount, budgetCategories, updateBudgetCategory, deleteBudgetCategory, debts, updateDebt, deleteDebt, transactions } = useBudget();
+  const { user } = useAuth();
   const subAutoLock = useAutoLock((id) => {
     const sub = subscriptions.find(s => s.id === id);
     if (sub && !sub.locked) { updateSubscription({ ...sub, locked: true }); return; }
@@ -225,20 +228,31 @@ export default function SubscriptionsTab() {
     if (!debt) return;
     const freq = (debt.paymentFrequency || 'monthly') as BillingCycle;
     const sym = CURRENCIES.find(c => c.value === (debt.currency || 'USD'))?.symbol || '$';
-    addTransaction({ type: 'expense', amount: debt.minimumPayment, category: 'Debt Payment', description: `${debt.name} - scheduled payment`, date: confirmDebtDate, accountId: debt.accountId, currency: debt.currency });
+    const actualPayment = Math.min(debt.minimumPayment, debt.balance);
+    addTransaction({ type: 'expense', amount: actualPayment, category: 'Debt Payment', description: `${debt.name} - scheduled payment`, date: confirmDebtDate, accountId: debt.accountId, currency: debt.currency });
     if (debt.accountId) {
       const acct = accounts.find(a => a.id === debt.accountId);
       if (acct) {
         const acctCur = acct.currency || 'USD';
         const debtCur = debt.currency || 'USD';
-        const deductAmount = acctCur !== debtCur ? await convertCurrency(debt.minimumPayment, debtCur, acctCur) : debt.minimumPayment;
+        const deductAmount = acctCur !== debtCur ? await convertCurrency(actualPayment, debtCur, acctCur) : actualPayment;
         updateAccount({ ...acct, balance: acct.balance - deductAmount });
       }
     }
-    const newBalance = Math.max(0, debt.balance - debt.minimumPayment);
-    const nextDate = getNextDate(debt.nextPaymentDate || new Date().toISOString().slice(0, 10), freq);
-    updateDebt({ ...debt, balance: newBalance, nextPaymentDate: nextDate });
-    toast({ title: '✅ Debt payment recorded', description: `${sym}${debt.minimumPayment.toFixed(2)} paid on ${debt.name}. Balance: ${sym}${newBalance.toFixed(2)}. Next: ${nextDate}` });
+    const newBalance = Math.max(0, debt.balance - actualPayment);
+    if (newBalance <= 0) {
+      // Debt fully paid - archive and delete
+      const totalPaid = transactions.filter(t => t.category === 'Debt Payment' && t.description?.includes(debt.name)).reduce((s, t) => s + t.amount, 0) + actualPayment;
+      if (user?.id) {
+        await supabase.from('budget_paid_debts').insert({ user_id: user.id, name: debt.name, original_balance: debt.balance + totalPaid - actualPayment, total_paid: totalPaid, currency: debt.currency || 'USD', paid_off_date: new Date().toISOString().slice(0, 10) } as any);
+      }
+      deleteDebt(debt.id);
+      toast({ title: '🎉 Debt paid off!', description: `${debt.name} is completely paid off! It has been archived to your Debts Paid Off history.` });
+    } else {
+      const nextDate = getNextDate(debt.nextPaymentDate || new Date().toISOString().slice(0, 10), freq);
+      updateDebt({ ...debt, balance: newBalance, nextPaymentDate: nextDate });
+      toast({ title: '✅ Debt payment recorded', description: `${sym}${actualPayment.toFixed(2)} paid on ${debt.name}. Balance: ${sym}${newBalance.toFixed(2)}. Next: ${nextDate}` });
+    }
     setConfirmDebtId(null);
     setConfirmDebtDate(new Date().toISOString().slice(0, 10));
   };
