@@ -185,7 +185,7 @@ export default function BudgetMyAccounts() {
                   {getAccountTransactions(account.id).length === 0 ? (
                     <p className="text-xs text-muted-foreground text-center py-4">No transactions for this account</p>
                   ) : (
-                    <ScrollArea className="max-h-64">
+                    <ScrollArea className="h-64">
                       <div className="space-y-0.5">
                         {getAccountTransactions(account.id).map(t => (
                           <div key={t.id} className="flex items-center justify-between py-2 px-2 rounded-md hover:bg-muted/30 transition-colors">

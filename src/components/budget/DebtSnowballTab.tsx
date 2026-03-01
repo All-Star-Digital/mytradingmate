@@ -92,6 +92,7 @@ export default function DebtSnowballTab() {
   const [extraRepayAccountId, setExtraRepayAccountId] = useState('');
   const [extraRepayDate, setExtraRepayDate] = useState(new Date().toISOString().slice(0, 10));
   const [historyDebtId, setHistoryDebtId] = useState<string | null>(null);
+  const [expandedDebtId, setExpandedDebtId] = useState<string | null>(null);
 
   // Confirm Paid state
   const [confirmPaidDebtId, setConfirmPaidDebtId] = useState<string | null>(null);
@@ -369,7 +370,10 @@ export default function DebtSnowballTab() {
           return (
             <Card key={d.id} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group">
               <CardContent className="pt-4 pb-4">
-                <div className="flex items-center justify-between">
+                <div
+                  className="flex items-center justify-between cursor-pointer"
+                  onClick={() => setExpandedDebtId(expandedDebtId === d.id ? null : d.id)}
+                >
                   <div className="flex items-center gap-4">
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm">{i + 1}</div>
                     <div>
@@ -386,24 +390,83 @@ export default function DebtSnowballTab() {
                         })()}
                       </p>
                       <p className="text-xs text-muted-foreground">{d.interestRate}% APR · Min: {formatCurrencyAmount(d.minimumPayment, d.currency || 'USD')}{freqSuffix((d.paymentFrequency || 'monthly') as BillingCycle)}</p>
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-                        {d.nextPaymentDate && <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> Next: {d.nextPaymentDate}</span>}
-                        {linkedAccount && <span>{linkedAccount.icon} {linkedAccount.name}</span>}
-                      </div>
                     </div>
                   </div>
                     <div className="flex items-center gap-3">
                      <p className={`font-mono font-semibold text-lg ${CURRENCY_COLORS[d.currency || 'USD'] || 'text-loss'}`}>{formatCurrencyAmount(d.balance, d.currency || 'USD')}</p>
-                     <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-profit border-profit/30 hover:bg-profit/10" onClick={() => openConfirmPaidReview(d.id)} title="Confirm scheduled payment"><CheckCircle2 className="h-3.5 w-3.5" /> Confirm Paid</Button>
-                     <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/30 hover:bg-primary/10" onClick={() => { setExtraRepayDebtId(d.id); setExtraRepayAccountId(d.accountId || ''); }}><DollarSign className="h-3.5 w-3.5" /> One-Off Payment</Button>
-                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setHistoryDebtId(d.id)} title="Payment History"><History className="h-4 w-4" /></Button>
+                     <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-profit border-profit/30 hover:bg-profit/10" onClick={(e) => { e.stopPropagation(); openConfirmPaidReview(d.id); }} title="Confirm scheduled payment"><CheckCircle2 className="h-3.5 w-3.5" /> Confirm Paid</Button>
+                     <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/30 hover:bg-primary/10" onClick={(e) => { e.stopPropagation(); setExtraRepayDebtId(d.id); setExtraRepayAccountId(d.accountId || ''); }}><DollarSign className="h-3.5 w-3.5" /> One-Off Payment</Button>
+                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); setHistoryDebtId(d.id); }} title="Payment History"><History className="h-4 w-4" /></Button>
                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { const newLocked = !d.locked; updateDebt({ ...d, locked: newLocked }); if (!newLocked) debtAutoLock.trackUnlock(d.id); else debtAutoLock.trackLock(d.id); }}>{d.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
-                      {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => startEdit(d)}><Pencil className="h-4 w-4" /></Button>}
-                      {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => debtDeleteConfirm.requestDelete(d.id)}><Trash2 className="h-4 w-4" /></Button>}
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); const newLocked = !d.locked; updateDebt({ ...d, locked: newLocked }); if (!newLocked) debtAutoLock.trackUnlock(d.id); else debtAutoLock.trackLock(d.id); }}>{d.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
+                      {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); startEdit(d); }}><Pencil className="h-4 w-4" /></Button>}
+                      {!d.locked && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={(e) => { e.stopPropagation(); debtDeleteConfirm.requestDelete(d.id); }}><Trash2 className="h-4 w-4" /></Button>}
                     </div>
                   </div>
                 </div>
+
+                {/* Expanded Quick Review */}
+                {expandedDebtId === d.id && (
+                  <div className="mt-3 pt-3 border-t border-border/50 animate-fade-in">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+                      <div className="bg-muted/50 rounded-lg p-3">
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Balance</p>
+                        <p className="text-sm font-bold font-mono text-loss">{formatCurrencyAmount(d.balance, d.currency || 'USD')}</p>
+                      </div>
+                      <div className="bg-muted/50 rounded-lg p-3">
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Min Payment</p>
+                        <p className="text-sm font-bold font-mono">{formatCurrencyAmount(d.minimumPayment, d.currency || 'USD')}{freqSuffix((d.paymentFrequency || 'monthly') as BillingCycle)}</p>
+                      </div>
+                      <div className="bg-muted/50 rounded-lg p-3">
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Interest Rate</p>
+                        <p className="text-sm font-bold font-mono">{d.interestRate}%</p>
+                      </div>
+                      <div className="bg-muted/50 rounded-lg p-3">
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Priority</p>
+                        <p className={`text-sm font-bold ${DEBT_PRIORITIES.find(p => p.value === (d.priority || 'medium'))?.color}`}>{DEBT_PRIORITIES.find(p => p.value === (d.priority || 'medium'))?.label}</p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      <div className="bg-muted/50 rounded-lg p-3">
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Frequency</p>
+                        <p className="text-sm font-medium">{freqLabel}</p>
+                      </div>
+                      {d.nextPaymentDate && (
+                        <div className="bg-muted/50 rounded-lg p-3">
+                          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Next Payment</p>
+                          <p className="text-sm font-medium flex items-center gap-1"><Calendar className="h-3 w-3" />{d.nextPaymentDate}</p>
+                        </div>
+                      )}
+                      {linkedAccount && (
+                        <div className="bg-muted/50 rounded-lg p-3">
+                          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Linked Account</p>
+                          <p className="text-sm font-medium">{linkedAccount.icon} {linkedAccount.name}</p>
+                        </div>
+                      )}
+                    </div>
+                    {/* Recent payments for this debt */}
+                    {(() => {
+                      const debtPayments = transactions
+                        .filter(t => t.category === 'Debt Payment' && t.description?.includes(d.name))
+                        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+                        .slice(0, 5);
+                      if (debtPayments.length === 0) return null;
+                      return (
+                        <div className="mt-3">
+                          <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1.5">Recent Payments</p>
+                          <div className="space-y-1">
+                            {debtPayments.map(t => (
+                              <div key={t.id} className="flex items-center justify-between text-xs px-2 py-1.5 rounded-md bg-muted/30">
+                                <span className="text-muted-foreground">{t.date} · {t.description}</span>
+                                <span className="font-mono font-semibold text-profit">-{formatCurrencyAmount(t.amount, d.currency || 'USD')}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
               </CardContent>
             </Card>
           );
