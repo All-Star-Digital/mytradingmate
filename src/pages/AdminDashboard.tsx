@@ -3,7 +3,7 @@ import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
-import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AnalyticsCharts from "@/components/admin/AnalyticsCharts";
 import SectionControlCard from "@/components/admin/SectionControlCard";
@@ -61,6 +61,10 @@ const AdminDashboard = () => {
   const [search, setSearch] = useState("");
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [togglingPremium, setTogglingPremium] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'cards'>(() => {
+    return (localStorage.getItem('admin-view-mode') as 'list' | 'cards') || 'list';
+  });
+  const [activeCard, setActiveCard] = useState<string | null>(null);
 
   const ADMIN_SECTIONS = ['stats', 'revenue', 'referrals', 'trial-signups', 'contact-submissions', 'charts', 'section-control', 'users-table'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
@@ -105,148 +109,157 @@ const AdminDashboard = () => {
     { label: "Active Today", value: stats.activeToday, icon: Shield, color: "text-yellow-400" },
   ];
 
+  const toggleViewMode = (mode: 'list' | 'cards') => {
+    setViewMode(mode);
+    localStorage.setItem('admin-view-mode', mode);
+    if (mode === 'list') setActiveCard(null);
+  };
+
+  const CARD_MENU_ITEMS = [
+    { key: 'stats', icon: BarChart3, label: 'Overview Stats', desc: 'Users, trades, accounts & activity', color: 'from-primary/20 to-primary/5', iconColor: 'text-primary' },
+    { key: 'revenue', icon: DollarSign, label: 'Revenue & Tiers', desc: 'Subscription revenue & tier management', color: 'from-emerald-500/20 to-emerald-500/5', iconColor: 'text-emerald-400' },
+    { key: 'referrals', icon: Link2, label: 'Referrals', desc: 'Referral codes, referrers & signups', color: 'from-blue-500/20 to-blue-500/5', iconColor: 'text-blue-400' },
+    { key: 'trial-signups', icon: UserCheck, label: 'Trial Signups', desc: 'Free trial signups & mailing list', color: 'from-yellow-500/20 to-yellow-500/5', iconColor: 'text-yellow-400' },
+    { key: 'contact-submissions', icon: MessageCircle, label: 'Contact Submissions', desc: 'Bug reports, suggestions & enquiries', color: 'from-violet-500/20 to-violet-500/5', iconColor: 'text-violet-400' },
+    { key: 'charts', icon: PieChart, label: 'Analytics Charts', desc: 'Signup trends & user distribution', color: 'from-pink-500/20 to-pink-500/5', iconColor: 'text-pink-400' },
+    { key: 'section-control', icon: Settings, label: 'Section Control', desc: 'Feature access & section defaults', color: 'from-amber-500/20 to-amber-500/5', iconColor: 'text-amber-400' },
+    { key: 'users-table', icon: Users, label: 'All Users', desc: 'User table with drill-down details', color: 'from-cyan-500/20 to-cyan-500/5', iconColor: 'text-cyan-400' },
+  ];
+
+  const renderSectionContent = (sectionId: string) => {
+    switch (sectionId) {
+      case 'stats':
+        return (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {statCards.map((s) => (
+              <div key={s.label} className="bg-card border border-border rounded-xl p-4">
+                <div className="flex items-center justify-between mb-2"><s.icon className={cn("w-5 h-5", s.color)} /></div>
+                <p className="text-2xl font-bold text-foreground">{loading ? "—" : s.value.toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground">{s.label}</p>
+              </div>
+            ))}
+          </div>
+        );
+      case 'revenue':
+        return loading ? null : <RevenueSection users={users} onUserTierChange={(userId, newTier) => setUsers(prev => prev.map(u => u.id === userId ? { ...u, subscriptionTier: newTier, isPremium: newTier !== 'free' } : u))} />;
+      case 'referrals':
+        return loading ? null : <ReferralSection />;
+      case 'trial-signups':
+        return <TrialSignupsSection />;
+      case 'contact-submissions':
+        return <ContactSubmissionsSection />;
+      case 'charts':
+        return loading ? null : <AnalyticsCharts chartData={chartData} premiumCount={stats.premiumCount} freeCount={stats.freeCount} />;
+      case 'section-control':
+        return (loading || Object.keys(sectionDefaults).length === 0) ? null : (
+          <SectionControlCard
+            sectionDefaults={sectionDefaults}
+            onUpdate={setSectionDefaults}
+            users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName, subscriptionTier: u.subscriptionTier }))}
+            onSelectUser={(userId) => { setExpandedUserId(userId); setTimeout(() => document.getElementById(`user-row-${userId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100); }}
+          />
+        );
+      case 'users-table':
+        return renderUsersTable();
+      default:
+        return null;
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Link to="/" className="text-muted-foreground hover:text-foreground transition-colors">
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
+          {activeCard ? (
+            <button onClick={() => setActiveCard(null)} className="text-muted-foreground hover:text-foreground transition-colors">
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+          ) : (
+            <Link to="/" className="text-muted-foreground hover:text-foreground transition-colors">
+              <ArrowLeft className="w-5 h-5" />
+            </Link>
+          )}
           <div>
             <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
               <Shield className="w-5 h-5 text-primary" />
-              Admin Dashboard
+              {activeCard ? CARD_MENU_ITEMS.find(c => c.key === activeCard)?.label || 'Admin Dashboard' : 'Admin Dashboard'}
             </h1>
-            <p className="text-xs text-muted-foreground">Manage users and monitor app activity</p>
+            <p className="text-xs text-muted-foreground">
+              {activeCard ? CARD_MENU_ITEMS.find(c => c.key === activeCard)?.desc : 'Manage users and monitor app activity'}
+            </p>
           </div>
         </div>
-        <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-          <ReorderToggle isReordering={isReordering} onToggle={() => setIsReordering(!isReordering)} onReset={resetOrder} />
-          <button
-            onClick={fetchData}
-            disabled={loading}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50"
-          >
-            <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
-            Refresh
+        <div className="flex items-center gap-2">
+          {/* View Mode Toggle */}
+          <div className="flex items-center bg-muted rounded-lg p-0.5 border border-border">
+            <button
+              onClick={() => toggleViewMode('list')}
+              className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all", viewMode === 'list' ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+            >
+              <List className="w-3.5 h-3.5" /> List
+            </button>
+            <button
+              onClick={() => toggleViewMode('cards')}
+              className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all", viewMode === 'cards' ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" /> Cards
+            </button>
+          </div>
+          {viewMode === 'list' && (
+            <ReorderToggle isReordering={isReordering} onToggle={() => setIsReordering(!isReordering)} onReset={resetOrder} />
+          )}
+          <button onClick={fetchData} disabled={loading} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50">
+            <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} /> Refresh
           </button>
         </div>
       </header>
 
       <main className="max-w-7xl mx-auto p-6 space-y-6">
-        {order.map((sectionId, idx) => {
-          const isFirst = idx === 0;
-          const isLast = idx === order.length - 1;
-          const controls = isReordering ? (
-            <WidgetReorderControls id={sectionId} isFirst={isFirst} isLast={isLast} onMoveUp={moveUp} onMoveDown={moveDown} />
-          ) : null;
+        {viewMode === 'cards' && !activeCard ? (
+          /* Card Menu Grid */
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {CARD_MENU_ITEMS.map((item, i) => (
+              <button
+                key={item.key}
+                onClick={() => setActiveCard(item.key)}
+                className={cn(
+                  "group text-left p-5 rounded-2xl border border-border bg-gradient-to-br transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30 animate-fade-in",
+                  item.color
+                )}
+                style={{ animationDelay: `${i * 0.05}s` }}
+              >
+                <div className={cn("w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform", item.iconColor)}>
+                  <item.icon className="w-5 h-5" />
+                </div>
+                <h3 className="font-bold text-foreground text-sm mb-1">{item.label}</h3>
+                <p className="text-xs text-muted-foreground">{item.desc}</p>
+              </button>
+            ))}
+          </div>
+        ) : viewMode === 'cards' && activeCard ? (
+          /* Single Card Content */
+          <div className="animate-fade-in">
+            {renderSectionContent(activeCard)}
+          </div>
+        ) : (
+          /* List View (original) */
+          order.map((sectionId, idx) => {
+            const isFirst = idx === 0;
+            const isLast = idx === order.length - 1;
+            const controls = isReordering ? (
+              <WidgetReorderControls id={sectionId} isFirst={isFirst} isLast={isLast} onMoveUp={moveUp} onMoveDown={moveDown} />
+            ) : null;
 
-          switch (sectionId) {
-            case 'stats':
-              return (
-                <div key="stats">
-                  <div className="flex items-center">
-                    {controls}
-                    <div className="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-4">
-                      {statCards.map((s) => (
-                        <div key={s.label} className="bg-card border border-border rounded-xl p-4">
-                          <div className="flex items-center justify-between mb-2">
-                            <s.icon className={cn("w-5 h-5", s.color)} />
-                          </div>
-                          <p className="text-2xl font-bold text-foreground">
-                            {loading ? "—" : s.value.toLocaleString()}
-                          </p>
-                          <p className="text-xs text-muted-foreground">{s.label}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+            return (
+              <div key={sectionId} className="flex items-start">
+                {controls}
+                <div className="flex-1">
+                  {renderSectionContent(sectionId)}
                 </div>
-              );
-            case 'revenue':
-              if (loading) return null;
-              return (
-                <div key="revenue" className="flex items-start">
-                  {controls}
-                  <div className="flex-1">
-                    <RevenueSection
-                      users={users}
-                      onUserTierChange={(userId, newTier) => {
-                        setUsers(prev => prev.map(u => u.id === userId ? { ...u, subscriptionTier: newTier, isPremium: newTier !== 'free' } : u));
-                      }}
-                    />
-                  </div>
-                </div>
-              );
-            case 'referrals':
-              if (loading) return null;
-              return (
-                <div key="referrals" className="flex items-start">
-                  {controls}
-                  <div className="flex-1">
-                    <ReferralSection />
-                  </div>
-                </div>
-              );
-            case 'trial-signups':
-              return (
-                <div key="trial-signups" className="flex items-start">
-                  {controls}
-                  <div className="flex-1">
-                    <TrialSignupsSection />
-                  </div>
-                </div>
-              );
-            case 'contact-submissions':
-              return (
-                <div key="contact-submissions" className="flex items-start">
-                  {controls}
-                  <div className="flex-1">
-                    <ContactSubmissionsSection />
-                  </div>
-                </div>
-              );
-            case 'charts':
-              if (loading) return null;
-              return (
-                <div key="charts" className="flex items-start">
-                  {controls}
-                  <div className="flex-1">
-                    <AnalyticsCharts chartData={chartData} premiumCount={stats.premiumCount} freeCount={stats.freeCount} />
-                  </div>
-                </div>
-              );
-            case 'section-control':
-              if (loading || Object.keys(sectionDefaults).length === 0) return null;
-              return (
-                <div key="section-control" className="flex items-start">
-                  {controls}
-                  <div className="flex-1">
-                    <SectionControlCard
-                      sectionDefaults={sectionDefaults}
-                      onUpdate={setSectionDefaults}
-                      users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName, subscriptionTier: u.subscriptionTier }))}
-                      onSelectUser={(userId) => {
-                        setExpandedUserId(userId);
-                        setTimeout(() => {
-                          document.getElementById(`user-row-${userId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        }, 100);
-                      }}
-                    />
-                  </div>
-                </div>
-              );
-            case 'users-table':
-              return (
-                <div key="users-table" className="flex items-start">
-                  {controls}
-                  <div className="flex-1">{renderUsersTable()}</div>
-                </div>
-              );
-            default:
-              return null;
-          }
-        })}
+              </div>
+            );
+          })
+        )}
       </main>
     </div>
   );
