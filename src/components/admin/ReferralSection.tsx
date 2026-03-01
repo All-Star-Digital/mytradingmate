@@ -15,7 +15,7 @@ import {
   Plus, Link2, Copy, Trash2, Pencil, Users, DollarSign, Percent, Gift,
   ToggleLeft, ToggleRight, MessageSquare, MapPin, Globe, Building2, Phone,
   Mail, CalendarIcon, ExternalLink, Clock, UserPlus, Key, GripVertical,
-  ChevronDown, ChevronRight, ArrowRight
+  ChevronDown, ChevronRight, ArrowRight, Lock
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -44,6 +44,7 @@ interface Referrer {
   how_found_me: string;
   pipeline_stage: PipelineStage;
   notes: string;
+  locked: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -220,9 +221,19 @@ export default function ReferralSection() {
   };
 
   const deleteReferrer = async (id: string) => {
+    const r = referrers.find(ref => ref.id === id);
+    if (r?.locked) return;
     await supabase.from('referrers' as any).delete().eq('id', id);
     setReferrers(prev => prev.filter(r => r.id !== id));
     toast({ title: 'Deleted', description: 'Referrer removed.' });
+  };
+
+  const toggleReferrerLock = async (id: string) => {
+    const r = referrers.find(ref => ref.id === id);
+    if (!r) return;
+    const newLocked = !r.locked;
+    await supabase.from('referrers' as any).update({ locked: newLocked, updated_at: new Date().toISOString() } as any).eq('id', id);
+    setReferrers(prev => prev.map(ref => ref.id === id ? { ...ref, locked: newLocked } : ref));
   };
 
   const moveReferrerStage = async (referrerId: string, newStage: PipelineStage) => {
@@ -429,6 +440,7 @@ export default function ReferralSection() {
                         onOpenNotes={(codeId) => { setNotesDialogId(codeId); setNewNote(''); }}
                         onDragStart={(e) => handleDragStart(e, r.id)}
                         onMoveStage={(newStage) => moveReferrerStage(r.id, newStage)}
+                        onToggleLock={() => toggleReferrerLock(r.id)}
                         stages={STAGES}
                         currentStage={stage}
                       />
@@ -677,6 +689,7 @@ interface ReferrerCardProps {
   onOpenNotes: (codeId: string) => void;
   onDragStart: (e: React.DragEvent) => void;
   onMoveStage: (stage: PipelineStage) => void;
+  onToggleLock: () => void;
   stages: typeof STAGES;
   currentStage: typeof STAGES[0];
 }
@@ -684,7 +697,7 @@ interface ReferrerCardProps {
 function ReferrerCard({
   referrer: r, codes, signups, allNotes, isExpanded, onToggleExpand,
   onEdit, onDelete, onGenerateCode, onToggleCodeActive, onDeleteCode,
-  onCopyCode, onOpenNotes, onDragStart, onMoveStage, stages, currentStage
+  onCopyCode, onOpenNotes, onDragStart, onMoveStage, onToggleLock, stages, currentStage
 }: ReferrerCardProps) {
   const totalEarnings = codes.reduce((sum, c) => {
     return sum + signups.filter(s => s.referral_code_id === c.id).reduce((s, r) => s + Number(r.referrer_earnings), 0);
@@ -710,12 +723,25 @@ function ReferrerCard({
             </div>
           </div>
           <div className="flex items-center gap-0.5 shrink-0">
-            <Button variant="ghost" size="icon" className="h-5 w-5" onClick={onEdit}>
-              <Pencil className="h-2.5 w-2.5" />
+            <Button
+              variant="ghost"
+              size="icon"
+              className={cn("h-5 w-5", r.locked ? "text-primary" : "text-muted-foreground")}
+              onClick={onToggleLock}
+              title={r.locked ? "Unlock" : "Lock"}
+            >
+              <Lock className="h-2.5 w-2.5" />
             </Button>
-            <Button variant="ghost" size="icon" className="h-5 w-5 text-muted-foreground hover:text-destructive" onClick={onDelete}>
-              <Trash2 className="h-2.5 w-2.5" />
-            </Button>
+            {!r.locked && (
+              <Button variant="ghost" size="icon" className="h-5 w-5" onClick={onEdit}>
+                <Pencil className="h-2.5 w-2.5" />
+              </Button>
+            )}
+            {!r.locked && (
+              <Button variant="ghost" size="icon" className="h-5 w-5 text-muted-foreground hover:text-destructive" onClick={onDelete}>
+                <Trash2 className="h-2.5 w-2.5" />
+              </Button>
+            )}
           </div>
         </div>
 

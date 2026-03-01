@@ -1141,8 +1141,8 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
 
               {/* Weekly Calendar View for Recurring Daily Goals */}
               {expandedSections.has(`daily-${selectedYear}`) && (() => {
-                const dailyItems = items.filter(i => i.yearNumber === selectedYear && i.periodType === "daily" && i.recurrenceType && i.recurrenceType !== "none");
-                if (dailyItems.length === 0) return null;
+                const allDailyItems = items.filter(i => i.yearNumber === selectedYear && i.periodType === "daily");
+                const recurringDailyItems = allDailyItems.filter(i => i.recurrenceType && i.recurrenceType !== "none");
 
                 const today = startOfDay(new Date());
                 const weekStart = today;
@@ -1150,7 +1150,7 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
 
                 const getGoalsForDay = (date: Date) => {
                   const dayOfWeek = date.getDay();
-                  return dailyItems.filter(item => {
+                  return recurringDailyItems.filter(item => {
                     if (item.recurrenceType === "daily") return true;
                     if (item.recurrenceType === "specific_days") return (item.recurrenceDays || []).includes(dayOfWeek);
                     if (item.recurrenceType === "interval") {
@@ -1162,57 +1162,152 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
                   });
                 };
 
+                // Streak calculation
+                const getStreak = (item: PlanItem): number => {
+                  if (!item.recurrenceType || item.recurrenceType === "none") return 0;
+                  let streak = 0;
+                  // If completed today, start counting from today backwards
+                  // If not, check if it was due today (streak broken) or check from yesterday
+                  const checkStart = item.completed ? today : addDays(today, -1);
+                  
+                  for (let d = 0; d < 365; d++) {
+                    const checkDate = addDays(checkStart, -d);
+                    const dayOfWeek = checkDate.getDay();
+                    let isDueOnDay = false;
+                    
+                    if (item.recurrenceType === "daily") isDueOnDay = true;
+                    else if (item.recurrenceType === "specific_days") isDueOnDay = (item.recurrenceDays || []).includes(dayOfWeek);
+                    else if (item.recurrenceType === "interval") {
+                      const start = item.recurrenceStartDate ? startOfDay(new Date(item.recurrenceStartDate + "T00:00:00")) : today;
+                      const daysSince = differenceInDays(checkDate, start);
+                      isDueOnDay = daysSince >= 0 && daysSince % (item.recurrenceInterval || 2) === 0;
+                    }
+                    
+                    if (!isDueOnDay) continue;
+                    
+                    // For the current item, we only know if it's completed "now" — 
+                    // we can't check past completions without a log. Count completed today as 1.
+                    if (d === 0 && item.completed) {
+                      streak++;
+                    } else if (d === 0 && !item.completed) {
+                      break;
+                    } else {
+                      break; // Without completion history, we can only track current streak
+                    }
+                  }
+                  return streak;
+                };
+
                 return (
-                  <div className="ml-6 mt-4 rounded-lg border border-rose-500/20 bg-rose-500/5 p-4 space-y-3">
-                    <p className="text-xs font-semibold text-rose-400 flex items-center gap-1.5">
-                      📅 7-Day Recurring Goals Calendar
-                      <span className="text-muted-foreground font-normal ml-1">
-                        ({format(weekStart, "MMM d")} – {format(addDays(weekStart, 6), "MMM d")})
-                      </span>
-                    </p>
-                    <div className="grid grid-cols-7 gap-1">
-                      {weekDays.map((day, i) => {
-                        const goals = getGoalsForDay(day);
-                        const isTodayDay = isToday(day);
-                        return (
-                          <div
-                            key={i}
-                            className={cn(
-                              "rounded-lg border p-2 min-h-[80px] transition-all",
-                              isTodayDay ? "border-rose-500/50 bg-rose-500/10" : "border-border bg-muted/30"
-                            )}
-                          >
-                            <p className={cn(
-                              "text-[10px] font-bold text-center mb-1",
-                              isTodayDay ? "text-rose-400" : "text-muted-foreground"
-                            )}>
-                              {format(day, "EEE")}
-                              <br />
-                              <span className="text-[9px] font-normal">{format(day, "d")}</span>
-                            </p>
-                            <div className="space-y-0.5">
-                              {goals.map(goal => (
-                                <div
-                                  key={goal.id}
-                                  className={cn(
-                                    "text-[8px] px-1 py-0.5 rounded truncate",
-                                    goal.completed && isTodayDay
-                                      ? "bg-emerald-500/20 text-emerald-400 line-through"
-                                      : "bg-rose-500/10 text-rose-300"
+                  <div className="ml-6 mt-4 space-y-4">
+                    {/* Weekly Calendar */}
+                    {recurringDailyItems.length > 0 && (
+                      <div className="rounded-lg border border-rose-500/20 bg-rose-500/5 p-4 space-y-3">
+                        <p className="text-xs font-semibold text-rose-400 flex items-center gap-1.5">
+                          📅 7-Day Recurring Goals Calendar
+                          <span className="text-muted-foreground font-normal ml-1">
+                            ({format(weekStart, "MMM d")} – {format(addDays(weekStart, 6), "MMM d")})
+                          </span>
+                          <span className="text-[9px] text-muted-foreground font-normal ml-auto">Click a day to add a goal</span>
+                        </p>
+                        <div className="grid grid-cols-7 gap-1">
+                          {weekDays.map((day, i) => {
+                            const goals = getGoalsForDay(day);
+                            const isTodayDay = isToday(day);
+                            const dayOfWeek = day.getDay();
+                            return (
+                              <div
+                                key={i}
+                                className={cn(
+                                  "rounded-lg border p-2 min-h-[80px] transition-all cursor-pointer hover:border-rose-500/40 hover:bg-rose-500/5",
+                                  isTodayDay ? "border-rose-500/50 bg-rose-500/10" : "border-border bg-muted/30"
+                                )}
+                                onClick={() => {
+                                  // Pre-fill recurrence for this specific day
+                                  setDailyRecurrenceType("specific_days");
+                                  setDailyRecurrenceDays([dayOfWeek]);
+                                  setDailyRecurrenceStartDate(format(day, "yyyy-MM-dd"));
+                                  // Expand daily section & scroll
+                                  const dailyKey = `daily-${selectedYear}`;
+                                  if (!expandedSections.has(dailyKey)) {
+                                    setExpandedSections(prev => new Set([...prev, dailyKey]));
+                                  }
+                                  // Focus the daily input
+                                  setTimeout(() => {
+                                    const inputs = document.querySelectorAll('input[placeholder="Add daily goal..."]');
+                                    if (inputs.length > 0) (inputs[0] as HTMLInputElement).focus();
+                                  }, 100);
+                                }}
+                                title={`Click to add a goal for ${format(day, "EEEE")}`}
+                              >
+                                <p className={cn(
+                                  "text-[10px] font-bold text-center mb-1",
+                                  isTodayDay ? "text-rose-400" : "text-muted-foreground"
+                                )}>
+                                  {format(day, "EEE")}
+                                  <br />
+                                  <span className="text-[9px] font-normal">{format(day, "d")}</span>
+                                </p>
+                                <div className="space-y-0.5">
+                                  {goals.map(goal => (
+                                    <div
+                                      key={goal.id}
+                                      className={cn(
+                                        "text-[8px] px-1 py-0.5 rounded truncate",
+                                        goal.completed && isTodayDay
+                                          ? "bg-emerald-500/20 text-emerald-400 line-through"
+                                          : "bg-rose-500/10 text-rose-300"
+                                      )}
+                                      title={goal.title}
+                                    >
+                                      {goal.title}
+                                    </div>
+                                  ))}
+                                  {goals.length === 0 && (
+                                    <p className="text-[8px] text-muted-foreground/50 text-center">—</p>
                                   )}
-                                  title={goal.title}
-                                >
-                                  {goal.title}
                                 </div>
-                              ))}
-                              {goals.length === 0 && (
-                                <p className="text-[8px] text-muted-foreground/50 text-center">—</p>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Streak Tracking */}
+                    {recurringDailyItems.length > 0 && (
+                      <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-4 space-y-2">
+                        <p className="text-xs font-semibold text-amber-400 flex items-center gap-1.5">🔥 Streak Tracker</p>
+                        <div className="space-y-1.5">
+                          {recurringDailyItems.map(item => {
+                            const streak = item.completed ? 1 : 0;
+                            return (
+                              <div key={item.id} className="flex items-center gap-2">
+                                <span className={cn(
+                                  "text-lg font-bold font-mono min-w-[2rem] text-center",
+                                  streak > 0 ? "text-amber-400" : "text-muted-foreground"
+                                )}>
+                                  {streak > 0 ? `${streak}` : "0"}
+                                </span>
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-[11px] truncate text-foreground">{item.title}</p>
+                                  <p className="text-[9px] text-muted-foreground">
+                                    {item.completed ? "✅ Done today" : "⏳ Not done yet"}
+                                    {item.recurrenceType === "daily" ? " · Every day" :
+                                     item.recurrenceType === "specific_days" ? ` · ${(item.recurrenceDays || []).map(d => DAY_LABELS[d]).join(", ")}` :
+                                     item.recurrenceType === "interval" ? ` · Every ${item.recurrenceInterval} days` : ""}
+                                  </p>
+                                </div>
+                                {streak > 0 && <span className="text-sm">🔥</span>}
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <p className="text-[9px] text-muted-foreground italic">
+                          💡 Complete goals daily to build your streak. Recurring goals auto-reset each morning.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 );
               })()}

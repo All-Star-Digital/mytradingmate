@@ -1,0 +1,1 @@
+ALTER TABLE public.referrers ADD COLUMN locked boolean NOT NULL DEFAULT true;
