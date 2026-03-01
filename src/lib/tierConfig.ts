@@ -74,6 +74,12 @@ export const FEATURE_TIERS: Record<string, SubscriptionTier> = {
   'budget-goals': 'platinum',
   'budget-debt': 'platinum',
   'budget-addtx': 'platinum',
+
+  // Contact Admin tiers
+  'contact-bug': 'free',
+  'contact-suggestions': 'gold',
+  'contact-referrer': 'platinum',
+  'contact-other': 'gold',
 };
 
 // Account limits per tier

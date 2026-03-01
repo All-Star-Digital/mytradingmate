@@ -16,8 +16,11 @@ import AccountSwitcher from "@/components/AccountSwitcher";
 import PasswordChangeReminder from "@/components/PasswordChangeReminder";
 import MyGoals from "@/components/MyGoals";
 import MyStrategies from "@/components/MyStrategies";
-import FireMeUpGoals from "@/components/FireMeUpGoals";
 import BudgetView from "@/components/budget/BudgetView";
+import SomethingNotWorking from "@/components/contact-admin/SomethingNotWorking";
+import FeatureSuggestions from "@/components/contact-admin/FeatureSuggestions";
+import BecomeReferrer from "@/components/contact-admin/BecomeReferrer";
+import ContactOther from "@/components/contact-admin/ContactOther";
 import QuickAddTransaction from "@/components/QuickAddTransaction";
 import { BalanceVisibilityProvider } from "@/context/BalanceVisibilityContext";
 import { AvatarContext, useAvatarProvider } from "@/hooks/useAvatar";
@@ -188,10 +191,14 @@ const Index = () => {
       case "settings": return <AccountSettings onDefaultCurrencyChange={setProfileDefaultCurrency} />;
       case "strategies": return gated("strategies", "Create Strategies", <MyStrategies onStrategySaved={() => {}} />);
       case "mystrategies": return gated("strategies", "Create Strategies", <MyStrategies onStrategySaved={() => {}} />);
-      case "firemeup": return gated("firemeup", "Fire Me Up Goals", <FireMeUpGoals />);
+      case "firemeup": return gated("firemeup", "Fire Me Up Goals", <div className="p-6"><h2 className="text-xl font-bold text-foreground">Fire Me Up Goals</h2><p className="text-muted-foreground mt-2">Coming soon...</p></div>);
       case "healthgoals": return gated("healthgoals", "My Health Goals", (
         <div className="p-6"><h2 className="text-xl font-bold text-foreground">My Health Goals</h2><p className="text-muted-foreground mt-2">Coming soon...</p></div>
       ));
+      case "contact-bug": return <SomethingNotWorking />;
+      case "contact-suggestions": return gated("contact-suggestions", "Feature Suggestions", <FeatureSuggestions />);
+      case "contact-referrer": return gated("contact-referrer", "Become a Referrer", <BecomeReferrer />);
+      case "contact-other": return gated("contact-other", "Other Enquiry", <ContactOther />);
       case "budget-setup": return gated("budget-setup", "Budget Setup", <BudgetView initialTab="setup" onNavigate={setActiveTab} />);
       case "budget-myaccounts": return gated("budget-myaccounts", "Budget Accounts", <BudgetView initialTab="my-accounts" />);
       case "budget-dashboard": return gated("budget-dashboard", "Budget Dashboard", <BudgetView initialTab="dashboard" />);

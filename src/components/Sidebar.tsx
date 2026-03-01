@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Flame, Lock, HeartPulse, LayoutDashboard, PieChart, CalendarClock, Snowflake, Plus, CheckCircle2, Shield, Crown } from "lucide-react";
+import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Lock, LayoutDashboard, PieChart, CalendarClock, Snowflake, Plus, CheckCircle2, Shield, Crown, MessageSquare, AlertTriangle, Users, MessageCircle } from "lucide-react";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useSectionAccess } from "@/hooks/useSectionAccess";
 import { useSubscriptionTier } from "@/hooks/useSubscriptionTier";
@@ -20,6 +20,7 @@ const navItems = [
   { id: "journal", label: "Trade Journal", icon: BookOpen },
   { id: "goals", label: "My Goals", icon: Trophy, hasGoalsSubmenu: true },
   { id: "budget", label: "My Budget", icon: PiggyBank, hasBudgetSubmenu: true },
+  { id: "contact", label: "Contact Admin", icon: MessageSquare, hasContactSubmenu: true },
 ];
 
 interface StrategyItem {
@@ -51,7 +52,8 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountsOpen, setAccountsOpen] = useState(activeTab === "position" || activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || activeTab.startsWith("strategies") || activeTab === "mystrategies");
   const [myAccountsOpen, setMyAccountsOpen] = useState(activeTab === "myaccounts" || activeTab === "capital");
-  const [goalsOpen, setGoalsOpen] = useState(activeTab === "goals" || activeTab === "firemeup" || activeTab === "healthgoals");
+  const [goalsOpen, setGoalsOpen] = useState(activeTab === "goals");
+  const [contactOpen, setContactOpen] = useState(activeTab.startsWith("contact-"));
   const [budgetOpen, setBudgetOpen] = useState(activeTab.startsWith("budget"));
   const [strategiesOpen, setStrategiesOpen] = useState(activeTab.startsWith("strategies") || activeTab === "mystrategies");
   const [budgetSubOpen, setBudgetSubOpen] = useState(activeTab === "budget-setup" || activeTab === "budget-budget");
@@ -139,6 +141,8 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   setGoalsOpen((prev) => !prev);
                 } else if ((item as any).hasBudgetSubmenu && !collapsed) {
                   setBudgetOpen((prev) => !prev);
+                } else if ((item as any).hasContactSubmenu && !collapsed) {
+                  setContactOpen((prev) => !prev);
                 } else {
                   handleTabChange(item.id);
                 }
@@ -147,7 +151,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
                 collapsed && "justify-center px-0",
-                activeTab === item.id || (item.id === "position" && (activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || isStrategiesActive)) || (item.id === "goals" && (activeTab === "firemeup" || activeTab === "healthgoals")) || (item.id === "budget" && activeTab.startsWith("budget"))
+                activeTab === item.id || (item.id === "position" && (activeTab === "dca" || activeTab === "myaccounts" || activeTab === "capital" || activeTab === "settings" || isStrategiesActive)) || (item.id === "goals" && activeTab === "goals") || (item.id === "budget" && activeTab.startsWith("budget")) || (item.id === "contact" && activeTab.startsWith("contact-"))
                   ? "bg-primary/10 text-primary glow-primary"
                   : "text-muted-foreground hover:text-foreground hover:bg-accent"
               )}
@@ -164,6 +168,9 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   )}
                   {(item as any).hasBudgetSubmenu && (
                     <ChevronDown className={cn("w-3.5 h-3.5 transition-transform duration-200", budgetOpen ? "rotate-180" : "")} />
+                  )}
+                  {(item as any).hasContactSubmenu && (
+                    <ChevronDown className={cn("w-3.5 h-3.5 transition-transform duration-200", contactOpen ? "rotate-180" : "")} />
                   )}
                 </>
               )}
@@ -272,27 +279,54 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   <Trophy className="w-3.5 h-3.5 shrink-0" />
                   <span>My Goals</span>
                 </button>
+              </div>
+            )}
+
+            {/* Contact Admin submenu */}
+            {(item as any).hasContactSubmenu && !collapsed && contactOpen && (
+              <div className="ml-5 mt-1 space-y-0.5 border-l-2 border-border pl-3">
                 <button
-                  onClick={() => handleTabChange("firemeup")}
+                  onClick={() => handleTabChange("contact-bug")}
                   className={cn(
                     "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-                    activeTab === "firemeup" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                    activeTab === "contact-bug" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
                   )}
                 >
-                  <Flame className="w-3.5 h-3.5 shrink-0" />
-                  <span className="flex-1 text-left">Fire Me Up Goals</span>
-                   {!canAccess("firemeup") && <Lock className="w-3 h-3 shrink-0 text-muted-foreground" />}
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>Something Isn't Working</span>
                 </button>
                 <button
-                  onClick={() => handleTabChange("healthgoals")}
+                  onClick={() => handleTabChange("contact-suggestions")}
                   className={cn(
                     "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-                    activeTab === "healthgoals" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                    activeTab === "contact-suggestions" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
                   )}
                 >
-                  <HeartPulse className="w-3.5 h-3.5 shrink-0" />
-                  <span className="flex-1 text-left">My Health Goals</span>
-                   {!canAccess("healthgoals") && <Lock className="w-3 h-3 shrink-0 text-muted-foreground" />}
+                  <Lightbulb className="w-3.5 h-3.5 shrink-0" />
+                  <span className="flex-1 text-left">Feature Suggestions</span>
+                  {!canAccess("contact-suggestions") && <Lock className="w-3 h-3 shrink-0 text-muted-foreground" />}
+                </button>
+                <button
+                  onClick={() => handleTabChange("contact-referrer")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "contact-referrer" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
+                  <Users className="w-3.5 h-3.5 shrink-0" />
+                  <span className="flex-1 text-left">Become a Referrer</span>
+                  {!canAccess("contact-referrer") && <Lock className="w-3 h-3 shrink-0 text-muted-foreground" />}
+                </button>
+                <button
+                  onClick={() => handleTabChange("contact-other")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "contact-other" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
+                  <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span className="flex-1 text-left">Other</span>
+                  {!canAccess("contact-other") && <Lock className="w-3 h-3 shrink-0 text-muted-foreground" />}
                 </button>
               </div>
             )}
