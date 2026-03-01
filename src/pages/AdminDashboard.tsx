@@ -3,13 +3,14 @@ import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
-import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AnalyticsCharts from "@/components/admin/AnalyticsCharts";
 import SectionControlCard from "@/components/admin/SectionControlCard";
 import { TIER_LABELS, TIER_COLORS, type SubscriptionTier } from "@/lib/tierConfig";
 import { useWidgetOrder } from "@/hooks/useWidgetOrder";
 import { ReorderToggle, WidgetReorderControls } from "@/components/WidgetReorderControls";
+import RevenueSection from "@/components/admin/RevenueSection";
 
 interface UserRow {
   id: string;
@@ -25,6 +26,9 @@ interface UserRow {
   preferredAssets: string[];
   isPremium: boolean;
   subscriptionTier: SubscriptionTier;
+  billingCycle: string;
+  subscriptionStartedAt: string | null;
+  subscriptionExpiresAt: string | null;
 }
 
 interface StatsData {
@@ -55,7 +59,7 @@ const AdminDashboard = () => {
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [togglingPremium, setTogglingPremium] = useState<string | null>(null);
 
-  const ADMIN_SECTIONS = ['stats', 'charts', 'section-control', 'users-table'];
+  const ADMIN_SECTIONS = ['stats', 'revenue', 'charts', 'section-control', 'users-table'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
 
   useEffect(() => {
@@ -153,6 +157,16 @@ const AdminDashboard = () => {
                         </div>
                       ))}
                     </div>
+                  </div>
+                </div>
+              );
+            case 'revenue':
+              if (loading) return null;
+              return (
+                <div key="revenue" className="flex items-start">
+                  {controls}
+                  <div className="flex-1">
+                    <RevenueSection users={users} />
                   </div>
                 </div>
               );
