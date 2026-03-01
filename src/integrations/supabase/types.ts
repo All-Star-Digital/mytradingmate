@@ -1020,6 +1020,7 @@ export type Database = {
           last_password_changed_at: string
           notifications_enabled: boolean
           preferred_assets: string[]
+          referral_code_used: string
           subscription_expires_at: string | null
           subscription_started_at: string | null
           subscription_tier: string
@@ -1039,6 +1040,7 @@ export type Database = {
           last_password_changed_at?: string
           notifications_enabled?: boolean
           preferred_assets?: string[]
+          referral_code_used?: string
           subscription_expires_at?: string | null
           subscription_started_at?: string | null
           subscription_tier?: string
@@ -1058,6 +1060,7 @@ export type Database = {
           last_password_changed_at?: string
           notifications_enabled?: boolean
           preferred_assets?: string[]
+          referral_code_used?: string
           subscription_expires_at?: string | null
           subscription_started_at?: string | null
           subscription_tier?: string
@@ -1125,47 +1128,121 @@ export type Database = {
       referral_codes: {
         Row: {
           code: string
+          company: string
           created_at: string
           created_by: string
           discount_duration_months: number
           expires_at: string | null
+          how_found_me: string
           id: string
           is_active: boolean
+          location_country: string
+          location_state: string
           max_uses: number | null
+          notes: string
+          phone: string
           referrer_email: string
           referrer_name: string
           reward_type: string
           reward_value: number
+          website: string
         }
         Insert: {
           code: string
+          company?: string
           created_at?: string
           created_by: string
           discount_duration_months?: number
           expires_at?: string | null
+          how_found_me?: string
           id?: string
           is_active?: boolean
+          location_country?: string
+          location_state?: string
           max_uses?: number | null
+          notes?: string
+          phone?: string
           referrer_email?: string
           referrer_name?: string
           reward_type?: string
           reward_value?: number
+          website?: string
         }
         Update: {
           code?: string
+          company?: string
           created_at?: string
           created_by?: string
           discount_duration_months?: number
           expires_at?: string | null
+          how_found_me?: string
           id?: string
           is_active?: boolean
+          location_country?: string
+          location_state?: string
           max_uses?: number | null
+          notes?: string
+          phone?: string
           referrer_email?: string
           referrer_name?: string
           reward_type?: string
           reward_value?: number
+          website?: string
         }
         Relationships: []
+      }
+      referral_discovery_sources: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          label: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          label: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          label?: string
+        }
+        Relationships: []
+      }
+      referral_notes: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          note: string
+          referral_code_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          note: string
+          referral_code_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          note?: string
+          referral_code_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_notes_referral_code_id_fkey"
+            columns: ["referral_code_id"]
+            isOneToOne: false
+            referencedRelation: "referral_codes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       referral_signups: {
         Row: {
