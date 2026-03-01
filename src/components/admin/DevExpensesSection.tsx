@@ -73,8 +73,12 @@ const DevExpensesSection: React.FC = () => {
   const [receiptNumber, setReceiptNumber] = useState("");
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [receiptNumFile, setReceiptNumFile] = useState<File | null>(null);
+  const [invoiceNumFile, setInvoiceNumFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const receiptNumFileRef = useRef<HTMLInputElement>(null);
+  const invoiceNumFileRef = useRef<HTMLInputElement>(null);
 
   // New category form
   const [showCatForm, setShowCatForm] = useState(false);
@@ -103,7 +107,8 @@ const DevExpensesSection: React.FC = () => {
     setName(""); setAmount(""); setCurrency("USD"); setCategory("General"); setIcon("🏗️");
     setNotes(""); setExpenseDate(new Date()); setIsRecurring(false);
     setFrequency("monthly"); setReceiptNumber(""); setInvoiceNumber("");
-    setReceiptFile(null); setEditing(null); setShowForm(false);
+    setReceiptFile(null); setReceiptNumFile(null); setInvoiceNumFile(null);
+    setEditing(null); setShowForm(false);
   };
 
   const uploadReceipt = async (file: File, expenseId: string): Promise<string> => {
@@ -130,14 +135,25 @@ const DevExpensesSection: React.FC = () => {
           const path = await uploadReceipt(receiptFile, editing.id);
           data.receipt_url = path;
         }
+        if (receiptNumFile) {
+          await uploadReceipt(receiptNumFile, editing.id);
+        }
+        if (invoiceNumFile) {
+          await uploadReceipt(invoiceNumFile, editing.id);
+        }
         await supabase.from("admin_dev_expenses").update(data).eq("id", editing.id);
         toast.success("Expense updated");
       } else {
         const { data: inserted, error } = await supabase.from("admin_dev_expenses").insert(data).select().single();
         if (error) throw error;
-        if (receiptFile && inserted) {
-          const path = await uploadReceipt(receiptFile, inserted.id);
-          await supabase.from("admin_dev_expenses").update({ receipt_url: path }).eq("id", inserted.id);
+        if (inserted) {
+          const filesToUpload = [receiptFile, receiptNumFile, invoiceNumFile].filter(Boolean) as File[];
+          for (const file of filesToUpload) {
+            const path = await uploadReceipt(file, inserted.id);
+            if (file === receiptFile) {
+              await supabase.from("admin_dev_expenses").update({ receipt_url: path }).eq("id", inserted.id);
+            }
+          }
         }
         toast.success("Startup expense added");
       }
@@ -303,13 +319,41 @@ const DevExpensesSection: React.FC = () => {
             </div>
             <div>
               <label className="text-xs text-muted-foreground">Receipt #</label>
-              <input value={receiptNumber} onChange={e => setReceiptNumber(e.target.value)} placeholder="REC-001"
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+              <div className="flex gap-1 mt-1">
+                <input value={receiptNumber} onChange={e => setReceiptNumber(e.target.value)} placeholder="REC-001"
+                  className="flex-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+                <input ref={receiptNumFileRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="hidden"
+                  onChange={e => { if (e.target.files?.[0]) { setReceiptNumFile(e.target.files[0]); e.target.value = ''; } }} />
+                <Button variant="outline" size="icon" className="h-[38px] w-[38px] shrink-0" title="Upload receipt file"
+                  onClick={() => receiptNumFileRef.current?.click()}>
+                  <Upload className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+              {receiptNumFile && (
+                <span className="flex items-center gap-1 mt-1 text-[10px] text-foreground">
+                  <FileText className="w-3 h-3" /> {receiptNumFile.name}
+                  <button onClick={() => setReceiptNumFile(null)} className="text-muted-foreground hover:text-destructive"><X className="w-3 h-3" /></button>
+                </span>
+              )}
             </div>
             <div>
               <label className="text-xs text-muted-foreground">Invoice #</label>
-              <input value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} placeholder="INV-001"
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+              <div className="flex gap-1 mt-1">
+                <input value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} placeholder="INV-001"
+                  className="flex-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+                <input ref={invoiceNumFileRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="hidden"
+                  onChange={e => { if (e.target.files?.[0]) { setInvoiceNumFile(e.target.files[0]); e.target.value = ''; } }} />
+                <Button variant="outline" size="icon" className="h-[38px] w-[38px] shrink-0" title="Upload invoice file"
+                  onClick={() => invoiceNumFileRef.current?.click()}>
+                  <Upload className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+              {invoiceNumFile && (
+                <span className="flex items-center gap-1 mt-1 text-[10px] text-foreground">
+                  <FileText className="w-3 h-3" /> {invoiceNumFile.name}
+                  <button onClick={() => setInvoiceNumFile(null)} className="text-muted-foreground hover:text-destructive"><X className="w-3 h-3" /></button>
+                </span>
+              )}
             </div>
             <div className="col-span-2">
               <label className="text-xs text-muted-foreground">Upload Receipt / Invoice</label>
