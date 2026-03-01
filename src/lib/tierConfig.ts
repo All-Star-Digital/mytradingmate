@@ -1,6 +1,6 @@
-export type SubscriptionTier = 'free' | 'bronze' | 'silver' | 'gold' | 'platinum';
+export type SubscriptionTier = 'free' | 'bronze' | 'silver' | 'gold' | 'platinum' | 'no_charge';
 
-export const TIER_ORDER: SubscriptionTier[] = ['free', 'bronze', 'silver', 'gold', 'platinum'];
+export const TIER_ORDER: SubscriptionTier[] = ['free', 'bronze', 'silver', 'gold', 'platinum', 'no_charge'];
 
 export const TIER_LABELS: Record<SubscriptionTier, string> = {
   free: 'Free',
@@ -8,6 +8,7 @@ export const TIER_LABELS: Record<SubscriptionTier, string> = {
   silver: 'Silver',
   gold: 'Gold',
   platinum: 'Platinum',
+  no_charge: 'No Charge',
 };
 
 export const TIER_COLORS: Record<SubscriptionTier, string> = {
@@ -16,6 +17,7 @@ export const TIER_COLORS: Record<SubscriptionTier, string> = {
   silver: 'text-slate-400',
   gold: 'text-yellow-500',
   platinum: 'text-violet-400',
+  no_charge: 'text-emerald-500',
 };
 
 export const TIER_BG_COLORS: Record<SubscriptionTier, string> = {
@@ -24,9 +26,11 @@ export const TIER_BG_COLORS: Record<SubscriptionTier, string> = {
   silver: 'from-slate-400 to-slate-600',
   gold: 'from-yellow-400 to-amber-600',
   platinum: 'from-violet-500 to-purple-700',
+  no_charge: 'from-emerald-500 to-emerald-700',
 };
 
-export const TIER_PRICING: Record<Exclude<SubscriptionTier, 'free'>, { monthly: number; quarterly: number; yearly: number }> = {
+export type PaidTier = 'bronze' | 'silver' | 'gold' | 'platinum';
+export const TIER_PRICING: Record<PaidTier, { monthly: number; quarterly: number; yearly: number }> = {
   bronze: { monthly: 4.99, quarterly: 13.47, yearly: 47.90 },
   silver: { monthly: 9.99, quarterly: 26.97, yearly: 95.90 },
   gold: { monthly: 14.99, quarterly: 40.47, yearly: 143.90 },
@@ -79,10 +83,14 @@ export const ACCOUNT_LIMITS: Record<SubscriptionTier, number> = {
   silver: 5,
   gold: Infinity,
   platinum: Infinity,
+  no_charge: Infinity,
 };
 
-/** Returns the tier level as a number for comparison */
-export const tierLevel = (tier: SubscriptionTier): number => TIER_ORDER.indexOf(tier);
+/** tierLevel: no_charge treated as platinum-level access */
+export const tierLevel = (tier: SubscriptionTier): number => {
+  if (tier === 'no_charge') return TIER_ORDER.indexOf('platinum');
+  return TIER_ORDER.indexOf(tier);
+};
 
 /** Check if user's tier meets the minimum required tier */
 export const meetsMinimumTier = (userTier: SubscriptionTier, requiredTier: SubscriptionTier): boolean => {
@@ -105,7 +113,7 @@ export const getAccountLimit = (tier: SubscriptionTier): number => {
 };
 
 /** Tier feature descriptions for upgrade dialog */
-export const TIER_FEATURES: Record<Exclude<SubscriptionTier, 'free'>, string[]> = {
+export const TIER_FEATURES: Record<PaidTier, string[]> = {
   bronze: [
     'Customise Profile',
     'Up to 2 Trading Accounts',
