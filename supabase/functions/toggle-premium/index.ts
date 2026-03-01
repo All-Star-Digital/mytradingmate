@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
     }
 
     const tier = subscriptionTier || (isPremium ? 'platinum' : 'free');
-    const premium = tier !== 'free';
+    const premium = tier !== 'free' && tier !== 'no_charge' ? true : tier === 'no_charge' ? true : false;
 
     const { error: updateError } = await adminClient
       .from("profiles")

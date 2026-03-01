@@ -161,7 +161,7 @@ const SectionControlCard = ({ sectionDefaults, onUpdate, users = [], onSelectUse
 
   // Group users by tier
   const usersByTier: Record<SubscriptionTier, UserInfo[]> = {
-    free: [], bronze: [], silver: [], gold: [], platinum: [],
+    free: [], bronze: [], silver: [], gold: [], platinum: [], no_charge: [],
   };
   users.forEach(u => {
     const t = u.subscriptionTier || 'free';

@@ -166,7 +166,12 @@ const AdminDashboard = () => {
                 <div key="revenue" className="flex items-start">
                   {controls}
                   <div className="flex-1">
-                    <RevenueSection users={users} />
+                    <RevenueSection
+                      users={users}
+                      onUserTierChange={(userId, newTier) => {
+                        setUsers(prev => prev.map(u => u.id === userId ? { ...u, subscriptionTier: newTier, isPremium: newTier !== 'free' } : u));
+                      }}
+                    />
                   </div>
                 </div>
               );
@@ -262,7 +267,7 @@ const AdminDashboard = () => {
                           <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", isExpanded && "rotate-180")} />
                         </td>
                         <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2">
                             <p className="text-foreground font-medium">{u.email}</p>
                             {u.subscriptionTier && u.subscriptionTier !== 'free' && (
                               <span className={cn(
@@ -271,6 +276,7 @@ const AdminDashboard = () => {
                                 u.subscriptionTier === 'silver' && "bg-slate-400/15 text-slate-400",
                                 u.subscriptionTier === 'gold' && "bg-yellow-500/15 text-yellow-500",
                                 u.subscriptionTier === 'platinum' && "bg-violet-400/15 text-violet-400",
+                                u.subscriptionTier === 'no_charge' && "bg-emerald-500/15 text-emerald-500",
                               )}>
                                 {TIER_LABELS[u.subscriptionTier]}
                               </span>
@@ -324,6 +330,7 @@ const AdminDashboard = () => {
                                   className="px-2 py-1 rounded-md text-xs font-bold bg-muted border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                                 >
                                   <option value="free">Free</option>
+                                  <option value="no_charge">⭐ No Charge</option>
                                   <option value="bronze">Bronze</option>
                                   <option value="silver">Silver</option>
                                   <option value="gold">Gold</option>

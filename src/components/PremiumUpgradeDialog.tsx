@@ -22,11 +22,12 @@ const CYCLE_LABELS: Record<BillingCycle, string> = {
   yearly: 'Yearly (20% off)',
 };
 
-const TIER_ICONS: Record<Exclude<SubscriptionTier, 'free'>, typeof Crown> = {
+const TIER_ICONS: Record<string, typeof Crown> = {
   bronze: Shield,
   silver: Zap,
   gold: TrendingUp,
   platinum: Crown,
+  no_charge: Crown,
 };
 
 interface PremiumUpgradeDialogProps {
