@@ -162,8 +162,83 @@ const JournalPreview = () => (
   </div>
 );
 
+/* ─── TradingView Integration Preview ─── */
+/* We integrate with TradingView via Apify's maxcopell/tradingview-scraper actor
+   to stream real-time price data for crypto, forex, and stocks directly into
+   the user's dashboard. Prices auto-refresh every 60 seconds. */
+const LiveMarketDataPreview = () => (
+  <div className="bg-background rounded-xl p-4 space-y-4 text-xs">
+    {/* TradingView integration banner */}
+    <div className="flex items-center gap-2 mb-1">
+      <TrendingUp className="w-4 h-4 text-primary" />
+      <span className="font-bold text-foreground">Live Market Data</span>
+      <span className="text-[9px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">Powered by TradingView</span>
+    </div>
+    <p className="text-[10px] text-muted-foreground -mt-2">
+      Real-time prices streamed from TradingView — crypto, forex & stocks updated every 60s.
+    </p>
+
+    {/* Mock TradingView-style chart screenshot */}
+    <div className="rounded-lg border border-border overflow-hidden bg-card">
+      <div className="flex items-center gap-2 px-3 py-1.5 bg-muted/50 border-b border-border">
+        <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+        <span className="text-[9px] text-muted-foreground font-mono">TradingView • Live Feed</span>
+      </div>
+      {/* Simulated TradingView chart area */}
+      <div className="p-3 space-y-2">
+        <div className="flex items-end gap-[2px] h-20 px-1">
+          {[30, 35, 28, 42, 38, 55, 48, 62, 58, 70, 65, 72, 60, 78, 74, 82, 68, 85, 80, 88, 75, 90, 86, 92, 84, 95, 88, 92, 85, 97].map((h, i) => (
+            <div
+              key={i}
+              className={cn(
+                "flex-1 rounded-t-sm transition-all",
+                i >= 25 ? "bg-emerald-500/80" : i >= 15 ? "bg-emerald-500/50" : "bg-emerald-500/30"
+              )}
+              style={{ height: `${h}%` }}
+            />
+          ))}
+        </div>
+        <div className="flex justify-between text-[8px] text-muted-foreground font-mono px-1">
+          <span>09:00</span><span>12:00</span><span>15:00</span><span>18:00</span><span>Now</span>
+        </div>
+      </div>
+    </div>
+
+    {/* Live price ticker cards — mirrors actual dashboard banners */}
+    <div className="grid grid-cols-2 gap-2">
+      {[
+        { symbol: "BTC/USD", price: "$67,340.50", change: "+2.45%", up: true, tag: "Crypto" },
+        { symbol: "EUR/USD", price: "1.0845", change: "-0.12%", up: false, tag: "Forex" },
+        { symbol: "AAPL", price: "$189.50", change: "+1.18%", up: true, tag: "Stock" },
+        { symbol: "SOL/USD", price: "$142.80", change: "+5.32%", up: true, tag: "Crypto" },
+      ].map(t => (
+        <div key={t.symbol} className="bg-muted/50 border border-border rounded-lg p-2.5">
+          <div className="flex items-center justify-between mb-1">
+            <span className="font-bold text-foreground font-mono text-[11px]">{t.symbol}</span>
+            <span className={cn("text-[8px] px-1 py-0.5 rounded font-medium",
+              t.tag === "Crypto" ? "bg-yellow-500/10 text-yellow-500" :
+              t.tag === "Forex" ? "bg-emerald-500/10 text-emerald-400" :
+              "bg-blue-500/10 text-blue-400"
+            )}>{t.tag}</span>
+          </div>
+          <div className="font-bold font-mono text-foreground text-sm">{t.price}</div>
+          <div className={cn("text-[10px] font-mono font-medium", t.up ? "text-emerald-400" : "text-red-400")}>
+            {t.change}
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <div className="text-[9px] text-muted-foreground text-center">
+      ✦ Data sourced from TradingView via our real-time integration
+    </div>
+  </div>
+);
+
 const FEATURE_SHOWCASES = [
   { key: "dashboard", icon: BarChart3, label: "Trading Dashboard", desc: "Track your P&L, win rate, performance stats, capital flow, and open positions — all in real-time.", Preview: DashboardPreview },
+  /* Live Market Data — powered by TradingView integration (Apify maxcopell/tradingview-scraper) */
+  { key: "market-data", icon: TrendingUp, label: "Live Market Data — TradingView Integration", desc: "Real-time crypto, forex & stock prices streamed from TradingView directly into your dashboard. Auto-refreshes every 60 seconds.", Preview: LiveMarketDataPreview },
   { key: "journal", icon: BookOpen, label: "Trade Journal", desc: "Log every trade with entry/exit, P&L, emotions, self-reflection, take profits, and options strategies.", Preview: JournalPreview },
   { key: "calculators", icon: Calculator, label: "Smart Calculators", desc: "Profit & Risk, Position Sizing, DCA, Staking, Asset Value, and Currency Converter — all built in.", Preview: CalculatorsPreview },
   { key: "goals", icon: Target, label: "Goal Planning", desc: "Set trading & life goals with visual progress tracking, reminders, and milestone celebrations.", Preview: GoalPlanningPreview },
@@ -341,18 +416,6 @@ const SalesPage = () => {
             })}
           </div>
 
-          {/* Live Market Data card */}
-          <div className="mt-4 rounded-2xl border border-border p-5 animate-fade-in bg-card" style={{ animationDelay: "0.5s" }}>
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                <TrendingUp className="w-6 h-6 text-primary" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-foreground">Live Market Data</h3>
-                <p className="text-sm text-muted-foreground">Real-time crypto, forex & stock price tickers streaming directly into your dashboard.</p>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
