@@ -99,6 +99,13 @@ export default function DebtSnowballTab() {
   const [confirmPaidDate, setConfirmPaidDate] = useState(new Date().toISOString().slice(0, 10));
   const [confirmPaidReviewOpen, setConfirmPaidReviewOpen] = useState(false);
   const [celebrationDebtName, setCelebrationDebtName] = useState<string | null>(null);
+
+  // Snowball redirect state
+  const [snowballRedirectOpen, setSnowballRedirectOpen] = useState(false);
+  const [snowballFreedAmount, setSnowballFreedAmount] = useState(0);
+  const [snowballFreedCurrency, setSnowballFreedCurrency] = useState<Currency>('USD');
+  const [snowballPaidDebtName, setSnowballPaidDebtName] = useState('');
+  const [snowballTargetDebtId, setSnowballTargetDebtId] = useState<string | null>(null);
   const [paidDebts, setPaidDebts] = useState<{ id: string; name: string; original_balance: number; total_paid: number; currency: string; paid_off_date: string }[]>([]);
   const [showPaidHistory, setShowPaidHistory] = useState(false);
   const [showTimeline, setShowTimeline] = useState(false);
@@ -239,8 +246,21 @@ export default function DebtSnowballTab() {
     if (newBalance <= 0) {
       const totalPaid = transactions.filter(t => t.category === 'Debt Payment' && t.description?.includes(debt.name)).reduce((s, t) => s + t.amount, 0) + amount;
       savePaidDebt(debt.name, debt.balance + totalPaid - amount, totalPaid, debt.currency || 'USD');
+      const freedAmount = debt.minimumPayment;
+      const paidName = debt.name;
+      const paidCurrency = (debt.currency || 'USD') as Currency;
       deleteDebt(debt.id);
-      setCelebrationDebtName(debt.name);
+      setCelebrationDebtName(paidName);
+      const remainingDebts = debts.filter(d => d.id !== debt.id);
+      if (remainingDebts.length > 0) {
+        setTimeout(() => {
+          setSnowballFreedAmount(freedAmount);
+          setSnowballFreedCurrency(paidCurrency);
+          setSnowballPaidDebtName(paidName);
+          setSnowballTargetDebtId(null);
+          setSnowballRedirectOpen(true);
+        }, 3000);
+      }
     } else {
       updateDebt({ ...debt, balance: newBalance });
       toast({ title: '✅ One-off payment recorded', description: `${formatCurrencyAmount(amount, debt.currency)} paid towards ${debt.name}. New balance: ${formatCurrencyAmount(newBalance, debt.currency)}` });
@@ -274,30 +294,54 @@ export default function DebtSnowballTab() {
     const debt = debts.find(d => d.id === confirmPaidDebtId);
     if (!debt) return;
     const freq = (debt.paymentFrequency || 'monthly') as BillingCycle;
-    const newBalance = Math.max(0, debt.balance - debt.minimumPayment);
+    const actualPayment = Math.min(debt.minimumPayment, debt.balance);
+    const newBalance = Math.max(0, debt.balance - actualPayment);
     const nextDate = getNextDate(debt.nextPaymentDate || new Date().toISOString().slice(0, 10), freq);
 
-    // Log expense transaction (auto-deducts linked bank account)
     addTransaction({
-      type: 'expense', amount: debt.minimumPayment, category: 'Debt Payment',
+      type: 'expense', amount: actualPayment, category: 'Debt Payment',
       description: `${debt.name} - scheduled payment`, date: confirmPaidDate,
       accountId: debt.accountId, currency: debt.currency,
     });
 
-    // Note: addTransaction already auto-deducts linked bank account balance
-
     if (newBalance <= 0) {
-      const totalPaid = transactions.filter(t => t.category === 'Debt Payment' && t.description?.includes(debt.name)).reduce((s, t) => s + t.amount, 0) + debt.minimumPayment;
-      savePaidDebt(debt.name, debt.balance + totalPaid - debt.minimumPayment, totalPaid, debt.currency || 'USD');
+      const totalPaid = transactions.filter(t => t.category === 'Debt Payment' && t.description?.includes(debt.name)).reduce((s, t) => s + t.amount, 0) + actualPayment;
+      savePaidDebt(debt.name, debt.balance + totalPaid - actualPayment, totalPaid, debt.currency || 'USD');
+      const freedAmount = debt.minimumPayment;
+      const paidName = debt.name;
+      const paidCurrency = (debt.currency || 'USD') as Currency;
       deleteDebt(debt.id);
-      setCelebrationDebtName(debt.name);
+      setCelebrationDebtName(paidName);
+      // Trigger snowball redirect if other debts remain
+      const remainingDebts = debts.filter(d => d.id !== debt.id);
+      if (remainingDebts.length > 0) {
+        setTimeout(() => {
+          setSnowballFreedAmount(freedAmount);
+          setSnowballFreedCurrency(paidCurrency);
+          setSnowballPaidDebtName(paidName);
+          setSnowballTargetDebtId(null);
+          setSnowballRedirectOpen(true);
+        }, 3000); // Show after celebration
+      }
     } else {
       updateDebt({ ...debt, balance: newBalance, nextPaymentDate: nextDate });
-      toast({ title: '✅ Debt payment confirmed', description: `${formatCurrencyAmount(debt.minimumPayment, debt.currency)} paid on ${debt.name}. Balance: ${formatCurrencyAmount(newBalance, debt.currency)}. Next: ${nextDate}` });
+      toast({ title: '✅ Debt payment confirmed', description: `${formatCurrencyAmount(actualPayment, debt.currency)} paid on ${debt.name}. Balance: ${formatCurrencyAmount(newBalance, debt.currency)}. Next: ${nextDate}` });
     }
     setConfirmPaidReviewOpen(false);
     setConfirmPaidDebtId(null);
     setConfirmPaidDate(new Date().toISOString().slice(0, 10));
+  };
+
+  const handleSnowballRedirect = () => {
+    const targetDebt = debts.find(d => d.id === snowballTargetDebtId);
+    if (!targetDebt) return;
+    const newMin = targetDebt.minimumPayment + snowballFreedAmount;
+    updateDebt({ ...targetDebt, minimumPayment: newMin });
+    toast({
+      title: '❄️ Snowball Effect Applied!',
+      description: `${formatCurrencyAmount(snowballFreedAmount, snowballFreedCurrency)} from ${snowballPaidDebtName} added to ${targetDebt.name}'s minimum payment (now ${formatCurrencyAmount(newMin, targetDebt.currency)}).`,
+    });
+    setSnowballRedirectOpen(false);
   };
 
   return (
@@ -794,6 +838,64 @@ export default function DebtSnowballTab() {
           )}
         </CardContent>
       </Card>
+
+      {/* Snowball Redirect Dialog */}
+      <Dialog open={snowballRedirectOpen} onOpenChange={setSnowballRedirectOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Snowflake className="h-5 w-5 text-primary" /> Snowball Effect!
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              🎉 <strong>{snowballPaidDebtName}</strong> is paid off! You now have{' '}
+              <strong className="text-primary">{formatCurrencyAmount(snowballFreedAmount, snowballFreedCurrency)}</strong>{' '}
+              freed up. Where would you like to redirect this payment?
+            </p>
+            <div className="space-y-2">
+              <Label>Add to which debt?</Label>
+              {debts.map(d => (
+                <button
+                  key={d.id}
+                  onClick={() => setSnowballTargetDebtId(d.id)}
+                  className={`w-full flex items-center justify-between p-3 rounded-lg border transition-colors ${
+                    snowballTargetDebtId === d.id
+                      ? 'border-primary bg-primary/10'
+                      : 'border-border/50 bg-muted/20 hover:bg-muted/40'
+                  }`}
+                >
+                  <div className="text-left">
+                    <p className="font-medium text-sm">{d.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Balance: {formatCurrencyAmount(d.balance, d.currency)} · Min: {formatCurrencyAmount(d.minimumPayment, d.currency)}
+                    </p>
+                  </div>
+                  {snowballTargetDebtId === d.id && (
+                    <div className="text-right">
+                      <p className="text-xs text-primary font-medium">
+                        New min: {formatCurrencyAmount(d.minimumPayment + snowballFreedAmount, d.currency)}
+                      </p>
+                    </div>
+                  )}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <Button
+                className="flex-1 gap-2"
+                onClick={handleSnowballRedirect}
+                disabled={!snowballTargetDebtId}
+              >
+                <Snowflake className="h-4 w-4" /> Apply Snowball
+              </Button>
+              <Button variant="ghost" onClick={() => setSnowballRedirectOpen(false)}>
+                Skip
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
