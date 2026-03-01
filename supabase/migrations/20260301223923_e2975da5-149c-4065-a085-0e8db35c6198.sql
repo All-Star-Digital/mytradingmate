@@ -1,0 +1,1 @@
+ALTER TABLE public.drip_messages ADD COLUMN confirmed boolean NOT NULL DEFAULT false;

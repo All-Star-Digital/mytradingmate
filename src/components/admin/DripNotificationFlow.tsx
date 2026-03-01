@@ -15,6 +15,7 @@ interface DripMessage {
   message: string;
   is_active: boolean;
   locked: boolean;
+  confirmed: boolean;
 }
 
 const DripNotificationFlow = () => {
@@ -129,23 +130,38 @@ const DripNotificationFlow = () => {
     }
     setReviewMode(true);
     setReviewStep(0);
-    setConfirmedSteps(new Set());
+    // Pre-populate confirmed steps from DB
+    const preConfirmed = new Set<number>();
+    activeMessages.forEach((m, i) => { if (m.confirmed) preConfirmed.add(i); });
+    setConfirmedSteps(preConfirmed);
     setReviewEditIdx(null);
   };
 
   const currentReviewMsg = activeMessages[reviewStep];
   const allConfirmed = confirmedSteps.size === activeMessages.length;
 
-  const confirmCurrentStep = () => {
+  const confirmCurrentStep = async () => {
+    const msg = activeMessages[reviewStep];
+    // Persist confirmation and lock to DB
+    await supabase.from("drip_messages").update({ confirmed: true, locked: true, updated_at: new Date().toISOString() } as any).eq("id", msg.id);
+    setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, confirmed: true, locked: true } : m));
     setConfirmedSteps(prev => new Set(prev).add(reviewStep));
     setReviewEditIdx(null);
+    toast.success(`Day ${msg.day_number} confirmed & locked ✅`);
     if (reviewStep < activeMessages.length - 1) {
       setReviewStep(reviewStep + 1);
     }
   };
 
-  const startReviewEdit = (idx: number) => {
+  const startReviewEdit = async (idx: number) => {
     const msg = activeMessages[idx];
+    // Un-confirm and unlock for editing
+    if (msg.confirmed) {
+      await supabase.from("drip_messages").update({ confirmed: false, locked: false, updated_at: new Date().toISOString() } as any).eq("id", msg.id);
+      setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, confirmed: false, locked: false } : m));
+      setConfirmedSteps(prev => { const n = new Set(prev); n.delete(idx); return n; });
+      toast("Unlocked for editing 🔓");
+    }
     setReviewEditIdx(idx);
     setReviewEditTitle(msg.title);
     setReviewEditMessage(msg.message);
@@ -484,11 +500,9 @@ const DripNotificationFlow = () => {
                       {/* Actions */}
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex gap-2">
-                          {!currentReviewMsg.locked && (
                             <Button size="sm" variant="outline" onClick={() => startReviewEdit(reviewStep)} className="gap-1.5 h-8 text-xs">
-                              <Edit2 className="w-3.5 h-3.5" /> Edit
+                              <Edit2 className="w-3.5 h-3.5" /> {confirmedSteps.has(reviewStep) ? "Unlock & Edit" : "Edit"}
                             </Button>
-                          )}
                           <Button size="sm" variant="outline" onClick={() => { setAiPromptIdx(reviewStep); setAiInstruction(""); setAiPreview(null); }} className="gap-1.5 h-8 text-xs border-primary/30 text-primary hover:bg-primary/10">
                             <Sparkles className="w-3.5 h-3.5" /> AI Customize
                           </Button>
