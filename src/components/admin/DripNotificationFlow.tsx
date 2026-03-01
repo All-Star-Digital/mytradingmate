@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Bell, ChevronDown, Lock, Unlock, Pencil, Plus, Save, Trash2, X, GripVertical, ToggleLeft, ToggleRight } from "lucide-react";
+import { Bell, ChevronDown, Lock, Unlock, Pencil, Plus, Save, Trash2, X, ToggleLeft, ToggleRight, Rocket, CheckCircle2, Circle, Eye, Edit2, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,6 +30,16 @@ const DripNotificationFlow = () => {
   const [newMessage, setNewMessage] = useState("");
   const [newDay, setNewDay] = useState(8);
   const deleteConfirm = useDeleteConfirm();
+
+  // Review/confirm flow state
+  const [reviewMode, setReviewMode] = useState(false);
+  const [reviewStep, setReviewStep] = useState(0);
+  const [confirmedSteps, setConfirmedSteps] = useState<Set<number>>(new Set());
+  const [reviewEditIdx, setReviewEditIdx] = useState<number | null>(null);
+  const [reviewEditTitle, setReviewEditTitle] = useState("");
+  const [reviewEditMessage, setReviewEditMessage] = useState("");
+  const [reviewEditDay, setReviewEditDay] = useState(1);
+  const [launching, setLaunching] = useState(false);
 
   useEffect(() => {
     fetchMessages();
@@ -103,6 +113,75 @@ const DripNotificationFlow = () => {
     }
   };
 
+  // ─── Review Flow ───
+  const activeMessages = messages.filter(m => m.is_active);
+
+  const startReview = () => {
+    if (activeMessages.length === 0) {
+      toast.error("No active notifications to review");
+      return;
+    }
+    setReviewMode(true);
+    setReviewStep(0);
+    setConfirmedSteps(new Set());
+    setReviewEditIdx(null);
+  };
+
+  const currentReviewMsg = activeMessages[reviewStep];
+  const allConfirmed = confirmedSteps.size === activeMessages.length;
+
+  const confirmCurrentStep = () => {
+    setConfirmedSteps(prev => new Set(prev).add(reviewStep));
+    setReviewEditIdx(null);
+    if (reviewStep < activeMessages.length - 1) {
+      setReviewStep(reviewStep + 1);
+    }
+  };
+
+  const startReviewEdit = (idx: number) => {
+    const msg = activeMessages[idx];
+    setReviewEditIdx(idx);
+    setReviewEditTitle(msg.title);
+    setReviewEditMessage(msg.message);
+    setReviewEditDay(msg.day_number);
+  };
+
+  const saveReviewEdit = async (idx: number) => {
+    const msg = activeMessages[idx];
+    if (!reviewEditTitle.trim() || !reviewEditMessage.trim()) return;
+    await supabase.from("drip_messages").update({
+      title: reviewEditTitle.trim(),
+      message: reviewEditMessage.trim(),
+      day_number: reviewEditDay,
+      updated_at: new Date().toISOString(),
+    } as any).eq("id", msg.id);
+    setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, title: reviewEditTitle.trim(), message: reviewEditMessage.trim(), day_number: reviewEditDay } : m).sort((a, b) => a.day_number - b.day_number));
+    setReviewEditIdx(null);
+    toast.success("Updated ✅");
+  };
+
+  const handleLaunch = async () => {
+    setLaunching(true);
+    try {
+      // Ensure all confirmed messages are active
+      const activeIds = activeMessages.map(m => m.id);
+      for (const id of activeIds) {
+        await supabase.from("drip_messages").update({ is_active: true } as any).eq("id", id);
+      }
+      setMessages(prev => prev.map(m => activeIds.includes(m.id) ? { ...m, is_active: true } : m));
+      toast.success("🚀 Drip flow launched! All notifications are active and automated.", {
+        description: `${activeMessages.length} emails confirmed and ready to send automatically.`,
+        duration: 6000,
+      });
+      setReviewMode(false);
+      setConfirmedSteps(new Set());
+      setReviewStep(0);
+    } catch {
+      toast.error("Failed to launch flow");
+    }
+    setLaunching(false);
+  };
+
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
       <button
@@ -119,137 +198,282 @@ const DripNotificationFlow = () => {
 
       {expanded && (
         <div className="p-4 space-y-3">
-          {loading ? (
-            <p className="text-center text-muted-foreground py-6">Loading...</p>
-          ) : messages.length === 0 ? (
-            <p className="text-center text-muted-foreground py-6">No drip messages configured</p>
-          ) : (
-            <div className="space-y-2">
-              {messages.map((m) => (
-                <div
-                  key={m.id}
-                  className={cn(
-                    "rounded-lg border p-3 transition-all",
-                    !m.is_active ? "opacity-50 border-border bg-muted/30" : "border-border bg-muted/50",
-                    m.locked && "border-primary/20"
-                  )}
-                >
-                  {editingId === m.id ? (
-                    <div className="space-y-2">
+          {/* Review Mode */}
+          {reviewMode ? (
+            <div className="space-y-4 animate-fade-in">
+              {/* Progress bar */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-semibold text-foreground">Review Flow — Step {reviewStep + 1} of {activeMessages.length}</p>
+                  <button onClick={() => setReviewMode(false)} className="text-xs text-muted-foreground hover:text-foreground">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="flex gap-1">
+                  {activeMessages.map((_, i) => (
+                    <button
+                      key={i}
+                      onClick={() => { setReviewStep(i); setReviewEditIdx(null); }}
+                      className={cn(
+                        "h-2 flex-1 rounded-full transition-colors cursor-pointer",
+                        confirmedSteps.has(i) ? "bg-profit" : i === reviewStep ? "bg-primary" : "bg-muted"
+                      )}
+                      title={`Day ${activeMessages[i].day_number}: ${activeMessages[i].title}`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* Step navigation pills */}
+              <div className="flex gap-1.5 flex-wrap">
+                {activeMessages.map((m, i) => (
+                  <button
+                    key={m.id}
+                    onClick={() => { setReviewStep(i); setReviewEditIdx(null); }}
+                    className={cn(
+                      "flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium transition-colors border",
+                      i === reviewStep ? "border-primary bg-primary/10 text-primary" :
+                      confirmedSteps.has(i) ? "border-profit/30 bg-profit/10 text-profit" :
+                      "border-border text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {confirmedSteps.has(i) ? <CheckCircle2 className="w-3 h-3" /> : <Circle className="w-3 h-3" />}
+                    Day {m.day_number}
+                  </button>
+                ))}
+              </div>
+
+              {/* Current email card */}
+              {currentReviewMsg && (
+                <div className={cn(
+                  "rounded-xl border-2 p-4 transition-all",
+                  confirmedSteps.has(reviewStep) ? "border-profit/40 bg-profit/5" : "border-primary/40 bg-primary/5"
+                )}>
+                  {reviewEditIdx === reviewStep ? (
+                    /* Edit mode */
+                    <div className="space-y-3">
                       <div className="flex items-center gap-2">
-                        <label className="text-xs text-muted-foreground whitespace-nowrap">Day</label>
-                        <Input
-                          type="number"
-                          min={1}
-                          value={editDay}
-                          onChange={e => setEditDay(parseInt(e.target.value) || 1)}
-                          className="w-20 h-8 text-sm"
-                        />
+                        <label className="text-xs text-muted-foreground shrink-0">Day</label>
+                        <Input type="number" min={1} value={reviewEditDay} onChange={e => setReviewEditDay(parseInt(e.target.value) || 1)} className="w-20 h-8 text-sm" />
                       </div>
-                      <Input
-                        value={editTitle}
-                        onChange={e => setEditTitle(e.target.value)}
-                        placeholder="Title"
-                        className="text-sm h-8"
-                      />
-                      <Textarea
-                        value={editMessage}
-                        onChange={e => setEditMessage(e.target.value)}
-                        placeholder="Message"
-                        className="text-sm min-h-[60px]"
-                      />
+                      <div>
+                        <label className="text-xs text-muted-foreground mb-1 block">Subject / Title</label>
+                        <Input value={reviewEditTitle} onChange={e => setReviewEditTitle(e.target.value)} className="text-sm h-9" />
+                      </div>
+                      <div>
+                        <label className="text-xs text-muted-foreground mb-1 block">Email Body</label>
+                        <Textarea value={reviewEditMessage} onChange={e => setReviewEditMessage(e.target.value)} className="text-sm min-h-[100px]" />
+                      </div>
                       <div className="flex gap-2">
-                        <Button size="sm" onClick={saveEdit} className="gap-1.5 h-7 text-xs">
-                          <Save className="w-3.5 h-3.5" /> Save
+                        <Button size="sm" onClick={() => saveReviewEdit(reviewStep)} className="gap-1.5 h-8 text-xs">
+                          <Save className="w-3.5 h-3.5" /> Save Changes
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setEditingId(null)} className="h-7 text-xs">
-                          Cancel
-                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => setReviewEditIdx(null)} className="h-8 text-xs">Cancel</Button>
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-start gap-3">
-                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary text-xs font-bold shrink-0 mt-0.5">
-                        {m.day_number}
+                    /* View mode */
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 text-primary text-sm font-bold shrink-0">
+                            {currentReviewMsg.day_number}
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-foreground">{currentReviewMsg.title}</p>
+                            <p className="text-[10px] text-muted-foreground">
+                              Sent on Day {currentReviewMsg.day_number} of trial
+                              {currentReviewMsg.locked && <span className="ml-2 text-primary">🔒 Locked</span>}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex gap-1">
+                          {confirmedSteps.has(reviewStep) && (
+                            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-profit/10 text-profit">
+                              <CheckCircle2 className="w-3 h-3" /> Confirmed
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-foreground">{m.title}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5 break-words">{m.message}</p>
+
+                      {/* Email preview */}
+                      <div className="bg-card border border-border rounded-lg p-4">
+                        <div className="border-b border-border pb-2 mb-3">
+                          <p className="text-[10px] text-muted-foreground">FROM: <span className="text-foreground">hello@mytradingmate.app</span></p>
+                          <p className="text-[10px] text-muted-foreground">SUBJECT: <span className="text-foreground font-medium">{currentReviewMsg.title}</span></p>
+                        </div>
+                        <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">{currentReviewMsg.message}</p>
                       </div>
-                      <div className="flex items-center gap-0.5 shrink-0">
-                        <button
-                          onClick={() => toggleActive(m)}
-                          className={cn("p-1.5 rounded transition-colors", m.is_active ? "text-accent hover:bg-accent/10" : "text-muted-foreground hover:bg-muted")}
-                          title={m.is_active ? "Disable" : "Enable"}
-                        >
-                          {m.is_active ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
-                        </button>
-                        {!m.locked && (
-                          <button onClick={() => startEdit(m)} className="p-1.5 text-muted-foreground hover:text-foreground rounded transition-colors" title="Edit">
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                        <button
-                          onClick={() => toggleLock(m)}
-                          className={cn("p-1.5 rounded transition-colors", m.locked ? "text-primary hover:bg-primary/10" : "text-muted-foreground hover:text-foreground")}
-                          title={m.locked ? "Unlock" : "Lock"}
-                        >
-                          {m.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-                        </button>
-                        {!m.locked && (
-                          <button onClick={() => deleteConfirm.requestDelete(m.id)} className="p-1.5 text-muted-foreground hover:text-destructive rounded transition-colors" title="Delete">
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
+
+                      {/* Actions */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex gap-2">
+                          {!currentReviewMsg.locked && (
+                            <Button size="sm" variant="outline" onClick={() => startReviewEdit(reviewStep)} className="gap-1.5 h-8 text-xs">
+                              <Edit2 className="w-3.5 h-3.5" /> Edit
+                            </Button>
+                          )}
+                        </div>
+                        <div className="flex gap-2">
+                          {reviewStep > 0 && (
+                            <Button size="sm" variant="ghost" onClick={() => { setReviewStep(reviewStep - 1); setReviewEditIdx(null); }} className="h-8 text-xs">
+                              ← Previous
+                            </Button>
+                          )}
+                          {!confirmedSteps.has(reviewStep) ? (
+                            <Button size="sm" onClick={confirmCurrentStep} className="gap-1.5 h-8 text-xs bg-profit text-white hover:bg-profit/90">
+                              <CheckCircle2 className="w-3.5 h-3.5" /> Confirm & {reviewStep < activeMessages.length - 1 ? "Next" : "Finish"}
+                            </Button>
+                          ) : reviewStep < activeMessages.length - 1 ? (
+                            <Button size="sm" onClick={() => { setReviewStep(reviewStep + 1); setReviewEditIdx(null); }} className="gap-1.5 h-8 text-xs">
+                              Next <ArrowRight className="w-3.5 h-3.5" />
+                            </Button>
+                          ) : null}
+                        </div>
                       </div>
                     </div>
                   )}
                 </div>
-              ))}
-            </div>
-          )}
+              )}
 
-          {addMode ? (
-            <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 space-y-2">
-              <p className="text-xs font-semibold text-primary">Add New Notification</p>
-              <div className="flex items-center gap-2">
-                <label className="text-xs text-muted-foreground whitespace-nowrap">Day</label>
-                <Input
-                  type="number"
-                  min={1}
-                  value={newDay}
-                  onChange={e => setNewDay(parseInt(e.target.value) || 1)}
-                  className="w-20 h-8 text-sm"
-                />
-              </div>
-              <Input
-                value={newTitle}
-                onChange={e => setNewTitle(e.target.value)}
-                placeholder="e.g. 🎁 Special Offer!"
-                className="text-sm h-8"
-              />
-              <Textarea
-                value={newMessage}
-                onChange={e => setNewMessage(e.target.value)}
-                placeholder="Notification message..."
-                className="text-sm min-h-[60px]"
-              />
-              <div className="flex gap-2">
-                <Button size="sm" onClick={addMessage} disabled={!newTitle.trim() || !newMessage.trim()} className="gap-1.5 h-7 text-xs">
-                  <Plus className="w-3.5 h-3.5" /> Add
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setAddMode(false)} className="h-7 text-xs">Cancel</Button>
-              </div>
+              {/* Launch button — visible when all confirmed */}
+              {allConfirmed && (
+                <div className="bg-gradient-to-r from-primary/10 to-profit/10 border border-primary/30 rounded-xl p-5 text-center space-y-3 animate-fade-in">
+                  <div className="flex items-center justify-center gap-2 text-primary">
+                    <Rocket className="w-6 h-6" />
+                    <p className="text-lg font-bold text-foreground">All {activeMessages.length} emails confirmed!</p>
+                  </div>
+                  <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                    Launching will activate and automate the entire drip flow. Emails will be sent automatically based on each user's trial start date.
+                  </p>
+                  <Button
+                    size="lg"
+                    disabled={launching}
+                    onClick={handleLaunch}
+                    className="gap-2 px-8 py-3 bg-primary text-primary-foreground hover:bg-primary/90 font-bold shadow-lg text-base"
+                  >
+                    <Rocket className="w-5 h-5" />
+                    {launching ? "Launching…" : "Launch Flow 🚀"}
+                  </Button>
+                </div>
+              )}
             </div>
           ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => { setAddMode(true); setNewDay(Math.max(...messages.map(m => m.day_number), 0) + 1); }}
-              className="gap-1.5 w-full text-xs"
-            >
-              <Plus className="w-3.5 h-3.5" /> Add Notification to Flow
-            </Button>
+            <>
+              {/* Normal list view */}
+              {loading ? (
+                <p className="text-center text-muted-foreground py-6">Loading...</p>
+              ) : messages.length === 0 ? (
+                <p className="text-center text-muted-foreground py-6">No drip messages configured</p>
+              ) : (
+                <div className="space-y-2">
+                  {messages.map((m) => (
+                    <div
+                      key={m.id}
+                      className={cn(
+                        "rounded-lg border p-3 transition-all",
+                        !m.is_active ? "opacity-50 border-border bg-muted/30" : "border-border bg-muted/50",
+                        m.locked && "border-primary/20"
+                      )}
+                    >
+                      {editingId === m.id ? (
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2">
+                            <label className="text-xs text-muted-foreground whitespace-nowrap">Day</label>
+                            <Input type="number" min={1} value={editDay} onChange={e => setEditDay(parseInt(e.target.value) || 1)} className="w-20 h-8 text-sm" />
+                          </div>
+                          <Input value={editTitle} onChange={e => setEditTitle(e.target.value)} placeholder="Title" className="text-sm h-8" />
+                          <Textarea value={editMessage} onChange={e => setEditMessage(e.target.value)} placeholder="Message" className="text-sm min-h-[60px]" />
+                          <div className="flex gap-2">
+                            <Button size="sm" onClick={saveEdit} className="gap-1.5 h-7 text-xs">
+                              <Save className="w-3.5 h-3.5" /> Save
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => setEditingId(null)} className="h-7 text-xs">Cancel</Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-start gap-3">
+                          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary text-xs font-bold shrink-0 mt-0.5">
+                            {m.day_number}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium text-foreground">{m.title}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5 break-words">{m.message}</p>
+                          </div>
+                          <div className="flex items-center gap-0.5 shrink-0">
+                            <button
+                              onClick={() => toggleActive(m)}
+                              className={cn("p-1.5 rounded transition-colors", m.is_active ? "text-accent hover:bg-accent/10" : "text-muted-foreground hover:bg-muted")}
+                              title={m.is_active ? "Disable" : "Enable"}
+                            >
+                              {m.is_active ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
+                            </button>
+                            {!m.locked && (
+                              <button onClick={() => startEdit(m)} className="p-1.5 text-muted-foreground hover:text-foreground rounded transition-colors" title="Edit">
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            <button
+                              onClick={() => toggleLock(m)}
+                              className={cn("p-1.5 rounded transition-colors", m.locked ? "text-primary hover:bg-primary/10" : "text-muted-foreground hover:text-foreground")}
+                              title={m.locked ? "Unlock" : "Lock"}
+                            >
+                              {m.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                            </button>
+                            {!m.locked && (
+                              <button onClick={() => deleteConfirm.requestDelete(m.id)} className="p-1.5 text-muted-foreground hover:text-destructive rounded transition-colors" title="Delete">
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Action buttons */}
+              <div className="flex gap-2">
+                {addMode ? (
+                  <div className="w-full rounded-lg border border-primary/20 bg-primary/5 p-3 space-y-2">
+                    <p className="text-xs font-semibold text-primary">Add New Notification</p>
+                    <div className="flex items-center gap-2">
+                      <label className="text-xs text-muted-foreground whitespace-nowrap">Day</label>
+                      <Input type="number" min={1} value={newDay} onChange={e => setNewDay(parseInt(e.target.value) || 1)} className="w-20 h-8 text-sm" />
+                    </div>
+                    <Input value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="e.g. 🎁 Special Offer!" className="text-sm h-8" />
+                    <Textarea value={newMessage} onChange={e => setNewMessage(e.target.value)} placeholder="Notification message..." className="text-sm min-h-[60px]" />
+                    <div className="flex gap-2">
+                      <Button size="sm" onClick={addMessage} disabled={!newTitle.trim() || !newMessage.trim()} className="gap-1.5 h-7 text-xs">
+                        <Plus className="w-3.5 h-3.5" /> Add
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setAddMode(false)} className="h-7 text-xs">Cancel</Button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => { setAddMode(true); setNewDay(Math.max(...messages.map(m => m.day_number), 0) + 1); }}
+                      className="gap-1.5 flex-1 text-xs"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add Notification
+                    </Button>
+                    {activeMessages.length > 0 && (
+                      <Button
+                        size="sm"
+                        onClick={startReview}
+                        className="gap-1.5 flex-1 text-xs bg-primary text-primary-foreground hover:bg-primary/90"
+                      >
+                        <Eye className="w-3.5 h-3.5" /> Review & Launch Flow
+                      </Button>
+                    )}
+                  </>
+                )}
+              </div>
+            </>
           )}
         </div>
       )}
