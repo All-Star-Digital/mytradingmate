@@ -1122,6 +1122,95 @@ export type Database = {
         }
         Relationships: []
       }
+      referral_codes: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string
+          discount_duration_months: number
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          max_uses: number | null
+          referrer_email: string
+          referrer_name: string
+          reward_type: string
+          reward_value: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by: string
+          discount_duration_months?: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number | null
+          referrer_email?: string
+          referrer_name?: string
+          reward_type?: string
+          reward_value?: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string
+          discount_duration_months?: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number | null
+          referrer_email?: string
+          referrer_name?: string
+          reward_type?: string
+          reward_value?: number
+        }
+        Relationships: []
+      }
+      referral_signups: {
+        Row: {
+          discount_applied: boolean
+          id: string
+          referral_code_id: string
+          referred_email: string
+          referred_user_id: string
+          referrer_earnings: number
+          signed_up_at: string
+          subscription_tier: string
+          total_revenue_generated: number
+        }
+        Insert: {
+          discount_applied?: boolean
+          id?: string
+          referral_code_id: string
+          referred_email?: string
+          referred_user_id: string
+          referrer_earnings?: number
+          signed_up_at?: string
+          subscription_tier?: string
+          total_revenue_generated?: number
+        }
+        Update: {
+          discount_applied?: boolean
+          id?: string
+          referral_code_id?: string
+          referred_email?: string
+          referred_user_id?: string
+          referrer_earnings?: number
+          signed_up_at?: string
+          subscription_tier?: string
+          total_revenue_generated?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_signups_referral_code_id_fkey"
+            columns: ["referral_code_id"]
+            isOneToOne: false
+            referencedRelation: "referral_codes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       strategies: {
         Row: {
           account_id: string | null
