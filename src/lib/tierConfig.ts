@@ -147,7 +147,7 @@ export const TIER_FEATURES: Record<PaidTier, string[]> = {
     'All Calculators (Staking, Asset Value)',
     'Options Trading in Journal',
     'Create Strategies',
-    'My Goals & Fire Me Up',
+    'My Goals',
     'Full Budget (Goals, Debt Snowball)',
     'Priority Support & All Future Features',
   ],
