@@ -515,31 +515,51 @@ const DripNotificationFlow = () => {
                 </div>
               )}
 
-              {/* Launch button — visible when all confirmed */}
-              {allConfirmed && (
-                <div className="bg-gradient-to-r from-primary/10 to-profit/10 border border-primary/30 rounded-xl p-5 text-center space-y-3 animate-fade-in">
-                  <div className="flex items-center justify-center gap-2 text-primary">
-                    <Rocket className="w-6 h-6" />
-                    <p className="text-lg font-bold text-foreground">All {activeMessages.length} emails confirmed!</p>
-                  </div>
+              {/* Launch button — always visible, only enabled when all confirmed */}
+              <div className={cn(
+                "border rounded-xl p-5 text-center space-y-3 animate-fade-in",
+                allConfirmed
+                  ? "bg-gradient-to-r from-primary/10 to-profit/10 border-primary/30"
+                  : "bg-muted/30 border-border"
+              )}>
+                <div className="flex items-center justify-center gap-2">
+                  <Rocket className={cn("w-6 h-6", allConfirmed ? "text-primary" : "text-muted-foreground")} />
+                  <p className={cn("text-lg font-bold", allConfirmed ? "text-foreground" : "text-muted-foreground")}>
+                    {allConfirmed
+                      ? `All ${activeMessages.length} emails confirmed!`
+                      : `${confirmedSteps.size} of ${activeMessages.length} emails confirmed`}
+                  </p>
+                </div>
+                {allConfirmed ? (
                   <p className="text-xs text-muted-foreground max-w-md mx-auto">
                     Launching will activate and automate the entire drip flow. Emails will be sent automatically based on each user's trial start date.
                   </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                    All emails must be reviewed and confirmed before the flow can be launched.
+                  </p>
+                )}
+                {allConfirmed && (
                   <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
                     <BellRing className="w-3.5 h-3.5" />
                     You'll receive a notification alert confirming everything is active.
                   </div>
-                  <Button
-                    size="lg"
-                    disabled={launching}
-                    onClick={handleLaunch}
-                    className="gap-2 px-8 py-3 bg-primary text-primary-foreground hover:bg-primary/90 font-bold shadow-lg text-base"
-                  >
-                    <Rocket className="w-5 h-5" />
-                    {launching ? "Launching…" : "Launch Flow 🚀"}
-                  </Button>
-                </div>
-              )}
+                )}
+                <Button
+                  size="lg"
+                  disabled={launching || !allConfirmed}
+                  onClick={handleLaunch}
+                  className={cn(
+                    "gap-2 px-8 py-3 font-bold shadow-lg text-base",
+                    allConfirmed
+                      ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                      : "bg-muted text-muted-foreground cursor-not-allowed"
+                  )}
+                >
+                  <Rocket className="w-5 h-5" />
+                  {launching ? "Launching…" : allConfirmed ? "Launch Flow 🚀" : `Launch Flow (${activeMessages.length - confirmedSteps.size} remaining)`}
+                </Button>
+              </div>
             </div>
           ) : (
             <>
