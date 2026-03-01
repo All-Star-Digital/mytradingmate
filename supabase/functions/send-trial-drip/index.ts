@@ -2,8 +2,25 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
+
+async function sendEmail(supabaseUrl: string, serviceRoleKey: string, to: string, subject: string, html: string, senderType: string) {
+  try {
+    const res = await fetch(`${supabaseUrl}/functions/v1/send-resend-email`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${serviceRoleKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ to, subject, html, sender_type: senderType }),
+    });
+    if (!res.ok) console.error("Email send failed:", await res.text());
+  } catch (err) {
+    console.error("Email send error:", err);
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -33,13 +50,14 @@ Deno.serve(async (req) => {
     const now = new Date();
     const { data: trials, error: trialErr } = await supabase
       .from("trial_signups")
-      .select("id, user_id, full_name, trial_start, trial_end, last_drip_day")
+      .select("id, user_id, full_name, email, trial_start, trial_end, last_drip_day")
       .lte("trial_start", now.toISOString())
       .gte("trial_end", new Date(now.getTime() - 86400000).toISOString());
 
     if (trialErr) throw trialErr;
 
     let sent = 0;
+    let emailsSent = 0;
     const maxDay = Math.max(...Object.keys(dripMessages).map(Number), 0);
 
     for (const trial of trials || []) {
@@ -54,7 +72,6 @@ Deno.serve(async (req) => {
       const drip = dripMessages[currentDay];
       if (!drip) continue;
 
-      // Extract first name from trial signup full_name
       const firstName = (trial.full_name || "").split(" ")[0] || "there";
       const personalizedTitle = drip.title.replace(/\{\{first_name\}\}/gi, firstName);
       const personalizedMessage = drip.message.replace(/\{\{first_name\}\}/gi, firstName);
@@ -72,6 +89,25 @@ Deno.serve(async (req) => {
         continue;
       }
 
+      // Send email — trial_signups has email directly
+      const recipientEmail = trial.email;
+      if (recipientEmail) {
+        const html = `
+          <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
+            <h2 style="color:#1a1a1a;margin-bottom:16px;">${personalizedTitle}</h2>
+            <p style="color:#555;font-size:16px;line-height:1.6;">${personalizedMessage}</p>
+            <div style="margin-top:24px;">
+              <a href="https://mytradingmate.lovable.app" 
+                 style="display:inline-block;background:#0066ff;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">
+                Open My Trading Mate
+              </a>
+            </div>
+            <p style="color:#888;font-size:14px;margin-top:24px;">— My Trading Mate</p>
+          </div>`;
+        await sendEmail(supabaseUrl, serviceRoleKey, recipientEmail, personalizedTitle, html, "hello");
+        emailsSent++;
+      }
+
       await supabase
         .from("trial_signups")
         .update({ last_drip_day: currentDay })
@@ -82,13 +118,14 @@ Deno.serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ success: true, notificationsSent: sent }),
+      JSON.stringify({ success: true, notificationsSent: sent, emailsSent }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {
-    console.error("Drip notification error:", err);
+    const safeError = err instanceof Error ? err.message : 'Unknown error';
+    console.error("Drip notification error:", safeError);
     return new Response(
-      JSON.stringify({ error: err.message }),
+      JSON.stringify({ error: "Internal server error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

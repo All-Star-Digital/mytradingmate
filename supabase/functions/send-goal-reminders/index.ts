@@ -7,6 +7,22 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+async function sendEmail(supabaseUrl: string, serviceRoleKey: string, to: string, subject: string, html: string, senderType: string) {
+  try {
+    const res = await fetch(`${supabaseUrl}/functions/v1/send-resend-email`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${serviceRoleKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ to, subject, html, sender_type: senderType }),
+    });
+    if (!res.ok) console.error("Email send failed:", await res.text());
+  } catch (err) {
+    console.error("Email send error:", err);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -16,6 +32,7 @@ Deno.serve(async (req) => {
     const authHeader = req.headers.get("Authorization");
     const token = authHeader?.replace("Bearer ", "") || "";
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     
     if (token !== serviceRoleKey) {
       return new Response(
@@ -24,10 +41,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      serviceRoleKey
-    );
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     const now = new Date().toISOString();
 
@@ -46,18 +60,21 @@ Deno.serve(async (req) => {
     }
 
     let sent = 0;
+    let emailsSent = 0;
 
     for (const reminder of reminders) {
+      const title = reminder.reminder_type === "daily" ? "⚡ Action Required" 
+        : reminder.reminder_type === "weekly" ? "📋 Weekly Goal Reminder"
+        : reminder.reminder_type === "daily_tomorrow" ? "🌅 Plan Tomorrow's Actions"
+        : reminder.reminder_type === "monthly_14d" ? "📅 Monthly Goal Check-in"
+        : reminder.reminder_type === "monthly_7d" ? "⚠️ Monthly Goal Expiring Soon"
+        : "🎯 Goal Reminder";
+
       const { error: notifError } = await supabase
         .from("notifications")
         .insert({
           user_id: reminder.user_id,
-          title: reminder.reminder_type === "daily" ? "⚡ Action Required" 
-            : reminder.reminder_type === "weekly" ? "📋 Weekly Goal Reminder"
-            : reminder.reminder_type === "daily_tomorrow" ? "🌅 Plan Tomorrow's Actions"
-            : reminder.reminder_type === "monthly_14d" ? "📅 Monthly Goal Check-in"
-            : reminder.reminder_type === "monthly_7d" ? "⚠️ Monthly Goal Expiring Soon"
-            : "🎯 Goal Reminder",
+          title,
           message: reminder.message,
         });
 
@@ -66,13 +83,26 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      // Mark current reminder as sent
+      // Send email
+      const { data: userData } = await supabase.auth.admin.getUserById(reminder.user_id);
+      if (userData?.user?.email) {
+        const html = `
+          <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
+            <h2 style="color:#1a1a1a;margin-bottom:16px;">${title}</h2>
+            <p style="color:#555;font-size:16px;line-height:1.6;">${reminder.message}</p>
+            <p style="color:#888;font-size:14px;margin-top:24px;">— My Trading Mate</p>
+          </div>`;
+        await sendEmail(supabaseUrl, serviceRoleKey, userData.user.email, title, html, "alerts");
+        emailsSent++;
+      }
+
+      // Mark as sent
       await supabase
         .from("goal_reminders")
         .update({ is_sent: true })
         .eq("id", reminder.id);
 
-      // If recurring, create next reminder using hours or days
+      // If recurring, create next reminder
       if (reminder.is_recurring) {
         const intervalMs = reminder.recurrence_interval_hours
           ? reminder.recurrence_interval_hours * 60 * 60 * 1000
@@ -105,7 +135,7 @@ Deno.serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ success: true, sent }),
+      JSON.stringify({ success: true, sent, emailsSent }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
