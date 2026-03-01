@@ -148,6 +148,14 @@ const AdminDashboard = () => {
           <SectionControlCard
             sectionDefaults={sectionDefaults}
             onUpdate={setSectionDefaults}
+            users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName, subscriptionTier: u.subscriptionTier }))}
+            onSelectUser={(userId) => {
+              setExpandedUserId(userId);
+              // Scroll to user table
+              setTimeout(() => {
+                document.getElementById(`user-row-${userId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 100);
+            }}
           />
         )}
 
@@ -188,7 +196,8 @@ const AdminDashboard = () => {
                     const isExpanded = expandedUserId === u.id;
                     return (
                       <React.Fragment key={u.id}>
-                        <tr
+                         <tr
+                          id={`user-row-${u.id}`}
                           onClick={() => setExpandedUserId(isExpanded ? null : u.id)}
                           className="border-b border-border/50 hover:bg-muted/30 transition-colors cursor-pointer"
                         >
