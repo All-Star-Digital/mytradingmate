@@ -21,3 +21,5 @@ project_id = "jddbkumapnorbxahqrch"
     verify_jwt = false
   [functions.send-streak-summary]
     verify_jwt = false
+  [functions.send-resend-email]
+    verify_jwt = false
