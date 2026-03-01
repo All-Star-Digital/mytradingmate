@@ -1,12 +1,13 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import {
   Plus, Trash2, DollarSign, Calendar, Check, CreditCard, TrendingUp, TrendingDown,
-  Wallet, RefreshCw, Edit2, X, Bell, AlertTriangle
+  Wallet, RefreshCw, Edit2, X, Bell, AlertTriangle, Lock, Unlock, Upload, FileText, Eye
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { format, addDays, addWeeks, addMonths, addQuarters, addYears, differenceInDays, isPast, isToday } from "date-fns";
 import type { SubscriptionTier } from "@/lib/tierConfig";
@@ -28,6 +29,8 @@ interface Expense {
   is_paid: boolean;
   notes: string;
   created_at: string;
+  document_urls: string[];
+  locked: boolean;
 }
 
 interface Payment {
@@ -38,6 +41,7 @@ interface Payment {
   currency: string;
   payment_type: string;
   paid_at: string;
+  locked: boolean;
 }
 
 interface Income {
@@ -47,7 +51,10 @@ interface Income {
   amount: number;
   currency: string;
   received_at: string;
+  locked: boolean;
 }
+
+// Income interface moved above
 
 interface PayPalBalance {
   id: string;
@@ -138,6 +145,9 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const [expDate, setExpDate] = useState(format(new Date(), "yyyy-MM-dd"));
   const [expIsRecurring, setExpIsRecurring] = useState(true);
   const [expNotes, setExpNotes] = useState("");
+  const [expDocFiles, setExpDocFiles] = useState<File[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const docInputRef = useRef<HTMLInputElement>(null);
 
   // Income form
   const [incSource, setIncSource] = useState("Subscription");
@@ -211,24 +221,53 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     setExpName(""); setExpAmount(""); setExpCurrency("USD"); setExpCategory("General"); setExpIcon("💸");
     setExpFrequency("monthly"); setExpDate(format(new Date(), "yyyy-MM-dd"));
     setExpIsRecurring(true); setExpNotes(""); setEditingExpense(null); setShowExpenseForm(false);
+    setExpDocFiles([]);
+  };
+
+  const uploadDocuments = async (files: File[], expenseId: string): Promise<string[]> => {
+    const urls: string[] = [];
+    for (const file of files) {
+      const ext = file.name.split('.').pop();
+      const path = `budget/${expenseId}/${Date.now()}_${file.name}`;
+      const { error } = await supabase.storage.from("admin-receipts").upload(path, file);
+      if (error) { toast.error(`Upload failed: ${file.name}`); continue; }
+      urls.push(path);
+    }
+    return urls;
   };
 
   const handleSaveExpense = async () => {
     if (!expName || !expAmount || !user) return;
-    const data = {
-      name: expName, amount: parseFloat(expAmount), currency: expCurrency, category: expCategory, icon: expIcon,
-      frequency: expFrequency, next_payment_date: expDate, is_recurring: expIsRecurring,
-      notes: expNotes, created_by: user.id,
-    };
-    if (editingExpense) {
-      await supabase.from("admin_expenses").update(data).eq("id", editingExpense.id);
-      toast.success("Expense updated");
-    } else {
-      await supabase.from("admin_expenses").insert(data);
-      toast.success("Expense added");
+    setUploading(true);
+    try {
+      const data: any = {
+        name: expName, amount: parseFloat(expAmount), currency: expCurrency, category: expCategory, icon: expIcon,
+        frequency: expFrequency, next_payment_date: expDate, is_recurring: expIsRecurring,
+        notes: expNotes, created_by: user.id,
+      };
+      if (editingExpense) {
+        if (expDocFiles.length > 0) {
+          const newUrls = await uploadDocuments(expDocFiles, editingExpense.id);
+          const existing = (editingExpense.document_urls || []) as string[];
+          data.document_urls = [...existing, ...newUrls];
+        }
+        await supabase.from("admin_expenses").update(data).eq("id", editingExpense.id);
+        toast.success("Expense updated");
+      } else {
+        const { data: inserted, error } = await supabase.from("admin_expenses").insert(data).select().single();
+        if (error) throw error;
+        if (expDocFiles.length > 0 && inserted) {
+          const urls = await uploadDocuments(expDocFiles, inserted.id);
+          await supabase.from("admin_expenses").update({ document_urls: urls }).eq("id", inserted.id);
+        }
+        toast.success("Expense added");
+      }
+      resetExpenseForm();
+      fetchAll();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save");
     }
-    resetExpenseForm();
-    fetchAll();
+    setUploading(false);
   };
 
   const handleDeleteExpense = async (id: string) => {
@@ -237,17 +276,26 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     fetchAll();
   };
 
+  const handleToggleLock = async (table: "admin_expenses" | "admin_income" | "admin_payments", id: string, currentLocked: boolean) => {
+    await supabase.from(table).update({ locked: !currentLocked } as any).eq("id", id);
+    toast.success(!currentLocked ? "Locked" : "Unlocked");
+    fetchAll();
+  };
+
+  const viewDocument = async (path: string) => {
+    const { data } = await supabase.storage.from("admin-receipts").createSignedUrl(path, 300);
+    if (data?.signedUrl) window.open(data.signedUrl, "_blank");
+    else toast.error("Could not load document");
+  };
+
   const handleConfirmPaid = async (expense: Expense) => {
     if (!user) return;
-    // Record payment
     await supabase.from("admin_payments").insert({
       expense_id: expense.id, created_by: user.id, description: expense.name,
-      amount: expense.amount, currency: expense.currency, payment_type: "recurring",
+      amount: expense.amount, currency: expense.currency, payment_type: "recurring", locked: true,
     });
-    // Advance date
     const nextDate = advanceDate(expense.next_payment_date, expense.frequency);
-    await supabase.from("admin_expenses").update({ next_payment_date: nextDate }).eq("id", expense.id);
-    // Deduct from PayPal balance
+    await supabase.from("admin_expenses").update({ next_payment_date: nextDate, locked: true }).eq("id", expense.id);
     if (paypalBalance) {
       await supabase.from("admin_paypal_balance").update({
         balance: paypalBalance.balance - expense.amount, updated_by: user.id,
@@ -474,6 +522,36 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     <input value={expNotes} onChange={e => setExpNotes(e.target.value)} placeholder="Optional notes"
                       className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
                   </div>
+                  <div className="col-span-2 md:col-span-4">
+                    <label className="text-xs text-muted-foreground">Upload Documents (Receipts / Invoices)</label>
+                    <input ref={docInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" multiple className="hidden"
+                      onChange={e => { if (e.target.files) setExpDocFiles(prev => [...prev, ...Array.from(e.target.files!)]); }} />
+                    <div className="flex items-center gap-2 mt-1 flex-wrap">
+                      <Button variant="outline" size="sm" className="gap-1.5 text-xs h-[38px]"
+                        onClick={() => docInputRef.current?.click()}>
+                        <Upload className="w-3.5 h-3.5" />
+                        Choose Files
+                      </Button>
+                      {expDocFiles.map((f, i) => (
+                        <span key={i} className="flex items-center gap-1 px-2 py-1 rounded-full text-[10px] bg-muted text-foreground border border-border">
+                          <FileText className="w-3 h-3" /> {f.name}
+                          <button onClick={() => setExpDocFiles(prev => prev.filter((_, j) => j !== i))} className="text-muted-foreground hover:text-red-400">
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
+                      {editingExpense && (editingExpense.document_urls as string[] || []).length > 0 && (
+                        <div className="flex gap-1 flex-wrap">
+                          {(editingExpense.document_urls as string[]).map((url, i) => (
+                            <Button key={i} variant="ghost" size="sm" className="gap-1 text-xs h-[34px] text-primary"
+                              onClick={() => viewDocument(url)}>
+                              <Eye className="w-3 h-3" /> Doc {i + 1}
+                            </Button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
                 <div className="flex items-center gap-3">
                   <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
@@ -482,9 +560,9 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                   </label>
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={handleSaveExpense}
-                    className="px-4 py-2 rounded-lg text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium">
-                    {editingExpense ? "Update" : "Add Expense"}
+                  <button onClick={handleSaveExpense} disabled={uploading}
+                    className="px-4 py-2 rounded-lg text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium disabled:opacity-50">
+                    {uploading ? "Saving…" : editingExpense ? "Update" : "Add Expense"}
                   </button>
                   <button onClick={resetExpenseForm}
                     className="px-4 py-2 rounded-lg text-sm bg-muted text-muted-foreground hover:text-foreground transition-colors">
@@ -643,20 +721,34 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                         </div>
                         <span className="font-mono text-sm font-bold text-foreground">{getCurrencySymbol(e.currency)}{e.amount.toFixed(2)}</span>
                         <div className="flex items-center gap-1">
-                          {e.is_recurring && (
+                          {(e.document_urls as string[] || []).length > 0 && (
+                            <button onClick={() => viewDocument((e.document_urls as string[])[0])} title="View Documents"
+                              className="p-1.5 rounded-lg hover:bg-primary/20 text-primary transition-colors">
+                              <FileText className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          <button onClick={() => handleToggleLock("admin_expenses", e.id, e.locked)} title={e.locked ? "Unlock" : "Lock"}
+                            className={cn("p-1.5 rounded-lg transition-colors", e.locked ? "text-amber-400 hover:bg-amber-500/20" : "text-muted-foreground hover:bg-muted")}>
+                            {e.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                          </button>
+                          {e.is_recurring && !e.locked && (
                             <button onClick={() => handleConfirmPaid(e)} title="Confirm Paid"
                               className="p-1.5 rounded-lg hover:bg-profit/20 text-profit transition-colors">
                               <Check className="w-3.5 h-3.5" />
                             </button>
                           )}
-                          <button onClick={() => startEditExpense(e)} title="Edit"
-                            className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button onClick={() => handleDeleteExpense(e.id)} title="Delete"
-                            className="p-1.5 rounded-lg hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition-colors">
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {!e.locked && (
+                            <button onClick={() => startEditExpense(e)} title="Edit"
+                              className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          {!e.locked && (
+                            <button onClick={() => handleDeleteExpense(e.id)} title="Delete"
+                              className="p-1.5 rounded-lg hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition-colors">
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -684,9 +776,15 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                 <div className="space-y-2 max-h-[250px] overflow-y-auto">
                   {incomes.slice(0, 20).map(inc => (
                     <div key={inc.id} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-muted/30">
-                      <div>
-                        <span className="text-foreground font-medium">{inc.source}</span>
-                        {inc.description && <span className="text-muted-foreground ml-2">— {inc.description}</span>}
+                      <div className="flex items-center gap-2">
+                        <button onClick={() => handleToggleLock("admin_income", inc.id, inc.locked)} title={inc.locked ? "Unlock" : "Lock"}
+                          className={cn("p-1 rounded transition-colors", inc.locked ? "text-amber-400" : "text-muted-foreground hover:text-foreground")}>
+                          {inc.locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                        </button>
+                        <div>
+                          <span className="text-foreground font-medium">{inc.source}</span>
+                          {inc.description && <span className="text-muted-foreground ml-2">— {inc.description}</span>}
+                        </div>
                       </div>
                       <div className="text-right">
                         <span className="font-mono text-profit font-bold">+{getCurrencySymbol(inc.currency)}{inc.amount.toFixed(2)}</span>
@@ -709,13 +807,19 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                 <div className="space-y-2 max-h-[250px] overflow-y-auto">
                   {payments.slice(0, 20).map(p => (
                     <div key={p.id} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-muted/30">
-                      <div>
-                        <span className="text-foreground font-medium">{p.description}</span>
-                        <span className={cn("ml-2 text-[10px] px-1.5 py-0.5 rounded-full",
-                          p.payment_type === "one-off" ? "bg-amber-500/20 text-amber-400" : "bg-primary/20 text-primary"
-                        )}>
-                          {p.payment_type}
-                        </span>
+                      <div className="flex items-center gap-2">
+                        <button onClick={() => handleToggleLock("admin_payments", p.id, p.locked)} title={p.locked ? "Unlock" : "Lock"}
+                          className={cn("p-1 rounded transition-colors", p.locked ? "text-amber-400" : "text-muted-foreground hover:text-foreground")}>
+                          {p.locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                        </button>
+                        <div>
+                          <span className="text-foreground font-medium">{p.description}</span>
+                          <span className={cn("ml-2 text-[10px] px-1.5 py-0.5 rounded-full",
+                            p.payment_type === "one-off" ? "bg-amber-500/20 text-amber-400" : "bg-primary/20 text-primary"
+                          )}>
+                            {p.payment_type}
+                          </span>
+                        </div>
                       </div>
                       <div className="text-right">
                         <span className="font-mono text-red-400 font-bold">-{getCurrencySymbol(p.currency)}{p.amount.toFixed(2)}</span>

@@ -280,11 +280,13 @@ export type Database = {
           created_at: string
           created_by: string
           currency: string
+          document_urls: Json
           frequency: string
           icon: string
           id: string
           is_paid: boolean
           is_recurring: boolean
+          locked: boolean
           name: string
           next_payment_date: string
           notes: string
@@ -296,11 +298,13 @@ export type Database = {
           created_at?: string
           created_by: string
           currency?: string
+          document_urls?: Json
           frequency?: string
           icon?: string
           id?: string
           is_paid?: boolean
           is_recurring?: boolean
+          locked?: boolean
           name?: string
           next_payment_date?: string
           notes?: string
@@ -312,11 +316,13 @@ export type Database = {
           created_at?: string
           created_by?: string
           currency?: string
+          document_urls?: Json
           frequency?: string
           icon?: string
           id?: string
           is_paid?: boolean
           is_recurring?: boolean
+          locked?: boolean
           name?: string
           next_payment_date?: string
           notes?: string
@@ -382,6 +388,7 @@ export type Database = {
           currency: string
           description: string
           id: string
+          locked: boolean
           received_at: string
           source: string
         }
@@ -392,6 +399,7 @@ export type Database = {
           currency?: string
           description?: string
           id?: string
+          locked?: boolean
           received_at?: string
           source?: string
         }
@@ -402,6 +410,7 @@ export type Database = {
           currency?: string
           description?: string
           id?: string
+          locked?: boolean
           received_at?: string
           source?: string
         }
@@ -416,6 +425,7 @@ export type Database = {
           description: string
           expense_id: string | null
           id: string
+          locked: boolean
           paid_at: string
           payment_type: string
         }
@@ -427,6 +437,7 @@ export type Database = {
           description?: string
           expense_id?: string | null
           id?: string
+          locked?: boolean
           paid_at?: string
           payment_type?: string
         }
@@ -438,6 +449,7 @@ export type Database = {
           description?: string
           expense_id?: string | null
           id?: string
+          locked?: boolean
           paid_at?: string
           payment_type?: string
         }
