@@ -1142,6 +1142,7 @@ export type Database = {
           notes: string
           phone: string
           referrer_email: string
+          referrer_id: string | null
           referrer_name: string
           reward_type: string
           reward_value: number
@@ -1164,6 +1165,7 @@ export type Database = {
           notes?: string
           phone?: string
           referrer_email?: string
+          referrer_id?: string | null
           referrer_name?: string
           reward_type?: string
           reward_value?: number
@@ -1186,13 +1188,22 @@ export type Database = {
           notes?: string
           phone?: string
           referrer_email?: string
+          referrer_id?: string | null
           referrer_name?: string
           reward_type?: string
           reward_value?: number
           starts_at?: string | null
           website?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "referral_codes_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "referrers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       referral_discovery_sources: {
         Row: {
@@ -1290,6 +1301,57 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      referrers: {
+        Row: {
+          company: string
+          created_at: string
+          created_by: string
+          email: string
+          how_found_me: string
+          id: string
+          location_country: string
+          location_state: string
+          name: string
+          notes: string
+          phone: string
+          pipeline_stage: string
+          updated_at: string
+          website: string
+        }
+        Insert: {
+          company?: string
+          created_at?: string
+          created_by: string
+          email?: string
+          how_found_me?: string
+          id?: string
+          location_country?: string
+          location_state?: string
+          name?: string
+          notes?: string
+          phone?: string
+          pipeline_stage?: string
+          updated_at?: string
+          website?: string
+        }
+        Update: {
+          company?: string
+          created_at?: string
+          created_by?: string
+          email?: string
+          how_found_me?: string
+          id?: string
+          location_country?: string
+          location_state?: string
+          name?: string
+          notes?: string
+          phone?: string
+          pipeline_stage?: string
+          updated_at?: string
+          website?: string
+        }
+        Relationships: []
       }
       strategies: {
         Row: {
