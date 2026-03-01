@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import GoalCelebration from "./GoalCelebration";
 import GoalAreaCards from "./GoalAreaCards";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -131,11 +131,41 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
   const [newAreaIcon, setNewAreaIcon] = useState("🎯");
   const [selectedAreaFilter, setSelectedAreaFilter] = useState<string | null>(null);
 
-  // Daily recurrence state
+  // Daily recurrence state (for new goals)
   const [dailyRecurrenceType, setDailyRecurrenceType] = useState<RecurrenceType>("none");
   const [dailyRecurrenceDays, setDailyRecurrenceDays] = useState<number[]>([]);
   const [dailyRecurrenceInterval, setDailyRecurrenceInterval] = useState(2);
   const [dailyRecurrenceStartDate, setDailyRecurrenceStartDate] = useState(format(new Date(), "yyyy-MM-dd"));
+
+  // Per-item recurrence editing
+  const [editingRecurrenceId, setEditingRecurrenceId] = useState<string | null>(null);
+  const [editRecurrenceType, setEditRecurrenceType] = useState<RecurrenceType>("none");
+  const [editRecurrenceDays, setEditRecurrenceDays] = useState<number[]>([]);
+  const [editRecurrenceInterval, setEditRecurrenceInterval] = useState(2);
+  const [editRecurrenceStartDate, setEditRecurrenceStartDate] = useState(format(new Date(), "yyyy-MM-dd"));
+
+  const startRecurrenceEdit = (item: PlanItem) => {
+    setEditingRecurrenceId(item.id!);
+    setEditRecurrenceType((item.recurrenceType as RecurrenceType) || "none");
+    setEditRecurrenceDays(item.recurrenceDays || []);
+    setEditRecurrenceInterval(item.recurrenceInterval || 2);
+    setEditRecurrenceStartDate(item.recurrenceStartDate || format(new Date(), "yyyy-MM-dd"));
+  };
+
+  const saveRecurrenceEdit = async (itemId: string) => {
+    const item = items.find(i => i.id === itemId);
+    if (!item) return;
+    const updated = {
+      ...item,
+      recurrenceType: editRecurrenceType,
+      recurrenceDays: editRecurrenceType === "specific_days" ? editRecurrenceDays : [],
+      recurrenceInterval: editRecurrenceType === "interval" ? editRecurrenceInterval : 1,
+      recurrenceStartDate: editRecurrenceStartDate,
+    };
+    await saveItem(updated);
+    setEditingRecurrenceId(null);
+    toast.success("Recurrence updated");
+  };
 
   // Cascade flow state
   const [cascadeDialog, setCascadeDialog] = useState<{
@@ -680,7 +710,8 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
     return (
       <div className="space-y-2">
         {filtered.map(item => (
-          <div key={item.id} className={cn(
+          <React.Fragment key={item.id}>
+          <div className={cn(
             "flex items-center gap-3 rounded-lg border p-3 transition-all",
             item.completed ? `${colors.bg} ${colors.border} opacity-70` : "bg-muted border-border"
           )}>
@@ -711,12 +742,29 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
                 onDoubleClick={() => startEdit(item)}
               >
                 {item.title}
-                {item.recurrenceType && item.recurrenceType !== "none" && (
-                  <Badge variant="outline" className="ml-2 text-[9px] px-1.5 py-0 border-rose-500/30 text-rose-400">
-                    {item.recurrenceType === "daily" ? "🔁 Daily" :
-                     item.recurrenceType === "specific_days" ? `🗓️ ${(item.recurrenceDays || []).map(d => DAY_LABELS[d]).join(", ")}` :
-                     item.recurrenceType === "interval" ? `🔄 Every ${item.recurrenceInterval} days` : ""}
-                  </Badge>
+                {item.periodType === "daily" && item.recurrenceType && item.recurrenceType !== "none" && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); startRecurrenceEdit(item); }}
+                    className="ml-2 inline-flex"
+                    title="Edit recurrence"
+                  >
+                    <Badge variant="outline" className="text-[9px] px-1.5 py-0 border-rose-500/30 text-rose-400 hover:bg-rose-500/10 cursor-pointer transition-colors">
+                      {item.recurrenceType === "daily" ? "🔁 Daily" :
+                       item.recurrenceType === "specific_days" ? `🗓️ ${(item.recurrenceDays || []).map(d => DAY_LABELS[d]).join(", ")}` :
+                       item.recurrenceType === "interval" ? `🔄 Every ${item.recurrenceInterval} days` : ""}
+                    </Badge>
+                  </button>
+                )}
+                {item.periodType === "daily" && (!item.recurrenceType || item.recurrenceType === "none") && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); startRecurrenceEdit(item); }}
+                    className="ml-2 inline-flex"
+                    title="Set recurrence"
+                  >
+                    <Badge variant="outline" className="text-[9px] px-1.5 py-0 border-border text-muted-foreground hover:border-rose-500/30 hover:text-rose-400 cursor-pointer transition-colors">
+                      🔁 Set repeat
+                    </Badge>
+                  </button>
                 )}
                 {item.areaId && areas.find(a => a.id === item.areaId) && (
                   <span className="ml-2 text-[10px] text-muted-foreground">
@@ -752,6 +800,81 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
               </div>
             )}
           </div>
+          {/* Per-item recurrence editor */}
+          {editingRecurrenceId === item.id && item.periodType === "daily" && (
+            <div className="ml-8 rounded-lg border border-rose-500/20 bg-rose-500/5 p-3 space-y-3 animate-fade-in">
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] font-semibold text-rose-400 flex items-center gap-1.5">🔁 Recurrence for "{item.title}"</p>
+                <button onClick={() => setEditingRecurrenceId(null)} className="text-muted-foreground hover:text-foreground p-0.5"><X className="w-3.5 h-3.5" /></button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {([
+                  { value: "none" as RecurrenceType, label: "One-off" },
+                  { value: "daily" as RecurrenceType, label: "Every day" },
+                  { value: "specific_days" as RecurrenceType, label: "Specific days" },
+                  { value: "interval" as RecurrenceType, label: "Every X days" },
+                ] as const).map(opt => (
+                  <button
+                    key={opt.value}
+                    onClick={() => setEditRecurrenceType(opt.value)}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md text-[11px] font-medium border transition-all",
+                      editRecurrenceType === opt.value
+                        ? "bg-rose-500/20 border-rose-500/50 text-rose-400"
+                        : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                    )}
+                  >{opt.label}</button>
+                ))}
+              </div>
+              {editRecurrenceType === "specific_days" && (
+                <div className="space-y-1.5">
+                  <p className="text-[10px] text-muted-foreground">Select days:</p>
+                  <div className="flex gap-1.5">
+                    {DAY_LABELS.map((day, i) => (
+                      <button
+                        key={i}
+                        onClick={() => setEditRecurrenceDays(prev =>
+                          prev.includes(i) ? prev.filter(d => d !== i) : [...prev, i].sort()
+                        )}
+                        className={cn(
+                          "w-9 h-9 rounded-lg text-[11px] font-semibold border transition-all",
+                          editRecurrenceDays.includes(i)
+                            ? "bg-rose-500/20 border-rose-500/50 text-rose-400"
+                            : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                        )}
+                      >{day}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {editRecurrenceType === "interval" && (
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-muted-foreground">Every</span>
+                  <Input
+                    type="number" min={2} max={7}
+                    value={editRecurrenceInterval}
+                    onChange={e => setEditRecurrenceInterval(Math.max(2, Math.min(7, parseInt(e.target.value) || 2)))}
+                    className="w-16 h-7 text-xs text-center bg-muted border-border"
+                  />
+                  <span className="text-[11px] text-muted-foreground">days</span>
+                </div>
+              )}
+              {editRecurrenceType !== "none" && (
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] text-muted-foreground">Starting:</span>
+                  <Input
+                    type="date" value={editRecurrenceStartDate}
+                    onChange={e => setEditRecurrenceStartDate(e.target.value)}
+                    className="h-7 text-xs bg-muted border-border w-40"
+                  />
+                </div>
+              )}
+              <Button size="sm" onClick={() => saveRecurrenceEdit(item.id!)} className="bg-rose-500/20 text-rose-400 border border-rose-500/30 hover:bg-rose-500/30 text-xs h-7">
+                Save Recurrence
+              </Button>
+            </div>
+          )}
+          </React.Fragment>
         ))}
         <div className="flex gap-2">
           <Input
