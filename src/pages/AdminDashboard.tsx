@@ -188,7 +188,6 @@ const AdminDashboard = () => {
                 </div>
               );
             case 'contact-submissions':
-              if (loading) return null;
               return (
                 <div key="contact-submissions" className="flex items-start">
                   {controls}
