@@ -690,6 +690,66 @@ export type Database = {
           },
         ]
       }
+      contact_admin_submissions: {
+        Row: {
+          attachment_urls: Json
+          category: string
+          company: string
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          location_country: string
+          location_state: string
+          menu_section: string
+          notes: string
+          phone: string
+          priority: string
+          status: string
+          subject: string
+          user_id: string
+          website: string
+        }
+        Insert: {
+          attachment_urls?: Json
+          category?: string
+          company?: string
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          location_country?: string
+          location_state?: string
+          menu_section?: string
+          notes?: string
+          phone?: string
+          priority?: string
+          status?: string
+          subject?: string
+          user_id: string
+          website?: string
+        }
+        Update: {
+          attachment_urls?: Json
+          category?: string
+          company?: string
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          location_country?: string
+          location_state?: string
+          menu_section?: string
+          notes?: string
+          phone?: string
+          priority?: string
+          status?: string
+          subject?: string
+          user_id?: string
+          website?: string
+        }
+        Relationships: []
+      }
       dca_settings: {
         Row: {
           alert_days_before: number
