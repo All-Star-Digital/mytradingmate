@@ -360,13 +360,46 @@ const DripNotificationFlow = () => {
                         </div>
                       </div>
 
-                      {/* Email preview */}
+                      {/* Inline-editable Email preview */}
                       <div className="bg-card border border-border rounded-lg p-4">
                         <div className="border-b border-border pb-2 mb-3">
                           <p className="text-[10px] text-muted-foreground">FROM: <span className="text-foreground">hello@mytradingmate.app</span></p>
-                          <p className="text-[10px] text-muted-foreground">SUBJECT: <span className="text-foreground font-medium">{currentReviewMsg.title}</span></p>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <span className="text-[10px] text-muted-foreground shrink-0">SUBJECT:</span>
+                            <input
+                              type="text"
+                              value={currentReviewMsg.title}
+                              onChange={async (e) => {
+                                const newTitle = e.target.value;
+                                const msgId = currentReviewMsg.id;
+                                setMessages(prev => prev.map(m => m.id === msgId ? { ...m, title: newTitle } : m));
+                              }}
+                              onBlur={async () => {
+                                await supabase.from("drip_messages").update({ title: currentReviewMsg.title, updated_at: new Date().toISOString() } as any).eq("id", currentReviewMsg.id);
+                                toast.success("Subject saved");
+                              }}
+                              className="flex-1 text-foreground font-medium text-[10px] bg-transparent border-none outline-none focus:ring-1 focus:ring-primary/40 rounded px-1 -mx-1 hover:bg-muted/50 transition-colors"
+                            />
+                            <Pencil className="w-3 h-3 text-muted-foreground/50 shrink-0" />
+                          </div>
                         </div>
-                        <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">{currentReviewMsg.message}</p>
+                        <textarea
+                          value={currentReviewMsg.message}
+                          onChange={(e) => {
+                            const newMsg = e.target.value;
+                            const msgId = currentReviewMsg.id;
+                            setMessages(prev => prev.map(m => m.id === msgId ? { ...m, message: newMsg } : m));
+                          }}
+                          onBlur={async () => {
+                            await supabase.from("drip_messages").update({ message: currentReviewMsg.message, updated_at: new Date().toISOString() } as any).eq("id", currentReviewMsg.id);
+                            toast.success("Body saved");
+                          }}
+                          className="w-full text-sm text-foreground whitespace-pre-wrap leading-relaxed bg-transparent border-none outline-none resize-none min-h-[80px] focus:ring-1 focus:ring-primary/40 rounded p-1 -m-1 hover:bg-muted/50 transition-colors"
+                          rows={Math.max(3, currentReviewMsg.message.split('\n').length + 1)}
+                        />
+                        <p className="text-[9px] text-muted-foreground/60 mt-2 flex items-center gap-1">
+                          <Pencil className="w-2.5 h-2.5" /> Click any text above to edit directly — changes auto-save on blur
+                        </p>
                       </div>
 
                       {/* AI Customization */}
