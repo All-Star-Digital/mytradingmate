@@ -887,7 +887,6 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
               { key: 'reminders', label: '⏰ Reminders', desc: 'DCA contributions & goal reminders', value: emailReminders, setter: setEmailReminders, from: 'alerts@' },
               { key: 'weekly', label: '📈 Weekly Summary', desc: 'Your weekly streak & goal progress report', value: emailWeeklySummary, setter: setEmailWeeklySummary, from: 'alerts@' },
               { key: 'support', label: '💬 Support Replies', desc: 'Responses to your contact submissions', value: emailSupportReplies, setter: setEmailSupportReplies, from: 'support@' },
-              { key: 'welcome', label: '🎉 Welcome Email', desc: 'Onboarding email when you sign up', value: emailWelcome, setter: setEmailWelcome, from: 'hello@' },
               { key: 'drip', label: '🚀 Trial Tips', desc: 'Helpful tips during your trial period', value: emailDripCampaign, setter: setEmailDripCampaign, from: 'hello@' },
             ].map(item => (
               <button
