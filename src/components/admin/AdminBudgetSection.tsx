@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format, addDays, addWeeks, addMonths, addQuarters, addYears, differenceInDays, isPast, isToday } from "date-fns";
+import type { SubscriptionTier } from "@/lib/tierConfig";
+import BudgetIncomeAnalytics from "./BudgetIncomeAnalytics";
 
 interface Expense {
   id: string;
@@ -80,12 +82,27 @@ function advanceDate(dateStr: string, frequency: string): string {
   }
 }
 
-const AdminBudgetSection: React.FC = () => {
+interface AdminBudgetProps {
+  users?: Array<{
+    id: string;
+    email: string;
+    subscriptionTier: SubscriptionTier;
+    billingCycle: string;
+    subscriptionStartedAt: string | null;
+    subscriptionExpiresAt: string | null;
+    isPremium: boolean;
+    created_at?: string;
+  }>;
+}
+
+const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const { user } = useAuth();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [incomes, setIncomes] = useState<Income[]>([]);
   const [paypalBalance, setPaypalBalance] = useState<PayPalBalance | null>(null);
+  const [referralCodes, setReferralCodes] = useState<any[]>([]);
+  const [referralSignups, setReferralSignups] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Form states
@@ -120,16 +137,20 @@ const AdminBudgetSection: React.FC = () => {
 
   const fetchAll = async () => {
     setLoading(true);
-    const [expRes, payRes, incRes, balRes] = await Promise.all([
+    const [expRes, payRes, incRes, balRes, codesRes, signupsRes] = await Promise.all([
       supabase.from("admin_expenses").select("*").order("next_payment_date", { ascending: true }),
       supabase.from("admin_payments").select("*").order("paid_at", { ascending: false }).limit(50),
       supabase.from("admin_income").select("*").order("received_at", { ascending: false }).limit(50),
       supabase.from("admin_paypal_balance").select("*").order("updated_at", { ascending: false }).limit(1),
+      supabase.from("referral_codes").select("*"),
+      supabase.from("referral_signups").select("*"),
     ]);
     if (expRes.data) setExpenses(expRes.data as Expense[]);
     if (payRes.data) setPayments(payRes.data as Payment[]);
     if (incRes.data) setIncomes(incRes.data as Income[]);
     if (balRes.data && balRes.data.length > 0) setPaypalBalance(balRes.data[0] as PayPalBalance);
+    if (codesRes.data) setReferralCodes(codesRes.data);
+    if (signupsRes.data) setReferralSignups(signupsRes.data);
     setLoading(false);
   };
 
@@ -665,6 +686,15 @@ const AdminBudgetSection: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* ─── Subscription Income Analytics ─── */}
+      {users.length > 0 && (
+        <BudgetIncomeAnalytics
+          users={users}
+          referralCodes={referralCodes}
+          referralSignups={referralSignups}
+        />
+      )}
     </div>
   );
 };
