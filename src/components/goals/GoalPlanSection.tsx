@@ -9,9 +9,9 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CalendarIcon, Check, CheckCheck, ChevronDown, ChevronRight, FolderPlus, Lock, Pencil, Plus, Save, Trash2, X, ArrowDown, Sparkles } from "lucide-react";
+import { CalendarIcon, Check, CheckCheck, ChevronDown, ChevronRight, FolderPlus, Lock, Pencil, Plus, Save, Trash2, X, ArrowDown, Sparkles, RotateCcw } from "lucide-react";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
-import { format, addMonths, addYears } from "date-fns";
+import { format, addMonths, addYears, addDays, startOfDay, differenceInDays, isToday } from "date-fns";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -199,6 +199,59 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
     };
     load();
   }, [userId]);
+
+  // Auto-reset recurring daily goals at start of each new day
+  useEffect(() => {
+    if (!loaded || !userId) return;
+    const autoReset = async () => {
+      const today = startOfDay(new Date());
+      const todayStr = format(today, "yyyy-MM-dd");
+      const dayOfWeek = today.getDay();
+
+      const recurringDailyItems = items.filter(
+        i => i.periodType === "daily" && i.recurrenceType && i.recurrenceType !== "none" && i.completed
+      );
+
+      const toReset: PlanItem[] = [];
+      for (const item of recurringDailyItems) {
+        if (!item.completedAt) continue;
+        const completedDate = format(startOfDay(new Date(item.completedAt)), "yyyy-MM-dd");
+        if (completedDate === todayStr) continue; // completed today, don't reset
+
+        // Check if goal is active today based on recurrence
+        let activeToday = false;
+        if (item.recurrenceType === "daily") {
+          activeToday = true;
+        } else if (item.recurrenceType === "specific_days") {
+          activeToday = (item.recurrenceDays || []).includes(dayOfWeek);
+        } else if (item.recurrenceType === "interval") {
+          const start = item.recurrenceStartDate ? startOfDay(new Date(item.recurrenceStartDate + "T00:00:00")) : today;
+          const daysSince = differenceInDays(today, start);
+          activeToday = daysSince >= 0 && daysSince % (item.recurrenceInterval || 2) === 0;
+        }
+
+        if (activeToday) {
+          toReset.push(item);
+        }
+      }
+
+      if (toReset.length > 0) {
+        setItems(prev => prev.map(item => {
+          const shouldReset = toReset.find(r => r.id === item.id);
+          if (!shouldReset) return item;
+          const updated = { ...item, completed: false, completedAt: undefined };
+          // Fire and forget DB update
+          supabase.from("goal_plan_items" as any)
+            .update({ completed: false, completed_at: null, updated_at: new Date().toISOString() } as any)
+            .eq("id", item.id)
+            .then(() => {});
+          return updated;
+        }));
+        toast.info(`🔄 ${toReset.length} recurring goal${toReset.length > 1 ? "s" : ""} reset for today`);
+      }
+    };
+    autoReset();
+  }, [loaded, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveStartDate = async (date: Date | null) => {
     setStartDate(date);
@@ -1085,6 +1138,84 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
             {/* Daily Goals */}
             <div className="pt-2 border-t border-emerald-500/10">
               {renderSection(`daily-${selectedYear}`, "⚡", "Daily Goals", "daily", "One step right now")}
+
+              {/* Weekly Calendar View for Recurring Daily Goals */}
+              {expandedSections.has(`daily-${selectedYear}`) && (() => {
+                const dailyItems = items.filter(i => i.yearNumber === selectedYear && i.periodType === "daily" && i.recurrenceType && i.recurrenceType !== "none");
+                if (dailyItems.length === 0) return null;
+
+                const today = startOfDay(new Date());
+                const weekStart = today;
+                const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+
+                const getGoalsForDay = (date: Date) => {
+                  const dayOfWeek = date.getDay();
+                  return dailyItems.filter(item => {
+                    if (item.recurrenceType === "daily") return true;
+                    if (item.recurrenceType === "specific_days") return (item.recurrenceDays || []).includes(dayOfWeek);
+                    if (item.recurrenceType === "interval") {
+                      const start = item.recurrenceStartDate ? startOfDay(new Date(item.recurrenceStartDate + "T00:00:00")) : today;
+                      const daysSince = differenceInDays(date, start);
+                      return daysSince >= 0 && daysSince % (item.recurrenceInterval || 2) === 0;
+                    }
+                    return false;
+                  });
+                };
+
+                return (
+                  <div className="ml-6 mt-4 rounded-lg border border-rose-500/20 bg-rose-500/5 p-4 space-y-3">
+                    <p className="text-xs font-semibold text-rose-400 flex items-center gap-1.5">
+                      📅 7-Day Recurring Goals Calendar
+                      <span className="text-muted-foreground font-normal ml-1">
+                        ({format(weekStart, "MMM d")} – {format(addDays(weekStart, 6), "MMM d")})
+                      </span>
+                    </p>
+                    <div className="grid grid-cols-7 gap-1">
+                      {weekDays.map((day, i) => {
+                        const goals = getGoalsForDay(day);
+                        const isTodayDay = isToday(day);
+                        return (
+                          <div
+                            key={i}
+                            className={cn(
+                              "rounded-lg border p-2 min-h-[80px] transition-all",
+                              isTodayDay ? "border-rose-500/50 bg-rose-500/10" : "border-border bg-muted/30"
+                            )}
+                          >
+                            <p className={cn(
+                              "text-[10px] font-bold text-center mb-1",
+                              isTodayDay ? "text-rose-400" : "text-muted-foreground"
+                            )}>
+                              {format(day, "EEE")}
+                              <br />
+                              <span className="text-[9px] font-normal">{format(day, "d")}</span>
+                            </p>
+                            <div className="space-y-0.5">
+                              {goals.map(goal => (
+                                <div
+                                  key={goal.id}
+                                  className={cn(
+                                    "text-[8px] px-1 py-0.5 rounded truncate",
+                                    goal.completed && isTodayDay
+                                      ? "bg-emerald-500/20 text-emerald-400 line-through"
+                                      : "bg-rose-500/10 text-rose-300"
+                                  )}
+                                  title={goal.title}
+                                >
+                                  {goal.title}
+                                </div>
+                              ))}
+                              {goals.length === 0 && (
+                                <p className="text-[8px] text-muted-foreground/50 text-center">—</p>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
