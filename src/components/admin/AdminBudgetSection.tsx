@@ -11,6 +11,9 @@ import { cn } from "@/lib/utils";
 import { format, addDays, addWeeks, addMonths, addQuarters, addYears, differenceInDays, isPast, isToday } from "date-fns";
 import type { SubscriptionTier } from "@/lib/tierConfig";
 import BudgetIncomeAnalytics from "./BudgetIncomeAnalytics";
+import DevExpensesSection from "./DevExpensesSection";
+import { useWidgetOrder } from "@/hooks/useWidgetOrder";
+import { ReorderToggle, WidgetReorderControls } from "@/components/WidgetReorderControls";
 
 interface Expense {
   id: string;
@@ -104,6 +107,9 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const [referralCodes, setReferralCodes] = useState<any[]>([]);
   const [referralSignups, setReferralSignups] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const BUDGET_SECTIONS = ['alerts', 'summary', 'actions-forms', 'donut-expenses', 'dev-expenses', 'income-payments', 'income-analytics'];
+  const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-budget-order', BUDGET_SECTIONS);
 
   // Form states
   const [showExpenseForm, setShowExpenseForm] = useState(false);
@@ -297,404 +303,429 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
 
   if (loading) return <div className="text-center py-8 text-muted-foreground">Loading budget…</div>;
 
+  const renderBudgetSection = (sectionId: string) => {
+    switch (sectionId) {
+      case 'alerts':
+        return upcomingAlerts.length > 0 ? (
+          <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 space-y-2">
+            <h3 className="text-sm font-bold text-yellow-400 flex items-center gap-2">
+              <Bell className="w-4 h-4" /> Upcoming Payments (Next 7 Days)
+            </h3>
+            {upcomingAlerts.map(a => (
+              <div key={a.id} className="flex items-center justify-between text-sm">
+                <span className="text-foreground">
+                  {a.icon} {a.name}
+                  {a.daysUntil <= 0 ? (
+                    <span className="ml-2 text-xs text-red-400 font-bold animate-pulse">⚠ OVERDUE</span>
+                  ) : a.daysUntil <= 1 ? (
+                    <span className="ml-2 text-xs text-yellow-400 font-bold">Due tomorrow</span>
+                  ) : (
+                    <span className="ml-2 text-xs text-muted-foreground">in {a.daysUntil} days</span>
+                  )}
+                </span>
+                <span className="font-mono text-foreground">${a.amount.toFixed(2)}</span>
+              </div>
+            ))}
+          </div>
+        ) : null;
+
+      case 'summary':
+        return (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-card border border-border rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-1">
+                <Wallet className="w-4 h-4 text-blue-400" />
+                <span className="text-xs text-muted-foreground">PayPal Balance</span>
+              </div>
+              {editingBalance ? (
+                <div className="flex items-center gap-2">
+                  <input type="number" value={balanceInput} onChange={e => setBalanceInput(e.target.value)}
+                    className="w-full text-lg font-bold bg-muted border border-border rounded px-2 py-1 text-foreground" autoFocus />
+                  <button onClick={handleUpdateBalance} className="text-profit"><Check className="w-4 h-4" /></button>
+                  <button onClick={() => setEditingBalance(false)} className="text-muted-foreground"><X className="w-4 h-4" /></button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <p className="text-2xl font-bold text-foreground font-mono">
+                    ${paypalBalance ? paypalBalance.balance.toFixed(2) : "0.00"}
+                  </p>
+                  <button onClick={() => { setBalanceInput(String(paypalBalance?.balance || 0)); setEditingBalance(true); }}
+                    className="text-muted-foreground hover:text-foreground"><Edit2 className="w-3.5 h-3.5" /></button>
+                </div>
+              )}
+              {paypalBalance && (
+                <p className="text-[10px] text-muted-foreground mt-1">
+                  Updated {format(new Date(paypalBalance.updated_at), "dd MMM yyyy HH:mm")}
+                </p>
+              )}
+            </div>
+            <div className="bg-card border border-border rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-1">
+                <TrendingDown className="w-4 h-4 text-red-400" />
+                <span className="text-xs text-muted-foreground">Monthly Expenses</span>
+              </div>
+              <p className="text-2xl font-bold text-foreground font-mono">${totalMonthlyExpenses.toFixed(2)}</p>
+              <p className="text-[10px] text-muted-foreground mt-1">{expenses.filter(e => e.is_recurring).length} recurring items</p>
+            </div>
+            <div className="bg-card border border-border rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-1">
+                <TrendingUp className="w-4 h-4 text-profit" />
+                <span className="text-xs text-muted-foreground">Total Income</span>
+              </div>
+              <p className="text-2xl font-bold text-foreground font-mono">${totalIncome.toFixed(2)}</p>
+              <p className="text-[10px] text-muted-foreground mt-1">{incomes.length} entries</p>
+            </div>
+            <div className="bg-card border border-border rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-1">
+                <CreditCard className="w-4 h-4 text-primary" />
+                <span className="text-xs text-muted-foreground">Total Paid Out</span>
+              </div>
+              <p className="text-2xl font-bold text-foreground font-mono">${totalPayments.toFixed(2)}</p>
+              <p className="text-[10px] text-muted-foreground mt-1">{payments.length} payments</p>
+            </div>
+          </div>
+        );
+
+      case 'actions-forms':
+        return (
+          <div className="space-y-4">
+            {/* Action Buttons */}
+            <div className="flex flex-wrap gap-2">
+              <button onClick={() => { resetExpenseForm(); setShowExpenseForm(true); }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+                <Plus className="w-4 h-4" /> Add Expense
+              </button>
+              <button onClick={() => setShowIncomeForm(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition-colors">
+                <Plus className="w-4 h-4" /> Record Income
+              </button>
+              <button onClick={() => setShowOneOffForm(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 transition-colors">
+                <CreditCard className="w-4 h-4" /> One-Off Payment
+              </button>
+            </div>
+
+            {/* Expense Form */}
+            {showExpenseForm && (
+              <div className="bg-card border border-border rounded-xl p-4 space-y-3 animate-fade-in">
+                <h3 className="text-sm font-bold text-foreground">{editingExpense ? "Edit Expense" : "Add Recurring Expense"}</h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <div>
+                    <label className="text-xs text-muted-foreground">Name</label>
+                    <input value={expName} onChange={e => setExpName(e.target.value)} placeholder="e.g. Supabase"
+                      className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Amount ($)</label>
+                    <input type="number" value={expAmount} onChange={e => setExpAmount(e.target.value)} placeholder="25.00"
+                      className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Category</label>
+                    <select value={expCategory} onChange={e => setExpCategory(e.target.value)}
+                      className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
+                      {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Frequency</label>
+                    <select value={expFrequency} onChange={e => setExpFrequency(e.target.value)}
+                      className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
+                      {FREQUENCIES.map(f => <option key={f} value={f}>{f.charAt(0).toUpperCase() + f.slice(1)}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Next Payment Date</label>
+                    <input type="date" value={expDate} onChange={e => setExpDate(e.target.value)}
+                      className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Icon</label>
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {ICONS.map(i => (
+                        <button key={i} onClick={() => setExpIcon(i)}
+                          className={cn("w-8 h-8 rounded-lg text-lg flex items-center justify-center border transition-colors",
+                            expIcon === i ? "border-primary bg-primary/10" : "border-border hover:border-primary/40")}>
+                          {i}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="col-span-2">
+                    <label className="text-xs text-muted-foreground">Notes</label>
+                    <input value={expNotes} onChange={e => setExpNotes(e.target.value)} placeholder="Optional notes"
+                      className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
+                    <input type="checkbox" checked={expIsRecurring} onChange={e => setExpIsRecurring(e.target.checked)}
+                      className="accent-primary" /> Recurring
+                  </label>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={handleSaveExpense}
+                    className="px-4 py-2 rounded-lg text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium">
+                    {editingExpense ? "Update" : "Add Expense"}
+                  </button>
+                  <button onClick={resetExpenseForm}
+                    className="px-4 py-2 rounded-lg text-sm bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Income Form */}
+            {showIncomeForm && (
+              <div className="bg-card border border-border rounded-xl p-4 space-y-3 animate-fade-in">
+                <h3 className="text-sm font-bold text-foreground">Record Income</h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <div>
+                    <label className="text-xs text-muted-foreground">Source</label>
+                    <select value={incSource} onChange={e => setIncSource(e.target.value)}
+                      className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
+                      <option>Subscription</option><option>Bronze</option><option>Silver</option>
+                      <option>Gold</option><option>Platinum</option><option>Referral</option><option>Other</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Amount ($)</label>
+                    <input type="number" value={incAmount} onChange={e => setIncAmount(e.target.value)} placeholder="9.99"
+                      className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Description</label>
+                    <input value={incDesc} onChange={e => setIncDesc(e.target.value)} placeholder="User upgrade"
+                      className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Date</label>
+                    <input type="date" value={incDate} onChange={e => setIncDate(e.target.value)}
+                      className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={handleAddIncome}
+                    className="px-4 py-2 rounded-lg text-sm bg-emerald-600 text-white hover:bg-emerald-700 transition-colors font-medium">
+                    Record Income
+                  </button>
+                  <button onClick={() => setShowIncomeForm(false)}
+                    className="px-4 py-2 rounded-lg text-sm bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* One-Off Payment Form */}
+            {showOneOffForm && (
+              <div className="bg-card border border-border rounded-xl p-4 space-y-3 animate-fade-in">
+                <h3 className="text-sm font-bold text-foreground">One-Off Payment</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs text-muted-foreground">Description</label>
+                    <input value={oneOffDesc} onChange={e => setOneOffDesc(e.target.value)} placeholder="e.g. New domain"
+                      className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Amount ($)</label>
+                    <input type="number" value={oneOffAmount} onChange={e => setOneOffAmount(e.target.value)} placeholder="50.00"
+                      className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={handleOneOffPayment}
+                    className="px-4 py-2 rounded-lg text-sm bg-amber-600 text-white hover:bg-amber-700 transition-colors font-medium">
+                    Pay Now
+                  </button>
+                  <button onClick={() => setShowOneOffForm(false)}
+                    className="px-4 py-2 rounded-lg text-sm bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+
+      case 'donut-expenses':
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Donut Chart */}
+            <div className="bg-card border border-border rounded-xl p-4">
+              <h3 className="text-sm font-bold text-foreground mb-3">Recurring Expenses by Category</h3>
+              {donutData.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-8">No recurring expenses yet</p>
+              ) : (
+                <>
+                  <ResponsiveContainer width="100%" height={220}>
+                    <PieChart>
+                      <Pie data={donutData} cx="50%" cy="50%" innerRadius={55} outerRadius={90}
+                        dataKey="value" paddingAngle={2} stroke="none">
+                        {donutData.map((_, i) => (
+                          <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(v: number) => `$${v.toFixed(2)}/mo`}
+                        contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, color: "hsl(var(--foreground))", fontSize: 12 }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="grid grid-cols-2 gap-1 mt-2">
+                    {donutData.map((d, i) => (
+                      <div key={d.name} className="flex items-center gap-2 text-xs">
+                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: DONUT_COLORS[i % DONUT_COLORS.length] }} />
+                        <span className="text-muted-foreground truncate">{d.name}</span>
+                        <span className="ml-auto font-mono text-foreground">${d.value.toFixed(2)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Expenses List */}
+            <div className="bg-card border border-border rounded-xl p-4 space-y-2">
+              <h3 className="text-sm font-bold text-foreground mb-3">All Expenses</h3>
+              {expenses.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-8">No expenses added</p>
+              ) : (
+                <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
+                  {expenses.map(e => {
+                    const daysUntil = differenceInDays(new Date(e.next_payment_date), new Date());
+                    const overdue = daysUntil < 0;
+                    return (
+                      <div key={e.id} className={cn(
+                        "flex items-center gap-3 p-3 rounded-lg border transition-colors",
+                        overdue ? "border-red-500/40 bg-red-500/5" : "border-border hover:border-primary/30"
+                      )}>
+                        <span className="text-xl">{e.icon}</span>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-foreground truncate">{e.name}</p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {e.is_recurring ? e.frequency : "One-off"} · {e.category}
+                            {e.is_recurring && (
+                              <> · Due {format(new Date(e.next_payment_date), "dd MMM yyyy")}
+                                {overdue && <span className="text-red-400 font-bold ml-1">OVERDUE</span>}
+                              </>
+                            )}
+                          </p>
+                        </div>
+                        <span className="font-mono text-sm font-bold text-foreground">${e.amount.toFixed(2)}</span>
+                        <div className="flex items-center gap-1">
+                          {e.is_recurring && (
+                            <button onClick={() => handleConfirmPaid(e)} title="Confirm Paid"
+                              className="p-1.5 rounded-lg hover:bg-profit/20 text-profit transition-colors">
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          <button onClick={() => startEditExpense(e)} title="Edit"
+                            className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button onClick={() => handleDeleteExpense(e.id)} title="Delete"
+                            className="p-1.5 rounded-lg hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition-colors">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+
+      case 'dev-expenses':
+        return <DevExpensesSection />;
+
+      case 'income-payments':
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Income History */}
+            <div className="bg-card border border-border rounded-xl p-4">
+              <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-profit" /> Recent Income
+              </h3>
+              {incomes.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">No income recorded</p>
+              ) : (
+                <div className="space-y-2 max-h-[250px] overflow-y-auto">
+                  {incomes.slice(0, 20).map(inc => (
+                    <div key={inc.id} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-muted/30">
+                      <div>
+                        <span className="text-foreground font-medium">{inc.source}</span>
+                        {inc.description && <span className="text-muted-foreground ml-2">— {inc.description}</span>}
+                      </div>
+                      <div className="text-right">
+                        <span className="font-mono text-profit font-bold">+${inc.amount.toFixed(2)}</span>
+                        <p className="text-[10px] text-muted-foreground">{format(new Date(inc.received_at), "dd MMM yyyy")}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Payment History */}
+            <div className="bg-card border border-border rounded-xl p-4">
+              <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
+                <CreditCard className="w-4 h-4 text-primary" /> Payment History
+              </h3>
+              {payments.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">No payments yet</p>
+              ) : (
+                <div className="space-y-2 max-h-[250px] overflow-y-auto">
+                  {payments.slice(0, 20).map(p => (
+                    <div key={p.id} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-muted/30">
+                      <div>
+                        <span className="text-foreground font-medium">{p.description}</span>
+                        <span className={cn("ml-2 text-[10px] px-1.5 py-0.5 rounded-full",
+                          p.payment_type === "one-off" ? "bg-amber-500/20 text-amber-400" : "bg-primary/20 text-primary"
+                        )}>
+                          {p.payment_type}
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="font-mono text-red-400 font-bold">-${p.amount.toFixed(2)}</span>
+                        <p className="text-[10px] text-muted-foreground">{format(new Date(p.paid_at), "dd MMM yyyy")}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+
+      case 'income-analytics':
+        return users.length > 0 ? (
+          <BudgetIncomeAnalytics users={users} referralCodes={referralCodes} referralSignups={referralSignups} />
+        ) : null;
+
+      default:
+        return null;
+    }
+  };
+
   return (
     <div className="space-y-6">
-      {/* ─── Upcoming Payment Alerts ─── */}
-      {upcomingAlerts.length > 0 && (
-        <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 space-y-2">
-          <h3 className="text-sm font-bold text-yellow-400 flex items-center gap-2">
-            <Bell className="w-4 h-4" /> Upcoming Payments (Next 7 Days)
-          </h3>
-          {upcomingAlerts.map(a => (
-            <div key={a.id} className="flex items-center justify-between text-sm">
-              <span className="text-foreground">
-                {a.icon} {a.name}
-                {a.daysUntil <= 0 ? (
-                  <span className="ml-2 text-xs text-red-400 font-bold animate-pulse">⚠ OVERDUE</span>
-                ) : a.daysUntil <= 1 ? (
-                  <span className="ml-2 text-xs text-yellow-400 font-bold">Due tomorrow</span>
-                ) : (
-                  <span className="ml-2 text-xs text-muted-foreground">in {a.daysUntil} days</span>
-                )}
-              </span>
-              <span className="font-mono text-foreground">${a.amount.toFixed(2)}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* ─── Summary Cards ─── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-card border border-border rounded-xl p-4">
-          <div className="flex items-center gap-2 mb-1">
-            <Wallet className="w-4 h-4 text-blue-400" />
-            <span className="text-xs text-muted-foreground">PayPal Balance</span>
-          </div>
-          {editingBalance ? (
-            <div className="flex items-center gap-2">
-              <input type="number" value={balanceInput} onChange={e => setBalanceInput(e.target.value)}
-                className="w-full text-lg font-bold bg-muted border border-border rounded px-2 py-1 text-foreground" autoFocus />
-              <button onClick={handleUpdateBalance} className="text-profit"><Check className="w-4 h-4" /></button>
-              <button onClick={() => setEditingBalance(false)} className="text-muted-foreground"><X className="w-4 h-4" /></button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <p className="text-2xl font-bold text-foreground font-mono">
-                ${paypalBalance ? paypalBalance.balance.toFixed(2) : "0.00"}
-              </p>
-              <button onClick={() => { setBalanceInput(String(paypalBalance?.balance || 0)); setEditingBalance(true); }}
-                className="text-muted-foreground hover:text-foreground"><Edit2 className="w-3.5 h-3.5" /></button>
-            </div>
-          )}
-          {paypalBalance && (
-            <p className="text-[10px] text-muted-foreground mt-1">
-              Updated {format(new Date(paypalBalance.updated_at), "dd MMM yyyy HH:mm")}
-            </p>
-          )}
-        </div>
-
-        <div className="bg-card border border-border rounded-xl p-4">
-          <div className="flex items-center gap-2 mb-1">
-            <TrendingDown className="w-4 h-4 text-red-400" />
-            <span className="text-xs text-muted-foreground">Monthly Expenses</span>
-          </div>
-          <p className="text-2xl font-bold text-foreground font-mono">${totalMonthlyExpenses.toFixed(2)}</p>
-          <p className="text-[10px] text-muted-foreground mt-1">{expenses.filter(e => e.is_recurring).length} recurring items</p>
-        </div>
-
-        <div className="bg-card border border-border rounded-xl p-4">
-          <div className="flex items-center gap-2 mb-1">
-            <TrendingUp className="w-4 h-4 text-profit" />
-            <span className="text-xs text-muted-foreground">Total Income</span>
-          </div>
-          <p className="text-2xl font-bold text-foreground font-mono">${totalIncome.toFixed(2)}</p>
-          <p className="text-[10px] text-muted-foreground mt-1">{incomes.length} entries</p>
-        </div>
-
-        <div className="bg-card border border-border rounded-xl p-4">
-          <div className="flex items-center gap-2 mb-1">
-            <CreditCard className="w-4 h-4 text-primary" />
-            <span className="text-xs text-muted-foreground">Total Paid Out</span>
-          </div>
-          <p className="text-2xl font-bold text-foreground font-mono">${totalPayments.toFixed(2)}</p>
-          <p className="text-[10px] text-muted-foreground mt-1">{payments.length} payments</p>
-        </div>
+      <div className="flex justify-end">
+        <ReorderToggle isReordering={isReordering} onToggle={() => setIsReordering(!isReordering)} onReset={resetOrder} />
       </div>
-
-      {/* ─── Action Buttons ─── */}
-      <div className="flex flex-wrap gap-2">
-        <button onClick={() => { resetExpenseForm(); setShowExpenseForm(true); }}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
-          <Plus className="w-4 h-4" /> Add Expense
-        </button>
-        <button onClick={() => setShowIncomeForm(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition-colors">
-          <Plus className="w-4 h-4" /> Record Income
-        </button>
-        <button onClick={() => setShowOneOffForm(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 transition-colors">
-          <CreditCard className="w-4 h-4" /> One-Off Payment
-        </button>
-      </div>
-
-      {/* ─── Expense Form ─── */}
-      {showExpenseForm && (
-        <div className="bg-card border border-border rounded-xl p-4 space-y-3 animate-fade-in">
-          <h3 className="text-sm font-bold text-foreground">{editingExpense ? "Edit Expense" : "Add Recurring Expense"}</h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div>
-              <label className="text-xs text-muted-foreground">Name</label>
-              <input value={expName} onChange={e => setExpName(e.target.value)} placeholder="e.g. Supabase"
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground">Amount ($)</label>
-              <input type="number" value={expAmount} onChange={e => setExpAmount(e.target.value)} placeholder="25.00"
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground">Category</label>
-              <select value={expCategory} onChange={e => setExpCategory(e.target.value)}
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
-                {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground">Frequency</label>
-              <select value={expFrequency} onChange={e => setExpFrequency(e.target.value)}
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
-                {FREQUENCIES.map(f => <option key={f} value={f}>{f.charAt(0).toUpperCase() + f.slice(1)}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground">Next Payment Date</label>
-              <input type="date" value={expDate} onChange={e => setExpDate(e.target.value)}
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground">Icon</label>
-              <div className="flex flex-wrap gap-1 mt-1">
-                {ICONS.map(i => (
-                  <button key={i} onClick={() => setExpIcon(i)}
-                    className={cn("w-8 h-8 rounded-lg text-lg flex items-center justify-center border transition-colors",
-                      expIcon === i ? "border-primary bg-primary/10" : "border-border hover:border-primary/40")}>
-                    {i}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="col-span-2">
-              <label className="text-xs text-muted-foreground">Notes</label>
-              <input value={expNotes} onChange={e => setExpNotes(e.target.value)} placeholder="Optional notes"
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
-            </div>
+      {order.map((sectionId, idx) => {
+        const content = renderBudgetSection(sectionId);
+        if (!content) return null;
+        return (
+          <div key={sectionId} className="flex items-start">
+            {isReordering && (
+              <WidgetReorderControls id={sectionId} isFirst={idx === 0} isLast={idx === order.length - 1} onMoveUp={moveUp} onMoveDown={moveDown} />
+            )}
+            <div className="flex-1">{content}</div>
           </div>
-          <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
-              <input type="checkbox" checked={expIsRecurring} onChange={e => setExpIsRecurring(e.target.checked)}
-                className="accent-primary" /> Recurring
-            </label>
-          </div>
-          <div className="flex gap-2">
-            <button onClick={handleSaveExpense}
-              className="px-4 py-2 rounded-lg text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium">
-              {editingExpense ? "Update" : "Add Expense"}
-            </button>
-            <button onClick={resetExpenseForm}
-              className="px-4 py-2 rounded-lg text-sm bg-muted text-muted-foreground hover:text-foreground transition-colors">
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ─── Income Form ─── */}
-      {showIncomeForm && (
-        <div className="bg-card border border-border rounded-xl p-4 space-y-3 animate-fade-in">
-          <h3 className="text-sm font-bold text-foreground">Record Income</h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div>
-              <label className="text-xs text-muted-foreground">Source</label>
-              <select value={incSource} onChange={e => setIncSource(e.target.value)}
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
-                <option>Subscription</option>
-                <option>Bronze</option>
-                <option>Silver</option>
-                <option>Gold</option>
-                <option>Platinum</option>
-                <option>Referral</option>
-                <option>Other</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground">Amount ($)</label>
-              <input type="number" value={incAmount} onChange={e => setIncAmount(e.target.value)} placeholder="9.99"
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground">Description</label>
-              <input value={incDesc} onChange={e => setIncDesc(e.target.value)} placeholder="User upgrade"
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground">Date</label>
-              <input type="date" value={incDate} onChange={e => setIncDate(e.target.value)}
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <button onClick={handleAddIncome}
-              className="px-4 py-2 rounded-lg text-sm bg-emerald-600 text-white hover:bg-emerald-700 transition-colors font-medium">
-              Record Income
-            </button>
-            <button onClick={() => setShowIncomeForm(false)}
-              className="px-4 py-2 rounded-lg text-sm bg-muted text-muted-foreground hover:text-foreground transition-colors">
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ─── One-Off Payment Form ─── */}
-      {showOneOffForm && (
-        <div className="bg-card border border-border rounded-xl p-4 space-y-3 animate-fade-in">
-          <h3 className="text-sm font-bold text-foreground">One-Off Payment</h3>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs text-muted-foreground">Description</label>
-              <input value={oneOffDesc} onChange={e => setOneOffDesc(e.target.value)} placeholder="e.g. New domain"
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground">Amount ($)</label>
-              <input type="number" value={oneOffAmount} onChange={e => setOneOffAmount(e.target.value)} placeholder="50.00"
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <button onClick={handleOneOffPayment}
-              className="px-4 py-2 rounded-lg text-sm bg-amber-600 text-white hover:bg-amber-700 transition-colors font-medium">
-              Pay Now
-            </button>
-            <button onClick={() => setShowOneOffForm(false)}
-              className="px-4 py-2 rounded-lg text-sm bg-muted text-muted-foreground hover:text-foreground transition-colors">
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ─── Donut Chart + Expenses List Side by Side ─── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Donut Chart */}
-        <div className="bg-card border border-border rounded-xl p-4">
-          <h3 className="text-sm font-bold text-foreground mb-3">Recurring Expenses by Category</h3>
-          {donutData.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">No recurring expenses yet</p>
-          ) : (
-            <>
-              <ResponsiveContainer width="100%" height={220}>
-                <PieChart>
-                  <Pie data={donutData} cx="50%" cy="50%" innerRadius={55} outerRadius={90}
-                    dataKey="value" paddingAngle={2} stroke="none">
-                    {donutData.map((_, i) => (
-                      <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(v: number) => `$${v.toFixed(2)}/mo`}
-                    contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, color: "hsl(var(--foreground))", fontSize: 12 }} />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="grid grid-cols-2 gap-1 mt-2">
-                {donutData.map((d, i) => (
-                  <div key={d.name} className="flex items-center gap-2 text-xs">
-                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: DONUT_COLORS[i % DONUT_COLORS.length] }} />
-                    <span className="text-muted-foreground truncate">{d.name}</span>
-                    <span className="ml-auto font-mono text-foreground">${d.value.toFixed(2)}</span>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Expenses List */}
-        <div className="bg-card border border-border rounded-xl p-4 space-y-2">
-          <h3 className="text-sm font-bold text-foreground mb-3">All Expenses</h3>
-          {expenses.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">No expenses added</p>
-          ) : (
-            <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
-              {expenses.map(e => {
-                const daysUntil = differenceInDays(new Date(e.next_payment_date), new Date());
-                const overdue = daysUntil < 0;
-                return (
-                  <div key={e.id} className={cn(
-                    "flex items-center gap-3 p-3 rounded-lg border transition-colors",
-                    overdue ? "border-red-500/40 bg-red-500/5" : "border-border hover:border-primary/30"
-                  )}>
-                    <span className="text-xl">{e.icon}</span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">{e.name}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {e.is_recurring ? e.frequency : "One-off"} · {e.category}
-                        {e.is_recurring && (
-                          <> · Due {format(new Date(e.next_payment_date), "dd MMM yyyy")}
-                            {overdue && <span className="text-red-400 font-bold ml-1">OVERDUE</span>}
-                          </>
-                        )}
-                      </p>
-                    </div>
-                    <span className="font-mono text-sm font-bold text-foreground">${e.amount.toFixed(2)}</span>
-                    <div className="flex items-center gap-1">
-                      {e.is_recurring && (
-                        <button onClick={() => handleConfirmPaid(e)} title="Confirm Paid"
-                          className="p-1.5 rounded-lg hover:bg-profit/20 text-profit transition-colors">
-                          <Check className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                      <button onClick={() => startEditExpense(e)} title="Edit"
-                        className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button onClick={() => handleDeleteExpense(e.id)} title="Delete"
-                        className="p-1.5 rounded-lg hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition-colors">
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ─── Recent Income & Payments ─── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Income History */}
-        <div className="bg-card border border-border rounded-xl p-4">
-          <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-profit" /> Recent Income
-          </h3>
-          {incomes.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">No income recorded</p>
-          ) : (
-            <div className="space-y-2 max-h-[250px] overflow-y-auto">
-              {incomes.slice(0, 20).map(inc => (
-                <div key={inc.id} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-muted/30">
-                  <div>
-                    <span className="text-foreground font-medium">{inc.source}</span>
-                    {inc.description && <span className="text-muted-foreground ml-2">— {inc.description}</span>}
-                  </div>
-                  <div className="text-right">
-                    <span className="font-mono text-profit font-bold">+${inc.amount.toFixed(2)}</span>
-                    <p className="text-[10px] text-muted-foreground">{format(new Date(inc.received_at), "dd MMM yyyy")}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Payment History */}
-        <div className="bg-card border border-border rounded-xl p-4">
-          <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
-            <CreditCard className="w-4 h-4 text-primary" /> Payment History
-          </h3>
-          {payments.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">No payments yet</p>
-          ) : (
-            <div className="space-y-2 max-h-[250px] overflow-y-auto">
-              {payments.slice(0, 20).map(p => (
-                <div key={p.id} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-muted/30">
-                  <div>
-                    <span className="text-foreground font-medium">{p.description}</span>
-                    <span className={cn("ml-2 text-[10px] px-1.5 py-0.5 rounded-full",
-                      p.payment_type === "one-off" ? "bg-amber-500/20 text-amber-400" : "bg-primary/20 text-primary"
-                    )}>
-                      {p.payment_type}
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span className="font-mono text-red-400 font-bold">-${p.amount.toFixed(2)}</span>
-                    <p className="text-[10px] text-muted-foreground">{format(new Date(p.paid_at), "dd MMM yyyy")}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ─── Subscription Income Analytics ─── */}
-      {users.length > 0 && (
-        <BudgetIncomeAnalytics
-          users={users}
-          referralCodes={referralCodes}
-          referralSignups={referralSignups}
-        />
-      )}
+        );
+      })}
     </div>
   );
 };

@@ -58,6 +58,81 @@ export type Database = {
           },
         ]
       }
+      admin_dev_categories: {
+        Row: {
+          created_at: string
+          created_by: string
+          icon: string
+          id: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          icon?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          icon?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      admin_dev_expenses: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          created_by: string
+          currency: string
+          expense_date: string
+          frequency: string
+          icon: string
+          id: string
+          is_recurring: boolean
+          name: string
+          notes: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by: string
+          currency?: string
+          expense_date?: string
+          frequency?: string
+          icon?: string
+          id?: string
+          is_recurring?: boolean
+          name?: string
+          notes?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by?: string
+          currency?: string
+          expense_date?: string
+          frequency?: string
+          icon?: string
+          id?: string
+          is_recurring?: boolean
+          name?: string
+          notes?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       admin_events: {
         Row: {
           category: string
