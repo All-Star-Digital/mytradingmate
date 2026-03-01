@@ -496,18 +496,50 @@ export default function DebtSnowballTab() {
           </CollapsibleSection>
         );
       }
-      case 'extra-payment':
+      case 'extra-payment': {
+        const totalMonthlyOngoing = totalMinPayments + extraPayment;
         return (
           <CollapsibleSection key={sectionId} id={sectionId}>
             <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-              <CardContent className="pt-5 pb-4">
-                <div className="flex items-center justify-between mb-3"><Label className="text-sm font-medium">Extra Monthly Payment</Label><span className="font-mono font-semibold text-primary">{formatCurrencyAmount(extraPayment)}</span></div>
+              <CardContent className="pt-5 pb-4 space-y-4">
+                <div className="flex items-center justify-between mb-1">
+                  <Label className="text-sm font-medium">Extra Monthly Payment</Label>
+                  <span className="font-mono font-semibold text-primary text-lg">{formatCurrencyAmount(extraPayment)}</span>
+                </div>
                 <Slider value={[extraPayment]} onValueChange={([v]) => setExtraPayment(v)} min={0} max={2000} step={25} className="w-full" />
                 <div className="flex justify-between mt-1"><span className="text-xs text-muted-foreground">$0</span><span className="text-xs text-muted-foreground">$2,000</span></div>
+
+                {/* Monthly ongoing summary */}
+                <div className="rounded-lg bg-primary/5 border border-primary/20 p-3 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <TrendingDown className="h-4 w-4 text-primary" />
+                    <span className="text-xs font-semibold text-foreground">Monthly Ongoing Payments</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Min Payments</p>
+                      <p className="font-mono font-semibold text-sm text-foreground">{formatCurrencyAmount(totalMinPayments)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Extra Added</p>
+                      <p className="font-mono font-semibold text-sm text-primary">+{formatCurrencyAmount(extraPayment)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Total /mo</p>
+                      <p className="font-mono font-bold text-sm text-profit">{formatCurrencyAmount(totalMonthlyOngoing)}</p>
+                    </div>
+                  </div>
+                  {extraPayment > 0 && (
+                    <p className="text-[10px] text-muted-foreground text-center mt-1">
+                      Now available: <span className="font-mono font-semibold text-primary">{formatCurrencyAmount(extraPayment)}</span> added to your monthly ongoing debt repayments
+                    </p>
+                  )}
+                </div>
               </CardContent>
             </Card>
           </CollapsibleSection>
         );
+      }
       case 'payoff-order':
         return (
           <CollapsibleSection key={sectionId} id={sectionId}>
