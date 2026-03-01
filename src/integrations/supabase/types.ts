@@ -1794,6 +1794,7 @@ export type Database = {
           full_name: string
           id: string
           is_converted: boolean
+          last_drip_day: number
           phone: string
           trial_end: string
           trial_start: string
@@ -1806,6 +1807,7 @@ export type Database = {
           full_name?: string
           id?: string
           is_converted?: boolean
+          last_drip_day?: number
           phone?: string
           trial_end?: string
           trial_start?: string
@@ -1818,6 +1820,7 @@ export type Database = {
           full_name?: string
           id?: string
           is_converted?: boolean
+          last_drip_day?: number
           phone?: string
           trial_end?: string
           trial_start?: string

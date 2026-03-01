@@ -15,3 +15,9 @@ project_id = "jddbkumapnorbxahqrch"
     verify_jwt = false
   [functions.paypal-checkout]
     verify_jwt = false
+  [functions.send-trial-drip]
+    verify_jwt = false
+  [functions.toggle-premium]
+    verify_jwt = false
+  [functions.send-streak-summary]
+    verify_jwt = false
