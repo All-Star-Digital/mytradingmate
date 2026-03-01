@@ -8,9 +8,12 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Link2, Copy, Trash2, Pencil, Users, DollarSign, Percent, Gift, ToggleLeft, ToggleRight, MessageSquare, MapPin, Globe, Building2, Phone } from 'lucide-react';
+import { Plus, Link2, Copy, Trash2, Pencil, Users, DollarSign, Percent, Gift, ToggleLeft, ToggleRight, MessageSquare, MapPin, Globe, Building2, Phone, Mail, CalendarIcon, ExternalLink, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 
 interface ReferralCode {
   id: string;
@@ -24,6 +27,7 @@ interface ReferralCode {
   is_active: boolean;
   max_uses: number | null;
   created_at: string;
+  starts_at: string | null;
   expires_at: string | null;
   company: string;
   phone: string;
@@ -67,6 +71,7 @@ export default function ReferralSection() {
   const [newNote, setNewNote] = useState('');
   const [newSource, setNewSource] = useState('');
   const [showAddSource, setShowAddSource] = useState(false);
+  const [expandedCard, setExpandedCard] = useState<string | null>(null);
 
   // Form state
   const [formCode, setFormCode] = useState('');
@@ -82,7 +87,8 @@ export default function ReferralSection() {
   const [formRewardValue, setFormRewardValue] = useState('10');
   const [formDuration, setFormDuration] = useState('12');
   const [formMaxUses, setFormMaxUses] = useState('');
-  const [formExpiresAt, setFormExpiresAt] = useState('');
+  const [formStartsAt, setFormStartsAt] = useState<Date | undefined>(new Date());
+  const [formExpiresAt, setFormExpiresAt] = useState<Date | undefined>(undefined);
   const [formNotes, setFormNotes] = useState('');
 
   const fetchData = useCallback(async () => {
@@ -113,7 +119,7 @@ export default function ReferralSection() {
     setFormCode(''); setFormName(''); setFormEmail(''); setFormCompany('');
     setFormPhone(''); setFormWebsite(''); setFormCountry(''); setFormState('');
     setFormHowFound(''); setFormRewardType('revenue_share'); setFormRewardValue('10');
-    setFormDuration('12'); setFormMaxUses(''); setFormExpiresAt(''); setFormNotes('');
+    setFormDuration('12'); setFormMaxUses(''); setFormStartsAt(new Date()); setFormExpiresAt(undefined); setFormNotes('');
     setEditId(null);
   };
 
@@ -134,7 +140,8 @@ export default function ReferralSection() {
       reward_value: parseFloat(formRewardValue) || 10,
       discount_duration_months: parseInt(formDuration) || 12,
       max_uses: formMaxUses ? parseInt(formMaxUses) : null,
-      expires_at: formExpiresAt || null,
+      starts_at: formStartsAt ? formStartsAt.toISOString() : new Date().toISOString(),
+      expires_at: formExpiresAt ? formExpiresAt.toISOString() : null,
       notes: formNotes,
     };
 
@@ -166,8 +173,31 @@ export default function ReferralSection() {
     setFormRewardValue(String(c.reward_value));
     setFormDuration(String(c.discount_duration_months));
     setFormMaxUses(c.max_uses ? String(c.max_uses) : '');
-    setFormExpiresAt(c.expires_at ? c.expires_at.slice(0, 10) : '');
+    setFormStartsAt(c.starts_at ? new Date(c.starts_at) : new Date());
+    setFormExpiresAt(c.expires_at ? new Date(c.expires_at) : undefined);
     setFormNotes(c.notes || '');
+    setCreateOpen(true);
+  };
+
+  const duplicateForCampaign = (c: ReferralCode) => {
+    // Pre-fill form with same referrer details but new code for a different campaign
+    setEditId(null);
+    generateCode();
+    setFormName(c.referrer_name);
+    setFormEmail(c.referrer_email);
+    setFormCompany(c.company || '');
+    setFormPhone(c.phone || '');
+    setFormWebsite(c.website || '');
+    setFormCountry(c.location_country || '');
+    setFormState(c.location_state || '');
+    setFormHowFound(c.how_found_me || '');
+    setFormRewardType('revenue_share');
+    setFormRewardValue('10');
+    setFormDuration('12');
+    setFormMaxUses('');
+    setFormStartsAt(new Date());
+    setFormExpiresAt(undefined);
+    setFormNotes('');
     setCreateOpen(true);
   };
 
@@ -226,6 +256,14 @@ export default function ReferralSection() {
   const defaultSources = ['Google Search', 'Social Media', 'YouTube', 'Word of Mouth', 'Blog / Article', 'Podcast', 'Conference / Event', 'Cold Outreach', 'Existing Client', 'Partner Referral', 'Advertisement', 'Other'];
   const allSources = [...new Set([...defaultSources, ...discoverySources])].sort();
 
+  // Group codes by referrer name for display
+  const referrerGroups = codes.reduce((acc, c) => {
+    const key = c.referrer_name || 'Unknown';
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(c);
+    return acc;
+  }, {} as Record<string, ReferralCode[]>);
+
   return (
     <Card className="bg-card border border-border shadow-sm">
       <CardHeader className="pb-4">
@@ -255,92 +293,166 @@ export default function ReferralSection() {
           </div>
         </div>
 
-        {/* Codes List */}
+        {/* Codes List - grouped by referrer */}
         {loading ? (
           <p className="text-sm text-muted-foreground text-center py-4">Loading...</p>
         ) : codes.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-6">No referral codes yet. Create one to get started.</p>
         ) : (
-          <div className="space-y-3">
-            {codes.map(c => {
-              const codeSignups = getSignupsForCode(c.id);
-              const codeNotes = getNotesForCode(c.id);
-              const earnings = codeSignups.reduce((s, r) => s + Number(r.referrer_earnings), 0);
-              return (
-                <div key={c.id} className={cn(
-                  "rounded-lg border p-4 transition-colors",
-                  c.is_active ? "border-border/50 bg-card" : "border-border/30 bg-muted/30 opacity-60"
-                )}>
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <code className="font-mono font-bold text-sm text-primary bg-primary/10 px-2 py-0.5 rounded">{c.code}</code>
-                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => copyCode(c.code)}>
-                        <Copy className="h-3 w-3" />
-                      </Button>
-                      {c.is_active ? (
-                        <Badge className="bg-profit/15 text-profit text-[10px]">Active</Badge>
-                      ) : (
-                        <Badge variant="secondary" className="text-[10px]">Inactive</Badge>
-                      )}
-                      <Badge variant="outline" className="text-[10px] gap-1">
-                        {c.reward_type === 'revenue_share' ? (
-                          <><Percent className="h-2.5 w-2.5" /> {c.reward_value}% Rev Share</>
-                        ) : (
-                          <><Gift className="h-2.5 w-2.5" /> {c.reward_value}% Discount · {c.discount_duration_months}mo</>
-                        )}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setNotesDialogId(c.id); setNewNote(''); }}>
-                        <MessageSquare className="h-3.5 w-3.5" />
-                        {codeNotes.length > 0 && <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-primary text-[8px] text-primary-foreground flex items-center justify-center">{codeNotes.length}</span>}
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => toggleActive(c)}>
-                        {c.is_active ? <ToggleRight className="h-4 w-4 text-profit" /> : <ToggleLeft className="h-4 w-4 text-muted-foreground" />}
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(c)}>
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteCode(c.id)}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
-                    <span className="font-medium text-foreground">{c.referrer_name}</span>
-                    {c.company && <span className="flex items-center gap-1"><Building2 className="h-3 w-3" /> {c.company}</span>}
-                    {c.referrer_email && <span>{c.referrer_email}</span>}
-                    {c.phone && <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {c.phone}</span>}
-                    {(c.location_country || c.location_state) && (
-                      <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {[c.location_state, c.location_country].filter(Boolean).join(', ')}</span>
-                    )}
-                    {c.how_found_me && <span className="flex items-center gap-1"><Globe className="h-3 w-3" /> {c.how_found_me}</span>}
-                    <span className="flex items-center gap-1"><Users className="h-3 w-3" /> {codeSignups.length} referred</span>
-                    <span className="flex items-center gap-1"><DollarSign className="h-3 w-3" /> ${earnings.toFixed(2)} earned</span>
-                    {c.max_uses && <span>{codeSignups.length}/{c.max_uses} uses</span>}
-                    {c.expires_at && <span>Expires {new Date(c.expires_at).toLocaleDateString()}</span>}
-                  </div>
-
-                  {codeSignups.length > 0 && (
-                    <div className="mt-3 space-y-1">
-                      {codeSignups.map(s => (
-                        <div key={s.id} className="flex items-center justify-between text-xs px-2 py-1.5 rounded bg-muted/30">
-                          <div className="flex items-center gap-2">
-                            <span className="text-foreground">{s.referred_email}</span>
-                            <Badge variant="outline" className="text-[9px] px-1">{s.subscription_tier}</Badge>
-                            {s.discount_applied && <Badge className="bg-primary/10 text-primary text-[9px] px-1">Discount</Badge>}
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <span className="text-muted-foreground">Rev: ${Number(s.total_revenue_generated).toFixed(2)}</span>
-                            <span className="font-mono font-semibold text-profit">${Number(s.referrer_earnings).toFixed(2)}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+          <div className="space-y-4">
+            {Object.entries(referrerGroups).map(([referrerName, referrerCodes]) => (
+              <div key={referrerName} className="space-y-2">
+                {/* Referrer Header */}
+                <div className="flex items-center gap-2 px-1">
+                  <span className="text-sm font-semibold text-foreground">{referrerName}</span>
+                  {referrerCodes[0]?.company && <span className="text-xs text-muted-foreground">· {referrerCodes[0].company}</span>}
+                  <Badge variant="secondary" className="text-[10px]">{referrerCodes.length} code{referrerCodes.length > 1 ? 's' : ''}</Badge>
                 </div>
-              );
-            })}
+
+                {referrerCodes.map(c => {
+                  const codeSignups = getSignupsForCode(c.id);
+                  const codeNotes = getNotesForCode(c.id);
+                  const earnings = codeSignups.reduce((s, r) => s + Number(r.referrer_earnings), 0);
+                  const isExpanded = expandedCard === c.id;
+
+                  return (
+                    <div key={c.id} className={cn(
+                      "rounded-lg border transition-colors",
+                      c.is_active ? "border-border/50 bg-card" : "border-border/30 bg-muted/30 opacity-60"
+                    )}>
+                      {/* Top bar */}
+                      <div className="flex items-center justify-between p-3 pb-2 cursor-pointer" onClick={() => setExpandedCard(isExpanded ? null : c.id)}>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <code className="font-mono font-bold text-sm text-primary bg-primary/10 px-2 py-0.5 rounded">{c.code}</code>
+                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); copyCode(c.code); }}>
+                            <Copy className="h-3 w-3" />
+                          </Button>
+                          {c.is_active ? (
+                            <Badge className="bg-profit/15 text-profit text-[10px]">Active</Badge>
+                          ) : (
+                            <Badge variant="secondary" className="text-[10px]">Inactive</Badge>
+                          )}
+                          <Badge variant="outline" className="text-[10px] gap-1">
+                            {c.reward_type === 'revenue_share' ? (
+                              <><Percent className="h-2.5 w-2.5" /> {c.reward_value}% Rev Share</>
+                            ) : (
+                              <><Gift className="h-2.5 w-2.5" /> {c.reward_value}% Discount · {c.discount_duration_months}mo</>
+                            )}
+                          </Badge>
+                          <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                            <Users className="h-2.5 w-2.5" /> {codeSignups.length}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                            <DollarSign className="h-2.5 w-2.5" /> ${earnings.toFixed(2)}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 relative" onClick={() => { setNotesDialogId(c.id); setNewNote(''); }}>
+                            <MessageSquare className="h-3.5 w-3.5" />
+                            {codeNotes.length > 0 && <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-primary text-[8px] text-primary-foreground flex items-center justify-center">{codeNotes.length}</span>}
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => duplicateForCampaign(c)} title="Create new code for same referrer">
+                            <Plus className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => toggleActive(c)}>
+                            {c.is_active ? <ToggleRight className="h-4 w-4 text-profit" /> : <ToggleLeft className="h-4 w-4 text-muted-foreground" />}
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(c)}>
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteCode(c.id)}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Referrer Details Grid - always visible */}
+                      <div className="px-3 pb-3">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                          {c.referrer_email && (
+                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                              <Mail className="h-3 w-3 shrink-0 text-primary/60" />
+                              <span className="truncate">{c.referrer_email}</span>
+                            </div>
+                          )}
+                          {c.company && (
+                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                              <Building2 className="h-3 w-3 shrink-0 text-primary/60" />
+                              <span className="truncate">{c.company}</span>
+                            </div>
+                          )}
+                          {c.phone && (
+                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                              <Phone className="h-3 w-3 shrink-0 text-primary/60" />
+                              <span>{c.phone}</span>
+                            </div>
+                          )}
+                          {c.website && (
+                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                              <ExternalLink className="h-3 w-3 shrink-0 text-primary/60" />
+                              <a href={c.website.startsWith('http') ? c.website : `https://${c.website}`} target="_blank" rel="noopener noreferrer" className="truncate hover:text-primary transition-colors" onClick={(e) => e.stopPropagation()}>
+                                {c.website.replace(/^https?:\/\//, '')}
+                              </a>
+                            </div>
+                          )}
+                          {(c.location_country || c.location_state) && (
+                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                              <MapPin className="h-3 w-3 shrink-0 text-primary/60" />
+                              <span>{[c.location_state, c.location_country].filter(Boolean).join(', ')}</span>
+                            </div>
+                          )}
+                          {c.how_found_me && (
+                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                              <Globe className="h-3 w-3 shrink-0 text-primary/60" />
+                              <span>{c.how_found_me}</span>
+                            </div>
+                          )}
+                          {/* Date range */}
+                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground col-span-2">
+                            <CalendarIcon className="h-3 w-3 shrink-0 text-primary/60" />
+                            <span>
+                              {c.starts_at ? format(new Date(c.starts_at), 'MMM d, yyyy') : format(new Date(c.created_at), 'MMM d, yyyy')}
+                              {c.expires_at ? ` → ${format(new Date(c.expires_at), 'MMM d, yyyy')}` : ' → No end date'}
+                            </span>
+                          </div>
+                          {c.max_uses && (
+                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                              <Users className="h-3 w-3 shrink-0 text-primary/60" />
+                              <span>{codeSignups.length}/{c.max_uses} uses</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Initial notes preview */}
+                        {c.notes && (
+                          <p className="text-[11px] text-muted-foreground mt-2 italic line-clamp-2 bg-muted/30 rounded px-2 py-1">📝 {c.notes}</p>
+                        )}
+                      </div>
+
+                      {/* Expanded: signups */}
+                      {isExpanded && codeSignups.length > 0 && (
+                        <div className="px-3 pb-3 space-y-1 border-t border-border/30 pt-2">
+                          <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1">Referred Users</p>
+                          {codeSignups.map(s => (
+                            <div key={s.id} className="flex items-center justify-between text-xs px-2 py-1.5 rounded bg-muted/30">
+                              <div className="flex items-center gap-2">
+                                <span className="text-foreground">{s.referred_email}</span>
+                                <Badge variant="outline" className="text-[9px] px-1">{s.subscription_tier}</Badge>
+                                {s.discount_applied && <Badge className="bg-primary/10 text-primary text-[9px] px-1">Discount</Badge>}
+                              </div>
+                              <div className="flex items-center gap-3">
+                                <span className="text-muted-foreground">Rev: ${Number(s.total_revenue_generated).toFixed(2)}</span>
+                                <span className="font-mono font-semibold text-profit">${Number(s.referrer_earnings).toFixed(2)}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
           </div>
         )}
       </CardContent>
@@ -448,21 +560,52 @@ export default function ReferralSection() {
                 </div>
               )}
             </div>
+
+            {/* Max Uses */}
+            <div className="space-y-2">
+              <Label>Max Uses (optional)</Label>
+              <Input type="number" min="1" value={formMaxUses} onChange={e => setFormMaxUses(e.target.value)} placeholder="Unlimited" />
+            </div>
+
+            {/* Date Range with Calendars */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label>Max Uses (optional)</Label>
-                <Input type="number" min="1" value={formMaxUses} onChange={e => setFormMaxUses(e.target.value)} placeholder="Unlimited" />
+                <Label>Start Date</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !formStartsAt && "text-muted-foreground")}>
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {formStartsAt ? format(formStartsAt, 'PPP') : <span>Pick a date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar mode="single" selected={formStartsAt} onSelect={setFormStartsAt} initialFocus className={cn("p-3 pointer-events-auto")} />
+                  </PopoverContent>
+                </Popover>
               </div>
               <div className="space-y-2">
-                <Label>Expires (optional)</Label>
-                <Input type="date" value={formExpiresAt} onChange={e => setFormExpiresAt(e.target.value)} />
+                <Label>End Date (optional)</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !formExpiresAt && "text-muted-foreground")}>
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {formExpiresAt ? format(formExpiresAt, 'PPP') : <span>No end date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar mode="single" selected={formExpiresAt} onSelect={setFormExpiresAt} initialFocus className={cn("p-3 pointer-events-auto")} />
+                  </PopoverContent>
+                </Popover>
+                {formExpiresAt && (
+                  <Button variant="ghost" size="sm" className="text-xs h-6" onClick={() => setFormExpiresAt(undefined)}>Clear end date</Button>
+                )}
               </div>
             </div>
 
             {/* Notes */}
             <div className="space-y-2">
               <Label>Initial Notes</Label>
-              <Textarea value={formNotes} onChange={e => setFormNotes(e.target.value)} placeholder="Any notes about this referrer..." rows={3} />
+              <Textarea value={formNotes} onChange={e => setFormNotes(e.target.value)} placeholder="Any notes about this referrer or campaign..." rows={3} />
             </div>
 
             {/* Preview */}
@@ -474,6 +617,9 @@ export default function ReferralSection() {
                 ) : (
                   <>Users who sign up with <code className="font-mono text-primary">{formCode || '—'}</code> get <strong>{formRewardValue}% off</strong> for <strong>{formDuration} months</strong>. Referred by <strong>{formName || '—'}</strong>{formCompany ? ` (${formCompany})` : ''}.</>
                 )}
+                {formStartsAt && <> Starting {format(formStartsAt, 'MMM d, yyyy')}</>}
+                {formExpiresAt && <>, ending {format(formExpiresAt, 'MMM d, yyyy')}</>}
+                .
               </p>
             </div>
 
@@ -493,8 +639,7 @@ export default function ReferralSection() {
               Notes — {codes.find(c => c.id === notesDialogId)?.code}
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-3">
-            {/* Existing notes */}
+          <div className="space-y-3 max-h-[60vh] overflow-y-auto">
             {notesDialogId && getNotesForCode(notesDialogId).length === 0 && (
               <p className="text-sm text-muted-foreground text-center py-2">No notes yet.</p>
             )}
@@ -502,8 +647,9 @@ export default function ReferralSection() {
               <div key={n.id} className="rounded-lg bg-muted/40 p-3 space-y-1">
                 <p className="text-sm text-foreground">{n.note}</p>
                 <div className="flex items-center justify-between">
-                  <p className="text-[10px] text-muted-foreground">
-                    {new Date(n.created_at).toLocaleDateString()} · {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                    <Clock className="h-2.5 w-2.5" />
+                    {new Date(n.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })} · {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </p>
                   <Button variant="ghost" size="icon" className="h-5 w-5 text-muted-foreground hover:text-destructive" onClick={() => deleteNote(n.id)}>
                     <Trash2 className="h-3 w-3" />
