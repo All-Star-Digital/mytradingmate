@@ -1145,6 +1145,7 @@ export type Database = {
           referrer_name: string
           reward_type: string
           reward_value: number
+          starts_at: string | null
           website: string
         }
         Insert: {
@@ -1166,6 +1167,7 @@ export type Database = {
           referrer_name?: string
           reward_type?: string
           reward_value?: number
+          starts_at?: string | null
           website?: string
         }
         Update: {
@@ -1187,6 +1189,7 @@ export type Database = {
           referrer_name?: string
           reward_type?: string
           reward_value?: number
+          starts_at?: string | null
           website?: string
         }
         Relationships: []
