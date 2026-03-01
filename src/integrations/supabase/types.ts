@@ -1786,6 +1786,45 @@ export type Database = {
         }
         Relationships: []
       }
+      trial_signups: {
+        Row: {
+          country_code: string
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          is_converted: boolean
+          phone: string
+          trial_end: string
+          trial_start: string
+          user_id: string | null
+        }
+        Insert: {
+          country_code?: string
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          is_converted?: boolean
+          phone?: string
+          trial_end?: string
+          trial_start?: string
+          user_id?: string | null
+        }
+        Update: {
+          country_code?: string
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          is_converted?: boolean
+          phone?: string
+          trial_end?: string
+          trial_start?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       user_quotes: {
         Row: {
           color: string
