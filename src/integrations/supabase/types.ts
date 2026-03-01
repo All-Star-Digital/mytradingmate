@@ -58,6 +58,161 @@ export type Database = {
           },
         ]
       }
+      admin_expenses: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          created_by: string
+          currency: string
+          frequency: string
+          icon: string
+          id: string
+          is_paid: boolean
+          is_recurring: boolean
+          name: string
+          next_payment_date: string
+          notes: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by: string
+          currency?: string
+          frequency?: string
+          icon?: string
+          id?: string
+          is_paid?: boolean
+          is_recurring?: boolean
+          name?: string
+          next_payment_date?: string
+          notes?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by?: string
+          currency?: string
+          frequency?: string
+          icon?: string
+          id?: string
+          is_paid?: boolean
+          is_recurring?: boolean
+          name?: string
+          next_payment_date?: string
+          notes?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      admin_income: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string
+          currency: string
+          description: string
+          id: string
+          received_at: string
+          source: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          created_by: string
+          currency?: string
+          description?: string
+          id?: string
+          received_at?: string
+          source?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string
+          currency?: string
+          description?: string
+          id?: string
+          received_at?: string
+          source?: string
+        }
+        Relationships: []
+      }
+      admin_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string
+          currency: string
+          description: string
+          expense_id: string | null
+          id: string
+          paid_at: string
+          payment_type: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          created_by: string
+          currency?: string
+          description?: string
+          expense_id?: string | null
+          id?: string
+          paid_at?: string
+          payment_type?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string
+          currency?: string
+          description?: string
+          expense_id?: string | null
+          id?: string
+          paid_at?: string
+          payment_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_payments_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: false
+            referencedRelation: "admin_expenses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_paypal_balance: {
+        Row: {
+          balance: number
+          created_at: string
+          currency: string
+          id: string
+          updated_at: string
+          updated_by: string
+        }
+        Insert: {
+          balance?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: []
+      }
       admin_submission_replies: {
         Row: {
           created_at: string

@@ -1,0 +1,672 @@
+import React, { useState, useEffect, useMemo } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import {
+  Plus, Trash2, DollarSign, Calendar, Check, CreditCard, TrendingUp, TrendingDown,
+  Wallet, RefreshCw, Edit2, X, Bell, AlertTriangle
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { format, addDays, addWeeks, addMonths, addQuarters, addYears, differenceInDays, isPast, isToday } from "date-fns";
+
+interface Expense {
+  id: string;
+  name: string;
+  amount: number;
+  currency: string;
+  category: string;
+  icon: string;
+  frequency: string;
+  next_payment_date: string;
+  is_recurring: boolean;
+  is_paid: boolean;
+  notes: string;
+  created_at: string;
+}
+
+interface Payment {
+  id: string;
+  expense_id: string | null;
+  description: string;
+  amount: number;
+  currency: string;
+  payment_type: string;
+  paid_at: string;
+}
+
+interface Income {
+  id: string;
+  source: string;
+  description: string;
+  amount: number;
+  currency: string;
+  received_at: string;
+}
+
+interface PayPalBalance {
+  id: string;
+  balance: number;
+  currency: string;
+  updated_at: string;
+}
+
+const CATEGORIES = ["Hosting", "Software", "Marketing", "API Services", "Domain", "Insurance", "Taxes", "Office", "General", "Other"];
+const FREQUENCIES = ["weekly", "fortnightly", "monthly", "quarterly", "yearly"];
+const ICONS = ["💸", "🖥️", "📡", "🔧", "🏢", "📊", "🛡️", "🌐", "💳", "📱"];
+
+const DONUT_COLORS = [
+  "hsl(var(--primary))",
+  "hsl(142, 71%, 45%)",
+  "hsl(217, 91%, 60%)",
+  "hsl(45, 93%, 47%)",
+  "hsl(280, 67%, 55%)",
+  "hsl(0, 84%, 60%)",
+  "hsl(180, 70%, 45%)",
+  "hsl(330, 80%, 55%)",
+  "hsl(30, 90%, 55%)",
+  "hsl(200, 80%, 50%)",
+];
+
+function advanceDate(dateStr: string, frequency: string): string {
+  const d = new Date(dateStr);
+  switch (frequency) {
+    case "weekly": return format(addWeeks(d, 1), "yyyy-MM-dd");
+    case "fortnightly": return format(addWeeks(d, 2), "yyyy-MM-dd");
+    case "monthly": return format(addMonths(d, 1), "yyyy-MM-dd");
+    case "quarterly": return format(addQuarters(d, 1), "yyyy-MM-dd");
+    case "yearly": return format(addYears(d, 1), "yyyy-MM-dd");
+    default: return format(addMonths(d, 1), "yyyy-MM-dd");
+  }
+}
+
+const AdminBudgetSection: React.FC = () => {
+  const { user } = useAuth();
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [incomes, setIncomes] = useState<Income[]>([]);
+  const [paypalBalance, setPaypalBalance] = useState<PayPalBalance | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Form states
+  const [showExpenseForm, setShowExpenseForm] = useState(false);
+  const [showIncomeForm, setShowIncomeForm] = useState(false);
+  const [showOneOffForm, setShowOneOffForm] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+  const [editingBalance, setEditingBalance] = useState(false);
+  const [balanceInput, setBalanceInput] = useState("");
+
+  // Expense form
+  const [expName, setExpName] = useState("");
+  const [expAmount, setExpAmount] = useState("");
+  const [expCategory, setExpCategory] = useState("General");
+  const [expIcon, setExpIcon] = useState("💸");
+  const [expFrequency, setExpFrequency] = useState("monthly");
+  const [expDate, setExpDate] = useState(format(new Date(), "yyyy-MM-dd"));
+  const [expIsRecurring, setExpIsRecurring] = useState(true);
+  const [expNotes, setExpNotes] = useState("");
+
+  // Income form
+  const [incSource, setIncSource] = useState("Subscription");
+  const [incDesc, setIncDesc] = useState("");
+  const [incAmount, setIncAmount] = useState("");
+  const [incDate, setIncDate] = useState(format(new Date(), "yyyy-MM-dd"));
+
+  // One-off form
+  const [oneOffDesc, setOneOffDesc] = useState("");
+  const [oneOffAmount, setOneOffAmount] = useState("");
+
+  useEffect(() => { fetchAll(); }, []);
+
+  const fetchAll = async () => {
+    setLoading(true);
+    const [expRes, payRes, incRes, balRes] = await Promise.all([
+      supabase.from("admin_expenses").select("*").order("next_payment_date", { ascending: true }),
+      supabase.from("admin_payments").select("*").order("paid_at", { ascending: false }).limit(50),
+      supabase.from("admin_income").select("*").order("received_at", { ascending: false }).limit(50),
+      supabase.from("admin_paypal_balance").select("*").order("updated_at", { ascending: false }).limit(1),
+    ]);
+    if (expRes.data) setExpenses(expRes.data as Expense[]);
+    if (payRes.data) setPayments(payRes.data as Payment[]);
+    if (incRes.data) setIncomes(incRes.data as Income[]);
+    if (balRes.data && balRes.data.length > 0) setPaypalBalance(balRes.data[0] as PayPalBalance);
+    setLoading(false);
+  };
+
+  // ─── Upcoming payment alerts ───
+  const upcomingAlerts = useMemo(() => {
+    return expenses
+      .filter(e => e.is_recurring && !e.is_paid)
+      .map(e => {
+        const daysUntil = differenceInDays(new Date(e.next_payment_date), new Date());
+        return { ...e, daysUntil };
+      })
+      .filter(e => e.daysUntil <= 7)
+      .sort((a, b) => a.daysUntil - b.daysUntil);
+  }, [expenses]);
+
+  // ─── Donut chart data ───
+  const donutData = useMemo(() => {
+    const categoryMap: Record<string, number> = {};
+    expenses.filter(e => e.is_recurring).forEach(e => {
+      // Normalize to monthly
+      let monthly = e.amount;
+      switch (e.frequency) {
+        case "weekly": monthly = e.amount * 4.33; break;
+        case "fortnightly": monthly = e.amount * 2.17; break;
+        case "quarterly": monthly = e.amount / 3; break;
+        case "yearly": monthly = e.amount / 12; break;
+      }
+      categoryMap[e.category] = (categoryMap[e.category] || 0) + monthly;
+    });
+    return Object.entries(categoryMap).map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 }));
+  }, [expenses]);
+
+  // ─── Totals ───
+  const totalMonthlyExpenses = useMemo(() => donutData.reduce((s, d) => s + d.value, 0), [donutData]);
+  const totalIncome = useMemo(() => incomes.reduce((s, i) => s + i.amount, 0), [incomes]);
+  const totalPayments = useMemo(() => payments.reduce((s, p) => s + p.amount, 0), [payments]);
+
+  // ─── Handlers ───
+  const resetExpenseForm = () => {
+    setExpName(""); setExpAmount(""); setExpCategory("General"); setExpIcon("💸");
+    setExpFrequency("monthly"); setExpDate(format(new Date(), "yyyy-MM-dd"));
+    setExpIsRecurring(true); setExpNotes(""); setEditingExpense(null); setShowExpenseForm(false);
+  };
+
+  const handleSaveExpense = async () => {
+    if (!expName || !expAmount || !user) return;
+    const data = {
+      name: expName, amount: parseFloat(expAmount), category: expCategory, icon: expIcon,
+      frequency: expFrequency, next_payment_date: expDate, is_recurring: expIsRecurring,
+      notes: expNotes, created_by: user.id,
+    };
+    if (editingExpense) {
+      await supabase.from("admin_expenses").update(data).eq("id", editingExpense.id);
+      toast.success("Expense updated");
+    } else {
+      await supabase.from("admin_expenses").insert(data);
+      toast.success("Expense added");
+    }
+    resetExpenseForm();
+    fetchAll();
+  };
+
+  const handleDeleteExpense = async (id: string) => {
+    await supabase.from("admin_expenses").delete().eq("id", id);
+    toast.success("Expense deleted");
+    fetchAll();
+  };
+
+  const handleConfirmPaid = async (expense: Expense) => {
+    if (!user) return;
+    // Record payment
+    await supabase.from("admin_payments").insert({
+      expense_id: expense.id, created_by: user.id, description: expense.name,
+      amount: expense.amount, currency: expense.currency, payment_type: "recurring",
+    });
+    // Advance date
+    const nextDate = advanceDate(expense.next_payment_date, expense.frequency);
+    await supabase.from("admin_expenses").update({ next_payment_date: nextDate }).eq("id", expense.id);
+    // Deduct from PayPal balance
+    if (paypalBalance) {
+      await supabase.from("admin_paypal_balance").update({
+        balance: paypalBalance.balance - expense.amount, updated_by: user.id,
+      }).eq("id", paypalBalance.id);
+    }
+    toast.success(`Paid ${expense.name} — $${expense.amount}`);
+    fetchAll();
+  };
+
+  const handleOneOffPayment = async () => {
+    if (!oneOffDesc || !oneOffAmount || !user) return;
+    const amt = parseFloat(oneOffAmount);
+    await supabase.from("admin_payments").insert({
+      created_by: user.id, description: oneOffDesc, amount: amt,
+      currency: "USD", payment_type: "one-off",
+    });
+    if (paypalBalance) {
+      await supabase.from("admin_paypal_balance").update({
+        balance: paypalBalance.balance - amt, updated_by: user.id,
+      }).eq("id", paypalBalance.id);
+    }
+    toast.success(`One-off payment: $${amt}`);
+    setOneOffDesc(""); setOneOffAmount(""); setShowOneOffForm(false);
+    fetchAll();
+  };
+
+  const handleAddIncome = async () => {
+    if (!incAmount || !user) return;
+    const amt = parseFloat(incAmount);
+    await supabase.from("admin_income").insert({
+      created_by: user.id, source: incSource, description: incDesc,
+      amount: amt, received_at: new Date(incDate).toISOString(),
+    });
+    if (paypalBalance) {
+      await supabase.from("admin_paypal_balance").update({
+        balance: paypalBalance.balance + amt, updated_by: user.id,
+      }).eq("id", paypalBalance.id);
+    }
+    toast.success(`Income recorded: $${amt}`);
+    setIncSource("Subscription"); setIncDesc(""); setIncAmount(""); setIncDate(format(new Date(), "yyyy-MM-dd"));
+    setShowIncomeForm(false);
+    fetchAll();
+  };
+
+  const handleUpdateBalance = async () => {
+    if (!user) return;
+    const val = parseFloat(balanceInput);
+    if (isNaN(val)) return;
+    if (paypalBalance) {
+      await supabase.from("admin_paypal_balance").update({ balance: val, updated_by: user.id }).eq("id", paypalBalance.id);
+    } else {
+      await supabase.from("admin_paypal_balance").insert({ balance: val, updated_by: user.id, currency: "USD" });
+    }
+    toast.success("PayPal balance updated");
+    setEditingBalance(false);
+    fetchAll();
+  };
+
+  const startEditExpense = (e: Expense) => {
+    setEditingExpense(e); setExpName(e.name); setExpAmount(String(e.amount));
+    setExpCategory(e.category); setExpIcon(e.icon); setExpFrequency(e.frequency);
+    setExpDate(e.next_payment_date); setExpIsRecurring(e.is_recurring); setExpNotes(e.notes);
+    setShowExpenseForm(true);
+  };
+
+  if (loading) return <div className="text-center py-8 text-muted-foreground">Loading budget…</div>;
+
+  return (
+    <div className="space-y-6">
+      {/* ─── Upcoming Payment Alerts ─── */}
+      {upcomingAlerts.length > 0 && (
+        <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 space-y-2">
+          <h3 className="text-sm font-bold text-yellow-400 flex items-center gap-2">
+            <Bell className="w-4 h-4" /> Upcoming Payments (Next 7 Days)
+          </h3>
+          {upcomingAlerts.map(a => (
+            <div key={a.id} className="flex items-center justify-between text-sm">
+              <span className="text-foreground">
+                {a.icon} {a.name}
+                {a.daysUntil <= 0 ? (
+                  <span className="ml-2 text-xs text-red-400 font-bold animate-pulse">⚠ OVERDUE</span>
+                ) : a.daysUntil <= 1 ? (
+                  <span className="ml-2 text-xs text-yellow-400 font-bold">Due tomorrow</span>
+                ) : (
+                  <span className="ml-2 text-xs text-muted-foreground">in {a.daysUntil} days</span>
+                )}
+              </span>
+              <span className="font-mono text-foreground">${a.amount.toFixed(2)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ─── Summary Cards ─── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-card border border-border rounded-xl p-4">
+          <div className="flex items-center gap-2 mb-1">
+            <Wallet className="w-4 h-4 text-blue-400" />
+            <span className="text-xs text-muted-foreground">PayPal Balance</span>
+          </div>
+          {editingBalance ? (
+            <div className="flex items-center gap-2">
+              <input type="number" value={balanceInput} onChange={e => setBalanceInput(e.target.value)}
+                className="w-full text-lg font-bold bg-muted border border-border rounded px-2 py-1 text-foreground" autoFocus />
+              <button onClick={handleUpdateBalance} className="text-profit"><Check className="w-4 h-4" /></button>
+              <button onClick={() => setEditingBalance(false)} className="text-muted-foreground"><X className="w-4 h-4" /></button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <p className="text-2xl font-bold text-foreground font-mono">
+                ${paypalBalance ? paypalBalance.balance.toFixed(2) : "0.00"}
+              </p>
+              <button onClick={() => { setBalanceInput(String(paypalBalance?.balance || 0)); setEditingBalance(true); }}
+                className="text-muted-foreground hover:text-foreground"><Edit2 className="w-3.5 h-3.5" /></button>
+            </div>
+          )}
+          {paypalBalance && (
+            <p className="text-[10px] text-muted-foreground mt-1">
+              Updated {format(new Date(paypalBalance.updated_at), "dd MMM yyyy HH:mm")}
+            </p>
+          )}
+        </div>
+
+        <div className="bg-card border border-border rounded-xl p-4">
+          <div className="flex items-center gap-2 mb-1">
+            <TrendingDown className="w-4 h-4 text-red-400" />
+            <span className="text-xs text-muted-foreground">Monthly Expenses</span>
+          </div>
+          <p className="text-2xl font-bold text-foreground font-mono">${totalMonthlyExpenses.toFixed(2)}</p>
+          <p className="text-[10px] text-muted-foreground mt-1">{expenses.filter(e => e.is_recurring).length} recurring items</p>
+        </div>
+
+        <div className="bg-card border border-border rounded-xl p-4">
+          <div className="flex items-center gap-2 mb-1">
+            <TrendingUp className="w-4 h-4 text-profit" />
+            <span className="text-xs text-muted-foreground">Total Income</span>
+          </div>
+          <p className="text-2xl font-bold text-foreground font-mono">${totalIncome.toFixed(2)}</p>
+          <p className="text-[10px] text-muted-foreground mt-1">{incomes.length} entries</p>
+        </div>
+
+        <div className="bg-card border border-border rounded-xl p-4">
+          <div className="flex items-center gap-2 mb-1">
+            <CreditCard className="w-4 h-4 text-primary" />
+            <span className="text-xs text-muted-foreground">Total Paid Out</span>
+          </div>
+          <p className="text-2xl font-bold text-foreground font-mono">${totalPayments.toFixed(2)}</p>
+          <p className="text-[10px] text-muted-foreground mt-1">{payments.length} payments</p>
+        </div>
+      </div>
+
+      {/* ─── Action Buttons ─── */}
+      <div className="flex flex-wrap gap-2">
+        <button onClick={() => { resetExpenseForm(); setShowExpenseForm(true); }}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+          <Plus className="w-4 h-4" /> Add Expense
+        </button>
+        <button onClick={() => setShowIncomeForm(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition-colors">
+          <Plus className="w-4 h-4" /> Record Income
+        </button>
+        <button onClick={() => setShowOneOffForm(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 transition-colors">
+          <CreditCard className="w-4 h-4" /> One-Off Payment
+        </button>
+      </div>
+
+      {/* ─── Expense Form ─── */}
+      {showExpenseForm && (
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3 animate-fade-in">
+          <h3 className="text-sm font-bold text-foreground">{editingExpense ? "Edit Expense" : "Add Recurring Expense"}</h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div>
+              <label className="text-xs text-muted-foreground">Name</label>
+              <input value={expName} onChange={e => setExpName(e.target.value)} placeholder="e.g. Supabase"
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Amount ($)</label>
+              <input type="number" value={expAmount} onChange={e => setExpAmount(e.target.value)} placeholder="25.00"
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Category</label>
+              <select value={expCategory} onChange={e => setExpCategory(e.target.value)}
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
+                {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Frequency</label>
+              <select value={expFrequency} onChange={e => setExpFrequency(e.target.value)}
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
+                {FREQUENCIES.map(f => <option key={f} value={f}>{f.charAt(0).toUpperCase() + f.slice(1)}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Next Payment Date</label>
+              <input type="date" value={expDate} onChange={e => setExpDate(e.target.value)}
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Icon</label>
+              <div className="flex flex-wrap gap-1 mt-1">
+                {ICONS.map(i => (
+                  <button key={i} onClick={() => setExpIcon(i)}
+                    className={cn("w-8 h-8 rounded-lg text-lg flex items-center justify-center border transition-colors",
+                      expIcon === i ? "border-primary bg-primary/10" : "border-border hover:border-primary/40")}>
+                    {i}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="col-span-2">
+              <label className="text-xs text-muted-foreground">Notes</label>
+              <input value={expNotes} onChange={e => setExpNotes(e.target.value)} placeholder="Optional notes"
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
+              <input type="checkbox" checked={expIsRecurring} onChange={e => setExpIsRecurring(e.target.checked)}
+                className="accent-primary" /> Recurring
+            </label>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={handleSaveExpense}
+              className="px-4 py-2 rounded-lg text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium">
+              {editingExpense ? "Update" : "Add Expense"}
+            </button>
+            <button onClick={resetExpenseForm}
+              className="px-4 py-2 rounded-lg text-sm bg-muted text-muted-foreground hover:text-foreground transition-colors">
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ─── Income Form ─── */}
+      {showIncomeForm && (
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3 animate-fade-in">
+          <h3 className="text-sm font-bold text-foreground">Record Income</h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div>
+              <label className="text-xs text-muted-foreground">Source</label>
+              <select value={incSource} onChange={e => setIncSource(e.target.value)}
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
+                <option>Subscription</option>
+                <option>Bronze</option>
+                <option>Silver</option>
+                <option>Gold</option>
+                <option>Platinum</option>
+                <option>Referral</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Amount ($)</label>
+              <input type="number" value={incAmount} onChange={e => setIncAmount(e.target.value)} placeholder="9.99"
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Description</label>
+              <input value={incDesc} onChange={e => setIncDesc(e.target.value)} placeholder="User upgrade"
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Date</label>
+              <input type="date" value={incDate} onChange={e => setIncDate(e.target.value)}
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={handleAddIncome}
+              className="px-4 py-2 rounded-lg text-sm bg-emerald-600 text-white hover:bg-emerald-700 transition-colors font-medium">
+              Record Income
+            </button>
+            <button onClick={() => setShowIncomeForm(false)}
+              className="px-4 py-2 rounded-lg text-sm bg-muted text-muted-foreground hover:text-foreground transition-colors">
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ─── One-Off Payment Form ─── */}
+      {showOneOffForm && (
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3 animate-fade-in">
+          <h3 className="text-sm font-bold text-foreground">One-Off Payment</h3>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-muted-foreground">Description</label>
+              <input value={oneOffDesc} onChange={e => setOneOffDesc(e.target.value)} placeholder="e.g. New domain"
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Amount ($)</label>
+              <input type="number" value={oneOffAmount} onChange={e => setOneOffAmount(e.target.value)} placeholder="50.00"
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={handleOneOffPayment}
+              className="px-4 py-2 rounded-lg text-sm bg-amber-600 text-white hover:bg-amber-700 transition-colors font-medium">
+              Pay Now
+            </button>
+            <button onClick={() => setShowOneOffForm(false)}
+              className="px-4 py-2 rounded-lg text-sm bg-muted text-muted-foreground hover:text-foreground transition-colors">
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ─── Donut Chart + Expenses List Side by Side ─── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Donut Chart */}
+        <div className="bg-card border border-border rounded-xl p-4">
+          <h3 className="text-sm font-bold text-foreground mb-3">Recurring Expenses by Category</h3>
+          {donutData.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-8">No recurring expenses yet</p>
+          ) : (
+            <>
+              <ResponsiveContainer width="100%" height={220}>
+                <PieChart>
+                  <Pie data={donutData} cx="50%" cy="50%" innerRadius={55} outerRadius={90}
+                    dataKey="value" paddingAngle={2} stroke="none">
+                    {donutData.map((_, i) => (
+                      <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(v: number) => `$${v.toFixed(2)}/mo`}
+                    contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, color: "hsl(var(--foreground))", fontSize: 12 }} />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="grid grid-cols-2 gap-1 mt-2">
+                {donutData.map((d, i) => (
+                  <div key={d.name} className="flex items-center gap-2 text-xs">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: DONUT_COLORS[i % DONUT_COLORS.length] }} />
+                    <span className="text-muted-foreground truncate">{d.name}</span>
+                    <span className="ml-auto font-mono text-foreground">${d.value.toFixed(2)}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Expenses List */}
+        <div className="bg-card border border-border rounded-xl p-4 space-y-2">
+          <h3 className="text-sm font-bold text-foreground mb-3">All Expenses</h3>
+          {expenses.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-8">No expenses added</p>
+          ) : (
+            <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
+              {expenses.map(e => {
+                const daysUntil = differenceInDays(new Date(e.next_payment_date), new Date());
+                const overdue = daysUntil < 0;
+                return (
+                  <div key={e.id} className={cn(
+                    "flex items-center gap-3 p-3 rounded-lg border transition-colors",
+                    overdue ? "border-red-500/40 bg-red-500/5" : "border-border hover:border-primary/30"
+                  )}>
+                    <span className="text-xl">{e.icon}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate">{e.name}</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {e.is_recurring ? e.frequency : "One-off"} · {e.category}
+                        {e.is_recurring && (
+                          <> · Due {format(new Date(e.next_payment_date), "dd MMM yyyy")}
+                            {overdue && <span className="text-red-400 font-bold ml-1">OVERDUE</span>}
+                          </>
+                        )}
+                      </p>
+                    </div>
+                    <span className="font-mono text-sm font-bold text-foreground">${e.amount.toFixed(2)}</span>
+                    <div className="flex items-center gap-1">
+                      {e.is_recurring && (
+                        <button onClick={() => handleConfirmPaid(e)} title="Confirm Paid"
+                          className="p-1.5 rounded-lg hover:bg-profit/20 text-profit transition-colors">
+                          <Check className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <button onClick={() => startEditExpense(e)} title="Edit"
+                        className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button onClick={() => handleDeleteExpense(e.id)} title="Delete"
+                        className="p-1.5 rounded-lg hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition-colors">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ─── Recent Income & Payments ─── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Income History */}
+        <div className="bg-card border border-border rounded-xl p-4">
+          <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
+            <TrendingUp className="w-4 h-4 text-profit" /> Recent Income
+          </h3>
+          {incomes.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">No income recorded</p>
+          ) : (
+            <div className="space-y-2 max-h-[250px] overflow-y-auto">
+              {incomes.slice(0, 20).map(inc => (
+                <div key={inc.id} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-muted/30">
+                  <div>
+                    <span className="text-foreground font-medium">{inc.source}</span>
+                    {inc.description && <span className="text-muted-foreground ml-2">— {inc.description}</span>}
+                  </div>
+                  <div className="text-right">
+                    <span className="font-mono text-profit font-bold">+${inc.amount.toFixed(2)}</span>
+                    <p className="text-[10px] text-muted-foreground">{format(new Date(inc.received_at), "dd MMM yyyy")}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Payment History */}
+        <div className="bg-card border border-border rounded-xl p-4">
+          <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
+            <CreditCard className="w-4 h-4 text-primary" /> Payment History
+          </h3>
+          {payments.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">No payments yet</p>
+          ) : (
+            <div className="space-y-2 max-h-[250px] overflow-y-auto">
+              {payments.slice(0, 20).map(p => (
+                <div key={p.id} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-muted/30">
+                  <div>
+                    <span className="text-foreground font-medium">{p.description}</span>
+                    <span className={cn("ml-2 text-[10px] px-1.5 py-0.5 rounded-full",
+                      p.payment_type === "one-off" ? "bg-amber-500/20 text-amber-400" : "bg-primary/20 text-primary"
+                    )}>
+                      {p.payment_type}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-mono text-red-400 font-bold">-${p.amount.toFixed(2)}</span>
+                    <p className="text-[10px] text-muted-foreground">{format(new Date(p.paid_at), "dd MMM yyyy")}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AdminBudgetSection;
