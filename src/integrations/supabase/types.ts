@@ -178,6 +178,7 @@ export type Database = {
           id: string
           invoice_number: string
           is_recurring: boolean
+          locked: boolean
           name: string
           notes: string
           receipt_number: string
@@ -196,6 +197,7 @@ export type Database = {
           id?: string
           invoice_number?: string
           is_recurring?: boolean
+          locked?: boolean
           name?: string
           notes?: string
           receipt_number?: string
@@ -214,6 +216,7 @@ export type Database = {
           id?: string
           invoice_number?: string
           is_recurring?: boolean
+          locked?: boolean
           name?: string
           notes?: string
           receipt_number?: string

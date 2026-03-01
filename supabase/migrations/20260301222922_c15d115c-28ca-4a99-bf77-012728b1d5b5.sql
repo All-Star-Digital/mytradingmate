@@ -1,0 +1,1 @@
+ALTER TABLE public.admin_dev_expenses ADD COLUMN locked boolean NOT NULL DEFAULT false;
