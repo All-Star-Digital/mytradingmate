@@ -58,6 +58,57 @@ export type Database = {
           },
         ]
       }
+      admin_events: {
+        Row: {
+          category: string
+          color: string
+          created_at: string
+          created_by: string
+          description: string
+          end_date: string | null
+          event_date: string
+          icon: string
+          id: string
+          is_recurring: boolean
+          recurrence_frequency: string
+          reminder_days_before: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          color?: string
+          created_at?: string
+          created_by: string
+          description?: string
+          end_date?: string | null
+          event_date?: string
+          icon?: string
+          id?: string
+          is_recurring?: boolean
+          recurrence_frequency?: string
+          reminder_days_before?: number
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          color?: string
+          created_at?: string
+          created_by?: string
+          description?: string
+          end_date?: string | null
+          event_date?: string
+          icon?: string
+          id?: string
+          is_recurring?: boolean
+          recurrence_frequency?: string
+          reminder_days_before?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       admin_expenses: {
         Row: {
           amount: number
@@ -330,6 +381,122 @@ export type Database = {
             columns: ["submission_id"]
             isOneToOne: false
             referencedRelation: "contact_admin_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_task_automations: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string
+          description: string
+          frequency: string
+          id: string
+          is_active: boolean
+          last_run_at: string | null
+          name: string
+          next_run_at: string | null
+          prompt: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          created_by: string
+          description?: string
+          frequency?: string
+          id?: string
+          is_active?: boolean
+          last_run_at?: string | null
+          name?: string
+          next_run_at?: string | null
+          prompt?: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string
+          description?: string
+          frequency?: string
+          id?: string
+          is_active?: boolean
+          last_run_at?: string | null
+          name?: string
+          next_run_at?: string | null
+          prompt?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      admin_tasks: {
+        Row: {
+          automation_prompt: string
+          category: string
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          description: string
+          due_date: string | null
+          id: string
+          is_automated: boolean
+          is_recurring: boolean
+          parent_task_id: string | null
+          priority: string
+          recurrence_frequency: string
+          recurrence_next_date: string | null
+          sort_order: number
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          automation_prompt?: string
+          category?: string
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          description?: string
+          due_date?: string | null
+          id?: string
+          is_automated?: boolean
+          is_recurring?: boolean
+          parent_task_id?: string | null
+          priority?: string
+          recurrence_frequency?: string
+          recurrence_next_date?: string | null
+          sort_order?: number
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          automation_prompt?: string
+          category?: string
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string
+          due_date?: string | null
+          id?: string
+          is_automated?: boolean
+          is_recurring?: boolean
+          parent_task_id?: string | null
+          priority?: string
+          recurrence_frequency?: string
+          recurrence_next_date?: string | null
+          sort_order?: number
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_tasks_parent_task_id_fkey"
+            columns: ["parent_task_id"]
+            isOneToOne: false
+            referencedRelation: "admin_tasks"
             referencedColumns: ["id"]
           },
         ]
