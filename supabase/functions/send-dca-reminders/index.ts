@@ -8,16 +8,34 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+async function sendEmail(supabaseUrl: string, serviceRoleKey: string, to: string, subject: string, html: string, senderType: string) {
+  try {
+    const res = await fetch(`${supabaseUrl}/functions/v1/send-resend-email`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${serviceRoleKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ to, subject, html, sender_type: senderType }),
+    });
+    if (!res.ok) {
+      console.error("Email send failed:", await res.text());
+    }
+  } catch (err) {
+    console.error("Email send error:", err);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    // Only allow service-role or cron invocations
     const authHeader = req.headers.get("Authorization");
     const token = authHeader?.replace("Bearer ", "") || "";
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     
     if (token !== serviceRoleKey) {
       return new Response(
@@ -26,11 +44,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Use service role for DB operations
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      serviceRoleKey
-    );
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     // Get VAPID public key from app_settings
     const { data: vapidPublicRow } = await supabase
@@ -39,7 +53,6 @@ Deno.serve(async (req) => {
       .eq("key", "vapid_public_key")
       .single();
 
-    // Get VAPID private key from environment secret only
     const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY") || null;
 
     if (!vapidPublicRow || !vapidPrivateKey) {
@@ -55,7 +68,6 @@ Deno.serve(async (req) => {
       privateKey: vapidPrivateKey,
     };
 
-    // Get all DCA settings where alerts are configured
     const { data: dcaSettings, error: dcaError } = await supabase
       .from("dca_settings")
       .select("*")
@@ -76,6 +88,7 @@ Deno.serve(async (req) => {
     today.setHours(0, 0, 0, 0);
 
     let notificationsSent = 0;
+    let emailsSent = 0;
 
     for (const setting of dcaSettings) {
       const startDate = new Date(setting.start_date);
@@ -106,52 +119,60 @@ Deno.serve(async (req) => {
 
       if (!shouldNotify) continue;
 
+      // Send push notifications
       const { data: subscriptions } = await supabase
         .from("push_subscriptions")
         .select("*")
         .eq("user_id", setting.user_id);
 
-      if (!subscriptions || subscriptions.length === 0) continue;
+      if (subscriptions && subscriptions.length > 0) {
+        for (const sub of subscriptions) {
+          try {
+            const pushSubscription = {
+              endpoint: sub.endpoint,
+              expirationTime: null,
+              keys: { p256dh: sub.p256dh, auth: sub.auth },
+            };
 
-      for (const sub of subscriptions) {
-        try {
-          const pushSubscription = {
-            endpoint: sub.endpoint,
-            expirationTime: null,
-            keys: {
-              p256dh: sub.p256dh,
-              auth: sub.auth,
-            },
-          };
+            const message = {
+              data: JSON.stringify({
+                title: notificationTitle,
+                body: notificationBody,
+                icon: "/favicon.ico",
+              }),
+              options: { ttl: 86400 },
+            };
 
-          const message = {
-            data: JSON.stringify({
-              title: notificationTitle,
-              body: notificationBody,
-              icon: "/favicon.ico",
-            }),
-            options: { ttl: 86400 },
-          };
+            const payload = await buildPushPayload(message, pushSubscription, vapid);
+            const pushRes = await fetch(sub.endpoint, payload);
 
-          const payload = await buildPushPayload(message, pushSubscription, vapid);
-          const pushRes = await fetch(sub.endpoint, payload);
-
-          if (pushRes.status === 410 || pushRes.status === 404) {
-            await supabase
-              .from("push_subscriptions")
-              .delete()
-              .eq("id", sub.id);
-          } else if (pushRes.ok) {
-            notificationsSent++;
+            if (pushRes.status === 410 || pushRes.status === 404) {
+              await supabase.from("push_subscriptions").delete().eq("id", sub.id);
+            } else if (pushRes.ok) {
+              notificationsSent++;
+            }
+          } catch (err) {
+            console.error(`Failed to send push to ${sub.endpoint}:`, err);
           }
-        } catch (err) {
-          console.error(`Failed to send push to ${sub.endpoint}:`, err);
         }
+      }
+
+      // Send email notification
+      const { data: userData } = await supabase.auth.admin.getUserById(setting.user_id);
+      if (userData?.user?.email) {
+        const html = `
+          <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
+            <h2 style="color:#1a1a1a;margin-bottom:16px;">💰 ${notificationTitle}</h2>
+            <p style="color:#555;font-size:16px;line-height:1.6;">${notificationBody}</p>
+            <p style="color:#888;font-size:14px;margin-top:24px;">— My Trading Mate</p>
+          </div>`;
+        await sendEmail(supabaseUrl, serviceRoleKey, userData.user.email, notificationTitle, html, "alerts");
+        emailsSent++;
       }
     }
 
     return new Response(
-      JSON.stringify({ success: true, notificationsSent }),
+      JSON.stringify({ success: true, notificationsSent, emailsSent }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
@@ -164,40 +185,21 @@ Deno.serve(async (req) => {
   }
 });
 
-function getNextContributionDate(
-  startDate: Date,
-  frequency: string,
-  today: Date
-): Date | null {
+function getNextContributionDate(startDate: Date, frequency: string, today: Date): Date | null {
   if (startDate > today) return startDate;
-
   const msPerDay = 1000 * 60 * 60 * 24;
   let intervalDays: number;
-
   switch (frequency) {
-    case "weekly":
-      intervalDays = 7;
-      break;
-    case "biweekly":
-      intervalDays = 14;
-      break;
+    case "weekly": intervalDays = 7; break;
+    case "biweekly": intervalDays = 14; break;
     case "monthly": {
       const d = new Date(startDate);
-      while (d < today) {
-        d.setMonth(d.getMonth() + 1);
-      }
+      while (d < today) d.setMonth(d.getMonth() + 1);
       return d;
     }
-    default:
-      return null;
+    default: return null;
   }
-
-  const daysSinceStart = Math.floor(
-    (today.getTime() - startDate.getTime()) / msPerDay
-  );
+  const daysSinceStart = Math.floor((today.getTime() - startDate.getTime()) / msPerDay);
   const periodsElapsed = Math.ceil(daysSinceStart / intervalDays);
-  const nextDate = new Date(
-    startDate.getTime() + periodsElapsed * intervalDays * msPerDay
-  );
-  return nextDate;
+  return new Date(startDate.getTime() + periodsElapsed * intervalDays * msPerDay);
 }
