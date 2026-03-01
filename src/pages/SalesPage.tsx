@@ -183,6 +183,13 @@ const SalesPage = () => {
   const [success, setSuccess] = useState("");
   const [expandedFeature, setExpandedFeature] = useState<string | null>(null);
 
+  // Newsletter subscribe state
+  const [subName, setSubName] = useState("");
+  const [subEmail, setSubEmail] = useState("");
+  const [subLoading, setSubLoading] = useState(false);
+  const [subSuccess, setSubSuccess] = useState(false);
+  const [subError, setSubError] = useState("");
+
   const [trialEnd, setTrialEnd] = useState<Date | null>(null);
   const [countdown, setCountdown] = useState({ days: 0, hours: 0, mins: 0, secs: 0 });
 
@@ -468,6 +475,87 @@ const SalesPage = () => {
               </form>
             )}
           </div>
+        </div>
+      </section>
+
+      {/* Subscribe for Updates */}
+      <section className="py-16 px-4 bg-card/50">
+        <div className="max-w-lg mx-auto text-center">
+          <h3 className="text-2xl font-bold text-foreground mb-2">
+            Not ready to start your free trial?
+          </h3>
+          <p className="text-muted-foreground mb-6">
+            Subscribe for updates, tips, and feature announcements — no commitment needed. 📬
+          </p>
+
+          {subSuccess ? (
+            <div className="bg-accent/10 border border-accent/20 rounded-2xl p-6 animate-fade-in">
+              <div className="text-4xl mb-3">📬</div>
+              <h4 className="text-lg font-bold text-foreground mb-1">You're subscribed!</h4>
+              <p className="text-sm text-muted-foreground">We'll keep you in the loop with the latest updates.</p>
+            </div>
+          ) : (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setSubLoading(true);
+                setSubError("");
+                if (!subEmail.trim()) { setSubError("Please enter your email."); setSubLoading(false); return; }
+                const { error: insertErr } = await supabase.from("newsletter_subscribers" as any).insert({
+                  email: subEmail.trim().toLowerCase(),
+                  full_name: subName.trim(),
+                } as any);
+                setSubLoading(false);
+                if (insertErr) {
+                  if (insertErr.message?.includes("duplicate") || insertErr.code === "23505") {
+                    setSubSuccess(true);
+                  } else {
+                    setSubError("Something went wrong. Please try again.");
+                  }
+                } else {
+                  setSubSuccess(true);
+                }
+              }}
+              className="bg-card border border-border rounded-2xl p-6 space-y-4 text-left shadow-lg shadow-primary/5"
+            >
+              <div>
+                <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5" /> Name <span className="text-xs opacity-60">(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={subName}
+                  onChange={(e) => setSubName(e.target.value)}
+                  placeholder="Your name"
+                  maxLength={100}
+                  className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                />
+              </div>
+              <div>
+                <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5" /> Email <span className="text-destructive">*</span>
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={subEmail}
+                  onChange={(e) => setSubEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  maxLength={255}
+                  className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                />
+              </div>
+              {subError && <p className="text-sm text-destructive">{subError}</p>}
+              <button
+                type="submit"
+                disabled={subLoading}
+                className="w-full py-3 bg-primary/10 border border-primary/30 text-primary rounded-xl text-sm font-bold hover:bg-primary/20 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {subLoading ? "Subscribing..." : <><Mail className="w-4 h-4" /> Subscribe for Updates</>}
+              </button>
+              <p className="text-[11px] text-muted-foreground text-center">No spam. Unsubscribe anytime.</p>
+            </form>
+          )}
         </div>
       </section>
 
