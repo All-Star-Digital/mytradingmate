@@ -118,6 +118,7 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
   const [celebrationLevel, setCelebrationLevel] = useState<"daily" | "weekly" | "monthly" | "quarterly" | "yearly" | null>(null);
   const clearCelebration = useCallback(() => setCelebrationLevel(null), []);
   const deleteConfirm = useDeleteConfirm();
+  const [completionHistory, setCompletionHistory] = useState<Record<string, string[]>>({});
 
   // Edit state
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -194,6 +195,20 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
         setAreas((areasData as any[]).map((a: any) => ({
           id: a.id, name: a.name, icon: a.icon, color: a.color, sortOrder: a.sort_order,
         })));
+      }
+      // Load completion history
+      const { data: histData } = await supabase
+        .from("goal_completion_history" as any)
+        .select("goal_id, completed_date")
+        .eq("user_id", userId)
+        .order("completed_date", { ascending: false });
+      if (histData) {
+        const histMap: Record<string, string[]> = {};
+        for (const h of histData as any[]) {
+          if (!histMap[h.goal_id]) histMap[h.goal_id] = [];
+          histMap[h.goal_id].push(h.completed_date);
+        }
+        setCompletionHistory(histMap);
       }
       setLoaded(true);
     };
@@ -380,6 +395,7 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
     if (filtered.length === 0) return;
     const allCompleted = filtered.every(i => i.completed);
     const now = new Date().toISOString();
+    const todayStr = format(new Date(), "yyyy-MM-dd");
     setItems(prev => prev.map(item => {
       if (item.yearNumber === selectedYear && item.periodType === periodType && item.areaId === areaId) {
         const updated = { ...item, completed: !allCompleted, completedAt: !allCompleted ? now : undefined };
@@ -388,7 +404,20 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
       }
       return item;
     }));
-    if (!allCompleted) setCelebrationLevel(periodType);
+    if (!allCompleted) {
+      const historyEntries = filtered.filter(i => i.id).map(i => ({
+        user_id: userId, goal_id: i.id!, completed_date: todayStr, area_id: i.areaId || null, period_type: i.periodType,
+      }));
+      if (historyEntries.length > 0) {
+        await supabase.from("goal_completion_history" as any).upsert(historyEntries as any, { onConflict: "goal_id,completed_date" });
+        setCompletionHistory(prev => {
+          const next = { ...prev };
+          for (const e of historyEntries) next[e.goal_id] = [todayStr, ...(next[e.goal_id] || []).filter(d => d !== todayStr)];
+          return next;
+        });
+      }
+      setCelebrationLevel(periodType);
+    }
     toast.success(allCompleted ? "Goals uncompleted" : "All goals completed! 🎉");
   };
 
@@ -478,13 +507,27 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
     const item = items.find(i => i.id === id);
     if (!item) return;
     const nowCompleting = !item.completed;
+    const todayStr = format(new Date(), "yyyy-MM-dd");
     setItems(prev => prev.map(i => {
       if (i.id !== id) return i;
       const updated = { ...i, completed: nowCompleting, completedAt: nowCompleting ? new Date().toISOString() : undefined };
       saveItem(updated);
       return updated;
     }));
+
+    // Record/remove completion history
     if (nowCompleting) {
+      await supabase.from("goal_completion_history" as any).upsert({
+        user_id: userId,
+        goal_id: id,
+        completed_date: todayStr,
+        area_id: item.areaId || null,
+        period_type: item.periodType,
+      } as any, { onConflict: "goal_id,completed_date" });
+      setCompletionHistory(prev => ({
+        ...prev,
+        [id]: [todayStr, ...(prev[id] || [])],
+      }));
       setCelebrationLevel(item.periodType);
       // Cancel all recurring reminders linked to this goal
       await supabase.from("goal_reminders" as any)
@@ -492,6 +535,15 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
         .eq("user_id", userId)
         .like("source_id", `%${id}%`)
         .eq("is_sent", false);
+    } else {
+      await supabase.from("goal_completion_history" as any)
+        .delete()
+        .eq("goal_id", id)
+        .eq("completed_date", todayStr);
+      setCompletionHistory(prev => ({
+        ...prev,
+        [id]: (prev[id] || []).filter(d => d !== todayStr),
+      }));
     }
   };
 
@@ -514,6 +566,7 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
     const filtered = getItems(periodType, quarter, month);
     const allCompleted = filtered.every(i => i.completed);
     const now = new Date().toISOString();
+    const todayStr = format(new Date(), "yyyy-MM-dd");
     setItems(prev => prev.map(item => {
       if (
         item.yearNumber === selectedYear &&
@@ -527,8 +580,39 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
       }
       return item;
     }));
+    // Record completion history for all items
     if (!allCompleted) {
+      const historyEntries = filtered.filter(i => i.id).map(i => ({
+        user_id: userId,
+        goal_id: i.id!,
+        completed_date: todayStr,
+        area_id: i.areaId || null,
+        period_type: i.periodType,
+      }));
+      if (historyEntries.length > 0) {
+        await supabase.from("goal_completion_history" as any).upsert(historyEntries as any, { onConflict: "goal_id,completed_date" });
+        setCompletionHistory(prev => {
+          const next = { ...prev };
+          for (const e of historyEntries) {
+            next[e.goal_id] = [todayStr, ...(next[e.goal_id] || []).filter(d => d !== todayStr)];
+          }
+          return next;
+        });
+      }
       setCelebrationLevel(periodType);
+    } else {
+      for (const i of filtered) {
+        if (i.id) {
+          await supabase.from("goal_completion_history" as any).delete().eq("goal_id", i.id).eq("completed_date", todayStr);
+        }
+      }
+      setCompletionHistory(prev => {
+        const next = { ...prev };
+        for (const i of filtered) {
+          if (i.id) next[i.id] = (next[i.id] || []).filter(d => d !== todayStr);
+        }
+        return next;
+      });
     }
     toast.success(allCompleted ? "All goals uncompleted" : "All goals completed! 🎉");
   };
@@ -1162,16 +1246,18 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
                   });
                 };
 
-                // Streak calculation
+                // Streak calculation using completion history
                 const getStreak = (item: PlanItem): number => {
-                  if (!item.recurrenceType || item.recurrenceType === "none") return 0;
+                  if (!item.id || !item.recurrenceType || item.recurrenceType === "none") return 0;
+                  const history = completionHistory[item.id] || [];
+                  const historySet = new Set(history);
                   let streak = 0;
-                  // If completed today, start counting from today backwards
-                  // If not, check if it was due today (streak broken) or check from yesterday
+                  // Start from today if completed, otherwise from yesterday
                   const checkStart = item.completed ? today : addDays(today, -1);
                   
                   for (let d = 0; d < 365; d++) {
                     const checkDate = addDays(checkStart, -d);
+                    const checkDateStr = format(checkDate, "yyyy-MM-dd");
                     const dayOfWeek = checkDate.getDay();
                     let isDueOnDay = false;
                     
@@ -1185,14 +1271,10 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
                     
                     if (!isDueOnDay) continue;
                     
-                    // For the current item, we only know if it's completed "now" — 
-                    // we can't check past completions without a log. Count completed today as 1.
-                    if (d === 0 && item.completed) {
+                    if (historySet.has(checkDateStr)) {
                       streak++;
-                    } else if (d === 0 && !item.completed) {
-                      break;
                     } else {
-                      break; // Without completion history, we can only track current streak
+                      break;
                     }
                   }
                   return streak;
@@ -1280,25 +1362,30 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
                         <p className="text-xs font-semibold text-amber-400 flex items-center gap-1.5">🔥 Streak Tracker</p>
                         <div className="space-y-1.5">
                           {recurringDailyItems.map(item => {
-                            const streak = item.completed ? 1 : 0;
+                            const streak = getStreak(item);
+                            const historyDates = item.id ? (completionHistory[item.id] || []) : [];
+                            const totalCompletions = historyDates.length;
                             return (
                               <div key={item.id} className="flex items-center gap-2">
                                 <span className={cn(
                                   "text-lg font-bold font-mono min-w-[2rem] text-center",
                                   streak > 0 ? "text-amber-400" : "text-muted-foreground"
                                 )}>
-                                  {streak > 0 ? `${streak}` : "0"}
+                                  {streak}
                                 </span>
                                 <div className="flex-1 min-w-0">
                                   <p className="text-[11px] truncate text-foreground">{item.title}</p>
                                   <p className="text-[9px] text-muted-foreground">
                                     {item.completed ? "✅ Done today" : "⏳ Not done yet"}
+                                    {" · "}{totalCompletions} total completion{totalCompletions !== 1 ? "s" : ""}
                                     {item.recurrenceType === "daily" ? " · Every day" :
                                      item.recurrenceType === "specific_days" ? ` · ${(item.recurrenceDays || []).map(d => DAY_LABELS[d]).join(", ")}` :
                                      item.recurrenceType === "interval" ? ` · Every ${item.recurrenceInterval} days` : ""}
                                   </p>
                                 </div>
-                                {streak > 0 && <span className="text-sm">🔥</span>}
+                                {streak >= 7 && <span className="text-sm" title={`${streak} day streak!`}>🔥🔥</span>}
+                                {streak >= 3 && streak < 7 && <span className="text-sm" title={`${streak} day streak!`}>🔥</span>}
+                                {streak > 0 && streak < 3 && <span className="text-sm">✨</span>}
                               </div>
                             );
                           })}
