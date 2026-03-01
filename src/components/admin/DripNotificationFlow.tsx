@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Bell, ChevronDown, Lock, Unlock, Pencil, Plus, Save, Trash2, X, ToggleLeft, ToggleRight, Rocket, CheckCircle2, Circle, Eye, Edit2, ArrowRight } from "lucide-react";
+import { Bell, ChevronDown, Lock, Unlock, Pencil, Plus, Save, Trash2, X, ToggleLeft, ToggleRight, Rocket, CheckCircle2, Circle, Eye, Edit2, ArrowRight, Sparkles, Loader2, BellRing } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -40,6 +40,12 @@ const DripNotificationFlow = () => {
   const [reviewEditMessage, setReviewEditMessage] = useState("");
   const [reviewEditDay, setReviewEditDay] = useState(1);
   const [launching, setLaunching] = useState(false);
+
+  // AI customization state
+  const [aiPromptIdx, setAiPromptIdx] = useState<number | null>(null);
+  const [aiInstruction, setAiInstruction] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiPreview, setAiPreview] = useState<{ title: string; message: string } | null>(null);
 
   useEffect(() => {
     fetchMessages();
@@ -163,14 +169,24 @@ const DripNotificationFlow = () => {
   const handleLaunch = async () => {
     setLaunching(true);
     try {
-      // Ensure all confirmed messages are active
       const activeIds = activeMessages.map(m => m.id);
       for (const id of activeIds) {
         await supabase.from("drip_messages").update({ is_active: true } as any).eq("id", id);
       }
       setMessages(prev => prev.map(m => activeIds.includes(m.id) ? { ...m, is_active: true } : m));
+
+      // Create admin notification alert
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase.from("notifications").insert({
+          user_id: user.id,
+          title: "🚀 Drip Flow Launched",
+          message: `All ${activeMessages.length} trial emails are now active and automated. The drip campaign will send emails based on each user's trial start date.`,
+        });
+      }
+
       toast.success("🚀 Drip flow launched! All notifications are active and automated.", {
-        description: `${activeMessages.length} emails confirmed and ready to send automatically.`,
+        description: `${activeMessages.length} emails confirmed and ready to send. You'll receive an alert confirming activation.`,
         duration: 6000,
       });
       setReviewMode(false);
@@ -180,6 +196,54 @@ const DripNotificationFlow = () => {
       toast.error("Failed to launch flow");
     }
     setLaunching(false);
+  };
+
+  // ─── AI Email Customization ───
+  const handleAiCustomize = async (idx: number) => {
+    const msg = activeMessages[idx];
+    if (!aiInstruction.trim()) { toast.error("Enter an instruction for AI"); return; }
+    setAiLoading(true);
+    setAiPreview(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-ai-tasks", {
+        body: {
+          action: "customize_email",
+          context: {
+            instruction: aiInstruction.trim(),
+            currentTitle: msg.title,
+            currentMessage: msg.message,
+            dayNumber: msg.day_number,
+          },
+        },
+      });
+      if (error) throw error;
+      if (data?.email?.title && data?.email?.message) {
+        setAiPreview(data.email);
+        toast.success("AI suggestion ready — review below");
+      } else {
+        toast.error("AI returned empty response");
+      }
+    } catch (e: any) {
+      if (e?.status === 429) toast.error("Rate limit exceeded, try again shortly");
+      else if (e?.status === 402) toast.error("AI credits depleted");
+      else toast.error("AI customization failed");
+    }
+    setAiLoading(false);
+  };
+
+  const applyAiSuggestion = async (idx: number) => {
+    if (!aiPreview) return;
+    const msg = activeMessages[idx];
+    await supabase.from("drip_messages").update({
+      title: aiPreview.title,
+      message: aiPreview.message,
+      updated_at: new Date().toISOString(),
+    } as any).eq("id", msg.id);
+    setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, title: aiPreview.title, message: aiPreview.message } : m));
+    setAiPreview(null);
+    setAiPromptIdx(null);
+    setAiInstruction("");
+    toast.success("AI changes applied ✅");
   };
 
   return (
@@ -305,13 +369,59 @@ const DripNotificationFlow = () => {
                         <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">{currentReviewMsg.message}</p>
                       </div>
 
+                      {/* AI Customization */}
+                      {aiPromptIdx === reviewStep ? (
+                        <div className="bg-muted/50 border border-border rounded-lg p-3 space-y-2 animate-fade-in">
+                          <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                            <Sparkles className="w-3.5 h-3.5 text-primary" /> AI Email Customization
+                          </p>
+                          <Textarea
+                            value={aiInstruction}
+                            onChange={e => setAiInstruction(e.target.value)}
+                            placeholder="e.g. Make it more urgent, add a countdown feel, shorten it, make it friendlier..."
+                            className="text-sm min-h-[60px]"
+                            autoFocus
+                          />
+                          <div className="flex gap-2">
+                            <Button size="sm" onClick={() => handleAiCustomize(reviewStep)} disabled={aiLoading || !aiInstruction.trim()} className="gap-1.5 h-7 text-xs">
+                              {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                              {aiLoading ? "Generating…" : "Generate"}
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => { setAiPromptIdx(null); setAiInstruction(""); setAiPreview(null); }} className="h-7 text-xs">Cancel</Button>
+                          </div>
+
+                          {/* AI Preview */}
+                          {aiPreview && (
+                            <div className="mt-2 rounded-lg border-2 border-primary/30 bg-primary/5 p-3 space-y-2 animate-fade-in">
+                              <p className="text-[10px] font-bold text-primary uppercase tracking-wide">AI Suggestion</p>
+                              <div className="bg-card border border-border rounded-lg p-3">
+                                <p className="text-[10px] text-muted-foreground">SUBJECT: <span className="text-foreground font-medium">{aiPreview.title}</span></p>
+                                <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed mt-2">{aiPreview.message}</p>
+                              </div>
+                              <div className="flex gap-2">
+                                <Button size="sm" onClick={() => applyAiSuggestion(reviewStep)} className="gap-1.5 h-7 text-xs bg-profit text-white hover:bg-profit/90">
+                                  <CheckCircle2 className="w-3.5 h-3.5" /> Apply Changes
+                                </Button>
+                                <Button size="sm" variant="ghost" onClick={() => setAiPreview(null)} className="h-7 text-xs">Discard</Button>
+                                <Button size="sm" variant="outline" onClick={() => { setAiPreview(null); }} className="h-7 text-xs">Try Again</Button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ) : null}
+
                       {/* Actions */}
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex gap-2">
                           {!currentReviewMsg.locked && (
-                            <Button size="sm" variant="outline" onClick={() => startReviewEdit(reviewStep)} className="gap-1.5 h-8 text-xs">
-                              <Edit2 className="w-3.5 h-3.5" /> Edit
-                            </Button>
+                            <>
+                              <Button size="sm" variant="outline" onClick={() => startReviewEdit(reviewStep)} className="gap-1.5 h-8 text-xs">
+                                <Edit2 className="w-3.5 h-3.5" /> Edit
+                              </Button>
+                              <Button size="sm" variant="outline" onClick={() => { setAiPromptIdx(reviewStep); setAiInstruction(""); setAiPreview(null); }} className="gap-1.5 h-8 text-xs border-primary/30 text-primary hover:bg-primary/10">
+                                <Sparkles className="w-3.5 h-3.5" /> AI Customize
+                              </Button>
+                            </>
                           )}
                         </div>
                         <div className="flex gap-2">
@@ -346,6 +456,10 @@ const DripNotificationFlow = () => {
                   <p className="text-xs text-muted-foreground max-w-md mx-auto">
                     Launching will activate and automate the entire drip flow. Emails will be sent automatically based on each user's trial start date.
                   </p>
+                  <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
+                    <BellRing className="w-3.5 h-3.5" />
+                    You'll receive a notification alert confirming everything is active.
+                  </div>
                   <Button
                     size="lg"
                     disabled={launching}
