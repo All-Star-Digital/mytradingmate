@@ -725,6 +725,45 @@ export type Database = {
           },
         ]
       }
+      coming_soon_features: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          is_active: boolean
+          locked: boolean
+          release_date: string | null
+          sort_order: number
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          is_active?: boolean
+          locked?: boolean
+          release_date?: string | null
+          sort_order?: number
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          is_active?: boolean
+          locked?: boolean
+          release_date?: string | null
+          sort_order?: number
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       contact_admin_submissions: {
         Row: {
           attachment_urls: Json
@@ -856,6 +895,42 @@ export type Database = {
           locked?: boolean
           message?: string
           title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      faqs: {
+        Row: {
+          answer: string
+          category: string
+          created_at: string
+          id: string
+          is_active: boolean
+          locked: boolean
+          question: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          answer?: string
+          category?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          locked?: boolean
+          question?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          answer?: string
+          category?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          locked?: boolean
+          question?: string
+          sort_order?: number
           updated_at?: string
         }
         Relationships: []
