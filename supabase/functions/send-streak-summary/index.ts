@@ -113,24 +113,27 @@ Deno.serve(async (req) => {
         });
         notificationsCreated++;
 
-        // Send email
-        const { data: userData } = await supabase.auth.admin.getUserById(userId);
-        if (userData?.user?.email) {
-          const streakHtml = bestStreak >= 3 ? `<p style="color:#f59e0b;font-size:18px;font-weight:bold;">🔥 Best streak: ${bestStreak} days!</p>` : "";
-          const html = `
-            <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
-              <h2 style="color:#1a1a1a;margin-bottom:16px;">📈 Your Weekly Streak Summary</h2>
-              <p style="color:#555;font-size:16px;line-height:1.6;">
-                This week you completed <strong>${totalCompletions}</strong> goals across 
-                <strong>${uniqueGoals}</strong> goal areas over <strong>${uniqueDays}</strong> active days.
-              </p>
-              <p style="color:#555;font-size:15px;">Breakdown: ${parts.join(", ")}</p>
-              ${streakHtml}
-              <p style="color:#555;font-size:16px;">Keep it up! 💪</p>
-              <p style="color:#888;font-size:14px;margin-top:24px;">— My Trading Mate</p>
-            </div>`;
-          await sendEmail(supabaseUrl, serviceRoleKey, userData.user.email, title, html, "alerts");
-          emailsSent++;
+        // Send email (if user opted in)
+        const { data: profile } = await supabase.from("profiles").select("email_weekly_summary").eq("user_id", userId).single();
+        if (profile?.email_weekly_summary !== false) {
+          const { data: userData } = await supabase.auth.admin.getUserById(userId);
+          if (userData?.user?.email) {
+            const streakHtml = bestStreak >= 3 ? `<p style="color:#f59e0b;font-size:18px;font-weight:bold;">🔥 Best streak: ${bestStreak} days!</p>` : "";
+            const html = `
+              <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
+                <h2 style="color:#1a1a1a;margin-bottom:16px;">📈 Your Weekly Streak Summary</h2>
+                <p style="color:#555;font-size:16px;line-height:1.6;">
+                  This week you completed <strong>${totalCompletions}</strong> goals across 
+                  <strong>${uniqueGoals}</strong> goal areas over <strong>${uniqueDays}</strong> active days.
+                </p>
+                <p style="color:#555;font-size:15px;">Breakdown: ${parts.join(", ")}</p>
+                ${streakHtml}
+                <p style="color:#555;font-size:16px;">Keep it up! 💪</p>
+                <p style="color:#888;font-size:14px;margin-top:24px;">— My Trading Mate</p>
+              </div>`;
+            await sendEmail(supabaseUrl, serviceRoleKey, userData.user.email, title, html, "alerts");
+            emailsSent++;
+          }
         }
       }
     }

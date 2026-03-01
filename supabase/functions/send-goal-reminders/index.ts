@@ -83,17 +83,20 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      // Send email
-      const { data: userData } = await supabase.auth.admin.getUserById(reminder.user_id);
-      if (userData?.user?.email) {
-        const html = `
-          <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
-            <h2 style="color:#1a1a1a;margin-bottom:16px;">${title}</h2>
-            <p style="color:#555;font-size:16px;line-height:1.6;">${reminder.message}</p>
-            <p style="color:#888;font-size:14px;margin-top:24px;">— My Trading Mate</p>
-          </div>`;
-        await sendEmail(supabaseUrl, serviceRoleKey, userData.user.email, title, html, "alerts");
-        emailsSent++;
+      // Send email (if user opted in)
+      const { data: profile } = await supabase.from("profiles").select("email_reminders").eq("user_id", reminder.user_id).single();
+      if (profile?.email_reminders !== false) {
+        const { data: userData } = await supabase.auth.admin.getUserById(reminder.user_id);
+        if (userData?.user?.email) {
+          const html = `
+            <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
+              <h2 style="color:#1a1a1a;margin-bottom:16px;">${title}</h2>
+              <p style="color:#555;font-size:16px;line-height:1.6;">${reminder.message}</p>
+              <p style="color:#888;font-size:14px;margin-top:24px;">— My Trading Mate</p>
+            </div>`;
+          await sendEmail(supabaseUrl, serviceRoleKey, userData.user.email, title, html, "alerts");
+          emailsSent++;
+        }
       }
 
       // Mark as sent

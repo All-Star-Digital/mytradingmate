@@ -89,23 +89,26 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      // Send email — trial_signups has email directly
+      // Send email (if user opted in)
       const recipientEmail = trial.email;
-      if (recipientEmail) {
-        const html = `
-          <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
-            <h2 style="color:#1a1a1a;margin-bottom:16px;">${personalizedTitle}</h2>
-            <p style="color:#555;font-size:16px;line-height:1.6;">${personalizedMessage}</p>
-            <div style="margin-top:24px;">
-              <a href="https://mytradingmate.lovable.app" 
-                 style="display:inline-block;background:#0066ff;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">
-                Open My Trading Mate
-              </a>
-            </div>
-            <p style="color:#888;font-size:14px;margin-top:24px;">— My Trading Mate</p>
-          </div>`;
-        await sendEmail(supabaseUrl, serviceRoleKey, recipientEmail, personalizedTitle, html, "hello");
-        emailsSent++;
+      if (recipientEmail && trial.user_id) {
+        const { data: profile } = await supabase.from("profiles").select("email_drip_campaign").eq("user_id", trial.user_id).single();
+        if (profile?.email_drip_campaign !== false) {
+          const html = `
+            <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
+              <h2 style="color:#1a1a1a;margin-bottom:16px;">${personalizedTitle}</h2>
+              <p style="color:#555;font-size:16px;line-height:1.6;">${personalizedMessage}</p>
+              <div style="margin-top:24px;">
+                <a href="https://mytradingmate.lovable.app" 
+                   style="display:inline-block;background:#0066ff;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">
+                  Open My Trading Mate
+                </a>
+              </div>
+              <p style="color:#888;font-size:14px;margin-top:24px;">— My Trading Mate</p>
+            </div>`;
+          await sendEmail(supabaseUrl, serviceRoleKey, recipientEmail, personalizedTitle, html, "hello");
+          emailsSent++;
+        }
       }
 
       await supabase

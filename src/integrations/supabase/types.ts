@@ -1267,6 +1267,11 @@ export type Database = {
           default_currency: string
           default_risk_percent: number
           display_name: string
+          email_drip_campaign: boolean
+          email_reminders: boolean
+          email_support_replies: boolean
+          email_weekly_summary: boolean
+          email_welcome: boolean
           gender: string
           id: string
           is_premium: boolean
@@ -1287,6 +1292,11 @@ export type Database = {
           default_currency?: string
           default_risk_percent?: number
           display_name?: string
+          email_drip_campaign?: boolean
+          email_reminders?: boolean
+          email_support_replies?: boolean
+          email_weekly_summary?: boolean
+          email_welcome?: boolean
           gender?: string
           id?: string
           is_premium?: boolean
@@ -1307,6 +1317,11 @@ export type Database = {
           default_currency?: string
           default_risk_percent?: number
           display_name?: string
+          email_drip_campaign?: boolean
+          email_reminders?: boolean
+          email_support_replies?: boolean
+          email_weekly_summary?: boolean
+          email_welcome?: boolean
           gender?: string
           id?: string
           is_premium?: boolean
