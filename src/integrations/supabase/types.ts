@@ -1455,6 +1455,7 @@ export type Database = {
       }
       drip_messages: {
         Row: {
+          confirmed: boolean
           created_at: string
           day_number: number
           id: string
@@ -1465,6 +1466,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          confirmed?: boolean
           created_at?: string
           day_number: number
           id?: string
@@ -1475,6 +1477,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          confirmed?: boolean
           created_at?: string
           day_number?: number
           id?: string
