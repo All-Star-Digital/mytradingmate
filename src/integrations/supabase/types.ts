@@ -2210,6 +2210,66 @@ export type Database = {
           },
         ]
       }
+      tier_change_events: {
+        Row: {
+          change_type: string
+          created_at: string
+          days_remaining_in_cycle: number
+          effective_date: string
+          id: string
+          new_billing_cycle: string
+          new_monthly_revenue: number
+          new_tier: string
+          notes: string
+          previous_billing_cycle: string
+          previous_monthly_revenue: number
+          previous_tier: string
+          prorated_charge: number
+          prorated_credit: number
+          revenue_delta: number
+          user_email: string
+          user_id: string
+        }
+        Insert: {
+          change_type?: string
+          created_at?: string
+          days_remaining_in_cycle?: number
+          effective_date?: string
+          id?: string
+          new_billing_cycle?: string
+          new_monthly_revenue?: number
+          new_tier?: string
+          notes?: string
+          previous_billing_cycle?: string
+          previous_monthly_revenue?: number
+          previous_tier?: string
+          prorated_charge?: number
+          prorated_credit?: number
+          revenue_delta?: number
+          user_email?: string
+          user_id: string
+        }
+        Update: {
+          change_type?: string
+          created_at?: string
+          days_remaining_in_cycle?: number
+          effective_date?: string
+          id?: string
+          new_billing_cycle?: string
+          new_monthly_revenue?: number
+          new_tier?: string
+          notes?: string
+          previous_billing_cycle?: string
+          previous_monthly_revenue?: number
+          previous_tier?: string
+          prorated_charge?: number
+          prorated_credit?: number
+          revenue_delta?: number
+          user_email?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       trade_take_profits: {
         Row: {
           capital_amount: string
