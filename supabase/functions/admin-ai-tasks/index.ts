@@ -94,12 +94,92 @@ Suggest 3-5 prioritized tasks I should do today/this week. For each, provide a c
 ${context ? `Additional context: ${context}` : ""}
 
 Suggest 3-5 automation ideas. For each provide: name, description, a prompt that an AI agent could use to execute it, recommended frequency (daily/weekly/monthly), and category.`;
+    } else if (action === "customize_email") {
+      const { instruction, currentTitle, currentMessage, dayNumber } = context || {};
+      systemPrompt = `You are an expert email copywriter for a SaaS trading app called MyTradingMate. You write engaging, concise drip campaign emails that drive trial users to convert. Maintain a friendly, professional tone. Use the user's first name placeholder {{first_name}} where appropriate. Keep emails under 200 words unless asked otherwise.`;
+      userPrompt = `Here is an existing trial drip email (Day ${dayNumber || "?"}):
+
+Subject: ${currentTitle || "(none)"}
+Body:
+${currentMessage || "(none)"}
+
+Instruction from admin: ${instruction || "Improve this email"}
+
+Rewrite the email following the instruction. Return a new subject line and body.`;
     } else {
       return new Response(JSON.stringify({ error: "Invalid action" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // Build tools and tool_choice based on action
+    const isEmailAction = action === "customize_email";
+    const tools = isEmailAction ? [
+      {
+        type: "function",
+        function: {
+          name: "return_email",
+          description: "Return the rewritten email subject and body",
+          parameters: {
+            type: "object",
+            properties: {
+              title: { type: "string", description: "New email subject line" },
+              message: { type: "string", description: "New email body text" },
+            },
+            required: ["title", "message"],
+            additionalProperties: false,
+          },
+        },
+      },
+    ] : [
+      {
+        type: "function",
+        function: {
+          name: "return_tasks",
+          description: "Return structured task suggestions or automation ideas",
+          parameters: {
+            type: "object",
+            properties: {
+              items: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    title: { type: "string" },
+                    description: { type: "string" },
+                    priority: { type: "string", enum: ["high", "medium", "low"] },
+                    category: { type: "string" },
+                    due_date: { type: "string", description: "ISO date string or null" },
+                    frequency: { type: "string", description: "For automations: daily/weekly/monthly" },
+                    prompt: { type: "string", description: "For automations: the AI prompt to execute" },
+                    subtasks: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          title: { type: "string" },
+                          description: { type: "string" },
+                        },
+                        required: ["title"],
+                        additionalProperties: false,
+                      },
+                    },
+                  },
+                  required: ["title", "description"],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: ["items"],
+            additionalProperties: false,
+          },
+        },
+      },
+    ];
+    const tool_choice = isEmailAction
+      ? { type: "function", function: { name: "return_email" } }
+      : { type: "function", function: { name: "return_tasks" } };
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -113,52 +193,8 @@ Suggest 3-5 automation ideas. For each provide: name, description, a prompt that
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
         ],
-        tools: [
-          {
-            type: "function",
-            function: {
-              name: "return_tasks",
-              description: "Return structured task suggestions or automation ideas",
-              parameters: {
-                type: "object",
-                properties: {
-                  items: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      properties: {
-                        title: { type: "string" },
-                        description: { type: "string" },
-                        priority: { type: "string", enum: ["high", "medium", "low"] },
-                        category: { type: "string" },
-                        due_date: { type: "string", description: "ISO date string or null" },
-                        frequency: { type: "string", description: "For automations: daily/weekly/monthly" },
-                        prompt: { type: "string", description: "For automations: the AI prompt to execute" },
-                        subtasks: {
-                          type: "array",
-                          items: {
-                            type: "object",
-                            properties: {
-                              title: { type: "string" },
-                              description: { type: "string" },
-                            },
-                            required: ["title"],
-                            additionalProperties: false,
-                          },
-                        },
-                      },
-                      required: ["title", "description"],
-                      additionalProperties: false,
-                    },
-                  },
-                },
-                required: ["items"],
-                additionalProperties: false,
-              },
-            },
-          },
-        ],
-        tool_choice: { type: "function", function: { name: "return_tasks" } },
+        tools,
+        tool_choice,
       }),
     });
 
@@ -184,17 +220,25 @@ Suggest 3-5 automation ideas. For each provide: name, description, a prompt that
     }
 
     const aiData = await aiResponse.json();
-    let items: any[] = [];
-
-    // Extract from tool call response
     const toolCall = aiData.choices?.[0]?.message?.tool_calls?.[0];
+
+    if (isEmailAction) {
+      let email = { title: "", message: "" };
+      if (toolCall?.function?.arguments) {
+        try { email = JSON.parse(toolCall.function.arguments); } catch { console.error("Failed to parse AI email response"); }
+      }
+      return new Response(JSON.stringify({ email }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    let items: any[] = [];
     if (toolCall?.function?.arguments) {
       try {
         const parsed = JSON.parse(toolCall.function.arguments);
         items = parsed.items || [];
-      } catch {
-        console.error("Failed to parse AI response");
-      }
+      } catch { console.error("Failed to parse AI response"); }
     }
 
     return new Response(JSON.stringify({ items }), {
