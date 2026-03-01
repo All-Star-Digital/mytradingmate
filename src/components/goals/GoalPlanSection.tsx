@@ -167,6 +167,27 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
     toast.success("Recurrence updated");
   };
 
+  const saveRecurrenceToAll = async () => {
+    const dailyItems = items.filter(i => i.periodType === "daily" && i.yearNumber === selectedYear);
+    if (dailyItems.length === 0) return;
+    const recurrencePayload = {
+      recurrenceType: editRecurrenceType,
+      recurrenceDays: editRecurrenceType === "specific_days" ? editRecurrenceDays : [],
+      recurrenceInterval: editRecurrenceType === "interval" ? editRecurrenceInterval : 1,
+      recurrenceStartDate: editRecurrenceStartDate,
+    };
+    const updatedItems = dailyItems.map(item => ({ ...item, ...recurrencePayload }));
+    await Promise.all(updatedItems.map(item => saveItem(item)));
+    setItems(prev => prev.map(item => {
+      if (item.periodType === "daily" && item.yearNumber === selectedYear) {
+        return { ...item, ...recurrencePayload };
+      }
+      return item;
+    }));
+    setEditingRecurrenceId(null);
+    toast.success(`Recurrence applied to all ${dailyItems.length} daily goals ✅`);
+  };
+
   // Cascade flow state
   const [cascadeDialog, setCascadeDialog] = useState<{
     parentGoal: string;
@@ -869,9 +890,16 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
                   />
                 </div>
               )}
-              <Button size="sm" onClick={() => saveRecurrenceEdit(item.id!)} className="bg-rose-500/20 text-rose-400 border border-rose-500/30 hover:bg-rose-500/30 text-xs h-7">
-                Save Recurrence
-              </Button>
+              <div className="flex gap-2">
+                <Button size="sm" onClick={() => saveRecurrenceEdit(item.id!)} className="bg-rose-500/20 text-rose-400 border border-rose-500/30 hover:bg-rose-500/30 text-xs h-7">
+                  Save Recurrence
+                </Button>
+                {items.filter(i => i.periodType === "daily" && i.yearNumber === selectedYear).length > 1 && (
+                  <Button size="sm" onClick={saveRecurrenceToAll} variant="outline" className="text-xs h-7 gap-1.5 border-rose-500/30 text-rose-400 hover:bg-rose-500/10">
+                    <CheckCheck className="w-3.5 h-3.5" /> Save to All
+                  </Button>
+                )}
+              </div>
             </div>
           )}
           </React.Fragment>
