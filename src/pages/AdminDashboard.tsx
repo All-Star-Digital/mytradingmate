@@ -13,6 +13,7 @@ import { ReorderToggle, WidgetReorderControls } from "@/components/WidgetReorder
 import RevenueSection from "@/components/admin/RevenueSection";
 import ReferralSection from "@/components/admin/ReferralSection";
 import ContactSubmissionsSection from "@/components/admin/ContactSubmissionsSection";
+import TrialSignupsSection from "@/components/admin/TrialSignupsSection";
 
 interface UserRow {
   id: string;
@@ -61,7 +62,7 @@ const AdminDashboard = () => {
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [togglingPremium, setTogglingPremium] = useState<string | null>(null);
 
-  const ADMIN_SECTIONS = ['stats', 'revenue', 'referrals', 'contact-submissions', 'charts', 'section-control', 'users-table'];
+  const ADMIN_SECTIONS = ['stats', 'revenue', 'referrals', 'trial-signups', 'contact-submissions', 'charts', 'section-control', 'users-table'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
 
   useEffect(() => {
@@ -184,6 +185,15 @@ const AdminDashboard = () => {
                   {controls}
                   <div className="flex-1">
                     <ReferralSection />
+                  </div>
+                </div>
+              );
+            case 'trial-signups':
+              return (
+                <div key="trial-signups" className="flex items-start">
+                  {controls}
+                  <div className="flex-1">
+                    <TrialSignupsSection />
                   </div>
                 </div>
               );
