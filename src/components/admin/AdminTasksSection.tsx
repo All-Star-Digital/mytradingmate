@@ -7,7 +7,8 @@ import { format, differenceInDays, isPast } from "date-fns";
 import {
   Plus, Trash2, Check, Edit2, X, ChevronDown, ChevronRight,
   Sparkles, Bot, Zap, RefreshCw, Calendar, Clock, Flag,
-  AlertTriangle, CheckCircle2, Circle, Loader2, Play, Pause, Wand2, Lock, Unlock, Save
+  AlertTriangle, CheckCircle2, Circle, Loader2, Play, Pause, Wand2, Lock, Unlock, Save,
+  Bell, Eye
 } from "lucide-react";
 
 interface Task {
@@ -95,7 +96,9 @@ const AdminTasksSection: React.FC = () => {
   const [reworkFeedback, setReworkFeedback] = useState("");
   const [showReworkInput, setShowReworkInput] = useState(false);
   const [lockedSuggestions, setLockedSuggestions] = useState<Set<number>>(new Set());
-
+  const [showConfirmReview, setShowConfirmReview] = useState(false);
+  const [confirmItems, setConfirmItems] = useState<any[]>([]);
+  const [confirmEditIdx, setConfirmEditIdx] = useState<number | null>(null);
   // Subtask expand
   const [expandedTasks, setExpandedTasks] = useState<Set<string>>(new Set());
 
@@ -167,8 +170,15 @@ const AdminTasksSection: React.FC = () => {
 
   const handleStatusChange = async (task: Task, newStatus: string) => {
     const update: any = { status: newStatus };
-    if (newStatus === "done") update.completed_at = new Date().toISOString();
-    else update.completed_at = null;
+    if (newStatus === "done") {
+      update.completed_at = new Date().toISOString();
+      toast.success(`✅ Task completed: "${task.title}"`, {
+        description: task.description || "Great job! This task has been marked as done.",
+        duration: 5000,
+      });
+    } else {
+      update.completed_at = null;
+    }
     await supabase.from("admin_tasks").update(update).eq("id", task.id);
     fetchAll();
   };
@@ -420,18 +430,15 @@ const AdminTasksSection: React.FC = () => {
                         </button>
                       )}
                       {selectedSuggestions.size > 0 && (
-                        <button onClick={async () => {
+                        <button onClick={() => {
                           const selected = Array.from(selectedSuggestions);
-                          for (const idx of selected) {
-                            await handleAcceptSuggestion(aiSuggestions[idx]);
-                          }
-                          setAiSuggestions([]);
-                          setSelectedSuggestions(new Set());
-                          setShowSuggestions(false);
-                          toast.success(`🚀 ${selected.length} task(s) created — let's go!`);
+                          const items = selected.map(idx => ({ ...aiSuggestions[idx] }));
+                          setConfirmItems(items);
+                          setConfirmEditIdx(null);
+                          setShowConfirmReview(true);
                         }}
                           className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-bold shadow-md">
-                          <Play className="w-4 h-4" /> Let's Go! 🚀
+                          <Eye className="w-4 h-4" /> Review & Confirm 🚀
                         </button>
                       )}
                       {selectedSuggestions.size > 0 && selectedSuggestions.size < aiSuggestions.length && (
@@ -623,6 +630,148 @@ const AdminTasksSection: React.FC = () => {
                   </div>
                 </>
               )}
+            </div>
+          )}
+
+          {/* Confirmation Review Modal */}
+          {showConfirmReview && confirmItems.length > 0 && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setShowConfirmReview(false)}>
+              <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-2xl max-h-[80vh] overflow-y-auto shadow-xl animate-fade-in" onClick={e => e.stopPropagation()}>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
+                    <Eye className="w-5 h-5 text-primary" /> Final Review — {confirmItems.length} Task(s)
+                  </h3>
+                  <button onClick={() => setShowConfirmReview(false)} className="text-muted-foreground hover:text-foreground"><X className="w-5 h-5" /></button>
+                </div>
+                <p className="text-xs text-muted-foreground mb-4">Review and make final edits before creating these tasks. Click Confirm to proceed.</p>
+
+                <div className="space-y-3">
+                  {confirmItems.map((item, i) => (
+                    <div key={i} className="p-3 rounded-lg border border-border bg-muted/30 space-y-2">
+                      {confirmEditIdx === i ? (
+                        <>
+                          <input value={item.title}
+                            onChange={e => { const u = [...confirmItems]; u[i] = { ...u[i], title: e.target.value }; setConfirmItems(u); }}
+                            className="w-full px-2 py-1.5 text-sm bg-muted border border-border rounded text-foreground font-medium" />
+                          <input value={item.description || ""}
+                            onChange={e => { const u = [...confirmItems]; u[i] = { ...u[i], description: e.target.value }; setConfirmItems(u); }}
+                            placeholder="Description"
+                            className="w-full px-2 py-1 text-xs bg-muted border border-border rounded text-foreground" />
+                          <div className="flex gap-2 flex-wrap">
+                            <select value={item.priority || "medium"}
+                              onChange={e => { const u = [...confirmItems]; u[i] = { ...u[i], priority: e.target.value }; setConfirmItems(u); }}
+                              className="px-2 py-1 text-xs bg-muted border border-border rounded text-foreground">
+                              {PRIORITIES.map(p => <option key={p} value={p}>{p}</option>)}
+                            </select>
+                            <select value={item.category || "General"}
+                              onChange={e => { const u = [...confirmItems]; u[i] = { ...u[i], category: e.target.value }; setConfirmItems(u); }}
+                              className="px-2 py-1 text-xs bg-muted border border-border rounded text-foreground">
+                              {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                            </select>
+                            <input type="date" value={item.due_date || ""}
+                              onChange={e => { const u = [...confirmItems]; u[i] = { ...u[i], due_date: e.target.value || null }; setConfirmItems(u); }}
+                              className="px-2 py-1 text-xs bg-muted border border-border rounded text-foreground" />
+                          </div>
+                          {/* Editable subtasks */}
+                          {item.subtasks?.length > 0 && (
+                            <div className="space-y-1 mt-1">
+                              <p className="text-[10px] text-muted-foreground font-medium uppercase">Subtasks</p>
+                              {item.subtasks.map((st: any, j: number) => (
+                                <div key={j} className="flex gap-1.5 items-center pl-2 border-l-2 border-primary/20">
+                                  <input value={st.title}
+                                    onChange={e => {
+                                      const u = [...confirmItems];
+                                      const subs = [...(u[i].subtasks || [])];
+                                      subs[j] = { ...subs[j], title: e.target.value };
+                                      u[i] = { ...u[i], subtasks: subs };
+                                      setConfirmItems(u);
+                                    }}
+                                    className="flex-1 px-1.5 py-0.5 text-[11px] bg-muted border border-border rounded text-foreground" />
+                                  <button onClick={() => {
+                                    const u = [...confirmItems];
+                                    const subs = [...(u[i].subtasks || [])];
+                                    subs.splice(j, 1);
+                                    u[i] = { ...u[i], subtasks: subs };
+                                    setConfirmItems(u);
+                                  }} className="p-0.5 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive">
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              ))}
+                              <button onClick={() => {
+                                const u = [...confirmItems];
+                                const subs = [...(u[i].subtasks || []), { title: "New subtask" }];
+                                u[i] = { ...u[i], subtasks: subs };
+                                setConfirmItems(u);
+                              }} className="text-[10px] text-primary hover:underline pl-2">+ Add subtask</button>
+                            </div>
+                          )}
+                          <button onClick={() => { setConfirmEditIdx(null); toast.success("Edits saved"); }}
+                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-primary text-primary-foreground hover:bg-primary/90 font-medium mt-1">
+                            <Save className="w-3 h-3" /> Done Editing
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium text-foreground">{item.title}</p>
+                              {item.description && <p className="text-xs text-muted-foreground mt-0.5">{item.description}</p>}
+                              <div className="flex items-center gap-2 mt-1">
+                                {item.priority && <span className={cn("text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full", PRIORITY_COLORS[item.priority] || "bg-muted text-muted-foreground")}>{item.priority}</span>}
+                                {item.category && <span className="text-[10px] text-muted-foreground">{item.category}</span>}
+                                {item.due_date && <span className="text-[10px] text-muted-foreground">Due: {item.due_date}</span>}
+                              </div>
+                              {item.subtasks?.length > 0 && (
+                                <div className="mt-1.5 space-y-0.5">
+                                  {item.subtasks.map((st: any, j: number) => (
+                                    <p key={j} className="text-[11px] text-muted-foreground pl-2 border-l-2 border-primary/20">• {st.title}</p>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex gap-1 shrink-0">
+                              <button onClick={() => setConfirmEditIdx(i)}
+                                className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground" title="Edit">
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button onClick={() => { setConfirmItems(prev => prev.filter((_, idx) => idx !== i)); }}
+                                className="p-1.5 rounded-lg hover:bg-destructive/20 text-muted-foreground hover:text-destructive" title="Remove">
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex gap-2 mt-6 justify-end">
+                  <button onClick={() => setShowConfirmReview(false)}
+                    className="px-4 py-2 rounded-lg text-sm bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                    Cancel
+                  </button>
+                  <button onClick={async () => {
+                    for (const item of confirmItems) {
+                      await handleAcceptSuggestion(item);
+                    }
+                    setShowConfirmReview(false);
+                    setAiSuggestions([]);
+                    setSelectedSuggestions(new Set());
+                    setShowSuggestions(false);
+                    toast.success(`🚀 ${confirmItems.length} task(s) created — let's go!`, {
+                      description: "All tasks are now live in your task list.",
+                      duration: 5000,
+                    });
+                    setConfirmItems([]);
+                  }}
+                    disabled={confirmItems.length === 0}
+                    className="flex items-center gap-1.5 px-5 py-2 rounded-lg text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-bold shadow-md disabled:opacity-50">
+                    <Play className="w-4 h-4" /> Confirm & Go! 🚀 ({confirmItems.length})
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 
