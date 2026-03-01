@@ -60,6 +60,7 @@ export const FEATURE_TIERS: Record<string, SubscriptionTier> = {
   capital: 'gold',
   currency: 'gold',
   'journal-tp': 'gold',
+  'account-sharing': 'gold',
   'budget-dashboard': 'gold',
   'budget-subscriptions': 'gold',
 
@@ -138,6 +139,7 @@ export const TIER_FEATURES: Record<PaidTier, string[]> = {
     'Everything in Silver',
     'DCA Calculator',
     'My Accounts & Capital Management',
+    'Account Sharing (View & Edit)',
     'Currency Converter',
     'Take Profit in Journal',
     'Budget Dashboard & Recurring Payments',
