@@ -822,6 +822,44 @@ export type Database = {
         }
         Relationships: []
       }
+      goal_completion_history: {
+        Row: {
+          area_id: string | null
+          completed_date: string
+          created_at: string
+          goal_id: string
+          id: string
+          period_type: string
+          user_id: string
+        }
+        Insert: {
+          area_id?: string | null
+          completed_date?: string
+          created_at?: string
+          goal_id: string
+          id?: string
+          period_type?: string
+          user_id: string
+        }
+        Update: {
+          area_id?: string | null
+          completed_date?: string
+          created_at?: string
+          goal_id?: string
+          id?: string
+          period_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goal_completion_history_area_id_fkey"
+            columns: ["area_id"]
+            isOneToOne: false
+            referencedRelation: "goal_areas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       goal_plan_items: {
         Row: {
           area_id: string | null
