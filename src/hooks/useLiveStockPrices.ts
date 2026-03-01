@@ -10,6 +10,37 @@ export interface StockPrice {
 
 export type StockPrices = Record<string, StockPrice>;
 
+async function fetchFromApify(symbols: string[]): Promise<StockPrices | null> {
+  try {
+    const { data, error } = await supabase.functions.invoke("get-apify-prices", {
+      body: { symbols, type: "stock" },
+    });
+    if (error || !data) return null;
+    const prices: StockPrices = {};
+    Object.entries(data).forEach(([symbol, val]: [string, any]) => {
+      if (val?.price > 0) {
+        prices[symbol] = {
+          price: val.price,
+          change: val.change || 0,
+          changePercent: val.changePercent || 0,
+          name: val.name || symbol,
+        };
+      }
+    });
+    return Object.keys(prices).length > 0 ? prices : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchFromYahoo(symbols: string[]): Promise<StockPrices> {
+  const { data, error } = await supabase.functions.invoke("get-stock-prices", {
+    body: { symbols },
+  });
+  if (error) throw error;
+  return (data as StockPrices) || {};
+}
+
 export const useLiveStockPrices = (symbols: string[], enabled = true) => {
   const [prices, setPrices] = useState<StockPrices>({});
   const [loading, setLoading] = useState(false);
@@ -21,15 +52,15 @@ export const useLiveStockPrices = (symbols: string[], enabled = true) => {
 
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("get-stock-prices", {
-        body: { symbols },
-      });
-
-      if (error) throw error;
-      if (data) {
-        setPrices(data as StockPrices);
-        setLastUpdated(new Date());
+      // Try Apify first, fallback to Yahoo
+      const apifyResult = await fetchFromApify(symbols);
+      if (apifyResult) {
+        setPrices(apifyResult);
+      } else {
+        const yahooResult = await fetchFromYahoo(symbols);
+        setPrices(yahooResult);
       }
+      setLastUpdated(new Date());
     } catch (err) {
       console.error("Failed to fetch stock prices:", err);
     } finally {
