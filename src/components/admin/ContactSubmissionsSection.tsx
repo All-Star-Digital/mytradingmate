@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, Lightbulb, Users, MessageCircle, ChevronDown, Send, Loader2, Clock } from "lucide-react";
+import { AlertTriangle, Lightbulb, Users, MessageCircle, ChevronDown, Send, Loader2, Clock, Settings, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { format, formatDistanceToNow, differenceInMinutes, differenceInHours, differenceInDays } from "date-fns";
@@ -36,6 +36,22 @@ interface Reply {
   is_admin: boolean;
   created_at: string;
 }
+
+interface SlaRule {
+  id: string;
+  category: string;
+  response_hours: number;
+  resolution_hours: number;
+  priority_boost_hours: number;
+  notify_on_breach: boolean;
+}
+
+const DEFAULT_SLA: Record<string, { response_hours: number; resolution_hours: number }> = {
+  bug_report: { response_hours: 24, resolution_hours: 72 },
+  feature_suggestion: { response_hours: 48, resolution_hours: 336 },
+  become_referrer: { response_hours: 48, resolution_hours: 168 },
+  other: { response_hours: 48, resolution_hours: 168 },
+};
 
 const CATEGORY_CONFIG: Record<string, { label: string; icon: any; color: string }> = {
   bug_report: { label: "🚨 Bug Reports", icon: AlertTriangle, color: "text-destructive" },
@@ -71,10 +87,14 @@ const ContactSubmissionsSection = () => {
   const [replyText, setReplyText] = useState("");
   const [sendingReply, setSendingReply] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
+  const [slaRules, setSlaRules] = useState<Record<string, SlaRule>>({});
+  const [showSlaSettings, setShowSlaSettings] = useState(false);
+  const [editingSla, setEditingSla] = useState<Record<string, { response_hours: number; resolution_hours: number }>>({});
   const replyRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     fetchSubmissions();
+    fetchSlaRules();
   }, []);
 
   const fetchSubmissions = async () => {
@@ -94,6 +114,60 @@ const ContactSubmissionsSection = () => {
       setReplies(grouped);
     }
     setLoading(false);
+  };
+
+  const fetchSlaRules = async () => {
+    const { data } = await supabase.from("admin_sla_rules").select("*");
+    if (data) {
+      const map: Record<string, SlaRule> = {};
+      (data as any[]).forEach(r => { map[r.category] = r as SlaRule; });
+      setSlaRules(map);
+    }
+  };
+
+  const getSlaForCategory = (category: string) => {
+    return slaRules[category] || { response_hours: DEFAULT_SLA[category]?.response_hours || 48, resolution_hours: DEFAULT_SLA[category]?.resolution_hours || 168 };
+  };
+
+  const isSlaBreached = (sub: Submission): { responseBreached: boolean; resolutionBreached: boolean; responseDeadline: Date; resolutionDeadline: Date } => {
+    const sla = getSlaForCategory(sub.category);
+    const priorityBoost = sub.priority === "high" ? (slaRules[sub.category]?.priority_boost_hours || Math.floor(sla.response_hours / 2)) : 0;
+    const responseHours = sla.response_hours - priorityBoost;
+    const resolutionHours = sla.resolution_hours - priorityBoost;
+    const responseDeadline = new Date(new Date(sub.created_at).getTime() + responseHours * 3600000);
+    const resolutionDeadline = new Date(new Date(sub.created_at).getTime() + resolutionHours * 3600000);
+    const firstReply = getFirstAdminReply(sub.id);
+    const isResolved = sub.status === "resolved" || sub.status === "closed";
+    return {
+      responseBreached: !firstReply && new Date() > responseDeadline,
+      resolutionBreached: !isResolved && new Date() > resolutionDeadline,
+      responseDeadline,
+      resolutionDeadline,
+    };
+  };
+
+  const saveSlaRules = async () => {
+    if (!user) return;
+    for (const [category, vals] of Object.entries(editingSla)) {
+      const existing = slaRules[category];
+      if (existing) {
+        await supabase.from("admin_sla_rules").update({
+          response_hours: vals.response_hours,
+          resolution_hours: vals.resolution_hours,
+          updated_at: new Date().toISOString(),
+        } as any).eq("id", existing.id);
+      } else {
+        await supabase.from("admin_sla_rules").insert({
+          category,
+          response_hours: vals.response_hours,
+          resolution_hours: vals.resolution_hours,
+          created_by: user.id,
+        } as any);
+      }
+    }
+    toast({ title: "SLA rules saved ✅" });
+    setShowSlaSettings(false);
+    fetchSlaRules();
   };
 
   const fetchRepliesForSubmission = async (submissionId: string) => {
@@ -182,6 +256,84 @@ const ContactSubmissionsSection = () => {
         Contact Admin Submissions
       </h2>
 
+      {/* SLA Settings Toggle */}
+      <div className="flex items-center gap-2">
+        <button onClick={() => {
+          if (!showSlaSettings) {
+            const init: Record<string, { response_hours: number; resolution_hours: number }> = {};
+            Object.keys(CATEGORY_CONFIG).forEach(cat => {
+              const sla = getSlaForCategory(cat);
+              init[cat] = { response_hours: sla.response_hours, resolution_hours: sla.resolution_hours };
+            });
+            setEditingSla(init);
+          }
+          setShowSlaSettings(!showSlaSettings);
+        }} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-muted text-muted-foreground hover:text-foreground transition-colors">
+          <Settings className="w-3.5 h-3.5" /> SLA Rules
+        </button>
+      </div>
+
+      {/* SLA Settings Panel */}
+      {showSlaSettings && (
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3 animate-fade-in">
+          <h3 className="text-sm font-bold text-foreground">Response Time SLA Rules</h3>
+          <p className="text-xs text-muted-foreground">Set maximum response and resolution times per category. High priority submissions get a 50% boost.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {Object.entries(CATEGORY_CONFIG).map(([cat, config]) => (
+              <div key={cat} className="bg-muted/30 rounded-lg p-3 space-y-2">
+                <p className="text-xs font-bold text-foreground">{config.label}</p>
+                <div className="flex gap-2">
+                  <div className="flex-1">
+                    <label className="text-[10px] text-muted-foreground">First Response (hrs)</label>
+                    <input type="number" min={1}
+                      value={editingSla[cat]?.response_hours || 48}
+                      onChange={e => setEditingSla(prev => ({ ...prev, [cat]: { ...prev[cat], response_hours: parseInt(e.target.value) || 48 } }))}
+                      className="w-full mt-0.5 px-2 py-1 text-xs bg-muted border border-border rounded text-foreground font-mono" />
+                  </div>
+                  <div className="flex-1">
+                    <label className="text-[10px] text-muted-foreground">Resolution (hrs)</label>
+                    <input type="number" min={1}
+                      value={editingSla[cat]?.resolution_hours || 168}
+                      onChange={e => setEditingSla(prev => ({ ...prev, [cat]: { ...prev[cat], resolution_hours: parseInt(e.target.value) || 168 } }))}
+                      className="w-full mt-0.5 px-2 py-1 text-xs bg-muted border border-border rounded text-foreground font-mono" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" onClick={saveSlaRules} className="gap-1.5 text-xs"><Save className="w-3.5 h-3.5" /> Save Rules</Button>
+            <Button size="sm" variant="ghost" onClick={() => setShowSlaSettings(false)} className="text-xs">Cancel</Button>
+          </div>
+        </div>
+      )}
+
+      {/* SLA Breach Alerts */}
+      {(() => {
+        const breached = submissions
+          .filter(s => s.status === "open" || s.status === "in_progress")
+          .map(s => ({ ...s, sla: isSlaBreached(s) }))
+          .filter(s => s.sla.responseBreached || s.sla.resolutionBreached);
+        if (breached.length === 0) return null;
+        return (
+          <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 space-y-1">
+            <h3 className="text-sm font-bold text-red-400 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4" /> {breached.length} SLA Breach{breached.length > 1 ? "es" : ""}
+            </h3>
+            {breached.slice(0, 5).map(s => (
+              <div key={s.id} className="flex items-center justify-between text-xs">
+                <span className="text-foreground truncate">
+                  {s.subject || s.notes.slice(0, 40)} — <span className="text-red-400 font-bold">
+                    {s.sla.responseBreached ? "Response overdue" : "Resolution overdue"}
+                  </span>
+                </span>
+                <span className="text-muted-foreground shrink-0 ml-2">{s.category.replace("_", " ")}</span>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
+
       {/* Summary cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="bg-card border border-border rounded-xl p-3 text-center">
@@ -230,6 +382,7 @@ const ContactSubmissionsSection = () => {
                   const firstAdminReply = getFirstAdminReply(sub.id);
                   const responseTime = formatResponseTime(sub.created_at, firstAdminReply);
                   const isWaiting = !firstAdminReply;
+                  const slaStatus = isSlaBreached(sub);
 
                   return (
                     <div key={sub.id}>
@@ -258,6 +411,11 @@ const ContactSubmissionsSection = () => {
                             <span className={cn("text-[10px] font-semibold flex items-center gap-1 px-1.5 py-0.5 rounded", isWaiting ? "bg-yellow-500/15 text-yellow-600" : "bg-emerald-500/15 text-emerald-600")}>
                               ⏱ {responseTime}
                             </span>
+                            {(slaStatus.responseBreached || slaStatus.resolutionBreached) && (
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-500/15 text-red-400 animate-pulse">
+                                🚨 SLA {slaStatus.responseBreached ? "Response" : "Resolution"} Breached
+                              </span>
+                            )}
                           </div>
                         </div>
                         <select

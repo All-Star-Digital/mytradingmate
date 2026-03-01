@@ -109,6 +109,56 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_feature_rules: {
+        Row: {
+          created_at: string
+          created_by: string
+          feature_id: string
+          id: string
+          notes: string
+          notify_days_before_deadline: number
+          notify_days_before_start: number
+          notify_on_overdue: boolean
+          start_work_date: string | null
+          target_complete_date: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          feature_id: string
+          id?: string
+          notes?: string
+          notify_days_before_deadline?: number
+          notify_days_before_start?: number
+          notify_on_overdue?: boolean
+          start_work_date?: string | null
+          target_complete_date?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          feature_id?: string
+          id?: string
+          notes?: string
+          notify_days_before_deadline?: number
+          notify_days_before_start?: number
+          notify_on_overdue?: boolean
+          start_work_date?: string | null
+          target_complete_date?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_feature_rules_feature_id_fkey"
+            columns: ["feature_id"]
+            isOneToOne: false
+            referencedRelation: "coming_soon_features"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_income: {
         Row: {
           amount: number
@@ -210,6 +260,42 @@ export type Database = {
           id?: string
           updated_at?: string
           updated_by?: string
+        }
+        Relationships: []
+      }
+      admin_sla_rules: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string
+          id: string
+          notify_on_breach: boolean
+          priority_boost_hours: number
+          resolution_hours: number
+          response_hours: number
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          created_by: string
+          id?: string
+          notify_on_breach?: boolean
+          priority_boost_hours?: number
+          resolution_hours?: number
+          response_hours?: number
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          notify_on_breach?: boolean
+          priority_boost_hours?: number
+          resolution_hours?: number
+          response_hours?: number
+          updated_at?: string
         }
         Relationships: []
       }
