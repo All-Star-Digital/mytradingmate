@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     const now = new Date();
     const { data: trials, error: trialErr } = await supabase
       .from("trial_signups")
-      .select("id, user_id, trial_start, trial_end, last_drip_day")
+      .select("id, user_id, full_name, trial_start, trial_end, last_drip_day")
       .lte("trial_start", now.toISOString())
       .gte("trial_end", new Date(now.getTime() - 86400000).toISOString());
 
@@ -54,12 +54,17 @@ Deno.serve(async (req) => {
       const drip = dripMessages[currentDay];
       if (!drip) continue;
 
+      // Extract first name from trial signup full_name
+      const firstName = (trial.full_name || "").split(" ")[0] || "there";
+      const personalizedTitle = drip.title.replace(/\{\{first_name\}\}/gi, firstName);
+      const personalizedMessage = drip.message.replace(/\{\{first_name\}\}/gi, firstName);
+
       const { error: notifErr } = await supabase
         .from("notifications")
         .insert({
           user_id: trial.user_id,
-          title: drip.title,
-          message: drip.message,
+          title: personalizedTitle,
+          message: personalizedMessage,
         });
 
       if (notifErr) {
