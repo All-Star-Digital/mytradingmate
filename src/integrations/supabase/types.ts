@@ -58,6 +58,86 @@ export type Database = {
           },
         ]
       }
+      admin_campaign_categories: {
+        Row: {
+          created_at: string
+          created_by: string
+          icon: string
+          id: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          icon?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          icon?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      admin_campaigns: {
+        Row: {
+          category_id: string | null
+          created_at: string
+          created_by: string
+          description: string
+          flow_type: string
+          id: string
+          is_active: boolean
+          locked: boolean
+          name: string
+          status: string
+          steps: Json
+          updated_at: string
+        }
+        Insert: {
+          category_id?: string | null
+          created_at?: string
+          created_by: string
+          description?: string
+          flow_type?: string
+          id?: string
+          is_active?: boolean
+          locked?: boolean
+          name?: string
+          status?: string
+          steps?: Json
+          updated_at?: string
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string
+          flow_type?: string
+          id?: string
+          is_active?: boolean
+          locked?: boolean
+          name?: string
+          status?: string
+          steps?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_campaigns_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "admin_campaign_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_dev_categories: {
         Row: {
           created_at: string
