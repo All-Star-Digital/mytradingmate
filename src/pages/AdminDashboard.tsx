@@ -3,7 +3,7 @@ import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
-import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AnalyticsCharts from "@/components/admin/AnalyticsCharts";
 import SectionControlCard from "@/components/admin/SectionControlCard";
@@ -14,6 +14,8 @@ import RevenueSection from "@/components/admin/RevenueSection";
 import ReferralSection from "@/components/admin/ReferralSection";
 import ContactSubmissionsSection from "@/components/admin/ContactSubmissionsSection";
 import TrialSignupsSection from "@/components/admin/TrialSignupsSection";
+import FAQAdminSection from "@/components/admin/FAQAdminSection";
+import ComingSoonAdminSection from "@/components/admin/ComingSoonAdminSection";
 
 interface UserRow {
   id: string;
@@ -66,7 +68,7 @@ const AdminDashboard = () => {
   });
   const [activeCard, setActiveCard] = useState<string | null>(null);
 
-  const ADMIN_SECTIONS = ['stats', 'revenue', 'referrals', 'trial-signups', 'contact-submissions', 'charts', 'section-control', 'users-table'];
+  const ADMIN_SECTIONS = ['stats', 'revenue', 'referrals', 'trial-signups', 'contact-submissions', 'faqs', 'coming-soon', 'charts', 'section-control', 'users-table'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
 
   useEffect(() => {
@@ -121,6 +123,8 @@ const AdminDashboard = () => {
     { key: 'referrals', icon: Link2, label: 'Referrals', desc: 'Referral codes, referrers & signups', color: 'from-blue-500/20 to-blue-500/5', iconColor: 'text-blue-400' },
     { key: 'trial-signups', icon: UserCheck, label: 'Trial Signups', desc: 'Free trial signups & mailing list', color: 'from-yellow-500/20 to-yellow-500/5', iconColor: 'text-yellow-400' },
     { key: 'contact-submissions', icon: MessageCircle, label: 'Contact Submissions', desc: 'Bug reports, suggestions & enquiries', color: 'from-violet-500/20 to-violet-500/5', iconColor: 'text-violet-400' },
+    { key: 'faqs', icon: HelpCircle, label: 'FAQs', desc: 'Manage frequently asked questions', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
+    { key: 'coming-soon', icon: Rocket, label: 'Coming Soon', desc: 'Manage upcoming feature announcements', color: 'from-rose-500/20 to-rose-500/5', iconColor: 'text-rose-400' },
     { key: 'charts', icon: PieChart, label: 'Analytics Charts', desc: 'Signup trends & user distribution', color: 'from-pink-500/20 to-pink-500/5', iconColor: 'text-pink-400' },
     { key: 'section-control', icon: Settings, label: 'Section Control', desc: 'Feature access & section defaults', color: 'from-amber-500/20 to-amber-500/5', iconColor: 'text-amber-400' },
     { key: 'users-table', icon: Users, label: 'All Users', desc: 'User table with drill-down details', color: 'from-cyan-500/20 to-cyan-500/5', iconColor: 'text-cyan-400' },
@@ -148,6 +152,10 @@ const AdminDashboard = () => {
         return <TrialSignupsSection />;
       case 'contact-submissions':
         return <ContactSubmissionsSection />;
+      case 'faqs':
+        return <FAQAdminSection />;
+      case 'coming-soon':
+        return <ComingSoonAdminSection />;
       case 'charts':
         return loading ? null : <AnalyticsCharts chartData={chartData} premiumCount={stats.premiumCount} freeCount={stats.freeCount} />;
       case 'section-control':
