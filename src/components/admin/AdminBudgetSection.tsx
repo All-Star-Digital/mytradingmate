@@ -248,7 +248,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
       if (editingExpense) {
         if (expDocFiles.length > 0) {
           const newUrls = await uploadDocuments(expDocFiles, editingExpense.id);
-          const existing = (editingExpense.document_urls || []) as string[];
+          const existing = Array.isArray(editingExpense.document_urls) ? editingExpense.document_urls : [];
           data.document_urls = [...existing, ...newUrls];
         }
         await supabase.from("admin_expenses").update(data).eq("id", editingExpense.id);
@@ -525,7 +525,12 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                   <div className="col-span-2 md:col-span-4">
                     <label className="text-xs text-muted-foreground">Upload Documents (Receipts / Invoices)</label>
                     <input ref={docInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" multiple className="hidden"
-                      onChange={e => { if (e.target.files) setExpDocFiles(prev => [...prev, ...Array.from(e.target.files!)]); }} />
+                      onChange={e => {
+                        if (e.target.files && e.target.files.length > 0) {
+                          setExpDocFiles(prev => [...prev, ...Array.from(e.target.files!)]);
+                          e.target.value = '';
+                        }
+                      }} />
                     <div className="flex items-center gap-2 mt-1 flex-wrap">
                       <Button variant="outline" size="sm" className="gap-1.5 text-xs h-[38px]"
                         onClick={() => docInputRef.current?.click()}>
@@ -540,7 +545,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                           </button>
                         </span>
                       ))}
-                      {editingExpense && (editingExpense.document_urls as string[] || []).length > 0 && (
+                      {editingExpense && Array.isArray(editingExpense.document_urls) && editingExpense.document_urls.length > 0 && (
                         <div className="flex gap-1 flex-wrap">
                           {(editingExpense.document_urls as string[]).map((url, i) => (
                             <Button key={i} variant="ghost" size="sm" className="gap-1 text-xs h-[34px] text-primary"
@@ -559,15 +564,31 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                       className="accent-primary" /> Recurring
                   </label>
                 </div>
-                <div className="flex gap-2">
-                  <button onClick={handleSaveExpense} disabled={uploading}
-                    className="px-4 py-2 rounded-lg text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium disabled:opacity-50">
-                    {uploading ? "Saving…" : editingExpense ? "Update" : "Add Expense"}
-                  </button>
-                  <button onClick={resetExpenseForm}
-                    className="px-4 py-2 rounded-lg text-sm bg-muted text-muted-foreground hover:text-foreground transition-colors">
-                    Cancel
-                  </button>
+                <div className="flex items-center justify-between">
+                  <div className="flex gap-2">
+                    <button onClick={handleSaveExpense} disabled={uploading}
+                      className="px-4 py-2 rounded-lg text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium disabled:opacity-50">
+                      {uploading ? "Saving…" : editingExpense ? "Update" : "Add Expense"}
+                    </button>
+                    <button onClick={resetExpenseForm}
+                      className="px-4 py-2 rounded-lg text-sm bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                      Cancel
+                    </button>
+                  </div>
+                  {editingExpense && (
+                    <div className="flex items-center gap-2">
+                      <button onClick={() => handleToggleLock("admin_expenses", editingExpense.id, editingExpense.locked)}
+                        className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors",
+                          editingExpense.locked ? "bg-amber-500/10 text-amber-400 hover:bg-amber-500/20" : "bg-muted text-muted-foreground hover:text-foreground")}>
+                        {editingExpense.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                        {editingExpense.locked ? "Locked" : "Unlocked"}
+                      </button>
+                      <button onClick={() => { handleConfirmPaid(editingExpense); resetExpenseForm(); }}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-profit/10 text-profit hover:bg-profit/20 transition-colors">
+                        <Check className="w-3.5 h-3.5" /> Confirm Paid
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -721,7 +742,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                         </div>
                         <span className="font-mono text-sm font-bold text-foreground">{getCurrencySymbol(e.currency)}{e.amount.toFixed(2)}</span>
                         <div className="flex items-center gap-1">
-                          {(e.document_urls as string[] || []).length > 0 && (
+                          {Array.isArray(e.document_urls) && e.document_urls.length > 0 && (
                             <button onClick={() => viewDocument((e.document_urls as string[])[0])} title="View Documents"
                               className="p-1.5 rounded-lg hover:bg-primary/20 text-primary transition-colors">
                               <FileText className="w-3.5 h-3.5" />
@@ -731,7 +752,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                             className={cn("p-1.5 rounded-lg transition-colors", e.locked ? "text-amber-400 hover:bg-amber-500/20" : "text-muted-foreground hover:bg-muted")}>
                             {e.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
                           </button>
-                          {e.is_recurring && !e.locked && (
+                          {!e.locked && (
                             <button onClick={() => handleConfirmPaid(e)} title="Confirm Paid"
                               className="p-1.5 rounded-lg hover:bg-profit/20 text-profit transition-colors">
                               <Check className="w-3.5 h-3.5" />
