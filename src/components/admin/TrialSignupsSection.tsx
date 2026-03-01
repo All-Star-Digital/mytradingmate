@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Users, Clock, CheckCircle, UserPlus, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { differenceInHours, differenceInDays, format } from "date-fns";
+import DripNotificationFlow from "./DripNotificationFlow";
 
 interface TrialSignup {
   id: string;
@@ -123,6 +124,9 @@ const TrialSignupsSection = () => {
               </table>
             </div>
           )}
+
+          {/* Drip Notification Flow */}
+          <DripNotificationFlow />
         </div>
       )}
     </div>

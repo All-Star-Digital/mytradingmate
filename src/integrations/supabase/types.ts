@@ -827,6 +827,39 @@ export type Database = {
         }
         Relationships: []
       }
+      drip_messages: {
+        Row: {
+          created_at: string
+          day_number: number
+          id: string
+          is_active: boolean
+          locked: boolean
+          message: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          day_number: number
+          id?: string
+          is_active?: boolean
+          locked?: boolean
+          message?: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          day_number?: number
+          id?: string
+          is_active?: boolean
+          locked?: boolean
+          message?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       goal_areas: {
         Row: {
           color: string
