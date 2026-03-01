@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: from || "My Trading Mate <onboarding@resend.dev>",
+        from: from || "My Trading Mate <info@mytradingmate.app>",
         to: [to],
         subject,
         html,
