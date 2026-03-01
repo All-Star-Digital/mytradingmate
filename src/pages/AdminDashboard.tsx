@@ -3,7 +3,7 @@ import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
-import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2 } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AnalyticsCharts from "@/components/admin/AnalyticsCharts";
 import SectionControlCard from "@/components/admin/SectionControlCard";
@@ -12,6 +12,7 @@ import { useWidgetOrder } from "@/hooks/useWidgetOrder";
 import { ReorderToggle, WidgetReorderControls } from "@/components/WidgetReorderControls";
 import RevenueSection from "@/components/admin/RevenueSection";
 import ReferralSection from "@/components/admin/ReferralSection";
+import ContactSubmissionsSection from "@/components/admin/ContactSubmissionsSection";
 
 interface UserRow {
   id: string;
@@ -60,7 +61,7 @@ const AdminDashboard = () => {
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [togglingPremium, setTogglingPremium] = useState<string | null>(null);
 
-  const ADMIN_SECTIONS = ['stats', 'revenue', 'referrals', 'charts', 'section-control', 'users-table'];
+  const ADMIN_SECTIONS = ['stats', 'revenue', 'referrals', 'contact-submissions', 'charts', 'section-control', 'users-table'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
 
   useEffect(() => {
@@ -183,6 +184,16 @@ const AdminDashboard = () => {
                   {controls}
                   <div className="flex-1">
                     <ReferralSection />
+                  </div>
+                </div>
+              );
+            case 'contact-submissions':
+              if (loading) return null;
+              return (
+                <div key="contact-submissions" className="flex items-start">
+                  {controls}
+                  <div className="flex-1">
+                    <ContactSubmissionsSection />
                   </div>
                 </div>
               );

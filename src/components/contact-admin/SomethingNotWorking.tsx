@@ -45,6 +45,18 @@ const SomethingNotWorking = () => {
         attachment_urls: uploadedUrls,
       } as any);
 
+      // Notify all admins
+      const { data: adminRoles } = await supabase.from("user_roles").select("user_id").eq("role", "admin");
+      if (adminRoles) {
+        for (const ar of adminRoles) {
+          await supabase.from("notifications").insert({
+            user_id: ar.user_id,
+            title: "🚨 HIGH PRIORITY Bug Report",
+            message: `${subject.trim() || "No subject"}: ${notes.trim().slice(0, 150)}`,
+          });
+        }
+      }
+
       toast({ title: "🚨 Report Submitted", description: "Admin has been alerted. We'll look into this ASAP!" });
       setSubject("");
       setNotes("");
