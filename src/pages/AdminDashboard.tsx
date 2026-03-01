@@ -158,7 +158,7 @@ const AdminDashboard = () => {
       case 'calendar':
         return <AdminCalendarSection />;
       case 'budget':
-        return <AdminBudgetSection />;
+        return loading ? null : <AdminBudgetSection users={users} />;
       case 'revenue':
         return loading ? null : <RevenueSection users={users} onUserTierChange={(userId, newTier) => setUsers(prev => prev.map(u => u.id === userId ? { ...u, subscriptionTier: newTier, isPremium: newTier !== 'free' } : u))} />;
       case 'referrals':
