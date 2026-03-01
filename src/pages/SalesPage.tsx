@@ -563,11 +563,18 @@ const SalesPage = () => {
                 e.preventDefault();
                 setSubLoading(true);
                 setSubError("");
-                if (!subEmail.trim()) { setSubError("Please enter your email."); setSubLoading(false); return; }
+                const emailVal = subEmail.trim().toLowerCase();
+                if (!emailVal) { setSubError("Please enter your email."); setSubLoading(false); return; }
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) { setSubError("Please enter a valid email."); setSubLoading(false); return; }
+                if (emailVal.length > 255) { setSubError("Email is too long."); setSubLoading(false); return; }
+                if (subName.trim().length > 100) { setSubError("Name is too long."); setSubLoading(false); return; }
+                const lastSub = sessionStorage.getItem("newsletter_last_sub");
+                if (lastSub && Date.now() - parseInt(lastSub) < 60000) { setSubError("Please wait before trying again."); setSubLoading(false); return; }
                 const { error: insertErr } = await supabase.from("newsletter_subscribers" as any).insert({
-                  email: subEmail.trim().toLowerCase(),
-                  full_name: subName.trim(),
+                  email: emailVal,
+                  full_name: subName.trim().slice(0, 100),
                 } as any);
+                sessionStorage.setItem("newsletter_last_sub", Date.now().toString());
                 setSubLoading(false);
                 if (insertErr) {
                   if (insertErr.message?.includes("duplicate") || insertErr.code === "23505") {

@@ -8,7 +8,10 @@ const corsHeaders = {
 
 const PAYPAL_CLIENT_ID = Deno.env.get("PAYPAL_CLIENT_ID")!;
 const PAYPAL_SECRET_KEY = Deno.env.get("PAYPAL_SECRET_KEY")!;
-const PAYPAL_BASE = "https://api-m.sandbox.paypal.com"; // Switch to https://api-m.paypal.com for production
+const IS_PRODUCTION = Deno.env.get("PAYPAL_ENVIRONMENT") === "production";
+const PAYPAL_BASE = IS_PRODUCTION
+  ? "https://api-m.paypal.com"
+  : "https://api-m.sandbox.paypal.com";
 
 const TIER_PRICING: Record<string, Record<string, number>> = {
   bronze:   { monthly: 4.99, quarterly: 13.47, yearly: 47.90 },
