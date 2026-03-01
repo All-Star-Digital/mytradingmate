@@ -3,7 +3,7 @@ import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
-import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AnalyticsCharts from "@/components/admin/AnalyticsCharts";
 import SectionControlCard from "@/components/admin/SectionControlCard";
@@ -17,6 +17,7 @@ import TrialSignupsSection from "@/components/admin/TrialSignupsSection";
 import FAQAdminSection from "@/components/admin/FAQAdminSection";
 import ComingSoonAdminSection from "@/components/admin/ComingSoonAdminSection";
 import EmailPreferencesSection from "@/components/admin/EmailPreferencesSection";
+import AdminBudgetSection from "@/components/admin/AdminBudgetSection";
 
 interface UserRow {
   id: string;
@@ -74,7 +75,7 @@ const AdminDashboard = () => {
   });
   const [activeCard, setActiveCard] = useState<string | null>(null);
 
-  const ADMIN_SECTIONS = ['stats', 'revenue', 'referrals', 'trial-signups', 'contact-submissions', 'email-preferences', 'faqs', 'coming-soon', 'charts', 'section-control', 'users-table'];
+  const ADMIN_SECTIONS = ['stats', 'budget', 'revenue', 'referrals', 'trial-signups', 'contact-submissions', 'email-preferences', 'faqs', 'coming-soon', 'charts', 'section-control', 'users-table'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
 
   useEffect(() => {
@@ -125,6 +126,7 @@ const AdminDashboard = () => {
 
   const CARD_MENU_ITEMS = [
     { key: 'stats', icon: BarChart3, label: 'Overview Stats', desc: 'Users, trades, accounts & activity', color: 'from-primary/20 to-primary/5', iconColor: 'text-primary' },
+    { key: 'budget', icon: Receipt, label: 'Budget', desc: 'Expenses, income, PayPal balance & payments', color: 'from-green-500/20 to-green-500/5', iconColor: 'text-green-400' },
     { key: 'revenue', icon: DollarSign, label: 'Revenue & Tiers', desc: 'Subscription revenue & tier management', color: 'from-emerald-500/20 to-emerald-500/5', iconColor: 'text-emerald-400' },
     { key: 'referrals', icon: Link2, label: 'Referrals', desc: 'Referral codes, referrers & signups', color: 'from-blue-500/20 to-blue-500/5', iconColor: 'text-blue-400' },
     { key: 'trial-signups', icon: UserCheck, label: 'Trial Signups', desc: 'Free trial signups & mailing list', color: 'from-yellow-500/20 to-yellow-500/5', iconColor: 'text-yellow-400' },
@@ -151,6 +153,8 @@ const AdminDashboard = () => {
             ))}
           </div>
         );
+      case 'budget':
+        return <AdminBudgetSection />;
       case 'revenue':
         return loading ? null : <RevenueSection users={users} onUserTierChange={(userId, newTier) => setUsers(prev => prev.map(u => u.id === userId ? { ...u, subscriptionTier: newTier, isPremium: newTier !== 'free' } : u))} />;
       case 'referrals':
