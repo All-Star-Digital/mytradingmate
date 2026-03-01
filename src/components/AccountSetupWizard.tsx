@@ -11,6 +11,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useTheme } from "next-themes";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { useSubscriptionTier } from "@/hooks/useSubscriptionTier";
+import { canAccessFeature } from "@/lib/tierConfig";
 
 export interface AccountSetupData {
   name: string;
@@ -110,6 +112,7 @@ const StepSection = ({ stepNumber, title, emoji, open, onOpenChange, completed, 
 
 const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSetupWizardProps) => {
   const { user } = useAuth();
+  const { tier } = useSubscriptionTier();
   const [platformName, setPlatformName] = useState("");
   const [tradingPlatform, setTradingPlatform] = useState("");
   const [accountPurposes, setAccountPurposes] = useState<string[]>([]);
@@ -400,7 +403,8 @@ const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSe
               </p>
             </div>
 
-            {/* Share section */}
+            {/* Share section - Gold+ only */}
+            {canAccessFeature(tier, 'account-sharing') ? (
             <div className="border border-border rounded-lg p-3 space-y-3">
               <div className="flex items-center gap-2">
                 <Share2 className="w-4 h-4 text-primary" />
@@ -482,6 +486,12 @@ const AccountSetupWizard = ({ onComplete, onCancel, activeAccountId }: AccountSe
                 </div>
               )}
             </div>
+            ) : (
+              <div className="border border-border rounded-lg p-3 flex items-center gap-2 opacity-60">
+                <Lock className="w-4 h-4 text-muted-foreground" />
+                <span className="text-xs text-muted-foreground">Account sharing available on Gold & Platinum plans</span>
+              </div>
+            )}
 
             <p className="text-xs text-muted-foreground text-center">
               You can manage capital deposits & withdrawals in the Capital Management section.

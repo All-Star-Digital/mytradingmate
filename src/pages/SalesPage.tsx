@@ -420,7 +420,10 @@ const SalesPage = () => {
               <Zap className="w-4 h-4" /> No Credit Card Required
             </div>
             <h2 className="text-3xl font-bold text-foreground mb-2">Start Your <span className="text-primary">7-Day Free Trial</span></h2>
-            <p className="text-muted-foreground">Full access to all features. No strings attached.</p>
+            <p className="text-muted-foreground">Full access to explore features. No strings attached.</p>
+            <p className="text-xs text-muted-foreground/70 mt-2 flex items-center justify-center gap-1.5">
+              <Shield className="w-3.5 h-3.5" /> Note: Account sharing is not available during the free trial period.
+            </p>
           </div>
 
           <div className="bg-card border border-border rounded-2xl p-6 shadow-xl shadow-primary/5">

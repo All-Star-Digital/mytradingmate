@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
-import { Share2, X, Users, Eye, Pencil, Trash2, Mail, Check, Clock } from "lucide-react";
+import { Share2, X, Users, Eye, Pencil, Trash2, Mail, Check, Clock, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { useSubscriptionTier } from "@/hooks/useSubscriptionTier";
+import { canAccessFeature } from "@/lib/tierConfig";
 
 interface AccountShare {
   id: string;
@@ -22,6 +24,8 @@ interface ShareAccountDialogProps {
 
 const ShareAccountDialog = ({ accountId, accountName, open, onClose }: ShareAccountDialogProps) => {
   const { user } = useAuth();
+  const { tier } = useSubscriptionTier();
+  const canShare = canAccessFeature(tier, 'account-sharing');
   const [email, setEmail] = useState("");
   const [permission, setPermission] = useState<"view" | "edit">("view");
   const [shares, setShares] = useState<AccountShare[]>([]);
@@ -105,6 +109,14 @@ const ShareAccountDialog = ({ accountId, accountName, open, onClose }: ShareAcco
         </div>
 
         <div className="px-5 py-4 space-y-4">
+          {!canShare ? (
+            <div className="text-center py-6 space-y-3">
+              <Lock className="w-8 h-8 text-muted-foreground mx-auto" />
+              <p className="text-sm font-medium text-foreground">Account Sharing is a Gold+ Feature</p>
+              <p className="text-xs text-muted-foreground">Upgrade to Gold or Platinum to share accounts with other traders.</p>
+            </div>
+          ) : (
+          <>
           <p className="text-xs text-muted-foreground">
             Share <span className="font-medium text-foreground">{accountName}</span> with another user by email.
           </p>
@@ -209,6 +221,8 @@ const ShareAccountDialog = ({ accountId, accountName, open, onClose }: ShareAcco
                 </div>
               ))}
             </div>
+          )}
+          </>
           )}
         </div>
       </div>
