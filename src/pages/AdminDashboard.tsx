@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import AnalyticsCharts from "@/components/admin/AnalyticsCharts";
 import SectionControlCard from "@/components/admin/SectionControlCard";
 import { TIER_LABELS, TIER_COLORS, type SubscriptionTier } from "@/lib/tierConfig";
+import { useWidgetOrder } from "@/hooks/useWidgetOrder";
+import { ReorderToggle, WidgetReorderControls } from "@/components/WidgetReorderControls";
 
 interface UserRow {
   id: string;
@@ -52,6 +54,9 @@ const AdminDashboard = () => {
   const [search, setSearch] = useState("");
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [togglingPremium, setTogglingPremium] = useState<string | null>(null);
+
+  const ADMIN_SECTIONS = ['stats', 'charts', 'section-control', 'users-table'];
+  const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
 
   useEffect(() => {
     if (!isAdmin || roleLoading) return;
@@ -108,198 +113,234 @@ const AdminDashboard = () => {
             <p className="text-xs text-muted-foreground">Manage users and monitor app activity</p>
           </div>
         </div>
-        <button
-          onClick={fetchData}
-          disabled={loading}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50"
-        >
-          <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
-          Refresh
-        </button>
+        <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+          <ReorderToggle isReordering={isReordering} onToggle={() => setIsReordering(!isReordering)} onReset={resetOrder} />
+          <button
+            onClick={fetchData}
+            disabled={loading}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50"
+          >
+            <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
+            Refresh
+          </button>
+        </div>
       </header>
 
       <main className="max-w-7xl mx-auto p-6 space-y-6">
-        {/* Stat Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {statCards.map((s) => (
-            <div key={s.label} className="bg-card border border-border rounded-xl p-4">
-              <div className="flex items-center justify-between mb-2">
-                <s.icon className={cn("w-5 h-5", s.color)} />
-              </div>
-              <p className="text-2xl font-bold text-foreground">
-                {loading ? "—" : s.value.toLocaleString()}
-              </p>
-              <p className="text-xs text-muted-foreground">{s.label}</p>
-            </div>
-          ))}
-        </div>
+        {order.map((sectionId, idx) => {
+          const isFirst = idx === 0;
+          const isLast = idx === order.length - 1;
+          const controls = isReordering ? (
+            <WidgetReorderControls id={sectionId} isFirst={isFirst} isLast={isLast} onMoveUp={moveUp} onMoveDown={moveDown} />
+          ) : null;
 
-        {/* Analytics Charts */}
-        {!loading && (
-          <AnalyticsCharts
-            chartData={chartData}
-            premiumCount={stats.premiumCount}
-            freeCount={stats.freeCount}
-          />
-        )}
-
-        {/* Section Control */}
-        {!loading && Object.keys(sectionDefaults).length > 0 && (
-          <SectionControlCard
-            sectionDefaults={sectionDefaults}
-            onUpdate={setSectionDefaults}
-            users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName, subscriptionTier: u.subscriptionTier }))}
-            onSelectUser={(userId) => {
-              setExpandedUserId(userId);
-              // Scroll to user table
-              setTimeout(() => {
-                document.getElementById(`user-row-${userId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }, 100);
-            }}
-          />
-        )}
-
-        {/* Users Table */}
-        <div className="bg-card border border-border rounded-xl overflow-hidden">
-          <div className="p-4 border-b border-border flex items-center justify-between">
-            <h2 className="font-semibold text-foreground">All Users</h2>
-            <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <input
-                type="text"
-                placeholder="Search by email or name..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-9 pr-3 py-1.5 text-sm bg-muted border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-              />
-            </div>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-muted-foreground">
-                  <th className="text-left px-4 py-3 font-medium w-8"></th>
-                  <th className="text-left px-4 py-3 font-medium">User</th>
-                  <th className="text-left px-4 py-3 font-medium">Joined</th>
-                  <th className="text-left px-4 py-3 font-medium">Last Sign In</th>
-                  <th className="text-center px-4 py-3 font-medium">Trades</th>
-                  <th className="text-center px-4 py-3 font-medium">Accounts</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">Loading...</td></tr>
-                ) : filteredUsers.length === 0 ? (
-                  <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">No users found</td></tr>
-                ) : (
-                  filteredUsers.map((u) => {
-                    const isExpanded = expandedUserId === u.id;
-                    return (
-                      <React.Fragment key={u.id}>
-                         <tr
-                          id={`user-row-${u.id}`}
-                          onClick={() => setExpandedUserId(isExpanded ? null : u.id)}
-                          className="border-b border-border/50 hover:bg-muted/30 transition-colors cursor-pointer"
-                        >
-                          <td className="px-4 py-3">
-                            <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", isExpanded && "rotate-180")} />
-                          </td>
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-2">
-                              <p className="text-foreground font-medium">{u.email}</p>
-                              {u.subscriptionTier && u.subscriptionTier !== 'free' && (
-                                <span className={cn(
-                                  "px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase",
-                                  u.subscriptionTier === 'bronze' && "bg-amber-700/15 text-amber-700",
-                                  u.subscriptionTier === 'silver' && "bg-slate-400/15 text-slate-400",
-                                  u.subscriptionTier === 'gold' && "bg-yellow-500/15 text-yellow-500",
-                                  u.subscriptionTier === 'platinum' && "bg-violet-400/15 text-violet-400",
-                                )}>
-                                  {TIER_LABELS[u.subscriptionTier]}
-                                </span>
-                              )}
-                            </div>
-                            {u.displayName && <p className="text-xs text-muted-foreground">{u.displayName}</p>}
-                          </td>
-                          <td className="px-4 py-3 text-muted-foreground">
-                            {new Date(u.created_at).toLocaleDateString()}
-                          </td>
-                          <td className="px-4 py-3 text-muted-foreground">
-                            {u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString() : "Never"}
-                          </td>
-                          <td className="px-4 py-3 text-center">
-                            <span className={cn("px-2 py-0.5 rounded-full text-xs font-bold", u.trades > 0 ? "bg-profit/15 text-profit" : "bg-muted text-muted-foreground")}>
-                              {u.trades}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-center">
-                            <span className={cn("px-2 py-0.5 rounded-full text-xs font-bold", u.accounts > 0 ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}>
-                              {u.accounts}
-                            </span>
-                          </td>
-                        </tr>
-                        {isExpanded && (
-                          <tr key={`${u.id}-detail`} className="border-b border-border/50 bg-muted/20">
-                            <td colSpan={6} className="px-6 py-4">
-                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                                <DetailCard icon={BookOpen} label="Trades" value={u.trades} color="text-profit" />
-                                <DetailCard icon={Wallet} label="Accounts" value={u.accounts} color="text-primary" />
-                                <DetailCard icon={Lightbulb} label="Strategies" value={u.strategies} color="text-yellow-400" />
-                                <DetailCard icon={Target} label="Goal Areas" value={u.goals} color="text-blue-400" />
-                              </div>
-                              <div className="mt-3 flex items-center gap-4 flex-wrap">
-                                {/* Tier selector */}
-                                <div className="flex items-center gap-2">
-                                  <Crown className="w-3.5 h-3.5 text-yellow-400" />
-                                  <select
-                                    value={u.subscriptionTier || 'free'}
-                                    disabled={togglingPremium === u.id}
-                                    onChange={async (e) => {
-                                      e.stopPropagation();
-                                      const newTier = e.target.value as SubscriptionTier;
-                                      setTogglingPremium(u.id);
-                                      await supabase.functions.invoke("toggle-premium", {
-                                        body: { targetUserId: u.id, subscriptionTier: newTier },
-                                      });
-                                      setUsers(prev => prev.map(usr => usr.id === u.id ? { ...usr, subscriptionTier: newTier, isPremium: newTier !== 'free' } : usr));
-                                      setTogglingPremium(null);
-                                    }}
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="px-2 py-1 rounded-md text-xs font-bold bg-muted border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                                  >
-                                    <option value="free">Free</option>
-                                    <option value="bronze">Bronze</option>
-                                    <option value="silver">Silver</option>
-                                    <option value="gold">Gold</option>
-                                    <option value="platinum">Platinum</option>
-                                  </select>
-                                  {togglingPremium === u.id && <span className="text-xs text-muted-foreground">Updating...</span>}
-                                </div>
-                                {u.currency && (
-                                  <span className="px-2 py-1 rounded-md bg-muted border border-border text-muted-foreground text-xs">
-                                    Currency: <span className="text-foreground font-medium">{u.currency}</span>
-                                  </span>
-                                )}
-                                {(u.preferredAssets || []).map((a) => (
-                                  <span key={a} className="px-2 py-1 rounded-md bg-primary/10 text-primary font-medium text-xs">
-                                    {a}
-                                  </span>
-                                ))}
-                              </div>
-                            </td>
-                          </tr>
-                        )}
-                      </React.Fragment>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+          switch (sectionId) {
+            case 'stats':
+              return (
+                <div key="stats">
+                  <div className="flex items-center">
+                    {controls}
+                    <div className="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-4">
+                      {statCards.map((s) => (
+                        <div key={s.label} className="bg-card border border-border rounded-xl p-4">
+                          <div className="flex items-center justify-between mb-2">
+                            <s.icon className={cn("w-5 h-5", s.color)} />
+                          </div>
+                          <p className="text-2xl font-bold text-foreground">
+                            {loading ? "—" : s.value.toLocaleString()}
+                          </p>
+                          <p className="text-xs text-muted-foreground">{s.label}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            case 'charts':
+              if (loading) return null;
+              return (
+                <div key="charts" className="flex items-start">
+                  {controls}
+                  <div className="flex-1">
+                    <AnalyticsCharts chartData={chartData} premiumCount={stats.premiumCount} freeCount={stats.freeCount} />
+                  </div>
+                </div>
+              );
+            case 'section-control':
+              if (loading || Object.keys(sectionDefaults).length === 0) return null;
+              return (
+                <div key="section-control" className="flex items-start">
+                  {controls}
+                  <div className="flex-1">
+                    <SectionControlCard
+                      sectionDefaults={sectionDefaults}
+                      onUpdate={setSectionDefaults}
+                      users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName, subscriptionTier: u.subscriptionTier }))}
+                      onSelectUser={(userId) => {
+                        setExpandedUserId(userId);
+                        setTimeout(() => {
+                          document.getElementById(`user-row-${userId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }, 100);
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            case 'users-table':
+              return (
+                <div key="users-table" className="flex items-start">
+                  {controls}
+                  <div className="flex-1">{renderUsersTable()}</div>
+                </div>
+              );
+            default:
+              return null;
+          }
+        })}
       </main>
     </div>
   );
+
+  function renderUsersTable() {
+    return (
+      <div className="bg-card border border-border rounded-xl overflow-hidden">
+        <div className="p-4 border-b border-border flex items-center justify-between">
+          <h2 className="font-semibold text-foreground">All Users</h2>
+          <div className="relative">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="text"
+              placeholder="Search by email or name..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9 pr-3 py-1.5 text-sm bg-muted border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+            />
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border text-muted-foreground">
+                <th className="text-left px-4 py-3 font-medium w-8"></th>
+                <th className="text-left px-4 py-3 font-medium">User</th>
+                <th className="text-left px-4 py-3 font-medium">Joined</th>
+                <th className="text-left px-4 py-3 font-medium">Last Sign In</th>
+                <th className="text-center px-4 py-3 font-medium">Trades</th>
+                <th className="text-center px-4 py-3 font-medium">Accounts</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">Loading...</td></tr>
+              ) : filteredUsers.length === 0 ? (
+                <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">No users found</td></tr>
+              ) : (
+                filteredUsers.map((u) => {
+                  const isExpanded = expandedUserId === u.id;
+                  return (
+                    <React.Fragment key={u.id}>
+                      <tr
+                        id={`user-row-${u.id}`}
+                        onClick={() => setExpandedUserId(isExpanded ? null : u.id)}
+                        className="border-b border-border/50 hover:bg-muted/30 transition-colors cursor-pointer"
+                      >
+                        <td className="px-4 py-3">
+                          <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", isExpanded && "rotate-180")} />
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <p className="text-foreground font-medium">{u.email}</p>
+                            {u.subscriptionTier && u.subscriptionTier !== 'free' && (
+                              <span className={cn(
+                                "px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase",
+                                u.subscriptionTier === 'bronze' && "bg-amber-700/15 text-amber-700",
+                                u.subscriptionTier === 'silver' && "bg-slate-400/15 text-slate-400",
+                                u.subscriptionTier === 'gold' && "bg-yellow-500/15 text-yellow-500",
+                                u.subscriptionTier === 'platinum' && "bg-violet-400/15 text-violet-400",
+                              )}>
+                                {TIER_LABELS[u.subscriptionTier]}
+                              </span>
+                            )}
+                          </div>
+                          {u.displayName && <p className="text-xs text-muted-foreground">{u.displayName}</p>}
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {new Date(u.created_at).toLocaleDateString()}
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString() : "Never"}
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          <span className={cn("px-2 py-0.5 rounded-full text-xs font-bold", u.trades > 0 ? "bg-profit/15 text-profit" : "bg-muted text-muted-foreground")}>
+                            {u.trades}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          <span className={cn("px-2 py-0.5 rounded-full text-xs font-bold", u.accounts > 0 ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}>
+                            {u.accounts}
+                          </span>
+                        </td>
+                      </tr>
+                      {isExpanded && (
+                        <tr key={`${u.id}-detail`} className="border-b border-border/50 bg-muted/20">
+                          <td colSpan={6} className="px-6 py-4">
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                              <DetailCard icon={BookOpen} label="Trades" value={u.trades} color="text-profit" />
+                              <DetailCard icon={Wallet} label="Accounts" value={u.accounts} color="text-primary" />
+                              <DetailCard icon={Lightbulb} label="Strategies" value={u.strategies} color="text-yellow-400" />
+                              <DetailCard icon={Target} label="Goal Areas" value={u.goals} color="text-blue-400" />
+                            </div>
+                            <div className="mt-3 flex items-center gap-4 flex-wrap">
+                              <div className="flex items-center gap-2">
+                                <Crown className="w-3.5 h-3.5 text-yellow-400" />
+                                <select
+                                  value={u.subscriptionTier || 'free'}
+                                  disabled={togglingPremium === u.id}
+                                  onChange={async (e) => {
+                                    e.stopPropagation();
+                                    const newTier = e.target.value as SubscriptionTier;
+                                    setTogglingPremium(u.id);
+                                    await supabase.functions.invoke("toggle-premium", {
+                                      body: { targetUserId: u.id, subscriptionTier: newTier },
+                                    });
+                                    setUsers(prev => prev.map(usr => usr.id === u.id ? { ...usr, subscriptionTier: newTier, isPremium: newTier !== 'free' } : usr));
+                                    setTogglingPremium(null);
+                                  }}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="px-2 py-1 rounded-md text-xs font-bold bg-muted border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                                >
+                                  <option value="free">Free</option>
+                                  <option value="bronze">Bronze</option>
+                                  <option value="silver">Silver</option>
+                                  <option value="gold">Gold</option>
+                                  <option value="platinum">Platinum</option>
+                                </select>
+                                {togglingPremium === u.id && <span className="text-xs text-muted-foreground">Updating...</span>}
+                              </div>
+                              {u.currency && (
+                                <span className="px-2 py-1 rounded-md bg-muted border border-border text-muted-foreground text-xs">
+                                  Currency: <span className="text-foreground font-medium">{u.currency}</span>
+                                </span>
+                              )}
+                              {(u.preferredAssets || []).map((a) => (
+                                <span key={a} className="px-2 py-1 rounded-md bg-primary/10 text-primary font-medium text-xs">
+                                  {a}
+                                </span>
+                              ))}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
 };
 
 const DetailCard = ({ icon: Icon, label, value, color }: { icon: any; label: string; value: number; color: string }) => (
