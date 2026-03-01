@@ -233,13 +233,7 @@ export default function DebtSnowballTab() {
       accountId: payAccountId, currency: debt.currency,
     });
 
-    const deductAccountId = payAccountId && payAccountId !== 'none' ? payAccountId : null;
-    if (deductAccountId) {
-      const acct = accounts.find(a => a.id === deductAccountId);
-      if (acct) {
-        updateAccount({ ...acct, balance: acct.balance - amount });
-      }
-    }
+    // Note: addTransaction already auto-deducts linked bank account balance
 
     if (newBalance <= 0) {
       const totalPaid = transactions.filter(t => t.category === 'Debt Payment' && t.description?.includes(debt.name)).reduce((s, t) => s + t.amount, 0) + amount;
@@ -282,20 +276,14 @@ export default function DebtSnowballTab() {
     const newBalance = Math.max(0, debt.balance - debt.minimumPayment);
     const nextDate = getNextDate(debt.nextPaymentDate || new Date().toISOString().slice(0, 10), freq);
 
-    // Log expense transaction
+    // Log expense transaction (auto-deducts linked bank account)
     addTransaction({
       type: 'expense', amount: debt.minimumPayment, category: 'Debt Payment',
       description: `${debt.name} - scheduled payment`, date: confirmPaidDate,
       accountId: debt.accountId, currency: debt.currency,
     });
 
-    // Deduct from linked bank account
-    if (debt.accountId) {
-      const acct = accounts.find(a => a.id === debt.accountId);
-      if (acct) {
-        updateAccount({ ...acct, balance: acct.balance - debt.minimumPayment });
-      }
-    }
+    // Note: addTransaction already auto-deducts linked bank account balance
 
     if (newBalance <= 0) {
       const totalPaid = transactions.filter(t => t.category === 'Debt Payment' && t.description?.includes(debt.name)).reduce((s, t) => s + t.amount, 0) + debt.minimumPayment;

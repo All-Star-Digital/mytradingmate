@@ -58,6 +58,7 @@ const defaultIncomeCategories = ['Salary', 'Freelance', 'Investments', 'Rental',
 const defaultAccountTypes = [
   { value: 'checking', label: 'Checking', icon: '🏦' },
   { value: 'savings', label: 'Savings', icon: '💰' },
+  { value: 'cash', label: 'Cash', icon: '💵' },
   { value: 'bills', label: 'Bills', icon: '📄' },
   { value: 'credit', label: 'Credit Card', icon: '💳' },
   { value: 'other', label: 'Other', icon: '🏧' },
