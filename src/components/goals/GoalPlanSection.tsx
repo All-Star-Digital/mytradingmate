@@ -16,6 +16,10 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
+type RecurrenceType = "none" | "daily" | "specific_days" | "interval";
+
+const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
 interface PlanItem {
   id?: string;
   yearNumber: number;
@@ -28,6 +32,10 @@ interface PlanItem {
   locked: boolean;
   targetDate?: string;
   areaId?: string | null;
+  recurrenceType?: RecurrenceType;
+  recurrenceDays?: number[];
+  recurrenceInterval?: number;
+  recurrenceStartDate?: string;
 }
 
 interface GoalArea {
@@ -122,6 +130,12 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
   const [newAreaIcon, setNewAreaIcon] = useState("🎯");
   const [selectedAreaFilter, setSelectedAreaFilter] = useState<string | null>(null);
 
+  // Daily recurrence state
+  const [dailyRecurrenceType, setDailyRecurrenceType] = useState<RecurrenceType>("none");
+  const [dailyRecurrenceDays, setDailyRecurrenceDays] = useState<number[]>([]);
+  const [dailyRecurrenceInterval, setDailyRecurrenceInterval] = useState(2);
+  const [dailyRecurrenceStartDate, setDailyRecurrenceStartDate] = useState(format(new Date(), "yyyy-MM-dd"));
+
   // Cascade flow state
   const [cascadeDialog, setCascadeDialog] = useState<{
     parentGoal: string;
@@ -156,6 +170,10 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
           locked: r.locked,
           targetDate: r.target_date,
           areaId: r.area_id,
+          recurrenceType: r.recurrence_type || 'none',
+          recurrenceDays: r.recurrence_days || [],
+          recurrenceInterval: r.recurrence_interval || 1,
+          recurrenceStartDate: r.recurrence_start_date,
         })));
       }
       const { data: settings } = await supabase
@@ -213,6 +231,10 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
       target_date: item.targetDate || null,
       updated_at: new Date().toISOString(),
       area_id: item.areaId || null,
+      recurrence_type: item.recurrenceType || 'none',
+      recurrence_days: item.recurrenceDays || [],
+      recurrence_interval: item.recurrenceInterval || 1,
+      recurrence_start_date: item.recurrenceStartDate || null,
     };
     if (item.id) {
       await supabase.from("goal_plan_items" as any).update(payload).eq("id", item.id);
@@ -242,6 +264,12 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
       completed: false,
       locked: false,
       areaId: areaId || null,
+      ...(periodType === "daily" && dailyRecurrenceType !== "none" ? {
+        recurrenceType: dailyRecurrenceType,
+        recurrenceDays: dailyRecurrenceType === "specific_days" ? dailyRecurrenceDays : [],
+        recurrenceInterval: dailyRecurrenceType === "interval" ? dailyRecurrenceInterval : 1,
+        recurrenceStartDate: dailyRecurrenceStartDate,
+      } : {}),
     };
     const saved = await saveItem(newItem);
     setItems(prev => [...prev, saved]);
@@ -546,6 +574,13 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
                 onDoubleClick={() => startEdit(item)}
               >
                 {item.title}
+                {item.recurrenceType && item.recurrenceType !== "none" && (
+                  <Badge variant="outline" className="ml-2 text-[9px] px-1.5 py-0 border-rose-500/30 text-rose-400">
+                    {item.recurrenceType === "daily" ? "🔁 Daily" :
+                     item.recurrenceType === "specific_days" ? `🗓️ ${(item.recurrenceDays || []).map(d => DAY_LABELS[d]).join(", ")}` :
+                     item.recurrenceType === "interval" ? `🔄 Every ${item.recurrenceInterval} days` : ""}
+                  </Badge>
+                )}
                 {item.areaId && areas.find(a => a.id === item.areaId) && (
                   <span className="ml-2 text-[10px] text-muted-foreground">
                     {areas.find(a => a.id === item.areaId)!.icon} {areas.find(a => a.id === item.areaId)!.name}
@@ -599,6 +634,80 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
             <Plus className="w-4 h-4" />
           </Button>
         </div>
+        {/* Recurrence options for daily goals */}
+        {periodType === "daily" && (
+          <div className="rounded-lg border border-rose-500/20 bg-rose-500/5 p-3 space-y-3">
+            <p className="text-[11px] font-semibold text-rose-400 flex items-center gap-1.5">🔁 Recurrence (7-day cycle)</p>
+            <div className="flex flex-wrap gap-1.5">
+              {([
+                { value: "none" as RecurrenceType, label: "One-off" },
+                { value: "daily" as RecurrenceType, label: "Every day" },
+                { value: "specific_days" as RecurrenceType, label: "Specific days" },
+                { value: "interval" as RecurrenceType, label: "Every X days" },
+              ]).map(opt => (
+                <button
+                  key={opt.value}
+                  onClick={() => setDailyRecurrenceType(opt.value)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-md text-[11px] font-medium border transition-all",
+                    dailyRecurrenceType === opt.value
+                      ? "bg-rose-500/20 border-rose-500/50 text-rose-400"
+                      : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                  )}
+                >{opt.label}</button>
+              ))}
+            </div>
+
+            {dailyRecurrenceType === "specific_days" && (
+              <div className="space-y-1.5">
+                <p className="text-[10px] text-muted-foreground">Select days of the week:</p>
+                <div className="flex gap-1.5">
+                  {DAY_LABELS.map((day, i) => (
+                    <button
+                      key={i}
+                      onClick={() => setDailyRecurrenceDays(prev =>
+                        prev.includes(i) ? prev.filter(d => d !== i) : [...prev, i].sort()
+                      )}
+                      className={cn(
+                        "w-9 h-9 rounded-lg text-[11px] font-semibold border transition-all",
+                        dailyRecurrenceDays.includes(i)
+                          ? "bg-rose-500/20 border-rose-500/50 text-rose-400"
+                          : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                      )}
+                    >{day}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {dailyRecurrenceType === "interval" && (
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] text-muted-foreground">Every</span>
+                <Input
+                  type="number"
+                  min={2}
+                  max={7}
+                  value={dailyRecurrenceInterval}
+                  onChange={e => setDailyRecurrenceInterval(Math.max(2, Math.min(7, parseInt(e.target.value) || 2)))}
+                  className="w-16 h-7 text-xs text-center bg-muted border-border"
+                />
+                <span className="text-[11px] text-muted-foreground">days</span>
+              </div>
+            )}
+
+            {dailyRecurrenceType !== "none" && (
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] text-muted-foreground">Starting:</span>
+                <Input
+                  type="date"
+                  value={dailyRecurrenceStartDate}
+                  onChange={e => setDailyRecurrenceStartDate(e.target.value)}
+                  className="h-7 text-xs bg-muted border-border w-40"
+                />
+              </div>
+            )}
+          </div>
+        )}
         {filtered.length > 0 && (
           <div className="flex items-center gap-2">
             <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">

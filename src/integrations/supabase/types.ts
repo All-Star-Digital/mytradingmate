@@ -774,6 +774,10 @@ export type Database = {
           period_type: string
           plan_years: number
           quarter_number: number | null
+          recurrence_days: Json | null
+          recurrence_interval: number | null
+          recurrence_start_date: string | null
+          recurrence_type: string
           target_date: string | null
           title: string
           updated_at: string
@@ -791,6 +795,10 @@ export type Database = {
           period_type?: string
           plan_years?: number
           quarter_number?: number | null
+          recurrence_days?: Json | null
+          recurrence_interval?: number | null
+          recurrence_start_date?: string | null
+          recurrence_type?: string
           target_date?: string | null
           title?: string
           updated_at?: string
@@ -808,6 +816,10 @@ export type Database = {
           period_type?: string
           plan_years?: number
           quarter_number?: number | null
+          recurrence_days?: Json | null
+          recurrence_interval?: number | null
+          recurrence_start_date?: string | null
+          recurrence_type?: string
           target_date?: string | null
           title?: string
           updated_at?: string
