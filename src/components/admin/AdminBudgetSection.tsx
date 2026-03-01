@@ -59,6 +59,15 @@ interface PayPalBalance {
 const CATEGORIES = ["Hosting", "Software", "Marketing", "API Services", "Domain", "Insurance", "Taxes", "Office", "General", "Other"];
 const FREQUENCIES = ["weekly", "fortnightly", "monthly", "quarterly", "yearly"];
 const ICONS = ["💸", "🖥️", "📡", "🔧", "🏢", "📊", "🛡️", "🌐", "💳", "📱"];
+const ADMIN_CURRENCIES = [
+  { value: "USD", symbol: "$" }, { value: "AUD", symbol: "A$" }, { value: "EUR", symbol: "€" },
+  { value: "GBP", symbol: "£" }, { value: "CAD", symbol: "C$" }, { value: "JPY", symbol: "¥" },
+  { value: "CHF", symbol: "Fr" }, { value: "NZD", symbol: "NZ$" }, { value: "SGD", symbol: "S$" },
+  { value: "INR", symbol: "₹" }, { value: "BRL", symbol: "R$" }, { value: "ZAR", symbol: "R" },
+];
+function getCurrencySymbol(code: string) {
+  return ADMIN_CURRENCIES.find(c => c.value === code)?.symbol || "$";
+}
 
 const DONUT_COLORS = [
   "hsl(var(--primary))",
@@ -122,6 +131,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   // Expense form
   const [expName, setExpName] = useState("");
   const [expAmount, setExpAmount] = useState("");
+  const [expCurrency, setExpCurrency] = useState("USD");
   const [expCategory, setExpCategory] = useState("General");
   const [expIcon, setExpIcon] = useState("💸");
   const [expFrequency, setExpFrequency] = useState("monthly");
@@ -133,11 +143,13 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const [incSource, setIncSource] = useState("Subscription");
   const [incDesc, setIncDesc] = useState("");
   const [incAmount, setIncAmount] = useState("");
+  const [incCurrency, setIncCurrency] = useState("USD");
   const [incDate, setIncDate] = useState(format(new Date(), "yyyy-MM-dd"));
 
   // One-off form
   const [oneOffDesc, setOneOffDesc] = useState("");
   const [oneOffAmount, setOneOffAmount] = useState("");
+  const [oneOffCurrency, setOneOffCurrency] = useState("USD");
 
   useEffect(() => { fetchAll(); }, []);
 
@@ -196,7 +208,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
 
   // ─── Handlers ───
   const resetExpenseForm = () => {
-    setExpName(""); setExpAmount(""); setExpCategory("General"); setExpIcon("💸");
+    setExpName(""); setExpAmount(""); setExpCurrency("USD"); setExpCategory("General"); setExpIcon("💸");
     setExpFrequency("monthly"); setExpDate(format(new Date(), "yyyy-MM-dd"));
     setExpIsRecurring(true); setExpNotes(""); setEditingExpense(null); setShowExpenseForm(false);
   };
@@ -204,7 +216,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const handleSaveExpense = async () => {
     if (!expName || !expAmount || !user) return;
     const data = {
-      name: expName, amount: parseFloat(expAmount), category: expCategory, icon: expIcon,
+      name: expName, amount: parseFloat(expAmount), currency: expCurrency, category: expCategory, icon: expIcon,
       frequency: expFrequency, next_payment_date: expDate, is_recurring: expIsRecurring,
       notes: expNotes, created_by: user.id,
     };
@@ -241,7 +253,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
         balance: paypalBalance.balance - expense.amount, updated_by: user.id,
       }).eq("id", paypalBalance.id);
     }
-    toast.success(`Paid ${expense.name} — $${expense.amount}`);
+    toast.success(`Paid ${expense.name} — ${getCurrencySymbol(expense.currency)}${expense.amount}`);
     fetchAll();
   };
 
@@ -250,15 +262,15 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     const amt = parseFloat(oneOffAmount);
     await supabase.from("admin_payments").insert({
       created_by: user.id, description: oneOffDesc, amount: amt,
-      currency: "USD", payment_type: "one-off",
+      currency: oneOffCurrency, payment_type: "one-off",
     });
     if (paypalBalance) {
       await supabase.from("admin_paypal_balance").update({
         balance: paypalBalance.balance - amt, updated_by: user.id,
       }).eq("id", paypalBalance.id);
     }
-    toast.success(`One-off payment: $${amt}`);
-    setOneOffDesc(""); setOneOffAmount(""); setShowOneOffForm(false);
+    toast.success(`One-off payment: ${getCurrencySymbol(oneOffCurrency)}${amt}`);
+    setOneOffDesc(""); setOneOffAmount(""); setOneOffCurrency("USD"); setShowOneOffForm(false);
     fetchAll();
   };
 
@@ -267,15 +279,15 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     const amt = parseFloat(incAmount);
     await supabase.from("admin_income").insert({
       created_by: user.id, source: incSource, description: incDesc,
-      amount: amt, received_at: new Date(incDate).toISOString(),
+      amount: amt, currency: incCurrency, received_at: new Date(incDate).toISOString(),
     });
     if (paypalBalance) {
       await supabase.from("admin_paypal_balance").update({
         balance: paypalBalance.balance + amt, updated_by: user.id,
       }).eq("id", paypalBalance.id);
     }
-    toast.success(`Income recorded: $${amt}`);
-    setIncSource("Subscription"); setIncDesc(""); setIncAmount(""); setIncDate(format(new Date(), "yyyy-MM-dd"));
+    toast.success(`Income recorded: ${getCurrencySymbol(incCurrency)}${amt}`);
+    setIncSource("Subscription"); setIncDesc(""); setIncAmount(""); setIncCurrency("USD"); setIncDate(format(new Date(), "yyyy-MM-dd"));
     setShowIncomeForm(false);
     fetchAll();
   };
@@ -295,7 +307,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   };
 
   const startEditExpense = (e: Expense) => {
-    setEditingExpense(e); setExpName(e.name); setExpAmount(String(e.amount));
+    setEditingExpense(e); setExpName(e.name); setExpAmount(String(e.amount)); setExpCurrency(e.currency || "USD");
     setExpCategory(e.category); setExpIcon(e.icon); setExpFrequency(e.frequency);
     setExpDate(e.next_payment_date); setExpIsRecurring(e.is_recurring); setExpNotes(e.notes);
     setShowExpenseForm(true);
@@ -416,9 +428,15 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                       className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground">Amount ($)</label>
-                    <input type="number" value={expAmount} onChange={e => setExpAmount(e.target.value)} placeholder="25.00"
-                      className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+                    <label className="text-xs text-muted-foreground">Amount</label>
+                    <div className="flex gap-1 mt-1">
+                      <select value={expCurrency} onChange={e => setExpCurrency(e.target.value)}
+                        className="w-20 px-2 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
+                        {ADMIN_CURRENCIES.map(c => <option key={c.value} value={c.value}>{c.value}</option>)}
+                      </select>
+                      <input type="number" value={expAmount} onChange={e => setExpAmount(e.target.value)} placeholder="25.00"
+                        className="flex-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+                    </div>
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground">Category</label>
@@ -490,9 +508,15 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground">Amount ($)</label>
-                    <input type="number" value={incAmount} onChange={e => setIncAmount(e.target.value)} placeholder="9.99"
-                      className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+                    <label className="text-xs text-muted-foreground">Amount</label>
+                    <div className="flex gap-1 mt-1">
+                      <select value={incCurrency} onChange={e => setIncCurrency(e.target.value)}
+                        className="w-20 px-2 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
+                        {ADMIN_CURRENCIES.map(c => <option key={c.value} value={c.value}>{c.value}</option>)}
+                      </select>
+                      <input type="number" value={incAmount} onChange={e => setIncAmount(e.target.value)} placeholder="9.99"
+                        className="flex-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+                    </div>
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground">Description</label>
@@ -529,9 +553,15 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                       className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground">Amount ($)</label>
-                    <input type="number" value={oneOffAmount} onChange={e => setOneOffAmount(e.target.value)} placeholder="50.00"
-                      className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+                    <label className="text-xs text-muted-foreground">Amount</label>
+                    <div className="flex gap-1 mt-1">
+                      <select value={oneOffCurrency} onChange={e => setOneOffCurrency(e.target.value)}
+                        className="w-20 px-2 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
+                        {ADMIN_CURRENCIES.map(c => <option key={c.value} value={c.value}>{c.value}</option>)}
+                      </select>
+                      <input type="number" value={oneOffAmount} onChange={e => setOneOffAmount(e.target.value)} placeholder="50.00"
+                        className="flex-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+                    </div>
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -611,7 +641,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                             )}
                           </p>
                         </div>
-                        <span className="font-mono text-sm font-bold text-foreground">${e.amount.toFixed(2)}</span>
+                        <span className="font-mono text-sm font-bold text-foreground">{getCurrencySymbol(e.currency)}{e.amount.toFixed(2)}</span>
                         <div className="flex items-center gap-1">
                           {e.is_recurring && (
                             <button onClick={() => handleConfirmPaid(e)} title="Confirm Paid"
@@ -659,7 +689,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                         {inc.description && <span className="text-muted-foreground ml-2">— {inc.description}</span>}
                       </div>
                       <div className="text-right">
-                        <span className="font-mono text-profit font-bold">+${inc.amount.toFixed(2)}</span>
+                        <span className="font-mono text-profit font-bold">+{getCurrencySymbol(inc.currency)}{inc.amount.toFixed(2)}</span>
                         <p className="text-[10px] text-muted-foreground">{format(new Date(inc.received_at), "dd MMM yyyy")}</p>
                       </div>
                     </div>
@@ -688,7 +718,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                         </span>
                       </div>
                       <div className="text-right">
-                        <span className="font-mono text-red-400 font-bold">-${p.amount.toFixed(2)}</span>
+                        <span className="font-mono text-red-400 font-bold">-{getCurrencySymbol(p.currency)}{p.amount.toFixed(2)}</span>
                         <p className="text-[10px] text-muted-foreground">{format(new Date(p.paid_at), "dd MMM yyyy")}</p>
                       </div>
                     </div>
