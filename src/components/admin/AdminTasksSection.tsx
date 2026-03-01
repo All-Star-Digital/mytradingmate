@@ -7,7 +7,7 @@ import { format, differenceInDays, isPast } from "date-fns";
 import {
   Plus, Trash2, Check, Edit2, X, ChevronDown, ChevronRight,
   Sparkles, Bot, Zap, RefreshCw, Calendar, Clock, Flag,
-  AlertTriangle, CheckCircle2, Circle, Loader2, Play, Pause, Wand2
+  AlertTriangle, CheckCircle2, Circle, Loader2, Play, Pause, Wand2, Lock, Unlock, Save
 } from "lucide-react";
 
 interface Task {
@@ -94,6 +94,7 @@ const AdminTasksSection: React.FC = () => {
   const [editingSuggestionIdx, setEditingSuggestionIdx] = useState<number | null>(null);
   const [reworkFeedback, setReworkFeedback] = useState("");
   const [showReworkInput, setShowReworkInput] = useState(false);
+  const [lockedSuggestions, setLockedSuggestions] = useState<Set<number>>(new Set());
 
   // Subtask expand
   const [expandedTasks, setExpandedTasks] = useState<Set<string>>(new Set());
@@ -192,6 +193,7 @@ const AdminTasksSection: React.FC = () => {
     setAiLoading(true);
     setShowSuggestions(true);
     setSelectedSuggestions(new Set());
+    setLockedSuggestions(new Set());
     setEditingSuggestionIdx(null);
     setShowReworkInput(false);
     try {
@@ -474,9 +476,10 @@ const AdminTasksSection: React.FC = () => {
                       const isEditing = editingSuggestionIdx === i;
                       return (
                         <div key={i} className={cn("p-3 rounded-lg border bg-card transition-colors",
-                          isSelected ? "border-profit/40 bg-profit/5" : "border-violet-500/20")}>
+                          lockedSuggestions.has(i) ? "border-primary/40 bg-primary/5 opacity-80" : isSelected ? "border-profit/40 bg-profit/5" : "border-violet-500/20")}>
                           <div className="flex items-start gap-2">
                             <input type="checkbox" checked={isSelected}
+                              disabled={lockedSuggestions.has(i)}
                               onChange={() => {
                                 setSelectedSuggestions(prev => {
                                   const next = new Set(prev);
@@ -484,7 +487,7 @@ const AdminTasksSection: React.FC = () => {
                                   return next;
                                 });
                               }}
-                              className="accent-primary w-4 h-4 mt-0.5 shrink-0 cursor-pointer" />
+                              className="accent-primary w-4 h-4 mt-0.5 shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" />
                             <div className="flex-1 min-w-0">
                               {isEditing ? (
                                 <div className="space-y-2">
@@ -509,8 +512,10 @@ const AdminTasksSection: React.FC = () => {
                                       onChange={e => { const updated = [...aiSuggestions]; updated[i] = { ...updated[i], due_date: e.target.value || null }; setAiSuggestions(updated); }}
                                       className="px-2 py-1 text-xs bg-muted border border-border rounded text-foreground" />
                                   </div>
-                                  <button onClick={() => setEditingSuggestionIdx(null)}
-                                    className="text-xs text-primary hover:underline">Done editing</button>
+                                  <button onClick={() => { setEditingSuggestionIdx(null); toast.success("Changes saved"); }}
+                                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium">
+                                    <Save className="w-3 h-3" /> Save
+                                  </button>
                                 </div>
                               ) : (
                                 <>
@@ -575,11 +580,29 @@ const AdminTasksSection: React.FC = () => {
                               )}
                             </div>
                             <div className="flex gap-1 shrink-0">
-                              <button onClick={() => setEditingSuggestionIdx(isEditing ? null : i)}
-                                className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                                title="Edit suggestion">
-                                <Edit2 className="w-3.5 h-3.5" />
+                              <button onClick={() => {
+                                setLockedSuggestions(prev => {
+                                  const next = new Set(prev);
+                                  if (next.has(i)) { next.delete(i); } else {
+                                    next.add(i);
+                                    setEditingSuggestionIdx(prev => prev === i ? null : prev);
+                                  }
+                                  return next;
+                                });
+                              }}
+                                className={cn("p-1.5 rounded-lg transition-colors", lockedSuggestions.has(i)
+                                  ? "bg-primary/10 text-primary hover:bg-primary/20"
+                                  : "hover:bg-muted text-muted-foreground hover:text-foreground")}
+                                title={lockedSuggestions.has(i) ? "Unlock suggestion" : "Lock suggestion"}>
+                                {lockedSuggestions.has(i) ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
                               </button>
+                              {!lockedSuggestions.has(i) && (
+                                <button onClick={() => setEditingSuggestionIdx(isEditing ? null : i)}
+                                  className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                                  title="Edit suggestion">
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                               <button onClick={() => handleAcceptSuggestion(item)}
                                 className="p-1.5 rounded-lg bg-profit/10 text-profit hover:bg-profit/20 transition-colors"
                                 title="Add as task">
