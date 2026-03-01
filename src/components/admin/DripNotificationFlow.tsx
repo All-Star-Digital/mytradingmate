@@ -499,15 +499,16 @@ const DripNotificationFlow = () => {
                               ← Previous
                             </Button>
                           )}
-                          {!confirmedSteps.has(reviewStep) ? (
+                          {!confirmedSteps.has(reviewStep) && (
                             <Button size="sm" onClick={confirmCurrentStep} className="gap-1.5 h-8 text-xs bg-profit text-white hover:bg-profit/90">
-                              <CheckCircle2 className="w-3.5 h-3.5" /> Confirm & {reviewStep < activeMessages.length - 1 ? "Next" : "Finish"}
+                              <CheckCircle2 className="w-3.5 h-3.5" /> Confirm {reviewStep < activeMessages.length - 1 ? "" : "✓"}
                             </Button>
-                          ) : reviewStep < activeMessages.length - 1 ? (
-                            <Button size="sm" onClick={() => { setReviewStep(reviewStep + 1); setReviewEditIdx(null); }} className="gap-1.5 h-8 text-xs">
-                              Next <ArrowRight className="w-3.5 h-3.5" />
+                          )}
+                          {reviewStep < activeMessages.length - 1 && (
+                            <Button size="sm" variant="ghost" onClick={() => { setReviewStep(reviewStep + 1); setReviewEditIdx(null); }} className="h-8 text-xs">
+                              Next →
                             </Button>
-                          ) : null}
+                          )}
                         </div>
                       </div>
                     </div>
