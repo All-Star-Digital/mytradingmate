@@ -13,6 +13,7 @@ import { format, addDays, addWeeks, addMonths, addQuarters, addYears, difference
 import type { SubscriptionTier } from "@/lib/tierConfig";
 import BudgetIncomeAnalytics from "./BudgetIncomeAnalytics";
 import DevExpensesSection from "./DevExpensesSection";
+import MarketingExpensesSection from "./MarketingExpensesSection";
 import { useWidgetOrder } from "@/hooks/useWidgetOrder";
 import { ReorderToggle, WidgetReorderControls } from "@/components/WidgetReorderControls";
 
@@ -124,7 +125,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const [referralSignups, setReferralSignups] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const BUDGET_SECTIONS = ['alerts', 'summary', 'actions-forms', 'donut-expenses', 'dev-expenses', 'income-payments', 'income-analytics'];
+  const BUDGET_SECTIONS = ['alerts', 'summary', 'actions-forms', 'donut-expenses', 'dev-expenses', 'marketing-expenses', 'income-payments', 'income-analytics'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-budget-order', BUDGET_SECTIONS);
 
   // Form states
@@ -782,6 +783,9 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
 
       case 'dev-expenses':
         return <DevExpensesSection />;
+
+      case 'marketing-expenses':
+        return <MarketingExpensesSection />;
 
       case 'income-payments':
         return (
