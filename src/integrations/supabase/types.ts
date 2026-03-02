@@ -1525,6 +1525,60 @@ export type Database = {
         }
         Relationships: []
       }
+      funnel_events: {
+        Row: {
+          created_at: string
+          event_type: string
+          id: string
+          metadata: Json
+          page_url: string
+          referrer: string
+          session_id: string
+          trial_signup_id: string | null
+          user_id: string | null
+          utm_campaign: string
+          utm_content: string
+          utm_medium: string
+          utm_source: string
+          utm_term: string
+          visitor_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_type?: string
+          id?: string
+          metadata?: Json
+          page_url?: string
+          referrer?: string
+          session_id?: string
+          trial_signup_id?: string | null
+          user_id?: string | null
+          utm_campaign?: string
+          utm_content?: string
+          utm_medium?: string
+          utm_source?: string
+          utm_term?: string
+          visitor_id?: string
+        }
+        Update: {
+          created_at?: string
+          event_type?: string
+          id?: string
+          metadata?: Json
+          page_url?: string
+          referrer?: string
+          session_id?: string
+          trial_signup_id?: string | null
+          user_id?: string | null
+          utm_campaign?: string
+          utm_content?: string
+          utm_medium?: string
+          utm_source?: string
+          utm_term?: string
+          visitor_id?: string
+        }
+        Relationships: []
+      }
       goal_areas: {
         Row: {
           color: string

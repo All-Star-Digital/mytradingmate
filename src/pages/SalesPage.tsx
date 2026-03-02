@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { initFunnelTracking, trackFunnelEvent } from "@/lib/funnelTracking";
 import {
   TrendingUp, CheckCircle, Star, Zap, Shield, Clock, ArrowRight,
   Rocket, BarChart3, Calculator, Target, Wallet, Crown, ChevronDown,
@@ -268,6 +269,15 @@ const SalesPage = () => {
   const [trialEnd, setTrialEnd] = useState<Date | null>(null);
   const [countdown, setCountdown] = useState({ days: 0, hours: 0, mins: 0, secs: 0 });
 
+  // Funnel tracking: page view + UTM persistence
+  const trackedRef = useRef(false);
+  useEffect(() => {
+    if (!trackedRef.current) {
+      initFunnelTracking();
+      trackedRef.current = true;
+    }
+  }, []);
+
   useEffect(() => {
     if (!user) return;
     const fetchTrial = async () => {
@@ -305,6 +315,8 @@ const SalesPage = () => {
     if (authData.user) {
       await supabase.from("profiles").update({ display_name: fullName.trim() }).eq("user_id", authData.user.id);
       await supabase.from("trial_signups").insert({ user_id: authData.user.id, full_name: fullName.trim(), email: email.trim(), phone: phone.trim(), country_code: countryCode } as any);
+      trackFunnelEvent("trial_signup_complete", { user_id: authData.user.id });
+    }
     }
     setSuccess("🎉 Check your email to verify your account and start your 7-day free trial!");
     setLoading(false);
@@ -354,7 +366,7 @@ const SalesPage = () => {
             Track trades, manage risk, plan goals, and grow your portfolio — all in one powerful, beautifully designed app.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in" style={{ animationDelay: "0.2s" }}>
-            <a href="#trial-signup" className="px-8 py-3.5 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-xl text-lg font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2">
+            <a href="#trial-signup" onClick={() => trackFunnelEvent("hero_cta_click")} className="px-8 py-3.5 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-xl text-lg font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2">
               Start Free Trial <ArrowRight className="w-5 h-5" />
             </a>
             <a href="#pricing" className="px-8 py-3.5 border border-border bg-card text-foreground rounded-xl text-lg font-medium hover:bg-muted transition-colors flex items-center gap-2">
@@ -385,7 +397,7 @@ const SalesPage = () => {
                   style={{ animationDelay: `${i * 0.08}s` }}
                 >
                   <button
-                    onClick={() => setExpandedFeature(isOpen ? null : f.key)}
+                    onClick={() => { setExpandedFeature(isOpen ? null : f.key); if (!isOpen) trackFunnelEvent("feature_expand", { feature: f.key }); }}
                     className="w-full flex items-center gap-4 p-5 text-left group"
                   >
                     <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-all", isOpen ? "bg-primary/20 scale-110" : "bg-primary/10 group-hover:bg-primary/15")}>
@@ -505,7 +517,7 @@ const SalesPage = () => {
                 <button onClick={() => navigate("/auth")} className="mt-6 px-6 py-2.5 bg-primary text-primary-foreground rounded-xl font-medium hover:opacity-90 transition-opacity">Go to Sign In</button>
               </div>
             ) : (
-              <form onSubmit={handleTrialSignup} className="space-y-4">
+              <form onSubmit={handleTrialSignup} className="space-y-4" onFocusCapture={(e) => { if (!e.currentTarget.dataset.tracked) { e.currentTarget.dataset.tracked = "1"; trackFunnelEvent("trial_form_start"); } }}>
                 <div>
                   <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5"><User className="w-3.5 h-3.5" /> Full Name <span className="text-destructive">*</span></label>
                   <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="John Doe" maxLength={100} className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all" />
@@ -584,6 +596,7 @@ const SalesPage = () => {
                   }
                 } else {
                   setSubSuccess(true);
+                  trackFunnelEvent("newsletter_signup");
                 }
               }}
               className="bg-card border border-border rounded-2xl p-6 space-y-4 text-left shadow-lg shadow-primary/5"
