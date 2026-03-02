@@ -317,7 +317,6 @@ const SalesPage = () => {
       await supabase.from("trial_signups").insert({ user_id: authData.user.id, full_name: fullName.trim(), email: email.trim(), phone: phone.trim(), country_code: countryCode } as any);
       trackFunnelEvent("trial_signup_complete", { user_id: authData.user.id });
     }
-    }
     setSuccess("🎉 Check your email to verify your account and start your 7-day free trial!");
     setLoading(false);
   };
@@ -655,3 +654,4 @@ const SalesPage = () => {
 };
 
 export default SalesPage;
+
