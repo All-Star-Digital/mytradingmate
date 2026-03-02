@@ -13,7 +13,7 @@ import { ReorderToggle, WidgetReorderControls } from "@/components/WidgetReorder
 import RevenueSection from "@/components/admin/RevenueSection";
 import ReferralSection from "@/components/admin/ReferralSection";
 import ContactSubmissionsSection from "@/components/admin/ContactSubmissionsSection";
-import TrialSignupsSection from "@/components/admin/TrialSignupsSection";
+
 import FAQAdminSection from "@/components/admin/FAQAdminSection";
 import ComingSoonAdminSection from "@/components/admin/ComingSoonAdminSection";
 import EmailPreferencesSection from "@/components/admin/EmailPreferencesSection";
@@ -80,7 +80,7 @@ const AdminDashboard = () => {
   });
   const [activeCard, setActiveCard] = useState<string | null>(null);
 
-  const ADMIN_SECTIONS = ['stats', 'calendar', 'tasks', 'budget', 'campaigns', 'revenue', 'referrals', 'trial-signups', 'contact-submissions', 'email-preferences', 'faqs', 'coming-soon', 'charts', 'section-control', 'users-table'];
+  const ADMIN_SECTIONS = ['stats', 'calendar', 'tasks', 'budget', 'campaigns', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'faqs', 'coming-soon', 'charts', 'section-control', 'users-table'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
 
   useEffect(() => {
@@ -137,7 +137,6 @@ const AdminDashboard = () => {
     { key: 'revenue', icon: DollarSign, label: 'Revenue & Tiers', desc: 'Subscription revenue & tier management', color: 'from-emerald-500/20 to-emerald-500/5', iconColor: 'text-emerald-400' },
     { key: 'campaigns', icon: Megaphone, label: 'Campaigns & Retention', desc: 'Email flows, drip sequences & retention', color: 'from-lime-500/20 to-lime-500/5', iconColor: 'text-lime-400' },
     { key: 'referrals', icon: Link2, label: 'Referrals', desc: 'Referral codes, referrers & signups', color: 'from-blue-500/20 to-blue-500/5', iconColor: 'text-blue-400' },
-    { key: 'trial-signups', icon: UserCheck, label: 'Trial Signups', desc: 'Free trial signups & mailing list', color: 'from-yellow-500/20 to-yellow-500/5', iconColor: 'text-yellow-400' },
     { key: 'contact-submissions', icon: MessageCircle, label: 'Contact Submissions', desc: 'Bug reports, suggestions & enquiries', color: 'from-violet-500/20 to-violet-500/5', iconColor: 'text-violet-400' },
     { key: 'faqs', icon: HelpCircle, label: 'FAQs', desc: 'Manage frequently asked questions', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
     { key: 'coming-soon', icon: Rocket, label: 'Coming Soon', desc: 'Manage upcoming feature announcements', color: 'from-rose-500/20 to-rose-500/5', iconColor: 'text-rose-400' },
@@ -181,8 +180,6 @@ const AdminDashboard = () => {
         return loading ? null : <ReferralSection />;
       case 'campaigns':
         return <CampaignsRetentionSection />;
-      case 'trial-signups':
-        return <TrialSignupsSection />;
       case 'contact-submissions':
         return <ContactSubmissionsSection />;
       case 'faqs':
