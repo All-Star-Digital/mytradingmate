@@ -3,7 +3,7 @@ import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
-import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AnalyticsCharts from "@/components/admin/AnalyticsCharts";
 import SectionControlCard from "@/components/admin/SectionControlCard";
@@ -23,6 +23,7 @@ import AdminTasksSection from "@/components/admin/AdminTasksSection";
 import UserBehaviorChart from "@/components/admin/UserBehaviorChart";
 import TierMigrationChart from "@/components/admin/TierMigrationChart";
 import CampaignsRetentionSection from "@/components/admin/CampaignsRetentionSection";
+import FunnelAnalytics from "@/components/admin/FunnelAnalytics";
 
 interface UserRow {
   id: string;
@@ -80,7 +81,7 @@ const AdminDashboard = () => {
   });
   const [activeCard, setActiveCard] = useState<string | null>(null);
 
-  const ADMIN_SECTIONS = ['stats', 'calendar', 'tasks', 'budget', 'campaigns', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'faqs', 'coming-soon', 'charts', 'section-control', 'users-table'];
+  const ADMIN_SECTIONS = ['stats', 'calendar', 'tasks', 'budget', 'campaigns', 'funnel', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'faqs', 'coming-soon', 'charts', 'section-control', 'users-table'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
 
   useEffect(() => {
@@ -136,6 +137,7 @@ const AdminDashboard = () => {
     { key: 'tasks', icon: ClipboardList, label: 'Tasks', desc: 'Task management, AI flows & automations', color: 'from-fuchsia-500/20 to-fuchsia-500/5', iconColor: 'text-fuchsia-400' },
     { key: 'revenue', icon: DollarSign, label: 'Revenue & Tiers', desc: 'Subscription revenue & tier management', color: 'from-emerald-500/20 to-emerald-500/5', iconColor: 'text-emerald-400' },
     { key: 'campaigns', icon: Megaphone, label: 'Campaigns & Retention', desc: 'Email flows, drip sequences & retention', color: 'from-lime-500/20 to-lime-500/5', iconColor: 'text-lime-400' },
+    { key: 'funnel', icon: TrendingDown, label: 'Funnel Analytics', desc: 'Page views, signups, conversions & campaigns', color: 'from-sky-500/20 to-sky-500/5', iconColor: 'text-sky-400' },
     { key: 'referrals', icon: Link2, label: 'Referrals', desc: 'Referral codes, referrers & signups', color: 'from-blue-500/20 to-blue-500/5', iconColor: 'text-blue-400' },
     { key: 'contact-submissions', icon: MessageCircle, label: 'Contact Submissions', desc: 'Bug reports, suggestions & enquiries', color: 'from-violet-500/20 to-violet-500/5', iconColor: 'text-violet-400' },
     { key: 'faqs', icon: HelpCircle, label: 'FAQs', desc: 'Manage frequently asked questions', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
@@ -180,6 +182,8 @@ const AdminDashboard = () => {
         return loading ? null : <ReferralSection />;
       case 'campaigns':
         return <CampaignsRetentionSection />;
+      case 'funnel':
+        return <FunnelAnalytics />;
       case 'contact-submissions':
         return <ContactSubmissionsSection />;
       case 'faqs':
