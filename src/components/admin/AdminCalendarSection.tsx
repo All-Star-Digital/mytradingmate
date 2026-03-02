@@ -49,7 +49,7 @@ const AdminCalendarSection: React.FC = () => {
 
   const fetchCalendarData = async () => {
     setLoading(true);
-    const [expRes, featRes, rulesRes, subsRes, repliesRes, customEventsRes, tasksRes] = await Promise.all([
+    const [expRes, featRes, rulesRes, subsRes, repliesRes, customEventsRes, tasksRes, devExpRes, mktExpRes] = await Promise.all([
       supabase.from("admin_expenses").select("*").eq("is_recurring", true),
       supabase.from("coming_soon_features").select("*").eq("is_active", true),
       supabase.from("admin_feature_rules").select("*"),
@@ -57,11 +57,13 @@ const AdminCalendarSection: React.FC = () => {
       supabase.from("admin_submission_replies").select("submission_id, is_admin, created_at"),
       supabase.from("admin_events").select("*").order("event_date"),
       supabase.from("admin_tasks").select("id, title, due_date, status, priority").not("due_date", "is", null),
+      supabase.from("admin_dev_expenses").select("*").eq("is_recurring", true),
+      supabase.from("admin_marketing_expenses" as any).select("*").eq("is_recurring", true),
     ]);
 
     const allEvents: CalendarEvent[] = [];
 
-    // Recurring expenses
+    // Recurring admin expenses
     if (expRes.data) {
       (expRes.data as any[]).forEach(exp => {
         allEvents.push({
@@ -69,6 +71,30 @@ const AdminCalendarSection: React.FC = () => {
           title: `${exp.icon} ${exp.name} — $${exp.amount}`, type: "expense",
           color: "hsl(var(--destructive))", icon: exp.icon,
           meta: `${exp.frequency} · ${exp.category}`,
+        });
+      });
+    }
+
+    // Recurring dev expenses
+    if (devExpRes.data) {
+      (devExpRes.data as any[]).forEach(exp => {
+        allEvents.push({
+          id: `dev-${exp.id}`, date: new Date(exp.expense_date),
+          title: `🏗️ ${exp.name} — $${exp.amount}`, type: "expense",
+          color: "hsl(217, 91%, 60%)", icon: "🏗️",
+          meta: `${exp.frequency} · Dev · ${exp.category}`,
+        });
+      });
+    }
+
+    // Recurring marketing expenses
+    if (mktExpRes.data) {
+      (mktExpRes.data as any[]).forEach(exp => {
+        allEvents.push({
+          id: `mkt-${exp.id}`, date: new Date(exp.expense_date),
+          title: `📣 ${exp.name} — $${exp.amount}`, type: "expense",
+          color: "hsl(330, 80%, 55%)", icon: "📣",
+          meta: `${exp.frequency} · Marketing · ${exp.category}`,
         });
       });
     }

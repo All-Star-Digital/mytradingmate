@@ -74,8 +74,14 @@ const MarketingExpensesSection: React.FC = () => {
   const [receiptNumber, setReceiptNumber] = useState("");
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [receiptNumFile, setReceiptNumFile] = useState<File | null>(null);
+  const [invoiceNumFile, setInvoiceNumFile] = useState<File | null>(null);
+  const [notesDocFile, setNotesDocFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const receiptNumFileRef = useRef<HTMLInputElement>(null);
+  const invoiceNumFileRef = useRef<HTMLInputElement>(null);
+  const notesDocFileRef = useRef<HTMLInputElement>(null);
 
   const [showCatForm, setShowCatForm] = useState(false);
   const [newCatName, setNewCatName] = useState("");
@@ -103,15 +109,39 @@ const MarketingExpensesSection: React.FC = () => {
     setName(""); setAmount(""); setCurrency("USD"); setCategory("General"); setIcon("📣");
     setNotes(""); setExpenseDate(new Date()); setIsRecurring(false);
     setFrequency("monthly"); setReceiptNumber(""); setInvoiceNumber("");
-    setReceiptFile(null); setEditing(null); setShowForm(false);
+    setReceiptFile(null); setReceiptNumFile(null); setInvoiceNumFile(null);
+    setNotesDocFile(null); setEditing(null); setShowForm(false);
   };
 
-  const uploadReceipt = async (file: File, expenseId: string): Promise<string> => {
+  const uploadFile = async (file: File, expenseId: string): Promise<string> => {
     const ext = file.name.split('.').pop();
-    const path = `marketing/${expenseId}/${Date.now()}.${ext}`;
+    const path = `marketing/${expenseId}/${Date.now()}_${file.name}`;
     const { error } = await supabase.storage.from("admin-receipts").upload(path, file);
     if (error) throw error;
     return path;
+  };
+
+  const syncToRecurringPayments = async (expenseData: any, expenseId: string) => {
+    if (!expenseData.is_recurring || !user) return;
+    // Auto-create in admin_expenses (recurring payments area)
+    await supabase.from("admin_expenses").insert({
+      name: `📣 ${expenseData.name}`,
+      amount: expenseData.amount,
+      currency: expenseData.currency,
+      category: "Marketing",
+      icon: expenseData.icon || "📣",
+      frequency: expenseData.frequency,
+      next_payment_date: expenseData.expense_date,
+      is_recurring: true,
+      notes: `Auto-synced from Marketing Expenses (${expenseId})`,
+      created_by: user.id,
+    });
+    // Send notification
+    await supabase.from("notifications" as any).insert({
+      user_id: user.id,
+      title: "📣 Recurring Marketing Expense Added",
+      message: `"${expenseData.name}" (${getCurrencySymbol(expenseData.currency)}${expenseData.amount}) has been added to your recurring payments. Due reminders will be sent 7 days before.`,
+    });
   };
 
   const handleSave = async () => {
@@ -126,17 +156,26 @@ const MarketingExpensesSection: React.FC = () => {
       };
 
       if (editing) {
-        if (receiptFile) {
-          data.receipt_url = await uploadReceipt(receiptFile, editing.id);
+        const filesToUpload = [receiptFile, receiptNumFile, invoiceNumFile, notesDocFile].filter(Boolean) as File[];
+        for (const file of filesToUpload) {
+          const path = await uploadFile(file, editing.id);
+          if (file === receiptFile) data.receipt_url = path;
         }
         await supabase.from("admin_marketing_expenses" as any).update(data).eq("id", editing.id);
         toast.success("Marketing expense updated");
       } else {
         const { data: inserted, error } = await supabase.from("admin_marketing_expenses" as any).insert(data).select().single();
         if (error) throw error;
-        if (receiptFile && inserted) {
-          const path = await uploadReceipt(receiptFile, (inserted as any).id);
-          await supabase.from("admin_marketing_expenses" as any).update({ receipt_url: path }).eq("id", (inserted as any).id);
+        if (inserted) {
+          const filesToUpload = [receiptFile, receiptNumFile, invoiceNumFile, notesDocFile].filter(Boolean) as File[];
+          for (const file of filesToUpload) {
+            const path = await uploadFile(file, (inserted as any).id);
+            if (file === receiptFile) {
+              await supabase.from("admin_marketing_expenses" as any).update({ receipt_url: path }).eq("id", (inserted as any).id);
+            }
+          }
+          // Auto-sync recurring to admin_expenses
+          await syncToRecurringPayments({ ...data, expense_date: format(expenseDate, "yyyy-MM-dd") }, (inserted as any).id);
         }
         toast.success("Marketing expense added");
       }
@@ -252,7 +291,7 @@ const MarketingExpensesSection: React.FC = () => {
         </div>
       )}
 
-      {/* Expense Form */}
+      {/* Expense Form — matches DevExpensesSection */}
       {showForm && (
         <div className="bg-card border border-border rounded-xl p-4 space-y-3 animate-fade-in">
           <h4 className="text-xs font-bold text-foreground">{editing ? "Edit Marketing Expense" : "Add Marketing Expense"}</h4>
@@ -291,127 +330,220 @@ const MarketingExpensesSection: React.FC = () => {
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
                   <Calendar mode="single" selected={expenseDate} onSelect={(d) => d && setExpenseDate(d)}
+                    captionLayout="dropdown-buttons" fromYear={2020} toYear={new Date().getFullYear()}
                     initialFocus className="pointer-events-auto" />
                 </PopoverContent>
               </Popover>
             </div>
+            {/* Receipt # with upload */}
             <div>
               <label className="text-xs text-muted-foreground">Receipt #</label>
-              <input value={receiptNumber} onChange={e => setReceiptNumber(e.target.value)} placeholder="REC-001"
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+              <div className="flex gap-1 mt-1">
+                <input value={receiptNumber} onChange={e => setReceiptNumber(e.target.value)} placeholder="REC-001"
+                  className="flex-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+                <input ref={receiptNumFileRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="hidden"
+                  onChange={e => { if (e.target.files?.[0]) { setReceiptNumFile(e.target.files[0]); e.target.value = ''; } }} />
+                <Button variant="outline" size="icon" className="h-[38px] w-[38px] shrink-0" title="Upload receipt file"
+                  onClick={() => receiptNumFileRef.current?.click()}>
+                  <Upload className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+              {receiptNumFile && (
+                <span className="flex items-center gap-1 mt-1 text-[10px] text-foreground">
+                  <FileText className="w-3 h-3" /> {receiptNumFile.name}
+                  <button onClick={() => setReceiptNumFile(null)} className="text-muted-foreground hover:text-destructive"><X className="w-3 h-3" /></button>
+                </span>
+              )}
             </div>
+            {/* Invoice # with upload */}
             <div>
               <label className="text-xs text-muted-foreground">Invoice #</label>
-              <input value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} placeholder="INV-001"
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+              <div className="flex gap-1 mt-1">
+                <input value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} placeholder="INV-001"
+                  className="flex-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+                <input ref={invoiceNumFileRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="hidden"
+                  onChange={e => { if (e.target.files?.[0]) { setInvoiceNumFile(e.target.files[0]); e.target.value = ''; } }} />
+                <Button variant="outline" size="icon" className="h-[38px] w-[38px] shrink-0" title="Upload invoice file"
+                  onClick={() => invoiceNumFileRef.current?.click()}>
+                  <Upload className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+              {invoiceNumFile && (
+                <span className="flex items-center gap-1 mt-1 text-[10px] text-foreground">
+                  <FileText className="w-3 h-3" /> {invoiceNumFile.name}
+                  <button onClick={() => setInvoiceNumFile(null)} className="text-muted-foreground hover:text-destructive"><X className="w-3 h-3" /></button>
+                </span>
+              )}
             </div>
+            {/* General receipt / invoice upload */}
             <div className="col-span-2">
-              <label className="text-xs text-muted-foreground">Upload Receipt</label>
+              <label className="text-xs text-muted-foreground">Upload Receipt / Invoice</label>
               <input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="hidden"
                 onChange={e => { if (e.target.files?.[0]) setReceiptFile(e.target.files[0]); }} />
               <div className="flex items-center gap-2 mt-1">
-                <Button variant="outline" size="sm" className="gap-1.5 text-xs h-[38px]" onClick={() => fileInputRef.current?.click()}>
-                  <Upload className="w-3.5 h-3.5" /> {receiptFile ? receiptFile.name : "Choose file"}
+                <Button variant="outline" size="sm" className="gap-1.5 text-xs h-[38px]"
+                  onClick={() => fileInputRef.current?.click()}>
+                  <Upload className="w-3.5 h-3.5" />
+                  {receiptFile ? receiptFile.name : (editing?.receipt_url ? "Replace File" : "Choose File")}
                 </Button>
-                {receiptFile && <button onClick={() => setReceiptFile(null)} className="text-muted-foreground hover:text-destructive"><X className="w-3.5 h-3.5" /></button>}
+                {editing?.receipt_url && !receiptFile && (
+                  <Button variant="ghost" size="sm" className="gap-1 text-xs h-[38px] text-primary"
+                    onClick={() => viewReceipt(editing.receipt_url)}>
+                    <Eye className="w-3.5 h-3.5" /> View Current
+                  </Button>
+                )}
               </div>
             </div>
+            {/* Icon picker */}
+            <div>
+              <label className="text-xs text-muted-foreground">Icon</label>
+              <div className="flex flex-wrap gap-1 mt-1">
+                {ICONS.map(i => (
+                  <button key={i} onClick={() => setIcon(i)}
+                    className={cn("w-8 h-8 rounded-lg text-lg flex items-center justify-center border transition-colors",
+                      icon === i ? "border-primary bg-primary/10" : "border-border hover:border-primary/40")}>
+                    {i}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {/* Notes with document upload */}
+            <div className="col-span-2 md:col-span-3">
+              <label className="text-xs text-muted-foreground">Notes</label>
+              <div className="flex gap-1 mt-1">
+                <input value={notes} onChange={e => setNotes(e.target.value)} placeholder="Optional details"
+                  className="flex-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
+                <input ref={notesDocFileRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.txt,.csv,.xlsx" className="hidden"
+                  onChange={e => { if (e.target.files?.[0]) { setNotesDocFile(e.target.files[0]); e.target.value = ''; } }} />
+                <Button variant="outline" size="icon" className="h-[38px] w-[38px] shrink-0" title="Attach document to notes"
+                  onClick={() => notesDocFileRef.current?.click()}>
+                  <FileText className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+              {notesDocFile && (
+                <span className="flex items-center gap-1 mt-1 text-[10px] text-foreground">
+                  <FileText className="w-3 h-3" /> {notesDocFile.name}
+                  <button onClick={() => setNotesDocFile(null)} className="text-muted-foreground hover:text-destructive"><X className="w-3 h-3" /></button>
+                </span>
+              )}
+            </div>
           </div>
-          <div>
-            <label className="text-xs text-muted-foreground">Notes</label>
-            <input value={notes} onChange={e => setNotes(e.target.value)} placeholder="Optional notes"
-              className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
+          {/* Recurring toggle */}
+          <div className="flex items-center gap-4">
+            <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
+              <input type="checkbox" checked={isRecurring} onChange={e => setIsRecurring(e.target.checked)} className="accent-primary" /> Recurring
+            </label>
+            {isRecurring && (
+              <select value={frequency} onChange={e => setFrequency(e.target.value)}
+                className="px-3 py-1.5 text-sm bg-muted border border-border rounded-lg text-foreground">
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+                <option value="quarterly">Quarterly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            )}
           </div>
-          <div className="flex justify-end gap-2">
-            <button onClick={resetForm} className="px-4 py-1.5 rounded-lg text-xs text-muted-foreground hover:text-foreground border border-border">Cancel</button>
+          <div className="flex gap-2">
             <button onClick={handleSave} disabled={uploading}
-              className="px-4 py-1.5 rounded-lg text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
-              {uploading ? "Saving..." : editing ? "Update" : "Add Expense"}
+              className="px-4 py-2 rounded-lg text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium disabled:opacity-50">
+              {uploading ? "Saving…" : editing ? "Update" : "Add Expense"}
+            </button>
+            <button onClick={resetForm}
+              className="px-4 py-2 rounded-lg text-sm bg-muted text-muted-foreground hover:text-foreground transition-colors">
+              Cancel
             </button>
           </div>
         </div>
       )}
 
-      {/* Summary + Donut */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* Summary + Chart */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-card border border-border rounded-xl p-4">
-          <p className="text-xs text-muted-foreground mb-1">Total Marketing Spend</p>
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs text-muted-foreground">Total Marketing Spend</span>
+          </div>
           <p className="text-2xl font-bold text-foreground font-mono">${totalSpent.toFixed(2)}</p>
-          <p className="text-[10px] text-muted-foreground">{expenses.length} expense{expenses.length !== 1 ? "s" : ""}</p>
-        </div>
-        {donutData.length > 0 && (
-          <div className="bg-card border border-border rounded-xl p-4">
-            <p className="text-xs text-muted-foreground mb-2">By Category</p>
-            <div className="flex items-center gap-4">
-              <div className="w-24 h-24">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={donutData} dataKey="value" cx="50%" cy="50%" innerRadius={25} outerRadius={40} paddingAngle={2}>
-                      {donutData.map((_, i) => <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />)}
-                    </Pie>
-                    <Tooltip formatter={(v: number) => `$${v.toFixed(2)}`} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="flex-1 space-y-1">
+          <p className="text-[10px] text-muted-foreground mt-1">{expenses.length} items across {donutData.length} categories</p>
+          {donutData.length > 0 && (
+            <>
+              <ResponsiveContainer width="100%" height={180}>
+                <PieChart>
+                  <Pie data={donutData} cx="50%" cy="50%" innerRadius={45} outerRadius={75} dataKey="value" paddingAngle={2} stroke="none">
+                    {donutData.map((_, i) => <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />)}
+                  </Pie>
+                  <Tooltip formatter={(v: number) => `$${v.toFixed(2)}`}
+                    contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, color: "hsl(var(--foreground))", fontSize: 12 }} />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="grid grid-cols-2 gap-1 mt-2">
                 {donutData.map((d, i) => (
-                  <div key={d.name} className="flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: DONUT_COLORS[i % DONUT_COLORS.length] }} />
-                      {d.name}
-                    </span>
-                    <span className="font-mono text-foreground">${d.value.toFixed(2)}</span>
+                  <div key={d.name} className="flex items-center gap-2 text-xs">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: DONUT_COLORS[i % DONUT_COLORS.length] }} />
+                    <span className="text-muted-foreground truncate">{d.name}</span>
+                    <span className="ml-auto font-mono text-foreground">${d.value.toFixed(2)}</span>
                   </div>
                 ))}
               </div>
-            </div>
-          </div>
-        )}
-      </div>
+            </>
+          )}
+        </div>
 
-      {/* Expense List */}
-      {expenses.length === 0 && !showForm ? (
-        <div className="bg-muted/30 border border-border rounded-xl p-6 text-center text-sm text-muted-foreground">
-          No marketing expenses yet. Expenses from campaign costs will appear here automatically.
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {expenses.map(e => (
-            <div key={e.id} className="bg-card border border-border rounded-xl p-3 flex items-center justify-between">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="text-lg">{e.icon}</span>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-foreground truncate">{e.name}</p>
-                  <p className="text-[10px] text-muted-foreground">
-                    {e.category} · {e.expense_date}
-                    {e.receipt_number && ` · Rec: ${e.receipt_number}`}
-                    {e.invoice_number && ` · Inv: ${e.invoice_number}`}
-                  </p>
+        {/* Expenses List */}
+        <div className="bg-card border border-border rounded-xl p-4 space-y-2">
+          <h4 className="text-xs font-bold text-foreground mb-2">All Marketing Expenses</h4>
+          {expenses.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-8">No marketing expenses added yet</p>
+          ) : (
+            <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
+              {expenses.map(e => (
+                <div key={e.id} className="flex items-center gap-3 p-3 rounded-lg border border-border hover:border-primary/30 transition-colors">
+                  <span className="text-xl">{e.icon}</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-foreground truncate">
+                      {e.name}
+                      {e.is_recurring && <span className="ml-1.5 text-[10px] bg-primary/15 text-primary px-1.5 py-0.5 rounded-full">🔁 {e.frequency}</span>}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {e.category} · {e.expense_date}
+                      {e.receipt_number && <> · <span className="text-primary">REC: {e.receipt_number}</span></>}
+                      {e.invoice_number && <> · <span className="text-primary">INV: {e.invoice_number}</span></>}
+                      {e.notes && <> · {e.notes}</>}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-mono text-sm font-bold text-foreground">
+                      {getCurrencySymbol(e.currency)}{e.amount.toFixed(2)}
+                    </span>
+                    <p className="text-[10px] text-muted-foreground">{e.currency}</p>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {e.receipt_url && (
+                      <button onClick={() => viewReceipt(e.receipt_url)} title="View Receipt"
+                        className="p-1.5 rounded-lg hover:bg-primary/20 text-primary transition-colors">
+                        <FileText className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    <button onClick={() => toggleLock(e)} title={e.locked ? "Unlock" : "Lock"}
+                      className={cn("p-1.5 rounded-lg transition-colors", e.locked ? "text-yellow-500 hover:bg-yellow-500/20" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+                      {e.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                    </button>
+                    {!e.locked && (
+                      <>
+                        <button onClick={() => startEdit(e)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button onClick={() => handleDelete(e.id)} className="p-1.5 rounded-lg hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition-colors">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="text-sm font-bold font-mono text-foreground">
-                  {getCurrencySymbol(e.currency)}{e.amount.toFixed(2)}
-                </span>
-                {e.receipt_url && (
-                  <button onClick={() => viewReceipt(e.receipt_url)} className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground" title="View receipt">
-                    <Eye className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                <button onClick={() => toggleLock(e)} className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
-                  {e.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-                </button>
-                {!e.locked && (
-                  <>
-                    <button onClick={() => startEdit(e)} className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"><Edit2 className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => handleDelete(e.id)} className="p-1 rounded hover:bg-muted text-destructive/50 hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
-                  </>
-                )}
-              </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 };
