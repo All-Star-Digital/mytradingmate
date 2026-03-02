@@ -76,10 +76,12 @@ const DevExpensesSection: React.FC = () => {
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [receiptNumFile, setReceiptNumFile] = useState<File | null>(null);
   const [invoiceNumFile, setInvoiceNumFile] = useState<File | null>(null);
+  const [notesDocFile, setNotesDocFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const receiptNumFileRef = useRef<HTMLInputElement>(null);
   const invoiceNumFileRef = useRef<HTMLInputElement>(null);
+  const notesDocFileRef = useRef<HTMLInputElement>(null);
 
   // New category form
   const [showCatForm, setShowCatForm] = useState(false);
@@ -109,7 +111,7 @@ const DevExpensesSection: React.FC = () => {
     setNotes(""); setExpenseDate(new Date()); setIsRecurring(false);
     setFrequency("monthly"); setReceiptNumber(""); setInvoiceNumber("");
     setReceiptFile(null); setReceiptNumFile(null); setInvoiceNumFile(null);
-    setEditing(null); setShowForm(false);
+    setNotesDocFile(null); setEditing(null); setShowForm(false);
   };
 
   const uploadReceipt = async (file: File, expenseId: string): Promise<string> => {
@@ -118,6 +120,27 @@ const DevExpensesSection: React.FC = () => {
     const { error } = await supabase.storage.from("admin-receipts").upload(path, file);
     if (error) throw error;
     return path;
+  };
+
+  const syncToRecurringPayments = async (expenseData: any, expenseId: string) => {
+    if (!expenseData.is_recurring || !user) return;
+    await supabase.from("admin_expenses").insert({
+      name: `🏗️ ${expenseData.name}`,
+      amount: expenseData.amount,
+      currency: expenseData.currency,
+      category: "Development",
+      icon: expenseData.icon || "🏗️",
+      frequency: expenseData.frequency,
+      next_payment_date: expenseData.expense_date,
+      is_recurring: true,
+      notes: `Auto-synced from Dev Expenses (${expenseId})`,
+      created_by: user.id,
+    });
+    await supabase.from("notifications" as any).insert({
+      user_id: user.id,
+      title: "🏗️ Recurring Dev Expense Added",
+      message: `"${expenseData.name}" has been added to your recurring payments. Due reminders will be sent 7 days before.`,
+    });
   };
 
   const handleSave = async () => {
@@ -132,15 +155,10 @@ const DevExpensesSection: React.FC = () => {
       };
 
       if (editing) {
-        if (receiptFile) {
-          const path = await uploadReceipt(receiptFile, editing.id);
-          data.receipt_url = path;
-        }
-        if (receiptNumFile) {
-          await uploadReceipt(receiptNumFile, editing.id);
-        }
-        if (invoiceNumFile) {
-          await uploadReceipt(invoiceNumFile, editing.id);
+        const filesToUpload = [receiptFile, receiptNumFile, invoiceNumFile, notesDocFile].filter(Boolean) as File[];
+        for (const file of filesToUpload) {
+          const path = await uploadReceipt(file, editing.id);
+          if (file === receiptFile) data.receipt_url = path;
         }
         await supabase.from("admin_dev_expenses").update(data).eq("id", editing.id);
         toast.success("Expense updated");
@@ -148,13 +166,15 @@ const DevExpensesSection: React.FC = () => {
         const { data: inserted, error } = await supabase.from("admin_dev_expenses").insert(data).select().single();
         if (error) throw error;
         if (inserted) {
-          const filesToUpload = [receiptFile, receiptNumFile, invoiceNumFile].filter(Boolean) as File[];
+          const filesToUpload = [receiptFile, receiptNumFile, invoiceNumFile, notesDocFile].filter(Boolean) as File[];
           for (const file of filesToUpload) {
             const path = await uploadReceipt(file, inserted.id);
             if (file === receiptFile) {
               await supabase.from("admin_dev_expenses").update({ receipt_url: path }).eq("id", inserted.id);
             }
           }
+          // Auto-sync recurring to admin_expenses
+          await syncToRecurringPayments({ ...data, expense_date: format(expenseDate, "yyyy-MM-dd") }, inserted.id);
         }
         toast.success("Startup expense added");
       }
@@ -394,8 +414,22 @@ const DevExpensesSection: React.FC = () => {
             </div>
             <div className="col-span-2 md:col-span-3">
               <label className="text-xs text-muted-foreground">Notes</label>
-              <input value={notes} onChange={e => setNotes(e.target.value)} placeholder="Optional details"
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
+              <div className="flex gap-1 mt-1">
+                <input value={notes} onChange={e => setNotes(e.target.value)} placeholder="Optional details"
+                  className="flex-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
+                <input ref={notesDocFileRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.txt,.csv,.xlsx" className="hidden"
+                  onChange={e => { if (e.target.files?.[0]) { setNotesDocFile(e.target.files[0]); e.target.value = ''; } }} />
+                <Button variant="outline" size="icon" className="h-[38px] w-[38px] shrink-0" title="Attach document to notes"
+                  onClick={() => notesDocFileRef.current?.click()}>
+                  <FileText className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+              {notesDocFile && (
+                <span className="flex items-center gap-1 mt-1 text-[10px] text-foreground">
+                  <FileText className="w-3 h-3" /> {notesDocFile.name}
+                  <button onClick={() => setNotesDocFile(null)} className="text-muted-foreground hover:text-destructive"><X className="w-3 h-3" /></button>
+                </span>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-4">
