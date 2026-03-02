@@ -1,8 +1,12 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Users, Clock, CheckCircle, UserPlus } from "lucide-react";
+import { Users, Clock, CheckCircle, UserPlus, Mail, Send, X, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { differenceInHours, differenceInDays, format } from "date-fns";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
 import DripNotificationFlow from "./DripNotificationFlow";
 
 interface TrialSignup {
@@ -20,6 +24,12 @@ interface TrialSignup {
 const TrialSignupsSection = () => {
   const [signups, setSignups] = useState<TrialSignup[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Follow-up email state
+  const [emailTarget, setEmailTarget] = useState<TrialSignup | null>(null);
+  const [emailSubject, setEmailSubject] = useState("");
+  const [emailBody, setEmailBody] = useState("");
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     fetchSignups();
@@ -54,6 +64,58 @@ const TrialSignupsSection = () => {
     { label: "Converted", value: converted.length, icon: CheckCircle, color: "text-accent" },
   ];
 
+  const openFollowUp = (s: TrialSignup) => {
+    const firstName = (s.full_name || "").split(" ")[0] || "there";
+    setEmailTarget(s);
+    setEmailSubject(`Hey ${firstName}, checking in on your trial!`);
+    setEmailBody(`Hi ${firstName},\n\nJust wanted to check in and see how your trial is going. Is there anything we can help you with?\n\nBest,\nMy Trading Mate`);
+  };
+
+  const closeFollowUp = () => {
+    setEmailTarget(null);
+    setEmailSubject("");
+    setEmailBody("");
+  };
+
+  const sendFollowUp = async () => {
+    if (!emailTarget || !emailSubject.trim() || !emailBody.trim()) {
+      toast.error("Subject and body are required");
+      return;
+    }
+    setSending(true);
+    try {
+      const html = `
+        <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
+          <h2 style="color:#1a1a1a;margin-bottom:16px;">${emailSubject}</h2>
+          <div style="color:#555;font-size:16px;line-height:1.6;white-space:pre-line;">${emailBody}</div>
+          <div style="margin-top:24px;">
+            <a href="https://mytradingmate.lovable.app" 
+               style="display:inline-block;background:#0066ff;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">
+              Open My Trading Mate
+            </a>
+          </div>
+          <p style="color:#888;font-size:14px;margin-top:24px;">— My Trading Mate</p>
+        </div>`;
+
+      const { data, error } = await supabase.functions.invoke("send-resend-email", {
+        body: {
+          to: emailTarget.email,
+          subject: emailSubject,
+          html,
+          sender_type: "hello",
+        },
+      });
+
+      if (error) throw error;
+      toast.success(`Follow-up sent to ${emailTarget.email} ✅`);
+      closeFollowUp();
+    } catch (err: any) {
+      console.error("Follow-up email error:", err);
+      toast.error("Failed to send follow-up email");
+    }
+    setSending(false);
+  };
+
   return (
     <div className="p-4 space-y-4">
       {/* Stats */}
@@ -66,6 +128,40 @@ const TrialSignupsSection = () => {
           </div>
         ))}
       </div>
+
+      {/* Follow-up email compose */}
+      {emailTarget && (
+        <div className="border border-primary/30 rounded-xl p-4 space-y-3 bg-primary/5 animate-fade-in">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+              <Mail className="w-4 h-4 text-primary" />
+              Follow-up Email to {emailTarget.full_name || emailTarget.email}
+            </p>
+            <button onClick={closeFollowUp} className="text-muted-foreground hover:text-foreground">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">To</label>
+            <p className="text-sm text-foreground">{emailTarget.email}</p>
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">Subject</label>
+            <Input value={emailSubject} onChange={e => setEmailSubject(e.target.value)} className="text-sm" />
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">Message</label>
+            <Textarea value={emailBody} onChange={e => setEmailBody(e.target.value)} className="text-sm min-h-[120px]" />
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" onClick={sendFollowUp} disabled={sending} className="gap-1.5 h-8 text-xs">
+              {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+              {sending ? "Sending..." : "Send Follow-up"}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={closeFollowUp} className="h-8 text-xs">Cancel</Button>
+          </div>
+        </div>
+      )}
 
       {/* Table */}
       {loading ? (
@@ -82,6 +178,7 @@ const TrialSignupsSection = () => {
                 <th className="text-left px-3 py-2 font-medium">Phone</th>
                 <th className="text-left px-3 py-2 font-medium">Signed Up</th>
                 <th className="text-left px-3 py-2 font-medium">Trial Status</th>
+                <th className="text-left px-3 py-2 font-medium">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -101,6 +198,16 @@ const TrialSignupsSection = () => {
                       <span className={cn("px-2 py-0.5 rounded-full text-xs font-bold", status.color)}>
                         {status.label}
                       </span>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <button
+                        onClick={() => openFollowUp(s)}
+                        className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium transition-colors"
+                        title="Send follow-up email"
+                      >
+                        <Mail className="w-3.5 h-3.5" />
+                        Follow up
+                      </button>
                     </td>
                   </tr>
                 );
