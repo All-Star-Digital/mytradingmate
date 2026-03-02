@@ -1832,6 +1832,125 @@ export type Database = {
         }
         Relationships: []
       }
+      marketing_contact_results: {
+        Row: {
+          clicks: number
+          contact_id: string
+          created_at: string
+          created_by: string
+          id: string
+          notes: string
+          result_date: string
+          revenue: number
+          signups: number
+          subscriptions: number
+        }
+        Insert: {
+          clicks?: number
+          contact_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          notes?: string
+          result_date?: string
+          revenue?: number
+          signups?: number
+          subscriptions?: number
+        }
+        Update: {
+          clicks?: number
+          contact_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          notes?: string
+          result_date?: string
+          revenue?: number
+          signups?: number
+          subscriptions?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_contact_results_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_contacts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketing_contacts: {
+        Row: {
+          base_url: string
+          campaign_end_date: string | null
+          campaign_start_date: string | null
+          company: string
+          created_at: string
+          created_by: string
+          email: string
+          full_name: string
+          id: string
+          location_country: string
+          location_state: string
+          notes: string
+          phone: string
+          status: string
+          updated_at: string
+          utm_campaign: string
+          utm_content: string
+          utm_medium: string
+          utm_source: string
+          utm_term: string
+          website: string
+        }
+        Insert: {
+          base_url?: string
+          campaign_end_date?: string | null
+          campaign_start_date?: string | null
+          company?: string
+          created_at?: string
+          created_by: string
+          email?: string
+          full_name?: string
+          id?: string
+          location_country?: string
+          location_state?: string
+          notes?: string
+          phone?: string
+          status?: string
+          updated_at?: string
+          utm_campaign?: string
+          utm_content?: string
+          utm_medium?: string
+          utm_source?: string
+          utm_term?: string
+          website?: string
+        }
+        Update: {
+          base_url?: string
+          campaign_end_date?: string | null
+          campaign_start_date?: string | null
+          company?: string
+          created_at?: string
+          created_by?: string
+          email?: string
+          full_name?: string
+          id?: string
+          location_country?: string
+          location_state?: string
+          notes?: string
+          phone?: string
+          status?: string
+          updated_at?: string
+          utm_campaign?: string
+          utm_content?: string
+          utm_medium?: string
+          utm_source?: string
+          utm_term?: string
+          website?: string
+        }
+        Relationships: []
+      }
       newsletter_rate_limits: {
         Row: {
           attempted_at: string
