@@ -419,6 +419,104 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_marketing_categories: {
+        Row: {
+          created_at: string
+          created_by: string
+          icon: string
+          id: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          icon?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          icon?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      admin_marketing_expenses: {
+        Row: {
+          amount: number
+          category: string
+          contact_campaign_id: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          expense_date: string
+          frequency: string
+          icon: string
+          id: string
+          invoice_number: string
+          is_recurring: boolean
+          locked: boolean
+          name: string
+          notes: string
+          receipt_number: string
+          receipt_url: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          category?: string
+          contact_campaign_id?: string | null
+          created_at?: string
+          created_by: string
+          currency?: string
+          expense_date?: string
+          frequency?: string
+          icon?: string
+          id?: string
+          invoice_number?: string
+          is_recurring?: boolean
+          locked?: boolean
+          name?: string
+          notes?: string
+          receipt_number?: string
+          receipt_url?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          contact_campaign_id?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          expense_date?: string
+          frequency?: string
+          icon?: string
+          id?: string
+          invoice_number?: string
+          is_recurring?: boolean
+          locked?: boolean
+          name?: string
+          notes?: string
+          receipt_number?: string
+          receipt_url?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_marketing_expenses_contact_campaign_id_fkey"
+            columns: ["contact_campaign_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_contact_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_payments: {
         Row: {
           amount: number
@@ -1831,6 +1929,77 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      marketing_contact_campaigns: {
+        Row: {
+          base_url: string
+          campaign_name: string
+          contact_id: string
+          cost: number
+          cost_currency: string
+          created_at: string
+          created_by: string
+          date_paid: string | null
+          end_date: string | null
+          id: string
+          notes: string
+          start_date: string | null
+          status: string
+          utm_campaign: string
+          utm_content: string
+          utm_medium: string
+          utm_source: string
+          utm_term: string
+        }
+        Insert: {
+          base_url?: string
+          campaign_name?: string
+          contact_id: string
+          cost?: number
+          cost_currency?: string
+          created_at?: string
+          created_by: string
+          date_paid?: string | null
+          end_date?: string | null
+          id?: string
+          notes?: string
+          start_date?: string | null
+          status?: string
+          utm_campaign?: string
+          utm_content?: string
+          utm_medium?: string
+          utm_source?: string
+          utm_term?: string
+        }
+        Update: {
+          base_url?: string
+          campaign_name?: string
+          contact_id?: string
+          cost?: number
+          cost_currency?: string
+          created_at?: string
+          created_by?: string
+          date_paid?: string | null
+          end_date?: string | null
+          id?: string
+          notes?: string
+          start_date?: string | null
+          status?: string
+          utm_campaign?: string
+          utm_content?: string
+          utm_medium?: string
+          utm_source?: string
+          utm_term?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_contact_campaigns_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_contacts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       marketing_contact_results: {
         Row: {
