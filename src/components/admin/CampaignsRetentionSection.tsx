@@ -4,8 +4,9 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   Megaphone, ChevronDown, Plus, Pencil, Save, Trash2, X, Lock, Unlock,
   Rocket, CheckCircle2, Circle, Eye, Edit2, ArrowRight, FolderPlus, Folder,
-  ToggleLeft, ToggleRight, GripVertical
+  ToggleLeft, ToggleRight, GripVertical, UserPlus, Clock, Users
 } from "lucide-react";
+import TrialSignupsSection from "./TrialSignupsSection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -317,31 +318,66 @@ const CampaignsRetentionSection = () => {
             </Button>
           )}
 
-          {/* ── Campaign List (grouped) ── */}
-          {filteredCampaigns.length === 0 ? (
-            <p className="text-center text-muted-foreground py-6 text-sm">No campaigns yet. Create one above.</p>
-          ) : (
-            <div className="space-y-2">
-              {filteredCampaigns.map(camp => (
-                <div key={camp.id} className={cn("rounded-xl border transition-all", camp.locked ? "border-primary/20 bg-primary/5" : "border-border bg-muted/30", openCampaignId === camp.id && "ring-2 ring-primary/30")}>
-                  {/* Campaign header */}
-                  {editingCampaignId === camp.id ? (
-                    <div className="p-3 space-y-2">
-                      <Input value={editCampName} onChange={e => setEditCampName(e.target.value)} className="text-sm h-8" />
-                      <Textarea value={editCampDesc} onChange={e => setEditCampDesc(e.target.value)} className="text-sm min-h-[50px]" />
-                      <select value={editCampCatId || ""} onChange={e => setEditCampCatId(e.target.value || null)} className="h-8 text-xs rounded-md border border-input bg-background px-2">
-                        <option value="">Uncategorized</option>
-                        {categories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
-                      </select>
-                      <div className="flex gap-2">
-                        <Button size="sm" onClick={saveEditCampaign} className="gap-1 h-7 text-xs"><Save className="w-3 h-3" /> Save</Button>
-                        <Button size="sm" variant="ghost" onClick={() => setEditingCampaignId(null)} className="h-7 text-xs">Cancel</Button>
-                      </div>
+          {/* ── Campaign Cards Grid ── */}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            {/* Trial Signups Card */}
+            <div
+              className={cn(
+                "rounded-xl border border-border bg-card cursor-pointer transition-all hover:border-primary/30 hover:shadow-md",
+                openCampaignId === "__trial_signups__" && "col-span-full ring-2 ring-primary/30"
+              )}
+            >
+              <div
+                className="p-4 flex items-center justify-between gap-3"
+                onClick={() => setOpenCampaignId(openCampaignId === "__trial_signups__" ? null : "__trial_signups__")}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10 text-lg shrink-0">
+                    <UserPlus className="w-5 h-5 text-primary" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-foreground">Trial Signups & Mailing List</p>
+                    <p className="text-[10px] text-muted-foreground">Manage trial signups, conversions & drip flow</p>
+                  </div>
+                </div>
+                <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform shrink-0", openCampaignId === "__trial_signups__" && "rotate-180")} />
+              </div>
+              {openCampaignId === "__trial_signups__" && (
+                <div className="border-t border-border animate-fade-in">
+                  <TrialSignupsSection />
+                </div>
+              )}
+            </div>
+
+            {/* Campaign Cards */}
+            {filteredCampaigns.map(camp => (
+              <div
+                key={camp.id}
+                className={cn(
+                  "rounded-xl border transition-all hover:shadow-md",
+                  camp.locked ? "border-primary/20 bg-primary/5" : "border-border bg-card",
+                  openCampaignId === camp.id && "col-span-full ring-2 ring-primary/30"
+                )}
+              >
+                {/* Campaign card header */}
+                {editingCampaignId === camp.id ? (
+                  <div className="p-3 space-y-2">
+                    <Input value={editCampName} onChange={e => setEditCampName(e.target.value)} className="text-sm h-8" />
+                    <Textarea value={editCampDesc} onChange={e => setEditCampDesc(e.target.value)} className="text-sm min-h-[50px]" />
+                    <select value={editCampCatId || ""} onChange={e => setEditCampCatId(e.target.value || null)} className="h-8 text-xs rounded-md border border-input bg-background px-2">
+                      <option value="">Uncategorized</option>
+                      {categories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
+                    </select>
+                    <div className="flex gap-2">
+                      <Button size="sm" onClick={saveEditCampaign} className="gap-1 h-7 text-xs"><Save className="w-3 h-3" /> Save</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setEditingCampaignId(null)} className="h-7 text-xs">Cancel</Button>
                     </div>
-                  ) : (
-                    <div className="p-3 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer" onClick={() => setOpenCampaignId(openCampaignId === camp.id ? null : camp.id)}>
-                        <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-primary/10 text-lg shrink-0">{getCatIcon(camp.category_id)}</div>
+                  </div>
+                ) : (
+                  <div className="p-4">
+                    <div className="flex items-center justify-between gap-2 cursor-pointer" onClick={() => setOpenCampaignId(openCampaignId === camp.id ? null : camp.id)}>
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10 text-lg shrink-0">{getCatIcon(camp.category_id)}</div>
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-foreground truncate">{camp.name}</p>
                           <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
@@ -353,130 +389,137 @@ const CampaignsRetentionSection = () => {
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold capitalize", statusBadge(camp.status))}>{camp.status}</span>
-                        <button onClick={() => toggleCampaignActive(camp)} className="p-1 rounded hover:bg-muted transition-colors" title={camp.is_active ? "Deactivate" : "Activate"}>
+                      <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform shrink-0", openCampaignId === camp.id && "rotate-180")} />
+                    </div>
+                    {/* Card footer actions */}
+                    <div className="flex items-center gap-1 mt-3 pt-2 border-t border-border/50">
+                      <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold capitalize", statusBadge(camp.status))}>{camp.status}</span>
+                      <div className="ml-auto flex items-center gap-1">
+                        <button onClick={(e) => { e.stopPropagation(); toggleCampaignActive(camp); }} className="p-1 rounded hover:bg-muted transition-colors" title={camp.is_active ? "Deactivate" : "Activate"}>
                           {camp.is_active ? <ToggleRight className="w-4 h-4 text-profit" /> : <ToggleLeft className="w-4 h-4 text-muted-foreground" />}
                         </button>
-                        <button onClick={() => toggleCampaignLock(camp)} className="p-1 rounded hover:bg-muted transition-colors">
+                        <button onClick={(e) => { e.stopPropagation(); toggleCampaignLock(camp); }} className="p-1 rounded hover:bg-muted transition-colors">
                           {camp.locked ? <Lock className="w-4 h-4 text-primary" /> : <Unlock className="w-4 h-4 text-muted-foreground" />}
                         </button>
                         {!camp.locked && (
                           <>
-                            <button onClick={() => { setEditingCampaignId(camp.id); setEditCampName(camp.name); setEditCampDesc(camp.description); setEditCampCatId(camp.category_id); }} className="p-1 rounded hover:bg-muted transition-colors"><Pencil className="w-3.5 h-3.5 text-muted-foreground" /></button>
-                            <button onClick={() => { setPendingDeleteFn(() => () => deleteCampaign(camp.id)); deleteConfirm.requestDelete(camp.id); }} className="p-1 rounded hover:bg-muted transition-colors"><Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive" /></button>
+                            <button onClick={(e) => { e.stopPropagation(); setEditingCampaignId(camp.id); setEditCampName(camp.name); setEditCampDesc(camp.description); setEditCampCatId(camp.category_id); }} className="p-1 rounded hover:bg-muted transition-colors"><Pencil className="w-3.5 h-3.5 text-muted-foreground" /></button>
+                            <button onClick={(e) => { e.stopPropagation(); setPendingDeleteFn(() => () => deleteCampaign(camp.id)); deleteConfirm.requestDelete(camp.id); }} className="p-1 rounded hover:bg-muted transition-colors"><Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive" /></button>
                           </>
                         )}
-                        <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", openCampaignId === camp.id && "rotate-180")} />
                       </div>
                     </div>
-                  )}
+                  </div>
+                )}
 
-                  {/* ── Expanded: Steps Review ── */}
-                  {openCampaignId === camp.id && (
-                    <div className="border-t border-border p-4 space-y-3 animate-fade-in">
-                      {camp.description && <p className="text-xs text-muted-foreground">{camp.description}</p>}
+                {/* ── Expanded: Steps Review ── */}
+                {openCampaignId === camp.id && (
+                  <div className="border-t border-border p-4 space-y-3 animate-fade-in">
+                    {camp.description && <p className="text-xs text-muted-foreground">{camp.description}</p>}
 
-                      {/* Steps list */}
-                      {camp.steps.length === 0 ? (
-                        <p className="text-center text-muted-foreground text-xs py-4">No steps yet. Add your first step below.</p>
-                      ) : (
-                        <div className="space-y-2">
-                          {/* Progress */}
-                          <div className="flex gap-1">
-                            {camp.steps.map((s, i) => (
-                              <button key={s.id} onClick={() => setReviewStep(i)} className={cn("h-2 flex-1 rounded-full transition-colors", s.confirmed ? "bg-profit" : i === reviewStep ? "bg-primary" : "bg-muted")} />
-                            ))}
-                          </div>
-
-                          {camp.steps.map((step, idx) => (
-                            <div key={step.id} className={cn("rounded-lg border p-3 transition-all", step.confirmed ? "border-profit/30 bg-profit/5" : "border-border bg-card")}>
-                              {editingStepIdx === idx ? (
-                                <div className="space-y-2">
-                                  <div className="flex items-center gap-2">
-                                    <label className="text-xs text-muted-foreground">Day</label>
-                                    <Input type="number" min={1} value={stepDay} onChange={e => setStepDay(parseInt(e.target.value) || 1)} className="w-16 h-7 text-xs" />
-                                  </div>
-                                  <Input value={stepTitle} onChange={e => setStepTitle(e.target.value)} placeholder="Step title" className="text-sm h-8" />
-                                  <Textarea value={stepMessage} onChange={e => setStepMessage(e.target.value)} placeholder="Content / email body" className="text-sm min-h-[80px]" />
-                                  <div className="flex gap-2">
-                                    <Button size="sm" onClick={() => saveStepEdit(idx)} className="gap-1 h-7 text-xs"><Save className="w-3 h-3" /> Save</Button>
-                                    <Button size="sm" variant="ghost" onClick={() => setEditingStepIdx(null)} className="h-7 text-xs">Cancel</Button>
-                                  </div>
-                                </div>
-                              ) : (
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="flex items-center gap-2 min-w-0">
-                                    <div className="flex items-center justify-center w-7 h-7 rounded-full bg-primary/10 text-primary text-[10px] font-bold shrink-0">{step.day_number}</div>
-                                    <div className="min-w-0">
-                                      <p className="text-sm font-medium text-foreground truncate">{step.title}</p>
-                                      {step.message && <p className="text-[10px] text-muted-foreground line-clamp-1">{step.message}</p>}
-                                    </div>
-                                  </div>
-                                  <div className="flex items-center gap-1 shrink-0">
-                                    {step.confirmed ? (
-                                      <span className="flex items-center gap-0.5 text-[10px] text-profit font-bold"><CheckCircle2 className="w-3.5 h-3.5" /> Ready</span>
-                                    ) : (
-                                      <Button size="sm" variant="outline" onClick={() => confirmStep(idx)} className="gap-1 h-6 text-[10px] px-2">
-                                        <CheckCircle2 className="w-3 h-3" /> Confirm
-                                      </Button>
-                                    )}
-                                    {!camp.locked && (
-                                      <>
-                                        <button onClick={() => { setEditingStepIdx(idx); setStepTitle(step.title); setStepMessage(step.message); setStepDay(step.day_number); }} className="p-1 hover:bg-muted rounded"><Pencil className="w-3 h-3 text-muted-foreground" /></button>
-                                        <button onClick={() => { setPendingDeleteFn(() => () => deleteStep(idx)); deleteConfirm.requestDelete(step.id); }} className="p-1 hover:bg-muted rounded"><Trash2 className="w-3 h-3 text-muted-foreground hover:text-destructive" /></button>
-                                      </>
-                                    )}
-                                  </div>
-                                </div>
-                              )}
-                            </div>
+                    {/* Steps list */}
+                    {camp.steps.length === 0 ? (
+                      <p className="text-center text-muted-foreground text-xs py-4">No steps yet. Add your first step below.</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {/* Progress */}
+                        <div className="flex gap-1">
+                          {camp.steps.map((s, i) => (
+                            <button key={s.id} onClick={() => setReviewStep(i)} className={cn("h-2 flex-1 rounded-full transition-colors", s.confirmed ? "bg-profit" : i === reviewStep ? "bg-primary" : "bg-muted")} />
                           ))}
                         </div>
-                      )}
 
-                      {/* Add step */}
-                      {!camp.locked && (
-                        <>
-                          {addingStep ? (
-                            <div className="border border-dashed border-border rounded-lg p-3 space-y-2 bg-muted/20">
-                              <div className="flex items-center gap-2">
-                                <label className="text-xs text-muted-foreground">Day</label>
-                                <Input type="number" min={1} value={stepDay} onChange={e => setStepDay(parseInt(e.target.value) || 1)} className="w-16 h-7 text-xs" />
+                        {camp.steps.map((step, idx) => (
+                          <div key={step.id} className={cn("rounded-lg border p-3 transition-all", step.confirmed ? "border-profit/30 bg-profit/5" : "border-border bg-card")}>
+                            {editingStepIdx === idx ? (
+                              <div className="space-y-2">
+                                <div className="flex items-center gap-2">
+                                  <label className="text-xs text-muted-foreground">Day</label>
+                                  <Input type="number" min={1} value={stepDay} onChange={e => setStepDay(parseInt(e.target.value) || 1)} className="w-16 h-7 text-xs" />
+                                </div>
+                                <Input value={stepTitle} onChange={e => setStepTitle(e.target.value)} placeholder="Step title" className="text-sm h-8" />
+                                <Textarea value={stepMessage} onChange={e => setStepMessage(e.target.value)} placeholder="Content / email body" className="text-sm min-h-[80px]" />
+                                <div className="flex gap-2">
+                                  <Button size="sm" onClick={() => saveStepEdit(idx)} className="gap-1 h-7 text-xs"><Save className="w-3 h-3" /> Save</Button>
+                                  <Button size="sm" variant="ghost" onClick={() => setEditingStepIdx(null)} className="h-7 text-xs">Cancel</Button>
+                                </div>
                               </div>
-                              <Input value={stepTitle} onChange={e => setStepTitle(e.target.value)} placeholder="Step title" className="text-sm h-8" autoFocus />
-                              <Textarea value={stepMessage} onChange={e => setStepMessage(e.target.value)} placeholder="Content / email body" className="text-sm min-h-[60px]" />
-                              <div className="flex gap-2">
-                                <Button size="sm" onClick={addStep} className="gap-1 h-7 text-xs"><Plus className="w-3 h-3" /> Add Step</Button>
-                                <Button size="sm" variant="ghost" onClick={() => { setAddingStep(false); setStepTitle(""); setStepMessage(""); }} className="h-7 text-xs">Cancel</Button>
+                            ) : (
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <div className="flex items-center justify-center w-7 h-7 rounded-full bg-primary/10 text-primary text-[10px] font-bold shrink-0">{step.day_number}</div>
+                                  <div className="min-w-0">
+                                    <p className="text-sm font-medium text-foreground truncate">{step.title}</p>
+                                    {step.message && <p className="text-[10px] text-muted-foreground line-clamp-1">{step.message}</p>}
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  {step.confirmed ? (
+                                    <span className="flex items-center gap-0.5 text-[10px] text-profit font-bold"><CheckCircle2 className="w-3.5 h-3.5" /> Ready</span>
+                                  ) : (
+                                    <Button size="sm" variant="outline" onClick={() => confirmStep(idx)} className="gap-1 h-6 text-[10px] px-2">
+                                      <CheckCircle2 className="w-3 h-3" /> Confirm
+                                    </Button>
+                                  )}
+                                  {!camp.locked && (
+                                    <>
+                                      <button onClick={() => { setEditingStepIdx(idx); setStepTitle(step.title); setStepMessage(step.message); setStepDay(step.day_number); }} className="p-1 hover:bg-muted rounded"><Pencil className="w-3 h-3 text-muted-foreground" /></button>
+                                      <button onClick={() => { setPendingDeleteFn(() => () => deleteStep(idx)); deleteConfirm.requestDelete(step.id); }} className="p-1 hover:bg-muted rounded"><Trash2 className="w-3 h-3 text-muted-foreground hover:text-destructive" /></button>
+                                    </>
+                                  )}
+                                </div>
                               </div>
-                            </div>
-                          ) : (
-                            <button onClick={() => { setAddingStep(true); setStepDay(Math.max(...(camp.steps.map(s => s.day_number)), 0) + 1); }} className="w-full py-2 border border-dashed border-border rounded-lg text-xs text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors flex items-center justify-center gap-1">
-                              <Plus className="w-3.5 h-3.5" /> Add Step
-                            </button>
-                          )}
-                        </>
-                      )}
-
-                      {/* Launch */}
-                      {allStepsConfirmed && !camp.is_active && (
-                        <div className="bg-gradient-to-r from-primary/10 to-profit/10 border border-primary/30 rounded-xl p-4 text-center space-y-2 animate-fade-in">
-                          <div className="flex items-center justify-center gap-2 text-primary">
-                            <Rocket className="w-5 h-5" />
-                            <p className="font-bold text-foreground">All {camp.steps.length} steps confirmed!</p>
+                            )}
                           </div>
-                          <p className="text-[10px] text-muted-foreground">Launching will activate and lock this campaign.</p>
-                          <Button size="sm" onClick={launchCampaign} className="gap-2 px-6 bg-primary text-primary-foreground hover:bg-primary/90 font-bold">
-                            <Rocket className="w-4 h-4" /> Launch Campaign 🚀
-                          </Button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Add step */}
+                    {!camp.locked && (
+                      <>
+                        {addingStep ? (
+                          <div className="border border-dashed border-border rounded-lg p-3 space-y-2 bg-muted/20">
+                            <div className="flex items-center gap-2">
+                              <label className="text-xs text-muted-foreground">Day</label>
+                              <Input type="number" min={1} value={stepDay} onChange={e => setStepDay(parseInt(e.target.value) || 1)} className="w-16 h-7 text-xs" />
+                            </div>
+                            <Input value={stepTitle} onChange={e => setStepTitle(e.target.value)} placeholder="Step title" className="text-sm h-8" autoFocus />
+                            <Textarea value={stepMessage} onChange={e => setStepMessage(e.target.value)} placeholder="Content / email body" className="text-sm min-h-[60px]" />
+                            <div className="flex gap-2">
+                              <Button size="sm" onClick={addStep} className="gap-1 h-7 text-xs"><Plus className="w-3 h-3" /> Add Step</Button>
+                              <Button size="sm" variant="ghost" onClick={() => { setAddingStep(false); setStepTitle(""); setStepMessage(""); }} className="h-7 text-xs">Cancel</Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <button onClick={() => { setAddingStep(true); setStepDay(Math.max(...(camp.steps.map(s => s.day_number)), 0) + 1); }} className="w-full py-2 border border-dashed border-border rounded-lg text-xs text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors flex items-center justify-center gap-1">
+                            <Plus className="w-3.5 h-3.5" /> Add Step
+                          </button>
+                        )}
+                      </>
+                    )}
+
+                    {/* Launch */}
+                    {allStepsConfirmed && !camp.is_active && (
+                      <div className="bg-gradient-to-r from-primary/10 to-profit/10 border border-primary/30 rounded-xl p-4 text-center space-y-2 animate-fade-in">
+                        <div className="flex items-center justify-center gap-2 text-primary">
+                          <Rocket className="w-5 h-5" />
+                          <p className="font-bold text-foreground">All {camp.steps.length} steps confirmed!</p>
                         </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
+                        <p className="text-[10px] text-muted-foreground">Launching will activate and lock this campaign.</p>
+                        <Button size="sm" onClick={launchCampaign} className="gap-2 px-6 bg-primary text-primary-foreground hover:bg-primary/90 font-bold">
+                          <Rocket className="w-4 h-4" /> Launch Campaign 🚀
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {filteredCampaigns.length === 0 && (
+            <p className="text-center text-muted-foreground py-4 text-sm">No campaigns yet. Create one above.</p>
           )}
         </div>
       )}
