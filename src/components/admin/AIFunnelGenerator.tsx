@@ -1,0 +1,261 @@
+import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { Sparkles, Loader2, Wand2, Check, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { toast } from "@/hooks/use-toast";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+
+interface GeneratedPage {
+  title: string;
+  slug: string;
+  template: string;
+  headline: string;
+  subheadline: string;
+  body?: string;
+  cta_text: string;
+  cta_url: string;
+  hero_color?: string;
+  features?: { icon: string; title: string; desc: string }[];
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_content?: string;
+}
+
+interface GeneratedFunnel {
+  funnel_name: string;
+  funnel_description: string;
+  pages: GeneratedPage[];
+}
+
+interface Props {
+  onCreated: () => void;
+}
+
+const TONES = [
+  { value: "professional", label: "Professional", icon: "💼" },
+  { value: "friendly", label: "Friendly", icon: "😊" },
+  { value: "urgent", label: "Urgent", icon: "🔥" },
+  { value: "playful", label: "Playful", icon: "🎮" },
+  { value: "luxury", label: "Luxury", icon: "✨" },
+];
+
+const AIFunnelGenerator = ({ onCreated }: Props) => {
+  const { user } = useAuth();
+  const [instructions, setInstructions] = useState("");
+  const [tone, setTone] = useState("professional");
+  const [generating, setGenerating] = useState(false);
+  const [preview, setPreview] = useState<GeneratedFunnel | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const generate = async () => {
+    if (!instructions.trim()) return;
+    setGenerating(true);
+    setPreview(null);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("generate-funnel", {
+        body: { instructions: instructions.trim(), tone },
+      });
+
+      if (error) {
+        toast({ title: "Error", description: error.message || "Failed to generate funnel", variant: "destructive" });
+        setGenerating(false);
+        return;
+      }
+
+      if (data?.error) {
+        toast({ title: "Error", description: data.error, variant: "destructive" });
+        setGenerating(false);
+        return;
+      }
+
+      setPreview(data as GeneratedFunnel);
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message || "Generation failed", variant: "destructive" });
+    }
+    setGenerating(false);
+  };
+
+  const saveToDatabase = async () => {
+    if (!preview || !user) return;
+    setSaving(true);
+
+    try {
+      // Create funnel
+      const { data: funnel, error: funnelErr } = await supabase
+        .from("funnels")
+        .insert({
+          name: preview.funnel_name,
+          description: preview.funnel_description,
+          created_by: user.id,
+        } as any)
+        .select()
+        .single();
+
+      if (funnelErr || !funnel) throw new Error(funnelErr?.message || "Failed to create funnel");
+
+      // Create pages
+      for (let i = 0; i < preview.pages.length; i++) {
+        const p = preview.pages[i];
+        const { error: pageErr } = await supabase.from("funnel_pages").insert({
+          funnel_id: (funnel as any).id,
+          created_by: user.id,
+          slug: p.slug,
+          title: p.title,
+          template: p.template,
+          sort_order: i,
+          page_content: {
+            headline: p.headline || "",
+            subheadline: p.subheadline || "",
+            body: p.body || "",
+            cta_text: p.cta_text || "Start Free Trial",
+            cta_url: p.cta_url || "/auth",
+            hero_color: p.hero_color || "hsl(217, 91%, 60%)",
+            features: p.features || [],
+            utm_source: p.utm_source || "",
+            utm_medium: p.utm_medium || "",
+            utm_campaign: p.utm_campaign || "",
+            utm_content: p.utm_content || "",
+            utm_term: "",
+          },
+        } as any);
+        if (pageErr) {
+          console.error("Page insert error:", pageErr);
+          toast({ title: "Warning", description: `Page "${p.title}" had an error: ${pageErr.message}`, variant: "destructive" });
+        }
+      }
+
+      toast({ title: "Funnel created!", description: `"${preview.funnel_name}" with ${preview.pages.length} page(s)` });
+      setPreview(null);
+      setInstructions("");
+      onCreated();
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    }
+    setSaving(false);
+  };
+
+  return (
+    <div className="bg-gradient-to-br from-purple-500/5 to-primary/5 border border-purple-500/20 rounded-xl p-5 space-y-4">
+      <div className="flex items-center gap-2">
+        <Sparkles className="w-5 h-5 text-purple-400" />
+        <h3 className="font-bold text-foreground">AI Funnel Generator</h3>
+      </div>
+
+      {!preview ? (
+        <>
+          <div>
+            <Label className="text-xs text-muted-foreground">Describe the funnel you want to create</Label>
+            <Textarea
+              value={instructions}
+              onChange={e => setInstructions(e.target.value)}
+              placeholder="E.g. Create a landing page for a summer crypto trading course. Target audience is beginners. Highlight ease of use, live market data, and the free trial. Use blue/green colors."
+              rows={4}
+              maxLength={2000}
+              className="mt-1"
+            />
+            <p className="text-[10px] text-muted-foreground mt-1 text-right">{instructions.length}/2000</p>
+          </div>
+
+          <div>
+            <Label className="text-xs text-muted-foreground">Tone</Label>
+            <div className="flex gap-2 mt-1 flex-wrap">
+              {TONES.map(t => (
+                <button
+                  key={t.value}
+                  onClick={() => setTone(t.value)}
+                  className={cn("px-3 py-1.5 rounded-lg text-xs font-medium border transition-all", tone === t.value ? "border-purple-500 bg-purple-500/10 text-foreground" : "border-border bg-muted/30 text-muted-foreground hover:border-purple-500/30")}
+                >
+                  {t.icon} {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            onClick={generate}
+            disabled={generating || !instructions.trim()}
+            className="flex items-center gap-2 px-5 py-2.5 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-500 disabled:opacity-50 transition-colors"
+          >
+            {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
+            {generating ? "Generating..." : "Generate Funnel"}
+          </button>
+        </>
+      ) : (
+        <div className="space-y-4">
+          <div className="bg-card border border-border rounded-lg p-4">
+            <h4 className="font-semibold text-foreground">{preview.funnel_name}</h4>
+            <p className="text-xs text-muted-foreground mt-1">{preview.funnel_description}</p>
+          </div>
+
+          <div className="space-y-3">
+            <p className="text-xs font-medium text-muted-foreground">{preview.pages.length} Page(s) Generated:</p>
+            {preview.pages.map((p, i) => (
+              <div key={i} className="bg-muted/30 border border-border rounded-lg p-4 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">{p.title}</p>
+                    <p className="text-[10px] text-muted-foreground font-mono">/go/{p.slug} · {p.template}</p>
+                  </div>
+                  {p.hero_color && (
+                    <div className="w-6 h-6 rounded-full border border-border" style={{ backgroundColor: p.hero_color }} />
+                  )}
+                </div>
+                <p className="text-sm font-bold text-foreground">{p.headline}</p>
+                <p className="text-xs text-muted-foreground">{p.subheadline}</p>
+                {p.cta_text && (
+                  <span className="inline-block text-[10px] px-2 py-0.5 rounded bg-primary/10 text-primary font-medium">
+                    CTA: {p.cta_text} → {p.cta_url}
+                  </span>
+                )}
+                {p.features && p.features.length > 0 && (
+                  <div className="grid grid-cols-2 gap-1.5 mt-2">
+                    {p.features.map((f, fi) => (
+                      <div key={fi} className="text-[10px] bg-card rounded px-2 py-1.5 border border-border">
+                        <span>{f.icon} </span><span className="font-medium">{f.title}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {(p.utm_campaign || p.utm_source) && (
+                  <p className="text-[10px] text-muted-foreground">
+                    UTM: {[p.utm_source, p.utm_medium, p.utm_campaign, p.utm_content].filter(Boolean).join(" · ")}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              onClick={saveToDatabase}
+              disabled={saving}
+              className="flex items-center gap-2 px-5 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-500 disabled:opacity-50 transition-colors"
+            >
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+              {saving ? "Saving..." : "Create Funnel"}
+            </button>
+            <button
+              onClick={() => setPreview(null)}
+              className="flex items-center gap-2 px-4 py-2 bg-muted text-muted-foreground rounded-lg text-sm hover:bg-muted/80 transition-colors"
+            >
+              <X className="w-4 h-4" /> Discard
+            </button>
+            <button
+              onClick={generate}
+              disabled={generating}
+              className="flex items-center gap-2 px-4 py-2 bg-purple-600/20 text-purple-400 rounded-lg text-sm hover:bg-purple-600/30 transition-colors"
+            >
+              <Wand2 className="w-4 h-4" /> Regenerate
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default AIFunnelGenerator;
