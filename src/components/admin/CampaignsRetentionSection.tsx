@@ -28,6 +28,7 @@ interface CampaignStep {
   message: string;
   day_number: number;
   confirmed: boolean;
+  icon?: string;
 }
 
 interface Campaign {
@@ -75,6 +76,7 @@ const CampaignsRetentionSection = () => {
   const [stepMessage, setStepMessage] = useState("");
   const [stepDay, setStepDay] = useState(1);
   const [addingStep, setAddingStep] = useState(false);
+  const [stepIcon, setStepIcon] = useState("📧");
 
   // Edit campaign meta
   const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
@@ -182,17 +184,17 @@ const CampaignsRetentionSection = () => {
 
   const addStep = async () => {
     if (!openCampaign || !stepTitle.trim()) return;
-    const newStep: CampaignStep = { id: crypto.randomUUID(), title: stepTitle.trim(), message: stepMessage.trim(), day_number: stepDay, confirmed: false };
+    const newStep: CampaignStep = { id: crypto.randomUUID(), title: stepTitle.trim(), message: stepMessage.trim(), day_number: stepDay, confirmed: false, icon: stepIcon };
     const newSteps = [...openCampaign.steps, newStep].sort((a, b) => a.day_number - b.day_number);
     await updateSteps(openCampaign.id, newSteps);
-    setStepTitle(""); setStepMessage(""); setStepDay(Math.max(...newSteps.map(s => s.day_number), 0) + 1); setAddingStep(false);
+    setStepTitle(""); setStepMessage(""); setStepDay(Math.max(...newSteps.map(s => s.day_number), 0) + 1); setStepIcon("📧"); setAddingStep(false);
     toast.success("Step added");
   };
 
   const saveStepEdit = async (idx: number) => {
     if (!openCampaign) return;
     const newSteps = [...openCampaign.steps];
-    newSteps[idx] = { ...newSteps[idx], title: stepTitle.trim(), message: stepMessage.trim(), day_number: stepDay };
+    newSteps[idx] = { ...newSteps[idx], title: stepTitle.trim(), message: stepMessage.trim(), day_number: stepDay, icon: stepIcon };
     newSteps.sort((a, b) => a.day_number - b.day_number);
     await updateSteps(openCampaign.id, newSteps);
     setEditingStepIdx(null); toast.success("Step updated");
@@ -496,6 +498,7 @@ const CampaignsRetentionSection = () => {
                             {editingStepIdx === idx ? (
                               <div className="space-y-2">
                                 <div className="flex items-center gap-2">
+                                  <BudgetEmojiPicker value={stepIcon} onChange={setStepIcon} className="w-10 h-7 text-sm" />
                                   <label className="text-xs text-muted-foreground">Day</label>
                                   <Input type="number" min={1} value={stepDay} onChange={e => setStepDay(parseInt(e.target.value) || 1)} className="w-16 h-7 text-xs" />
                                 </div>
@@ -510,7 +513,7 @@ const CampaignsRetentionSection = () => {
                               <div className="space-y-2">
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="flex items-center gap-2 min-w-0">
-                                    <div className="flex items-center justify-center w-7 h-7 rounded-full bg-primary/10 text-primary text-[10px] font-bold shrink-0">{step.day_number}</div>
+                                    <div className="flex items-center justify-center w-7 h-7 rounded-full bg-primary/10 text-primary text-[10px] font-bold shrink-0">{step.icon || '📧'}</div>
                                     <div className="min-w-0">
                                       <p className="text-sm font-medium text-foreground truncate">{step.title}</p>
                                       {step.message && <p className="text-[10px] text-muted-foreground line-clamp-1">{step.message}</p>}
@@ -527,7 +530,7 @@ const CampaignsRetentionSection = () => {
                                     {!camp.locked && (
                                       <>
                                         <button onClick={() => { setAiPromptStepId(step.id); setAiInstruction(lastAiInstruction); setAiPreview(null); }} className="p-1 hover:bg-muted rounded" title="AI Customize"><Sparkles className="w-3 h-3 text-primary" /></button>
-                                        <button onClick={() => { setEditingStepIdx(idx); setStepTitle(step.title); setStepMessage(step.message); setStepDay(step.day_number); }} className="p-1 hover:bg-muted rounded"><Pencil className="w-3 h-3 text-muted-foreground" /></button>
+                                        <button onClick={() => { setEditingStepIdx(idx); setStepTitle(step.title); setStepMessage(step.message); setStepDay(step.day_number); setStepIcon(step.icon || '📧'); }} className="p-1 hover:bg-muted rounded"><Pencil className="w-3 h-3 text-muted-foreground" /></button>
                                         <button onClick={() => { setPendingDeleteFn(() => () => deleteStep(idx)); deleteConfirm.requestDelete(step.id); }} className="p-1 hover:bg-muted rounded"><Trash2 className="w-3 h-3 text-muted-foreground hover:text-destructive" /></button>
                                       </>
                                     )}
@@ -618,6 +621,7 @@ const CampaignsRetentionSection = () => {
                         {addingStep ? (
                           <div className="border border-dashed border-border rounded-lg p-3 space-y-2 bg-muted/20">
                             <div className="flex items-center gap-2">
+                              <BudgetEmojiPicker value={stepIcon} onChange={setStepIcon} className="w-10 h-7 text-sm" />
                               <label className="text-xs text-muted-foreground">Day</label>
                               <Input type="number" min={1} value={stepDay} onChange={e => setStepDay(parseInt(e.target.value) || 1)} className="w-16 h-7 text-xs" />
                             </div>
@@ -625,7 +629,7 @@ const CampaignsRetentionSection = () => {
                             <Textarea value={stepMessage} onChange={e => setStepMessage(e.target.value)} placeholder="Content / email body" className="text-sm min-h-[60px]" />
                             <div className="flex gap-2">
                               <Button size="sm" onClick={addStep} className="gap-1 h-7 text-xs"><Plus className="w-3 h-3" /> Add Step</Button>
-                              <Button size="sm" variant="ghost" onClick={() => { setAddingStep(false); setStepTitle(""); setStepMessage(""); }} className="h-7 text-xs">Cancel</Button>
+                              <Button size="sm" variant="ghost" onClick={() => { setAddingStep(false); setStepTitle(""); setStepMessage(""); setStepIcon("📧"); }} className="h-7 text-xs">Cancel</Button>
                             </div>
                           </div>
                         ) : (
