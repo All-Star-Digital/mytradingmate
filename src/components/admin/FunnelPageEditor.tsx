@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AIPageEditAssistant from "./AIPageEditAssistant";
 
 interface FunnelPage {
   id: string;
@@ -35,6 +36,24 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
 
   const updateContent = (key: string, value: string) => {
     setContent((prev: any) => ({ ...prev, [key]: value }));
+  };
+
+  const handleAIApply = (updates: any) => {
+    if (updates.title) setTitle(updates.title);
+    const newContent = { ...content };
+    if (updates.headline) newContent.headline = updates.headline;
+    if (updates.subheadline) newContent.subheadline = updates.subheadline;
+    if (updates.body) newContent.body = updates.body;
+    if (updates.cta_text) newContent.cta_text = updates.cta_text;
+    if (updates.cta_url) newContent.cta_url = updates.cta_url;
+    if (updates.hero_color) newContent.hero_color = updates.hero_color;
+    if (updates.utm_source !== undefined) newContent.utm_source = updates.utm_source;
+    if (updates.utm_medium !== undefined) newContent.utm_medium = updates.utm_medium;
+    if (updates.utm_campaign !== undefined) newContent.utm_campaign = updates.utm_campaign;
+    if (updates.utm_content !== undefined) newContent.utm_content = updates.utm_content;
+    if (updates.utm_term !== undefined) newContent.utm_term = updates.utm_term;
+    setContent(newContent);
+    if (updates.features) setFeatures(updates.features);
   };
 
   const save = async () => {
@@ -103,13 +122,22 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
         </div>
       </div>
 
-      <Tabs defaultValue="content" className="w-full">
+      <Tabs defaultValue="ai-assist" className="w-full">
         <TabsList className="w-full">
+          <TabsTrigger value="ai-assist" className="flex-1">✨ AI Assist</TabsTrigger>
           <TabsTrigger value="content" className="flex-1">Content</TabsTrigger>
           <TabsTrigger value="features" className="flex-1">Features List</TabsTrigger>
           <TabsTrigger value="utm" className="flex-1">UTM & Tracking</TabsTrigger>
           <TabsTrigger value="settings" className="flex-1">Settings</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="ai-assist" className="mt-4">
+          <AIPageEditAssistant
+            currentContent={content}
+            currentTitle={title}
+            onApply={handleAIApply}
+          />
+        </TabsContent>
 
         <TabsContent value="content" className="space-y-4 mt-4">
           <div className="grid grid-cols-2 gap-4">
