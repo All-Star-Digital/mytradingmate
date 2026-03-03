@@ -78,10 +78,11 @@ const AdminCalendarSection: React.FC = () => {
     // Recurring dev expenses
     if (devExpRes.data) {
       (devExpRes.data as any[]).forEach(exp => {
+        const icon = exp.icon || "🏗️";
         allEvents.push({
           id: `dev-${exp.id}`, date: new Date(exp.expense_date),
-          title: `🏗️ ${exp.name} — $${exp.amount}`, type: "expense",
-          color: "hsl(217, 91%, 60%)", icon: "🏗️",
+          title: `${icon} ${exp.name} — $${exp.amount}`, type: "expense",
+          color: "hsl(217, 91%, 60%)", icon,
           meta: `${exp.frequency} · Dev · ${exp.category}`,
         });
       });
@@ -90,10 +91,11 @@ const AdminCalendarSection: React.FC = () => {
     // Recurring marketing expenses
     if (mktExpRes.data) {
       (mktExpRes.data as any[]).forEach(exp => {
+        const icon = exp.icon || "📣";
         allEvents.push({
           id: `mkt-${exp.id}`, date: new Date(exp.expense_date),
-          title: `📣 ${exp.name} — $${exp.amount}`, type: "expense",
-          color: "hsl(330, 80%, 55%)", icon: "📣",
+          title: `${icon} ${exp.name} — $${exp.amount}`, type: "expense",
+          color: "hsl(330, 80%, 55%)", icon,
           meta: `${exp.frequency} · Marketing · ${exp.category}`,
         });
       });
