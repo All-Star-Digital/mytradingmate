@@ -148,8 +148,14 @@ Deno.serve(async (req) => {
           Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
         );
 
-        const validTier = tier && TIER_PRICING[tier] ? tier : 'platinum';
-        const cycle = billingCycle || 'monthly';
+      if (!tier || !TIER_PRICING[tier]) {
+        return new Response(JSON.stringify({ error: "Invalid tier" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const validTier = tier;
+      const cycle = billingCycle && CYCLE_DAYS[billingCycle] ? billingCycle : 'monthly';
         const cycleDays = CYCLE_DAYS[cycle] || 30;
         const now = new Date();
         const expiresAt = new Date(now.getTime() + cycleDays * 24 * 60 * 60 * 1000);
