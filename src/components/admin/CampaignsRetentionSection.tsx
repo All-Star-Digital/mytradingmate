@@ -41,6 +41,7 @@ interface Campaign {
   flow_type: string;
   steps: CampaignStep[];
   created_at: string;
+  icon: string;
 }
 
 const CampaignsRetentionSection = () => {
@@ -64,6 +65,7 @@ const CampaignsRetentionSection = () => {
   const [newCampDesc, setNewCampDesc] = useState("");
   const [newCampCatId, setNewCampCatId] = useState<string | null>(null);
   const [newCampType, setNewCampType] = useState("drip");
+  const [newCampIcon, setNewCampIcon] = useState("📧");
 
   // Opened campaign for review
   const [openCampaignId, setOpenCampaignId] = useState<string | null>(null);
@@ -79,6 +81,7 @@ const CampaignsRetentionSection = () => {
   const [editCampName, setEditCampName] = useState("");
   const [editCampDesc, setEditCampDesc] = useState("");
   const [editCampCatId, setEditCampCatId] = useState<string | null>(null);
+  const [editCampIcon, setEditCampIcon] = useState("📧");
 
   const deleteConfirm = useDeleteConfirm();
   const [pendingDeleteFn, setPendingDeleteFn] = useState<(() => void) | null>(null);
@@ -134,15 +137,15 @@ const CampaignsRetentionSection = () => {
   const addCampaign = async () => {
     if (!newCampName.trim() || !user) return;
     const { data } = await supabase.from("admin_campaigns").insert({
-      name: newCampName.trim(), description: newCampDesc.trim(), category_id: newCampCatId, flow_type: newCampType, created_by: user.id, steps: []
+      name: newCampName.trim(), description: newCampDesc.trim(), category_id: newCampCatId, flow_type: newCampType, created_by: user.id, steps: [], icon: newCampIcon
     } as any).select("*").single();
-    if (data) { setCampaigns(prev => [{ ...(data as any), steps: [] }, ...prev]); setNewCampName(""); setNewCampDesc(""); setNewCampCatId(null); setAddingCampaign(false); toast.success("Campaign created"); }
+    if (data) { setCampaigns(prev => [{ ...(data as any), steps: [] }, ...prev]); setNewCampName(""); setNewCampDesc(""); setNewCampCatId(null); setNewCampIcon("📧"); setAddingCampaign(false); toast.success("Campaign created"); }
   };
 
   const saveEditCampaign = async () => {
     if (!editingCampaignId) return;
-    await supabase.from("admin_campaigns").update({ name: editCampName.trim(), description: editCampDesc.trim(), category_id: editCampCatId } as any).eq("id", editingCampaignId);
-    setCampaigns(prev => prev.map(c => c.id === editingCampaignId ? { ...c, name: editCampName.trim(), description: editCampDesc.trim(), category_id: editCampCatId } : c));
+    await supabase.from("admin_campaigns").update({ name: editCampName.trim(), description: editCampDesc.trim(), category_id: editCampCatId, icon: editCampIcon } as any).eq("id", editingCampaignId);
+    setCampaigns(prev => prev.map(c => c.id === editingCampaignId ? { ...c, name: editCampName.trim(), description: editCampDesc.trim(), category_id: editCampCatId, icon: editCampIcon } : c));
     setEditingCampaignId(null); toast.success("Campaign updated");
   };
 
@@ -339,7 +342,10 @@ const CampaignsRetentionSection = () => {
           {addingCampaign ? (
             <div className="border border-border rounded-xl p-4 space-y-3 bg-muted/30">
               <p className="text-sm font-semibold text-foreground">New Campaign</p>
-              <Input value={newCampName} onChange={e => setNewCampName(e.target.value)} placeholder="Campaign name" className="text-sm" autoFocus />
+              <div className="flex items-center gap-2">
+                <BudgetEmojiPicker value={newCampIcon} onChange={setNewCampIcon} className="w-12 h-10 text-lg" />
+                <Input value={newCampName} onChange={e => setNewCampName(e.target.value)} placeholder="Campaign name" className="text-sm" autoFocus />
+              </div>
               <Textarea value={newCampDesc} onChange={e => setNewCampDesc(e.target.value)} placeholder="Description (optional)" className="text-sm min-h-[60px]" />
               <div className="flex gap-3 flex-wrap">
                 <div>
@@ -415,7 +421,10 @@ const CampaignsRetentionSection = () => {
                 {/* Campaign card header */}
                 {editingCampaignId === camp.id ? (
                   <div className="p-3 space-y-2">
-                    <Input value={editCampName} onChange={e => setEditCampName(e.target.value)} className="text-sm h-8" />
+                    <div className="flex items-center gap-2">
+                      <BudgetEmojiPicker value={editCampIcon} onChange={setEditCampIcon} className="w-12 h-10 text-lg" />
+                      <Input value={editCampName} onChange={e => setEditCampName(e.target.value)} className="text-sm h-8 flex-1" />
+                    </div>
                     <Textarea value={editCampDesc} onChange={e => setEditCampDesc(e.target.value)} className="text-sm min-h-[50px]" />
                     <select value={editCampCatId || ""} onChange={e => setEditCampCatId(e.target.value || null)} className="h-8 text-xs rounded-md border border-input bg-background px-2">
                       <option value="">Uncategorized</option>
@@ -430,7 +439,7 @@ const CampaignsRetentionSection = () => {
                   <div className="p-4">
                     <div className="flex items-center justify-between gap-2 cursor-pointer" onClick={() => setOpenCampaignId(openCampaignId === camp.id ? null : camp.id)}>
                       <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10 text-lg shrink-0">{getCatIcon(camp.category_id)}</div>
+                        <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10 text-lg shrink-0">{camp.icon || getCatIcon(camp.category_id)}</div>
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-foreground truncate">{camp.name}</p>
                           <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
@@ -456,7 +465,7 @@ const CampaignsRetentionSection = () => {
                         </button>
                         {!camp.locked && (
                           <>
-                            <button onClick={(e) => { e.stopPropagation(); setEditingCampaignId(camp.id); setEditCampName(camp.name); setEditCampDesc(camp.description); setEditCampCatId(camp.category_id); }} className="p-1 rounded hover:bg-muted transition-colors"><Pencil className="w-3.5 h-3.5 text-muted-foreground" /></button>
+                            <button onClick={(e) => { e.stopPropagation(); setEditingCampaignId(camp.id); setEditCampName(camp.name); setEditCampDesc(camp.description); setEditCampCatId(camp.category_id); setEditCampIcon(camp.icon || '📧'); }} className="p-1 rounded hover:bg-muted transition-colors"><Pencil className="w-3.5 h-3.5 text-muted-foreground" /></button>
                             <button onClick={(e) => { e.stopPropagation(); setPendingDeleteFn(() => () => deleteCampaign(camp.id)); deleteConfirm.requestDelete(camp.id); }} className="p-1 rounded hover:bg-muted transition-colors"><Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive" /></button>
                           </>
                         )}

@@ -92,6 +92,7 @@ export type Database = {
           created_by: string
           description: string
           flow_type: string
+          icon: string
           id: string
           is_active: boolean
           locked: boolean
@@ -106,6 +107,7 @@ export type Database = {
           created_by: string
           description?: string
           flow_type?: string
+          icon?: string
           id?: string
           is_active?: boolean
           locked?: boolean
@@ -120,6 +122,7 @@ export type Database = {
           created_by?: string
           description?: string
           flow_type?: string
+          icon?: string
           id?: string
           is_active?: boolean
           locked?: boolean
