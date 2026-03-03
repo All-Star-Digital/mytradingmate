@@ -92,12 +92,18 @@ const DevExpensesSection: React.FC = () => {
 
   const fetchAll = async () => {
     setLoading(true);
-    const [expRes, catRes] = await Promise.all([
+    const [expRes, catRes, mktCatRes] = await Promise.all([
       supabase.from("admin_dev_expenses").select("*").order("expense_date", { ascending: false }),
       supabase.from("admin_dev_categories").select("*").order("sort_order"),
+      supabase.from("admin_marketing_categories").select("*").order("sort_order"),
     ]);
     if (expRes.data) setExpenses(expRes.data as DevExpense[]);
-    if (catRes.data) setCategories(catRes.data as DevCategory[]);
+    const devCats = (catRes.data || []) as DevCategory[];
+    const mktCats = (mktCatRes.data || []) as DevCategory[];
+    // Merge both tables, deduplicate by name (dev takes priority)
+    const seen = new Set(devCats.map(c => c.name));
+    const merged = [...devCats, ...mktCats.filter(c => !seen.has(c.name))];
+    setCategories(merged);
     setLoading(false);
   };
 
@@ -229,18 +235,29 @@ const DevExpensesSection: React.FC = () => {
 
   const handleAddCategory = async () => {
     if (!newCatName.trim() || !user) return;
-    await supabase.from("admin_dev_categories").insert({
-      name: newCatName.trim(), icon: newCatIcon, created_by: user.id,
-      sort_order: categories.length,
-    });
-    toast.success(`Category "${newCatName.trim()}" added`);
+    // Add to both dev and marketing category tables for shared access
+    await Promise.all([
+      supabase.from("admin_dev_categories").insert({
+        name: newCatName.trim(), icon: newCatIcon, created_by: user.id,
+        sort_order: categories.length,
+      }),
+      supabase.from("admin_marketing_categories").insert({
+        name: newCatName.trim(), icon: newCatIcon, created_by: user.id,
+        sort_order: categories.length,
+      } as any),
+    ]);
+    toast.success(`Category "${newCatName.trim()}" added to all expense sections`);
     setNewCatName(""); setNewCatIcon("🏗️"); setShowCatForm(false);
     fetchAll();
   };
 
-  const handleDeleteCategory = async (id: string) => {
-    await supabase.from("admin_dev_categories").delete().eq("id", id);
-    toast.success("Category removed");
+  const handleDeleteCategory = async (cat: DevCategory) => {
+    // Delete from both tables by name for shared sync
+    await Promise.all([
+      supabase.from("admin_dev_categories").delete().eq("name", cat.name),
+      supabase.from("admin_marketing_categories").delete().eq("name", cat.name),
+    ]);
+    toast.success("Category removed from all expense sections");
     fetchAll();
   };
 
@@ -281,7 +298,7 @@ const DevExpensesSection: React.FC = () => {
       {/* Category Manager */}
       {showCatForm && (
         <div className="bg-card border border-border rounded-xl p-4 space-y-3 animate-fade-in">
-          <h4 className="text-xs font-bold text-foreground">Manage Categories</h4>
+          <h4 className="text-xs font-bold text-foreground">Manage Categories <span className="text-muted-foreground font-normal">(shared across all expense sections)</span></h4>
           <div className="flex flex-wrap gap-2">
             {allCategories.map(c => {
               const custom = categories.find(cat => cat.name === c);
@@ -289,7 +306,7 @@ const DevExpensesSection: React.FC = () => {
                 <span key={c} className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs bg-muted text-foreground border border-border">
                   {custom?.icon || "📁"} {c}
                   {custom && (
-                    <button onClick={() => handleDeleteCategory(custom.id)} className="text-muted-foreground hover:text-red-400">
+                    <button onClick={() => handleDeleteCategory(custom)} className="text-muted-foreground hover:text-red-400">
                       <X className="w-3 h-3" />
                     </button>
                   )}
