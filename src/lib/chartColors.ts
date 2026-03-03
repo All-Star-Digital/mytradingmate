@@ -1,7 +1,7 @@
 /**
  * Unified chart color palette for all budget/financial charts.
- * Each index maps to a distinct, high-contrast color.
- * Used by: SpendingBreakdownChart, DashboardTab, AdminBudgetSection, etc.
+ * Colors are mapped by category NAME (not index) for consistency across sections.
+ * Manual overrides are persisted in localStorage.
  */
 export const BUDGET_CHART_COLORS = [
   'hsl(210, 100%, 50%)',   // Blue (primary)
@@ -22,9 +22,61 @@ export const BUDGET_CHART_COLORS = [
   'hsl(350, 75%, 50%)',    // Crimson
 ];
 
+const STORAGE_KEY = 'budget-category-colors';
+
+/** Load manual color overrides from localStorage */
+function loadOverrides(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+/** Save a manual color override */
+export function setCategoryColor(categoryName: string, color: string): void {
+  const overrides = loadOverrides();
+  overrides[categoryName] = color;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides));
+}
+
+/** Remove a manual color override (revert to auto) */
+export function removeCategoryColor(categoryName: string): void {
+  const overrides = loadOverrides();
+  delete overrides[categoryName];
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides));
+}
+
 /**
- * Get a color for a category index, cycling through the palette.
+ * Deterministic hash for a category name → stable palette index.
+ * Same name always gets the same color regardless of sort order.
  */
-export function getCategoryColor(index: number): string {
-  return BUDGET_CHART_COLORS[index % BUDGET_CHART_COLORS.length];
+function hashName(name: string): number {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = ((hash << 5) - hash + name.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash);
+}
+
+/**
+ * Get color for a category by name.
+ * Priority: manual override > deterministic hash mapping.
+ */
+export function getCategoryColor(name: string): string {
+  const overrides = loadOverrides();
+  if (overrides[name]) return overrides[name];
+  return BUDGET_CHART_COLORS[hashName(name) % BUDGET_CHART_COLORS.length];
+}
+
+/**
+ * Build a color map for an array of data items.
+ * Use this to ensure donuts + legends use the same colors.
+ */
+export function buildColorMap(items: { name: string }[]): Record<string, string> {
+  const map: Record<string, string> = {};
+  items.forEach(item => {
+    map[item.name] = getCategoryColor(item.name);
+  });
+  return map;
 }

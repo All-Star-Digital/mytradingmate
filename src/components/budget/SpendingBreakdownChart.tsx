@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { CalendarIcon } from 'lucide-react';
-import { BUDGET_CHART_COLORS } from '@/lib/chartColors';
+import { BUDGET_CHART_COLORS, getCategoryColor, buildColorMap } from '@/lib/chartColors';
+import CategoryColorPicker from '@/components/budget/CategoryColorPicker';
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -15,6 +16,7 @@ interface SpendingBreakdownChartProps {
 export default function SpendingBreakdownChart({ expenses }: SpendingBreakdownChartProps) {
   const [expanded, setExpanded] = useState(false);
   const [monthFilter, setMonthFilter] = useState<string>('all');
+  const [colorKey, setColorKey] = useState(0);
 
   // Build available months from data
   const availableMonths = useMemo(() => {
@@ -100,8 +102,8 @@ export default function SpendingBreakdownChart({ expenses }: SpendingBreakdownCh
                           paddingAngle={2}
                           dataKey="value"
                         >
-                          {data.map((_, i) => (
-                            <Cell key={i} fill={BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length]} />
+                          {data.map((d) => (
+                            <Cell key={d.name} fill={getCategoryColor(d.name)} />
                           ))}
                         </Pie>
                         <Tooltip
@@ -115,13 +117,14 @@ export default function SpendingBreakdownChart({ expenses }: SpendingBreakdownCh
 
                 {/* Category list */}
                 <div className="space-y-1.5">
-                  {data.map((item, i) => {
+                  {data.map((item) => {
                     const pct = total > 0 ? ((item.value / total) * 100).toFixed(1) : '0';
                     return (
                       <div key={item.name} className="flex items-center gap-2 text-sm">
-                        <div
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length] }}
+                        <CategoryColorPicker
+                          categoryName={item.name}
+                          currentColor={getCategoryColor(item.name)}
+                          onColorChange={() => setColorKey(k => k + 1)}
                         />
                         <span className="flex-1 truncate text-muted-foreground">{item.name}</span>
                         <span className="text-xs text-muted-foreground tabular-nums">{pct}%</span>
