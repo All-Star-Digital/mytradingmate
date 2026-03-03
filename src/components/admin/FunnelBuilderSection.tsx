@@ -234,6 +234,9 @@ const FunnelBuilderSection = () => {
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5">
+                          <a href={`/go/${page.slug}`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Preview page" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                            <Eye className="w-3.5 h-3.5" />
+                          </a>
                           <button onClick={() => copyPageUrl(page.slug)} title="Copy page URL" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors">
                             <Copy className="w-3.5 h-3.5" />
                           </button>
