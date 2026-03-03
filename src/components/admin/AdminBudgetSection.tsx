@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { format, addDays, addWeeks, addMonths, addQuarters, addYears, differenceInDays, isPast, isToday } from "date-fns";
 import type { SubscriptionTier } from "@/lib/tierConfig";
 import BudgetIncomeAnalytics from "./BudgetIncomeAnalytics";
+import { BUDGET_CHART_COLORS } from '@/lib/chartColors';
 import DevExpensesSection from "./DevExpensesSection";
 import MarketingExpensesSection from "./MarketingExpensesSection";
 import { useWidgetOrder } from "@/hooks/useWidgetOrder";
@@ -77,18 +78,7 @@ function getCurrencySymbol(code: string) {
   return ADMIN_CURRENCIES.find(c => c.value === code)?.symbol || "$";
 }
 
-const DONUT_COLORS = [
-  "hsl(var(--primary))",
-  "hsl(142, 71%, 45%)",
-  "hsl(217, 91%, 60%)",
-  "hsl(45, 93%, 47%)",
-  "hsl(280, 67%, 55%)",
-  "hsl(0, 84%, 60%)",
-  "hsl(180, 70%, 45%)",
-  "hsl(330, 80%, 55%)",
-  "hsl(30, 90%, 55%)",
-  "hsl(200, 80%, 50%)",
-];
+// Colors now imported from @/lib/chartColors as BUDGET_CHART_COLORS
 
 function advanceDate(dateStr: string, frequency: string): string {
   const d = new Date(dateStr);
@@ -752,7 +742,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                       <Pie data={donutData} cx="50%" cy="50%" innerRadius={55} outerRadius={90}
                         dataKey="value" paddingAngle={2} stroke="none">
                         {donutData.map((_, i) => (
-                          <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />
+                          <Cell key={i} fill={BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length]} />
                         ))}
                       </Pie>
                       <Tooltip formatter={(v: number) => `$${v.toFixed(2)}/mo`}
@@ -762,7 +752,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                   <div className="grid grid-cols-2 gap-1 mt-2">
                     {donutData.map((d, i) => (
                       <div key={d.name} className="flex items-center gap-2 text-xs">
-                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: DONUT_COLORS[i % DONUT_COLORS.length] }} />
+                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length] }} />
                         <span className="text-muted-foreground truncate">{d.name}</span>
                         <span className="ml-auto font-mono text-foreground">${d.value.toFixed(2)}</span>
                       </div>
@@ -840,10 +830,10 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
         );
 
       case 'dev-expenses':
-        return <DevExpensesSection />;
+        return <DevExpensesSection onSync={fetchAll} />;
 
       case 'marketing-expenses':
-        return <MarketingExpensesSection />;
+        return <MarketingExpensesSection onSync={fetchAll} />;
 
       case 'income-payments':
         return (

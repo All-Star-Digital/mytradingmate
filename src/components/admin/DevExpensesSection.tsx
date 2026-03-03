@@ -9,6 +9,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { BUDGET_CHART_COLORS } from '@/lib/chartColors';
 
 const ADMIN_CURRENCIES = [
   { value: "USD", symbol: "$" }, { value: "AUD", symbol: "A$" }, { value: "EUR", symbol: "€" },
@@ -48,12 +49,9 @@ interface DevCategory {
 
 const DEFAULT_CATEGORIES = ["Development", "Design", "Hosting", "Domain", "Software", "Marketing", "Legal", "General"];
 const ICONS = ["🏗️", "💻", "🎨", "🌐", "🔧", "📡", "⚖️", "📊", "🛡️", "💳", "📱", "🖥️"];
-const DONUT_COLORS = [
-  "hsl(var(--primary))", "hsl(142, 71%, 45%)", "hsl(217, 91%, 60%)", "hsl(45, 93%, 47%)",
-  "hsl(280, 67%, 55%)", "hsl(0, 84%, 60%)", "hsl(180, 70%, 45%)", "hsl(330, 80%, 55%)",
-];
+// Colors now imported from @/lib/chartColors
 
-const DevExpensesSection: React.FC = () => {
+const DevExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync }) => {
   const { user } = useAuth();
   const [expenses, setExpenses] = useState<DevExpense[]>([]);
   const [categories, setCategories] = useState<DevCategory[]>([]);
@@ -166,6 +164,7 @@ const DevExpensesSection: React.FC = () => {
         message: `"${expenseData.name}" has been added to your recurring payments. Due reminders will be sent 7 days before.`,
       });
     }
+    onSync?.();
   };
 
   const handleSave = async () => {
@@ -510,7 +509,7 @@ const DevExpensesSection: React.FC = () => {
               <ResponsiveContainer width="100%" height={180}>
                 <PieChart>
                   <Pie data={donutData} cx="50%" cy="50%" innerRadius={45} outerRadius={75} dataKey="value" paddingAngle={2} stroke="none">
-                    {donutData.map((_, i) => <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />)}
+                    {donutData.map((_, i) => <Cell key={i} fill={BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length]} />)}
                   </Pie>
                   <Tooltip formatter={(v: number) => `$${v.toFixed(2)}`}
                     contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, color: "hsl(var(--foreground))", fontSize: 12 }} />
@@ -519,7 +518,7 @@ const DevExpensesSection: React.FC = () => {
               <div className="grid grid-cols-2 gap-1 mt-2">
                 {donutData.map((d, i) => (
                   <div key={d.name} className="flex items-center gap-2 text-xs">
-                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: DONUT_COLORS[i % DONUT_COLORS.length] }} />
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length] }} />
                     <span className="text-muted-foreground truncate">{d.name}</span>
                     <span className="ml-auto font-mono text-foreground">${d.value.toFixed(2)}</span>
                   </div>
