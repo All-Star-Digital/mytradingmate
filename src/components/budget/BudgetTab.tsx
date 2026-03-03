@@ -28,7 +28,7 @@ const formatCurrency = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
 
 export default function BudgetTab({ autoAddTransaction = false }: { autoAddTransaction?: boolean }) {
-  const { budgetCategories, transactions, addBudgetCategory, updateBudgetCategory, deleteBudgetCategory, accounts, addAccount, updateAccount, deleteAccount, transferFunds, accountTypes, addAccountType, updateAccountType, deleteAccountType, addTransaction, incomeCategories, addIncomeCategory, recurringIncomes, addRecurringIncome, updateRecurringIncome, deleteRecurringIncome, people } = useBudget();
+  const { budgetCategories, transactions, addBudgetCategory, updateBudgetCategory, deleteBudgetCategory, accounts, addAccount, updateAccount, deleteAccount, transferFunds, accountTypes, addAccountType, updateAccountType, deleteAccountType, addTransaction, incomeCategories, addIncomeCategory, recurringIncomes, addRecurringIncome, updateRecurringIncome, deleteRecurringIncome, people, subscriptionCategories } = useBudget();
   const displayName = useDisplayName();
   const { toast } = useToast();
   const [open, setOpen] = useState(autoAddTransaction);
@@ -432,6 +432,10 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                   <div className="space-y-2">
                     <Label>Linked Account</Label>
                     <Select value={rpAccountId} onValueChange={setRpAccountId}><SelectTrigger><SelectValue placeholder="None (optional)" /></SelectTrigger><SelectContent><SelectItem value="none">None</SelectItem>{accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}</SelectContent></Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Category</Label>
+                    <Select value={rpCategory} onValueChange={setRpCategory}><SelectTrigger><SelectValue placeholder="Select category (optional)" /></SelectTrigger><SelectContent>{subscriptionCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>
                   </div>
                   <PersonPicker value={rpPersonId} onChange={setRpPersonId} />
                   <Button type="submit" className="w-full" disabled={!rpName || !rpAmount}>
