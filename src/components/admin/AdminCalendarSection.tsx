@@ -108,7 +108,7 @@ const AdminCalendarSection: React.FC = () => {
         allEvents.push({
           id: `dev-${exp.id}`, date: nextDate,
           title: `${icon} ${exp.name} — $${exp.amount}`, type: "expense",
-          color: "hsl(217, 91%, 60%)", icon,
+          color: "hsl(var(--destructive))", icon,
           meta: `${exp.frequency} · Dev · ${exp.category}`,
         });
       });
@@ -122,7 +122,7 @@ const AdminCalendarSection: React.FC = () => {
         allEvents.push({
           id: `mkt-${exp.id}`, date: nextDate,
           title: `${icon} ${exp.name} — $${exp.amount}`, type: "expense",
-          color: "hsl(330, 80%, 55%)", icon,
+          color: "hsl(var(--destructive))", icon,
           meta: `${exp.frequency} · Marketing · ${exp.category}`,
         });
       });
@@ -220,7 +220,12 @@ const AdminCalendarSection: React.FC = () => {
   const startDay = monthStart.getDay();
   const paddedDays: (Date | null)[] = [...Array(startDay).fill(null), ...daysInMonth];
   const eventsForDate = (date: Date) => events.filter(e => isSameDay(e.date, date));
-  const selectedEvents = selectedDate ? eventsForDate(selectedDate) : [];
+  const [filterType, setFilterType] = useState<string | null>(null);
+  const selectedEvents = selectedDate
+    ? eventsForDate(selectedDate).filter(e => !filterType || e.type === filterType)
+    : filterType
+      ? events.filter(e => e.type === filterType && isSameMonth(e.date, currentMonth))
+      : [];
 
   const upcomingAlerts = useMemo(() => {
     const now = new Date();
@@ -471,10 +476,17 @@ const AdminCalendarSection: React.FC = () => {
 
         {/* Event Detail Panel */}
         <div className="bg-card border border-border rounded-xl p-4">
-          <h3 className="text-sm font-bold text-foreground mb-3">
-            {selectedDate ? format(selectedDate, "EEEE, MMMM d, yyyy") : "Select a date"}
-          </h3>
-          {!selectedDate ? (
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-bold text-foreground">
+              {filterType ? `${filterType.replace(/_/g, " ")} — ${format(currentMonth, "MMMM")}` : selectedDate ? format(selectedDate, "EEEE, MMMM d, yyyy") : "Select a date"}
+            </h3>
+            {filterType && (
+              <button onClick={() => setFilterType(null)} className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          {!selectedDate && !filterType ? (
             <p className="text-sm text-muted-foreground text-center py-8">Click a date to view events</p>
           ) : selectedEvents.length === 0 ? (
             <div className="text-center py-8">
@@ -519,30 +531,30 @@ const AdminCalendarSection: React.FC = () => {
           <div className="mt-4 pt-3 border-t border-border">
             <p className="text-xs text-muted-foreground mb-2">This Month Summary</p>
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="flex items-center gap-1.5">
-                <CreditCard className="w-3 h-3 text-red-400" />
-                <span className="text-foreground">{events.filter(e => e.type === "expense" && isSameMonth(e.date, currentMonth)).length} bills</span>
-              </div>
-              <div className="flex items-center gap-1.5">
+              <button onClick={() => { setFilterType("expense"); setSelectedDate(null); }} className={cn("flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1 -mx-1", filterType === "expense" && "text-foreground font-medium")}>
+                <CreditCard className="w-3 h-3 text-destructive" />
+                <span>{events.filter(e => e.type === "expense" && isSameMonth(e.date, currentMonth)).length} bills</span>
+              </button>
+              <button onClick={() => { setFilterType("coming_soon"); setSelectedDate(null); }} className={cn("flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1 -mx-1", filterType === "coming_soon" && "text-foreground font-medium")}>
                 <Rocket className="w-3 h-3 text-purple-400" />
-                <span className="text-foreground">{events.filter(e => ["coming_soon", "feature_start", "feature_deadline"].includes(e.type) && isSameMonth(e.date, currentMonth)).length} features</span>
-              </div>
-              <div className="flex items-center gap-1.5">
+                <span>{events.filter(e => ["coming_soon", "feature_start", "feature_deadline"].includes(e.type) && isSameMonth(e.date, currentMonth)).length} features</span>
+              </button>
+              <button onClick={() => { setFilterType("sla_breach"); setSelectedDate(null); }} className={cn("flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1 -mx-1", filterType === "sla_breach" && "text-foreground font-medium")}>
                 <AlertTriangle className="w-3 h-3 text-amber-400" />
-                <span className="text-foreground">{events.filter(e => e.type === "sla_breach" && isSameMonth(e.date, currentMonth)).length} SLA items</span>
-              </div>
-              <div className="flex items-center gap-1.5">
+                <span>{events.filter(e => e.type === "sla_breach" && isSameMonth(e.date, currentMonth)).length} SLA items</span>
+              </button>
+              <button onClick={() => { setFilterType("task_due"); setSelectedDate(null); }} className={cn("flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1 -mx-1", filterType === "task_due" && "text-foreground font-medium")}>
                 <CheckCircle2 className="w-3 h-3 text-profit" />
-                <span className="text-foreground">{events.filter(e => e.type === "task_due" && isSameMonth(e.date, currentMonth)).length} tasks</span>
-              </div>
-              <div className="flex items-center gap-1.5">
+                <span>{events.filter(e => e.type === "task_due" && isSameMonth(e.date, currentMonth)).length} tasks</span>
+              </button>
+              <button onClick={() => { setFilterType("custom_event"); setSelectedDate(null); }} className={cn("flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1 -mx-1", filterType === "custom_event" && "text-foreground font-medium")}>
                 <CalendarIcon className="w-3 h-3 text-emerald-400" />
-                <span className="text-foreground">{events.filter(e => e.type === "custom_event" && isSameMonth(e.date, currentMonth)).length} events</span>
-              </div>
-              <div className="flex items-center gap-1.5">
+                <span>{events.filter(e => e.type === "custom_event" && isSameMonth(e.date, currentMonth)).length} events</span>
+              </button>
+              <button onClick={() => { setFilterType(null); setSelectedDate(null); }} className="flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1 -mx-1">
                 <CalendarIcon className="w-3 h-3 text-primary" />
-                <span className="text-foreground">{events.filter(e => isSameMonth(e.date, currentMonth)).length} total</span>
-              </div>
+                <span>{events.filter(e => isSameMonth(e.date, currentMonth)).length} total</span>
+              </button>
             </div>
           </div>
         </div>
