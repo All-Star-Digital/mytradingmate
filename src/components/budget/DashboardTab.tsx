@@ -14,15 +14,10 @@ import { CURRENCIES, BILLING_CYCLES } from '@/types/budget';
 import { useDisplayName } from '@/hooks/useDisplayName';
 import { useWidgetOrder } from '@/hooks/useWidgetOrder';
 import { WidgetReorderControls, ReorderToggle } from '@/components/WidgetReorderControls';
+import { BUDGET_CHART_COLORS } from '@/lib/chartColors';
 
 const formatCurrency = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
-
-const COLORS = [
-  'hsl(210, 100%, 50%)', 'hsl(45, 100%, 55%)', 'hsl(195, 90%, 50%)',
-  'hsl(310, 75%, 55%)', 'hsl(0, 85%, 55%)', 'hsl(145, 80%, 42%)',
-  'hsl(30, 90%, 55%)', 'hsl(170, 70%, 45%)',
-];
 
 const getMonthlyAmount = (amount: number, cycle: string) => {
   switch (cycle) {
@@ -171,7 +166,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
 
   const goalsRadialData = useMemo(() => goals.map((g, i) => ({
     name: g.name, icon: g.icon, value: g.targetAmount > 0 ? Math.round((g.savedAmount / g.targetAmount) * 100) : 0,
-    saved: g.savedAmount, target: g.targetAmount, fill: g.color || COLORS[i % COLORS.length],
+    saved: g.savedAmount, target: g.targetAmount, fill: g.color || BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length],
   })), [goals]);
 
   const totalAccountBalance = accounts.reduce((s, a) => s + a.balance, 0);
@@ -342,7 +337,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
                   <ResponsiveContainer width="100%" height={280}>
                     <PieChart>
                       <Pie data={categorySpending} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={3} dataKey="value">
-                        {categorySpending.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                        {categorySpending.map((_, i) => <Cell key={i} fill={BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length]} />)}
                       </Pie>
                       <Tooltip formatter={(value: number) => formatCurrency(value)} />
                     </PieChart>
@@ -398,7 +393,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
                     <ResponsiveContainer width="50%" height={220}>
                       <PieChart>
                         <Pie data={allRecurringData} cx="50%" cy="50%" innerRadius={45} outerRadius={80} paddingAngle={3} dataKey="value">
-                          {allRecurringData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                          {allRecurringData.map((_, i) => <Cell key={i} fill={BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length]} />)}
                         </Pie>
                         <Tooltip formatter={(value: number) => formatCurrency(value)} />
                       </PieChart>
@@ -407,7 +402,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
                       {allRecurringData.map((cat, i) => (
                         <div key={cat.name} className="flex items-center justify-between text-sm">
                           <div className="flex items-center gap-2">
-                            <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
+                            <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length] }} />
                             <span className="text-xs">{cat.name}</span>
                           </div>
                           <span className="text-xs font-mono text-muted-foreground">{formatCurrency(cat.value)}</span>
@@ -581,7 +576,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
                     <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                     <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
                     <Bar dataKey="balance" radius={[4, 4, 0, 0]}>
-                      {accounts.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                      {accounts.map((_, i) => <Cell key={i} fill={BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length]} />)}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
