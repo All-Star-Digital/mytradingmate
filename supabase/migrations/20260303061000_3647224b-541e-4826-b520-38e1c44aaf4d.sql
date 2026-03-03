@@ -1,0 +1,1 @@
+ALTER TABLE public.admin_campaigns ADD COLUMN icon text NOT NULL DEFAULT '📧';
