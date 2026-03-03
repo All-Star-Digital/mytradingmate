@@ -1680,6 +1680,95 @@ export type Database = {
         }
         Relationships: []
       }
+      funnel_pages: {
+        Row: {
+          created_at: string
+          created_by: string
+          funnel_id: string
+          id: string
+          is_published: boolean
+          locked: boolean
+          page_content: Json
+          slug: string
+          sort_order: number
+          template: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          funnel_id: string
+          id?: string
+          is_published?: boolean
+          locked?: boolean
+          page_content?: Json
+          slug?: string
+          sort_order?: number
+          template?: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          funnel_id?: string
+          id?: string
+          is_published?: boolean
+          locked?: boolean
+          page_content?: Json
+          slug?: string
+          sort_order?: number
+          template?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "funnel_pages_funnel_id_fkey"
+            columns: ["funnel_id"]
+            isOneToOne: false
+            referencedRelation: "funnels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      funnels: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string
+          icon: string
+          id: string
+          locked: boolean
+          name: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string
+          icon?: string
+          id?: string
+          locked?: boolean
+          name?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string
+          icon?: string
+          id?: string
+          locked?: boolean
+          name?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       goal_areas: {
         Row: {
           color: string

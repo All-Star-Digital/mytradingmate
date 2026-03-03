@@ -1,0 +1,307 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { toast } from "@/hooks/use-toast";
+import FunnelPageEditor from "./FunnelPageEditor";
+
+interface Funnel {
+  id: string;
+  name: string;
+  description: string;
+  status: string;
+  icon: string;
+  locked: boolean;
+  created_at: string;
+}
+
+interface FunnelPage {
+  id: string;
+  funnel_id: string;
+  slug: string;
+  title: string;
+  template: string;
+  is_published: boolean;
+  sort_order: number;
+  page_content: any;
+  locked: boolean;
+}
+
+const TEMPLATES = [
+  { value: "hero-cta", label: "Hero + CTA", desc: "Bold headline with call-to-action button" },
+  { value: "features-grid", label: "Features Grid", desc: "Feature cards with hero section" },
+  { value: "minimal", label: "Minimal", desc: "Clean, text-focused landing page" },
+];
+
+const FunnelBuilderSection = () => {
+  const { user } = useAuth();
+  const [funnels, setFunnels] = useState<Funnel[]>([]);
+  const [pages, setPages] = useState<FunnelPage[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [expandedFunnel, setExpandedFunnel] = useState<string | null>(null);
+  const [editingPage, setEditingPage] = useState<string | null>(null);
+  const [newFunnelName, setNewFunnelName] = useState("");
+  const [addingPage, setAddingPage] = useState<string | null>(null);
+  const [newPageSlug, setNewPageSlug] = useState("");
+  const [newPageTitle, setNewPageTitle] = useState("");
+  const [newPageTemplate, setNewPageTemplate] = useState("hero-cta");
+
+  useEffect(() => { fetchAll(); }, []);
+
+  const fetchAll = async () => {
+    setLoading(true);
+    const [funnelRes, pageRes] = await Promise.all([
+      supabase.from("funnels").select("*").order("created_at", { ascending: false }),
+      supabase.from("funnel_pages").select("*").order("sort_order"),
+    ]);
+    setFunnels((funnelRes.data as any[]) || []);
+    setPages((pageRes.data as any[]) || []);
+    setLoading(false);
+  };
+
+  const createFunnel = async () => {
+    if (!newFunnelName.trim() || !user) return;
+    const { error } = await supabase.from("funnels").insert({
+      name: newFunnelName.trim(),
+      created_by: user.id,
+    } as any);
+    if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
+    setNewFunnelName("");
+    toast({ title: "Funnel created" });
+    fetchAll();
+  };
+
+  const deleteFunnel = async (id: string) => {
+    if (!confirm("Delete this funnel and all its pages?")) return;
+    await supabase.from("funnels").delete().eq("id", id);
+    toast({ title: "Funnel deleted" });
+    fetchAll();
+  };
+
+  const toggleFunnelStatus = async (funnel: Funnel) => {
+    const newStatus = funnel.status === "active" ? "draft" : "active";
+    await supabase.from("funnels").update({ status: newStatus } as any).eq("id", funnel.id);
+    toast({ title: `Funnel ${newStatus === "active" ? "activated" : "set to draft"}` });
+    fetchAll();
+  };
+
+  const createPage = async (funnelId: string) => {
+    if (!newPageSlug.trim() || !newPageTitle.trim() || !user) return;
+    const slug = newPageSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
+    const { error } = await supabase.from("funnel_pages").insert({
+      funnel_id: funnelId,
+      created_by: user.id,
+      slug,
+      title: newPageTitle.trim(),
+      template: newPageTemplate,
+      sort_order: pages.filter(p => p.funnel_id === funnelId).length,
+    } as any);
+    if (error) {
+      toast({ title: "Error", description: error.message.includes("unique") ? "Slug already in use" : error.message, variant: "destructive" });
+      return;
+    }
+    setAddingPage(null);
+    setNewPageSlug("");
+    setNewPageTitle("");
+    setNewPageTemplate("hero-cta");
+    toast({ title: "Page created" });
+    fetchAll();
+  };
+
+  const deletePage = async (id: string) => {
+    if (!confirm("Delete this page?")) return;
+    await supabase.from("funnel_pages").delete().eq("id", id);
+    toast({ title: "Page deleted" });
+    fetchAll();
+  };
+
+  const togglePublish = async (page: FunnelPage) => {
+    await supabase.from("funnel_pages").update({ is_published: !page.is_published } as any).eq("id", page.id);
+    toast({ title: page.is_published ? "Page unpublished" : "Page published" });
+    fetchAll();
+  };
+
+  const copyPageUrl = (slug: string) => {
+    const url = `${window.location.origin}/go/${slug}`;
+    navigator.clipboard.writeText(url);
+    toast({ title: "URL copied to clipboard" });
+  };
+
+  const copyUtmUrl = (page: FunnelPage) => {
+    const content = page.page_content || {};
+    const params = new URLSearchParams();
+    if (content.utm_source) params.set("utm_source", content.utm_source);
+    if (content.utm_medium) params.set("utm_medium", content.utm_medium);
+    if (content.utm_campaign) params.set("utm_campaign", content.utm_campaign);
+    if (content.utm_content) params.set("utm_content", content.utm_content);
+    if (content.utm_term) params.set("utm_term", content.utm_term);
+    const base = `${window.location.origin}/go/${page.slug}`;
+    const url = params.toString() ? `${base}?${params}` : base;
+    navigator.clipboard.writeText(url);
+    toast({ title: "UTM URL copied" });
+  };
+
+  if (loading) {
+    return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
+  }
+
+  if (editingPage) {
+    const page = pages.find(p => p.id === editingPage);
+    if (page) {
+      return (
+        <FunnelPageEditor
+          page={page}
+          onBack={() => { setEditingPage(null); fetchAll(); }}
+        />
+      );
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-bold text-foreground flex items-center gap-2">🔗 Funnel Builder</h2>
+          <p className="text-xs text-muted-foreground">Create campaign landing pages & funnels</p>
+        </div>
+      </div>
+
+      {/* Create funnel */}
+      <div className="flex gap-2">
+        <input
+          value={newFunnelName}
+          onChange={e => setNewFunnelName(e.target.value)}
+          placeholder="New funnel name..."
+          className="flex-1 bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+          onKeyDown={e => e.key === "Enter" && createFunnel()}
+        />
+        <button onClick={createFunnel} disabled={!newFunnelName.trim()} className="flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
+          <Plus className="w-4 h-4" /> Create Funnel
+        </button>
+      </div>
+
+      {/* Funnels list */}
+      {funnels.length === 0 ? (
+        <div className="text-center py-12 text-muted-foreground text-sm">
+          No funnels yet. Create one above to get started.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {funnels.map(funnel => {
+            const funnelPages = pages.filter(p => p.funnel_id === funnel.id);
+            const isExpanded = expandedFunnel === funnel.id;
+            return (
+              <div key={funnel.id} className="bg-card border border-border rounded-xl overflow-hidden">
+                {/* Funnel header */}
+                <div className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-muted/30 transition-colors" onClick={() => setExpandedFunnel(isExpanded ? null : funnel.id)}>
+                  <div className="flex items-center gap-3">
+                    <span className="text-lg">{funnel.icon}</span>
+                    <div>
+                      <h3 className="font-semibold text-foreground text-sm">{funnel.name}</h3>
+                      <p className="text-xs text-muted-foreground">{funnelPages.length} page{funnelPages.length !== 1 ? "s" : ""} · {funnel.status}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={e => { e.stopPropagation(); toggleFunnelStatus(funnel); }}
+                      className={cn("px-2.5 py-1 rounded-md text-xs font-medium transition-colors", funnel.status === "active" ? "bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30" : "bg-muted text-muted-foreground hover:bg-muted/80")}
+                    >
+                      {funnel.status === "active" ? <><Globe className="w-3 h-3 inline mr-1" />Active</> : "Draft"}
+                    </button>
+                    <button onClick={e => { e.stopPropagation(); deleteFunnel(funnel.id); }} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                    {isExpanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+                  </div>
+                </div>
+
+                {/* Expanded content */}
+                {isExpanded && (
+                  <div className="border-t border-border px-4 py-4 space-y-3">
+                    {/* Pages */}
+                    {funnelPages.map((page, i) => (
+                      <div key={page.id} className="flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2.5">
+                        <div className="flex items-center gap-3">
+                          <span className="text-xs font-mono text-muted-foreground w-5 text-center">{i + 1}</span>
+                          <div>
+                            <p className="text-sm font-medium text-foreground">{page.title}</p>
+                            <p className="text-xs text-muted-foreground font-mono">/go/{page.slug}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button onClick={() => copyPageUrl(page.slug)} title="Copy page URL" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors">
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                          <button onClick={() => copyUtmUrl(page)} title="Copy with UTM" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </button>
+                          <button onClick={() => togglePublish(page)} title={page.is_published ? "Unpublish" : "Publish"} className={cn("p-1.5 transition-colors", page.is_published ? "text-emerald-400 hover:text-emerald-300" : "text-muted-foreground hover:text-foreground")}>
+                            {page.is_published ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                          </button>
+                          <button onClick={() => setEditingPage(page.id)} className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button onClick={() => deletePage(page.id)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+
+                    {/* Add page form */}
+                    {addingPage === funnel.id ? (
+                      <div className="bg-muted/20 border border-border rounded-lg p-3 space-y-3">
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            value={newPageTitle}
+                            onChange={e => setNewPageTitle(e.target.value)}
+                            placeholder="Page title"
+                            className="bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                          />
+                          <input
+                            value={newPageSlug}
+                            onChange={e => setNewPageSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
+                            placeholder="url-slug"
+                            className="bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                          />
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          {TEMPLATES.map(t => (
+                            <button
+                              key={t.value}
+                              onClick={() => setNewPageTemplate(t.value)}
+                              className={cn("text-left p-2.5 rounded-lg border transition-all text-xs", newPageTemplate === t.value ? "border-primary bg-primary/10 text-foreground" : "border-border bg-muted/30 text-muted-foreground hover:border-primary/30")}
+                            >
+                              <p className="font-medium">{t.label}</p>
+                              <p className="text-[10px] mt-0.5 opacity-70">{t.desc}</p>
+                            </button>
+                          ))}
+                        </div>
+                        <div className="flex gap-2">
+                          <button onClick={() => createPage(funnel.id)} disabled={!newPageTitle.trim() || !newPageSlug.trim()} className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 disabled:opacity-50">
+                            Create Page
+                          </button>
+                          <button onClick={() => setAddingPage(null)} className="px-3 py-1.5 bg-muted text-muted-foreground rounded-lg text-xs hover:bg-muted/80">
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button onClick={() => setAddingPage(funnel.id)} className="flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 transition-colors">
+                        <Plus className="w-3.5 h-3.5" /> Add Page
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default FunnelBuilderSection;
