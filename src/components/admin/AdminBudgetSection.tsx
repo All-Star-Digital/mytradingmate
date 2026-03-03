@@ -64,7 +64,7 @@ interface PayPalBalance {
   updated_at: string;
 }
 
-const CATEGORIES = ["Hosting", "Software", "Marketing", "API Services", "Domain", "Insurance", "Taxes", "Office", "General", "Other"];
+const DEFAULT_CATEGORIES = ["Hosting", "Software", "Marketing", "API Services", "Domain", "Insurance", "Taxes", "Office", "General", "Other"];
 const FREQUENCIES = ["weekly", "fortnightly", "monthly", "quarterly", "yearly"];
 const ICONS = ["💸", "🖥️", "📡", "🔧", "🏢", "📊", "🛡️", "🌐", "💳", "📱"];
 const ADMIN_CURRENCIES = [
@@ -124,6 +124,27 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const [referralCodes, setReferralCodes] = useState<any[]>([]);
   const [referralSignups, setReferralSignups] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [customCategories, setCustomCategories] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem('admin-budget-custom-categories') || '[]'); } catch { return []; }
+  });
+  const [showCategoryManager, setShowCategoryManager] = useState(false);
+  const [newCategoryInput, setNewCategoryInput] = useState('');
+
+  const CATEGORIES = [...new Set([...DEFAULT_CATEGORIES, ...customCategories])];
+
+  const addCustomCategory = (name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed || CATEGORIES.includes(trimmed)) return;
+    const updated = [...customCategories, trimmed];
+    setCustomCategories(updated);
+    localStorage.setItem('admin-budget-custom-categories', JSON.stringify(updated));
+  };
+
+  const removeCustomCategory = (name: string) => {
+    const updated = customCategories.filter(c => c !== name);
+    setCustomCategories(updated);
+    localStorage.setItem('admin-budget-custom-categories', JSON.stringify(updated));
+  };
 
   const BUDGET_SECTIONS = ['alerts', 'summary', 'actions-forms', 'donut-expenses', 'dev-expenses', 'marketing-expenses', 'income-payments', 'income-analytics'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-budget-order', BUDGET_SECTIONS);
@@ -684,7 +705,44 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Donut Chart */}
             <div className="bg-card border border-border rounded-xl p-4">
-              <h3 className="text-sm font-bold text-foreground mb-3">Recurring Expenses by Category</h3>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-bold text-foreground">Recurring Expenses by Category</h3>
+                <button onClick={() => setShowCategoryManager(!showCategoryManager)}
+                  className="text-xs px-2 py-1 rounded-lg bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                  {showCategoryManager ? 'Close' : '⚙️ Manage'}
+                </button>
+              </div>
+              {showCategoryManager && (
+                <div className="mb-4 p-3 rounded-lg border border-border bg-muted/30 space-y-3 animate-fade-in">
+                  <p className="text-xs font-semibold text-foreground">Manage Categories</p>
+                  <div className="flex gap-2">
+                    <input value={newCategoryInput} onChange={e => setNewCategoryInput(e.target.value)}
+                      placeholder="New category name" onKeyDown={e => { if (e.key === 'Enter' && newCategoryInput.trim()) { addCustomCategory(newCategoryInput); setNewCategoryInput(''); } }}
+                      className="flex-1 px-3 py-1.5 text-sm bg-background border border-border rounded-lg text-foreground" />
+                    <button onClick={() => { if (newCategoryInput.trim()) { addCustomCategory(newCategoryInput); setNewCategoryInput(''); } }}
+                      disabled={!newCategoryInput.trim()}
+                      className="px-3 py-1.5 rounded-lg text-xs bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50">
+                      Add
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {CATEGORIES.map(c => {
+                      const isCustom = customCategories.includes(c);
+                      return (
+                        <span key={c} className={cn("inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] border",
+                          isCustom ? "border-primary/30 bg-primary/10 text-primary" : "border-border bg-muted text-muted-foreground")}>
+                          {c}
+                          {isCustom && (
+                            <button onClick={() => removeCustomCategory(c)} className="hover:text-destructive transition-colors">
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               {donutData.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-8">No recurring expenses yet</p>
               ) : (
