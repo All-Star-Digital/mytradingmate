@@ -6,8 +6,15 @@ import { cn } from "@/lib/utils";
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, CreditCard, Rocket, MessageCircle, AlertTriangle, Bell, Plus, Trash2, X, Edit2, CheckCircle2 } from "lucide-react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isSameMonth, addMonths, subMonths, isToday, isPast, differenceInDays, addWeeks, addQuarters, addYears } from "date-fns";
 
+/** Parse a YYYY-MM-DD string as a local date (not UTC) */
+function parseLocalDate(dateStr: string): Date {
+  // Append T00:00:00 so the Date constructor uses local time
+  if (dateStr && dateStr.length === 10) return new Date(dateStr + "T00:00:00");
+  return new Date(dateStr);
+}
+
 function getNextRecurringDate(dateStr: string, frequency: string): Date {
-  let d = new Date(dateStr);
+  let d = parseLocalDate(dateStr);
   const now = new Date();
   while (d < now) {
     switch (frequency) {
@@ -85,7 +92,7 @@ const AdminCalendarSection: React.FC = () => {
         const isSynced = (exp.notes || '').startsWith('Auto-synced from');
         if (isSynced) return;
         allEvents.push({
-          id: `exp-${exp.id}`, date: new Date(exp.next_payment_date),
+          id: `exp-${exp.id}`, date: parseLocalDate(exp.next_payment_date),
           title: `${exp.icon} ${exp.name} — $${exp.amount}`, type: "expense",
           color: "hsl(var(--destructive))", icon: exp.icon,
           meta: `${exp.frequency} · ${exp.category}`,
@@ -126,7 +133,7 @@ const AdminCalendarSection: React.FC = () => {
       (featRes.data as any[]).forEach(f => {
         if (f.release_date) {
           allEvents.push({
-            id: `feat-${f.id}`, date: new Date(f.release_date),
+            id: `feat-${f.id}`, date: parseLocalDate(f.release_date),
             title: `🚀 ${f.title}`, type: "coming_soon",
             color: "hsl(280, 67%, 55%)", icon: "🚀", meta: `Status: ${f.status}`,
           });
@@ -142,14 +149,14 @@ const AdminCalendarSection: React.FC = () => {
         const featTitle = featMap[r.feature_id] || "Unknown feature";
         if (r.start_work_date) {
           allEvents.push({
-            id: `fstart-${r.id}`, date: new Date(r.start_work_date),
+            id: `fstart-${r.id}`, date: parseLocalDate(r.start_work_date),
             title: `🔨 Start: ${featTitle}`, type: "feature_start",
             color: "hsl(217, 91%, 60%)", icon: "🔨", meta: r.notes || undefined,
           });
         }
         if (r.target_complete_date) {
           allEvents.push({
-            id: `fend-${r.id}`, date: new Date(r.target_complete_date),
+            id: `fend-${r.id}`, date: parseLocalDate(r.target_complete_date),
             title: `🏁 Deadline: ${featTitle}`, type: "feature_deadline",
             color: "hsl(0, 84%, 60%)", icon: "🏁", meta: r.notes || undefined,
           });
@@ -181,7 +188,7 @@ const AdminCalendarSection: React.FC = () => {
     if (customEventsRes.data) {
       (customEventsRes.data as any[]).forEach(ev => {
         allEvents.push({
-          id: `ev-${ev.id}`, date: new Date(ev.event_date),
+          id: `ev-${ev.id}`, date: parseLocalDate(ev.event_date),
           title: `${ev.icon} ${ev.title}`, type: "custom_event",
           color: ev.color, icon: ev.icon,
           meta: ev.description || ev.category,
@@ -194,7 +201,7 @@ const AdminCalendarSection: React.FC = () => {
       (tasksRes.data as any[]).forEach(t => {
         if (t.due_date && t.status !== "done") {
           allEvents.push({
-            id: `task-${t.id}`, date: new Date(t.due_date),
+            id: `task-${t.id}`, date: parseLocalDate(t.due_date),
             title: `✅ ${t.title}`, type: "task_due",
             color: t.priority === "high" ? "hsl(0, 84%, 60%)" : t.priority === "medium" ? "hsl(45, 93%, 47%)" : "hsl(217, 91%, 60%)",
             icon: "✅", meta: `${t.priority} priority`,
