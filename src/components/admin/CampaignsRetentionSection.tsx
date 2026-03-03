@@ -88,6 +88,7 @@ const CampaignsRetentionSection = () => {
   // AI customization
   const [aiPromptStepId, setAiPromptStepId] = useState<string | null>(null);
   const [aiInstruction, setAiInstruction] = useState("");
+  const [lastAiInstruction, setLastAiInstruction] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
   const [aiPreview, setAiPreview] = useState<{ title: string; message: string } | null>(null);
 
@@ -263,6 +264,7 @@ const CampaignsRetentionSection = () => {
     await updateSteps(campaign.id, newSteps);
     setAiPreview(null);
     setAiPromptStepId(null);
+    setLastAiInstruction(aiInstruction);
     setAiInstruction("");
     toast.success("AI changes applied ✅");
   };
@@ -514,7 +516,7 @@ const CampaignsRetentionSection = () => {
                                     )}
                                     {!camp.locked && (
                                       <>
-                                        <button onClick={() => { setAiPromptStepId(step.id); setAiInstruction(""); setAiPreview(null); }} className="p-1 hover:bg-muted rounded" title="AI Customize"><Sparkles className="w-3 h-3 text-primary" /></button>
+                                        <button onClick={() => { setAiPromptStepId(step.id); setAiInstruction(lastAiInstruction); setAiPreview(null); }} className="p-1 hover:bg-muted rounded" title="AI Customize"><Sparkles className="w-3 h-3 text-primary" /></button>
                                         <button onClick={() => { setEditingStepIdx(idx); setStepTitle(step.title); setStepMessage(step.message); setStepDay(step.day_number); }} className="p-1 hover:bg-muted rounded"><Pencil className="w-3 h-3 text-muted-foreground" /></button>
                                         <button onClick={() => { setPendingDeleteFn(() => () => deleteStep(idx)); deleteConfirm.requestDelete(step.id); }} className="p-1 hover:bg-muted rounded"><Trash2 className="w-3 h-3 text-muted-foreground hover:text-destructive" /></button>
                                       </>

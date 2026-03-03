@@ -45,6 +45,7 @@ const DripNotificationFlow = () => {
   // AI customization state
   const [aiPromptIdx, setAiPromptIdx] = useState<number | null>(null);
   const [aiInstruction, setAiInstruction] = useState("");
+  const [lastAiInstruction, setLastAiInstruction] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
   const [aiPreview, setAiPreview] = useState<{ title: string; message: string } | null>(null);
 
@@ -258,6 +259,7 @@ const DripNotificationFlow = () => {
     setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, title: aiPreview.title, message: aiPreview.message } : m));
     setAiPreview(null);
     setAiPromptIdx(null);
+    setLastAiInstruction(aiInstruction);
     setAiInstruction("");
     toast.success("AI changes applied ✅");
   };
@@ -503,7 +505,7 @@ const DripNotificationFlow = () => {
                             <Button size="sm" variant="outline" onClick={() => startReviewEdit(reviewStep)} className="gap-1.5 h-8 text-xs">
                               <Edit2 className="w-3.5 h-3.5" /> {confirmedSteps.has(reviewStep) ? "Unlock & Edit" : "Edit"}
                             </Button>
-                          <Button size="sm" variant="outline" onClick={() => { setAiPromptIdx(reviewStep); setAiInstruction(""); setAiPreview(null); }} className="gap-1.5 h-8 text-xs border-primary/30 text-primary hover:bg-primary/10">
+                          <Button size="sm" variant="outline" onClick={() => { setAiPromptIdx(reviewStep); setAiInstruction(lastAiInstruction); setAiPreview(null); }} className="gap-1.5 h-8 text-xs border-primary/30 text-primary hover:bg-primary/10">
                             <Sparkles className="w-3.5 h-3.5" /> AI Customize
                           </Button>
                         </div>
