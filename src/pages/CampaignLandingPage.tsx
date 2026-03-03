@@ -1,0 +1,177 @@
+import { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { initFunnelTracking, trackFunnelEvent } from "@/lib/funnelTracking";
+import { Loader2 } from "lucide-react";
+
+interface PageContent {
+  headline: string;
+  subheadline: string;
+  body: string;
+  cta_text: string;
+  cta_url: string;
+  hero_color: string;
+  features: { icon: string; title: string; desc: string }[];
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_content?: string;
+  utm_term?: string;
+}
+
+const CampaignLandingPage = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const [page, setPage] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+
+  useEffect(() => {
+    const fetchPage = async () => {
+      const { data, error } = await supabase
+        .from("funnel_pages")
+        .select("*")
+        .eq("slug", slug)
+        .eq("is_published", true)
+        .maybeSingle();
+
+      if (!data || error) {
+        setNotFound(true);
+      } else {
+        setPage(data);
+      }
+      setLoading(false);
+    };
+    fetchPage();
+  }, [slug]);
+
+  useEffect(() => {
+    if (page) {
+      initFunnelTracking();
+    }
+  }, [page]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (notFound) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
+        <h1 className="text-2xl font-bold text-foreground">Page Not Found</h1>
+        <p className="text-muted-foreground">This campaign page doesn't exist or isn't published yet.</p>
+        <Link to="/" className="text-primary hover:underline text-sm">← Go Home</Link>
+      </div>
+    );
+  }
+
+  const content: PageContent = page.page_content || {};
+  const template = page.template || "hero-cta";
+  const accentColor = content.hero_color || "hsl(217, 91%, 60%)";
+
+  const handleCtaClick = () => {
+    trackFunnelEvent("hero_cta_click", { page_slug: slug, template });
+  };
+
+  // Build CTA URL with UTM params
+  const buildCtaUrl = () => {
+    const base = content.cta_url || "/auth";
+    const params = new URLSearchParams(window.location.search);
+    // Add page-level UTMs if not already in URL
+    if (content.utm_source && !params.has("utm_source")) params.set("utm_source", content.utm_source);
+    if (content.utm_medium && !params.has("utm_medium")) params.set("utm_medium", content.utm_medium);
+    if (content.utm_campaign && !params.has("utm_campaign")) params.set("utm_campaign", content.utm_campaign);
+    if (content.utm_content && !params.has("utm_content")) params.set("utm_content", content.utm_content);
+    if (content.utm_term && !params.has("utm_term")) params.set("utm_term", content.utm_term);
+    const qs = params.toString();
+    return qs ? `${base}?${qs}` : base;
+  };
+
+  if (template === "minimal") {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-6">
+        <div className="max-w-xl w-full text-center space-y-6">
+          {content.headline && (
+            <h1 className="text-3xl md:text-4xl font-bold text-foreground leading-tight">{content.headline}</h1>
+          )}
+          {content.subheadline && (
+            <p className="text-lg text-muted-foreground">{content.subheadline}</p>
+          )}
+          {content.body && (
+            <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">{content.body}</p>
+          )}
+          {content.cta_text && (
+            <Link
+              to={buildCtaUrl()}
+              onClick={handleCtaClick}
+              className="inline-block px-8 py-3 rounded-xl text-white font-semibold text-lg transition-transform hover:scale-105"
+              style={{ backgroundColor: accentColor }}
+            >
+              {content.cta_text}
+            </Link>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // hero-cta and features-grid share the same hero
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Hero */}
+      <section className="relative px-6 py-20 md:py-32 flex items-center justify-center overflow-hidden">
+        <div className="absolute inset-0 opacity-10" style={{ background: `radial-gradient(ellipse at center, ${accentColor}, transparent 70%)` }} />
+        <div className="relative max-w-3xl text-center space-y-6 z-10">
+          {content.headline && (
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground leading-tight">{content.headline}</h1>
+          )}
+          {content.subheadline && (
+            <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">{content.subheadline}</p>
+          )}
+          {content.body && (
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{content.body}</p>
+          )}
+          {content.cta_text && (
+            <div>
+              <Link
+                to={buildCtaUrl()}
+                onClick={handleCtaClick}
+                className="inline-block px-10 py-4 rounded-xl text-white font-bold text-lg shadow-lg transition-all hover:scale-105 hover:shadow-xl"
+                style={{ backgroundColor: accentColor }}
+              >
+                {content.cta_text}
+              </Link>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Features grid (for features-grid and hero-cta with features) */}
+      {content.features && content.features.length > 0 && (
+        <section className="px-6 py-16 max-w-5xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {content.features.map((feat, i) => (
+              <div key={i} className="bg-card border border-border rounded-xl p-6 hover:border-primary/30 transition-colors">
+                <span className="text-2xl mb-3 block">{feat.icon}</span>
+                <h3 className="font-bold text-foreground mb-2">{feat.title}</h3>
+                <p className="text-sm text-muted-foreground">{feat.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Footer */}
+      <footer className="px-6 py-8 text-center border-t border-border">
+        <p className="text-xs text-muted-foreground">
+          © {new Date().getFullYear()} My Trading Mate · <Link to="/" className="text-primary hover:underline">Home</Link>
+        </p>
+      </footer>
+    </div>
+  );
+};
+
+export default CampaignLandingPage;

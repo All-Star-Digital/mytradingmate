@@ -1,0 +1,234 @@
+import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { ArrowLeft, Save, Eye, ExternalLink, Copy } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { toast } from "@/hooks/use-toast";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+interface FunnelPage {
+  id: string;
+  funnel_id: string;
+  slug: string;
+  title: string;
+  template: string;
+  is_published: boolean;
+  sort_order: number;
+  page_content: any;
+  locked: boolean;
+}
+
+interface Props {
+  page: FunnelPage;
+  onBack: () => void;
+}
+
+const FunnelPageEditor = ({ page, onBack }: Props) => {
+  const [content, setContent] = useState<any>(page.page_content || {});
+  const [title, setTitle] = useState(page.title);
+  const [slug, setSlug] = useState(page.slug);
+  const [template, setTemplate] = useState(page.template);
+  const [saving, setSaving] = useState(false);
+  const [features, setFeatures] = useState<{ icon: string; title: string; desc: string }[]>(content.features || []);
+
+  const updateContent = (key: string, value: string) => {
+    setContent((prev: any) => ({ ...prev, [key]: value }));
+  };
+
+  const save = async () => {
+    setSaving(true);
+    const updatedContent = { ...content, features };
+    const { error } = await supabase.from("funnel_pages").update({
+      title,
+      slug: slug.toLowerCase().replace(/[^a-z0-9-]/g, "-"),
+      template,
+      page_content: updatedContent,
+    } as any).eq("id", page.id);
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Page saved" });
+    }
+    setSaving(false);
+  };
+
+  const previewUrl = `${window.location.origin}/go/${slug}`;
+
+  const copyUtmUrl = () => {
+    const params = new URLSearchParams();
+    if (content.utm_source) params.set("utm_source", content.utm_source);
+    if (content.utm_medium) params.set("utm_medium", content.utm_medium);
+    if (content.utm_campaign) params.set("utm_campaign", content.utm_campaign);
+    if (content.utm_content) params.set("utm_content", content.utm_content);
+    if (content.utm_term) params.set("utm_term", content.utm_term);
+    const url = params.toString() ? `${previewUrl}?${params}` : previewUrl;
+    navigator.clipboard.writeText(url);
+    toast({ title: "UTM URL copied" });
+  };
+
+  const addFeature = () => {
+    setFeatures(prev => [...prev, { icon: "✨", title: "", desc: "" }]);
+  };
+
+  const updateFeature = (idx: number, field: string, value: string) => {
+    setFeatures(prev => prev.map((f, i) => i === idx ? { ...f, [field]: value } : f));
+  };
+
+  const removeFeature = (idx: number) => {
+    setFeatures(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <button onClick={onBack} className="p-1.5 text-muted-foreground hover:text-foreground transition-colors">
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div>
+            <h2 className="text-lg font-bold text-foreground">Edit Page</h2>
+            <p className="text-xs text-muted-foreground font-mono">/go/{slug}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <a href={previewUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 bg-muted text-muted-foreground rounded-lg text-xs hover:text-foreground transition-colors">
+            <Eye className="w-3.5 h-3.5" /> Preview
+          </a>
+          <button onClick={save} disabled={saving} className="flex items-center gap-1.5 px-4 py-1.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
+            <Save className="w-4 h-4" /> {saving ? "Saving..." : "Save"}
+          </button>
+        </div>
+      </div>
+
+      <Tabs defaultValue="content" className="w-full">
+        <TabsList className="w-full">
+          <TabsTrigger value="content" className="flex-1">Content</TabsTrigger>
+          <TabsTrigger value="features" className="flex-1">Features List</TabsTrigger>
+          <TabsTrigger value="utm" className="flex-1">UTM & Tracking</TabsTrigger>
+          <TabsTrigger value="settings" className="flex-1">Settings</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="content" className="space-y-4 mt-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label>Page Title</Label>
+              <Input value={title} onChange={e => setTitle(e.target.value)} />
+            </div>
+            <div>
+              <Label>URL Slug</Label>
+              <div className="flex items-center gap-1">
+                <span className="text-xs text-muted-foreground">/go/</span>
+                <Input value={slug} onChange={e => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} className="font-mono" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <Label>Headline</Label>
+            <Input value={content.headline || ""} onChange={e => updateContent("headline", e.target.value)} placeholder="Your bold headline here..." />
+          </div>
+          <div>
+            <Label>Subheadline</Label>
+            <Input value={content.subheadline || ""} onChange={e => updateContent("subheadline", e.target.value)} placeholder="Supporting text below the headline..." />
+          </div>
+          <div>
+            <Label>Body Text</Label>
+            <Textarea value={content.body || ""} onChange={e => updateContent("body", e.target.value)} placeholder="Main content for the page..." rows={5} />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label>CTA Button Text</Label>
+              <Input value={content.cta_text || "Start Free Trial"} onChange={e => updateContent("cta_text", e.target.value)} />
+            </div>
+            <div>
+              <Label>CTA Button URL</Label>
+              <Input value={content.cta_url || "/auth"} onChange={e => updateContent("cta_url", e.target.value)} />
+            </div>
+          </div>
+          <div>
+            <Label>Hero Accent Color (HSL)</Label>
+            <Input value={content.hero_color || "hsl(217, 91%, 60%)"} onChange={e => updateContent("hero_color", e.target.value)} placeholder="hsl(217, 91%, 60%)" />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="features" className="space-y-4 mt-4">
+          <p className="text-xs text-muted-foreground">Add feature cards that appear on the landing page.</p>
+          {features.map((feat, i) => (
+            <div key={i} className="flex items-start gap-2 bg-muted/30 border border-border rounded-lg p-3">
+              <Input value={feat.icon} onChange={e => updateFeature(i, "icon", e.target.value)} className="w-14 text-center" placeholder="🚀" />
+              <div className="flex-1 space-y-2">
+                <Input value={feat.title} onChange={e => updateFeature(i, "title", e.target.value)} placeholder="Feature title" />
+                <Input value={feat.desc} onChange={e => updateFeature(i, "desc", e.target.value)} placeholder="Short description" />
+              </div>
+              <button onClick={() => removeFeature(i)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors mt-1">✕</button>
+            </div>
+          ))}
+          <button onClick={addFeature} className="text-xs text-primary hover:text-primary/80 transition-colors">+ Add Feature</button>
+        </TabsContent>
+
+        <TabsContent value="utm" className="space-y-4 mt-4">
+          <p className="text-xs text-muted-foreground">Set default UTM parameters for this page. These will be used for tracking and can be overridden in the URL.</p>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label>UTM Source</Label>
+              <Input value={content.utm_source || ""} onChange={e => updateContent("utm_source", e.target.value)} placeholder="e.g. facebook, google, twitter" />
+            </div>
+            <div>
+              <Label>UTM Medium</Label>
+              <Input value={content.utm_medium || ""} onChange={e => updateContent("utm_medium", e.target.value)} placeholder="e.g. cpc, social, email" />
+            </div>
+            <div>
+              <Label>UTM Campaign</Label>
+              <Input value={content.utm_campaign || ""} onChange={e => updateContent("utm_campaign", e.target.value)} placeholder="e.g. summer-sale, launch" />
+            </div>
+            <div>
+              <Label>UTM Content</Label>
+              <Input value={content.utm_content || ""} onChange={e => updateContent("utm_content", e.target.value)} placeholder="e.g. banner-v1, sidebar" />
+            </div>
+            <div>
+              <Label>UTM Term</Label>
+              <Input value={content.utm_term || ""} onChange={e => updateContent("utm_term", e.target.value)} placeholder="e.g. trading+app" />
+            </div>
+          </div>
+
+          {/* Generated URL preview */}
+          <div className="bg-muted/30 border border-border rounded-lg p-3 space-y-2">
+            <p className="text-xs font-medium text-foreground">Generated URL</p>
+            <div className="flex items-center gap-2">
+              <code className="flex-1 text-xs bg-muted px-2 py-1.5 rounded text-foreground break-all">{previewUrl}</code>
+              <button onClick={copyUtmUrl} className="p-1.5 text-muted-foreground hover:text-primary transition-colors shrink-0">
+                <Copy className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="settings" className="space-y-4 mt-4">
+          <div>
+            <Label>Template</Label>
+            <div className="grid grid-cols-3 gap-2 mt-2">
+              {[
+                { value: "hero-cta", label: "Hero + CTA" },
+                { value: "features-grid", label: "Features Grid" },
+                { value: "minimal", label: "Minimal" },
+              ].map(t => (
+                <button
+                  key={t.value}
+                  onClick={() => setTemplate(t.value)}
+                  className={cn("p-3 rounded-lg border text-sm transition-all", template === t.value ? "border-primary bg-primary/10 text-foreground" : "border-border bg-muted/30 text-muted-foreground hover:border-primary/30")}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+};
+
+export default FunnelPageEditor;
