@@ -4,7 +4,23 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, CreditCard, Rocket, MessageCircle, AlertTriangle, Bell, Plus, Trash2, X, Edit2, CheckCircle2 } from "lucide-react";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isSameMonth, addMonths, subMonths, isToday, isPast, differenceInDays } from "date-fns";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isSameMonth, addMonths, subMonths, isToday, isPast, differenceInDays, addWeeks, addQuarters, addYears } from "date-fns";
+
+function getNextRecurringDate(dateStr: string, frequency: string): Date {
+  let d = new Date(dateStr);
+  const now = new Date();
+  while (d < now) {
+    switch (frequency) {
+      case "weekly": d = addWeeks(d, 1); break;
+      case "fortnightly": d = addWeeks(d, 2); break;
+      case "monthly": d = addMonths(d, 1); break;
+      case "quarterly": d = addQuarters(d, 1); break;
+      case "yearly": d = addYears(d, 1); break;
+      default: d = addMonths(d, 1); break;
+    }
+  }
+  return d;
+}
 
 interface CalendarEvent {
   id: string;
@@ -81,8 +97,9 @@ const AdminCalendarSection: React.FC = () => {
     if (devExpRes.data) {
       (devExpRes.data as any[]).forEach(exp => {
         const icon = exp.icon || "🏗️";
+        const nextDate = getNextRecurringDate(exp.expense_date, exp.frequency);
         allEvents.push({
-          id: `dev-${exp.id}`, date: new Date(exp.expense_date),
+          id: `dev-${exp.id}`, date: nextDate,
           title: `${icon} ${exp.name} — $${exp.amount}`, type: "expense",
           color: "hsl(217, 91%, 60%)", icon,
           meta: `${exp.frequency} · Dev · ${exp.category}`,
@@ -94,8 +111,9 @@ const AdminCalendarSection: React.FC = () => {
     if (mktExpRes.data) {
       (mktExpRes.data as any[]).forEach(exp => {
         const icon = exp.icon || "📣";
+        const nextDate = getNextRecurringDate(exp.expense_date, exp.frequency);
         allEvents.push({
-          id: `mkt-${exp.id}`, date: new Date(exp.expense_date),
+          id: `mkt-${exp.id}`, date: nextDate,
           title: `${icon} ${exp.name} — $${exp.amount}`, type: "expense",
           color: "hsl(330, 80%, 55%)", icon,
           meta: `${exp.frequency} · Marketing · ${exp.category}`,
