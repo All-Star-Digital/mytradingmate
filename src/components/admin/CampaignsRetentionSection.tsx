@@ -7,6 +7,7 @@ import {
   ToggleLeft, ToggleRight, GripVertical, UserPlus, Clock, Users, Sparkles, Loader2
 } from "lucide-react";
 import TrialSignupsSection from "./TrialSignupsSection";
+import BudgetEmojiPicker from "@/components/budget/BudgetEmojiPicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -305,7 +306,7 @@ const CampaignsRetentionSection = () => {
                   {/* Edit / delete category */}
                   {editingCatId === cat.id ? (
                     <div className="flex items-center gap-1 ml-1">
-                      <Input value={editCatIcon} onChange={e => setEditCatIcon(e.target.value)} className="w-10 h-7 text-center text-sm p-0" />
+                      <BudgetEmojiPicker value={editCatIcon} onChange={setEditCatIcon} className="w-10 h-7 text-sm" />
                       <Input value={editCatName} onChange={e => setEditCatName(e.target.value)} className="w-24 h-7 text-xs" />
                       <Button size="icon" variant="ghost" className="h-6 w-6" onClick={saveEditCategory}><Save className="w-3 h-3" /></Button>
                       <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setEditingCatId(null)}><X className="w-3 h-3" /></Button>
@@ -322,7 +323,7 @@ const CampaignsRetentionSection = () => {
             {/* Add category */}
             {addingCategory ? (
               <div className="flex items-center gap-1">
-                <Input value={newCatIcon} onChange={e => setNewCatIcon(e.target.value)} className="w-10 h-7 text-center text-sm p-0" placeholder="📧" />
+                <BudgetEmojiPicker value={newCatIcon} onChange={setNewCatIcon} className="w-10 h-7 text-sm" />
                 <Input value={newCatName} onChange={e => setNewCatName(e.target.value)} className="w-28 h-7 text-xs" placeholder="Category name" autoFocus />
                 <Button size="icon" variant="ghost" className="h-6 w-6" onClick={addCategory}><Save className="w-3 h-3" /></Button>
                 <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setAddingCategory(false)}><X className="w-3 h-3" /></Button>
