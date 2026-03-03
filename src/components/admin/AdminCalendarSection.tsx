@@ -63,9 +63,11 @@ const AdminCalendarSection: React.FC = () => {
 
     const allEvents: CalendarEvent[] = [];
 
-    // Recurring admin expenses
+    // Recurring admin expenses (skip auto-synced from Dev/Marketing to avoid duplicates)
     if (expRes.data) {
       (expRes.data as any[]).forEach(exp => {
+        const isSynced = (exp.notes || '').startsWith('Auto-synced from');
+        if (isSynced) return;
         allEvents.push({
           id: `exp-${exp.id}`, date: new Date(exp.next_payment_date),
           title: `${exp.icon} ${exp.name} — $${exp.amount}`, type: "expense",
