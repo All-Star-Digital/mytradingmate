@@ -5,6 +5,7 @@ import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, Chev
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import FunnelPageEditor from "./FunnelPageEditor";
+import AIFunnelGenerator from "./AIFunnelGenerator";
 
 interface Funnel {
   id: string;
@@ -167,8 +168,10 @@ const FunnelBuilderSection = () => {
           <p className="text-xs text-muted-foreground">Create campaign landing pages & funnels</p>
         </div>
       </div>
+      {/* AI Generator */}
+      <AIFunnelGenerator onCreated={fetchAll} />
 
-      {/* Create funnel */}
+      {/* Create funnel manually */}
       <div className="flex gap-2">
         <input
           value={newFunnelName}
