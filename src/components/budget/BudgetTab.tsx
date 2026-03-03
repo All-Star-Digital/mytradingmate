@@ -200,7 +200,7 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
 
   const confirmRp = () => {
     const amt = parseFloat(rpAmount);
-    addBudgetCategory({ name: rpName, budgeted: amt, icon: rpIcon, currency: rpCurrency, accountId: rpAccountId && rpAccountId !== 'none' ? rpAccountId : undefined, isRecurring: true, paymentFrequency: rpFrequency, nextPaymentDate: rpNextDate || undefined, personId: rpPersonId && rpPersonId !== 'none' ? rpPersonId : undefined });
+    addBudgetCategory({ name: rpName, budgeted: amt, icon: rpIcon, currency: rpCurrency, accountId: rpAccountId && rpAccountId !== 'none' ? rpAccountId : undefined, isRecurring: true, paymentFrequency: rpFrequency, nextPaymentDate: rpNextDate || undefined, personId: rpPersonId && rpPersonId !== 'none' ? rpPersonId : undefined, category: rpCategory || undefined });
     toast({ title: '🔄 Recurring payment added', description: `${rpName} — ${CURRENCIES.find(c => c.value === rpCurrency)?.symbol}${amt.toFixed(2)} / ${BILLING_CYCLES.find(b => b.value === rpFrequency)?.label?.toLowerCase()}` });
     setRpReviewOpen(false);
     resetForm();

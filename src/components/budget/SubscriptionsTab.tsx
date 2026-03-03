@@ -390,7 +390,7 @@ export default function SubscriptionsTab() {
             paused: !sub.active, locked: sub.locked ?? false, linkedAccount: accounts.find(a => a.id === sub.accountId),
             category: sub.category, raw: sub,
           }));
-          const catItems = recurringCategories.filter(c => !q || c.name.toLowerCase().includes(q)).map(cat => ({
+          const catItems = recurringCategories.filter(c => !q || c.name.toLowerCase().includes(q) || (c.category || '').toLowerCase().includes(q)).map(cat => ({
             type: 'cat' as const, id: cat.id, name: cat.name, icon: cat.icon, amount: cat.budgeted,
             currency: (cat.currency || 'USD') as string, frequency: (cat.paymentFrequency || 'monthly') as BillingCycle,
             nextDate: cat.nextPaymentDate || '', paused: cat.paused ?? false, locked: cat.locked ?? false,

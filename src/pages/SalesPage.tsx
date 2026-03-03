@@ -556,8 +556,11 @@ const SalesPage = () => {
       <section className="py-16 px-4 bg-card/50">
         <div className="max-w-lg mx-auto text-center">
           <h3 className="text-2xl font-bold text-foreground mb-2">
-            Not ready to start your free trial?
+            Simple, Transparent Pricing
           </h3>
+          <p className="text-muted-foreground mb-2">
+            All prices in USD. Start with a 7-day free trial. No Lock In Contracts &amp; Cancel at anytime.
+          </p>
           <p className="text-muted-foreground mb-6">
             Subscribe for updates, tips, and feature announcements — no commitment needed. 📬
           </p>
