@@ -146,7 +146,7 @@ const MarketingExpensesSection: React.FC = () => {
       name: `📣 ${expenseData.name}`,
       amount: expenseData.amount,
       currency: expenseData.currency,
-      category: "Marketing",
+      category: expenseData.category || "Marketing",
       icon: expenseData.icon || "📣",
       frequency: expenseData.frequency,
       next_payment_date: expenseData.expense_date,
