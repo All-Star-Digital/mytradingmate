@@ -64,6 +64,7 @@ const ComingSoonAdminSection = () => {
   const [newTitle, setNewTitle] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [newDate, setNewDate] = useState("");
+  const [newHasDate, setNewHasDate] = useState(false);
   const [newStatus, setNewStatus] = useState("planned");
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
   const [ruleStartDate, setRuleStartDate] = useState("");
@@ -91,19 +92,21 @@ const ComingSoonAdminSection = () => {
     }
   };
 
+  const [editHasDate, setEditHasDate] = useState(false);
+
   const startEdit = (f: Feature) => {
     if (f.locked) return;
     setEditingId(f.id); setEditTitle(f.title); setEditDesc(f.description);
-    setEditDate(f.release_date || ""); setEditStatus(f.status); setEditOrder(f.sort_order);
+    setEditDate(f.release_date || ""); setEditHasDate(!!f.release_date); setEditStatus(f.status); setEditOrder(f.sort_order);
   };
 
   const saveEdit = async () => {
     if (!editingId || !editTitle.trim()) return;
     await supabase.from("coming_soon_features").update({
-      title: editTitle.trim(), description: editDesc.trim(), release_date: editDate || null,
+      title: editTitle.trim(), description: editDesc.trim(), release_date: editHasDate && editDate ? editDate : null,
       status: editStatus, sort_order: editOrder, updated_at: new Date().toISOString(),
     } as any).eq("id", editingId);
-    setFeatures(prev => prev.map(f => f.id === editingId ? { ...f, title: editTitle.trim(), description: editDesc.trim(), release_date: editDate || null, status: editStatus, sort_order: editOrder } : f).sort((a, b) => a.sort_order - b.sort_order));
+    setFeatures(prev => prev.map(f => f.id === editingId ? { ...f, title: editTitle.trim(), description: editDesc.trim(), release_date: editHasDate && editDate ? editDate : null, status: editStatus, sort_order: editOrder } : f).sort((a, b) => a.sort_order - b.sort_order));
     setEditingId(null);
     toast.success("Feature updated ✅");
   };
@@ -131,12 +134,12 @@ const ComingSoonAdminSection = () => {
     if (!newTitle.trim()) return;
     const nextOrder = features.length > 0 ? Math.max(...features.map(f => f.sort_order)) + 1 : 1;
     const { data } = await supabase.from("coming_soon_features").insert({
-      title: newTitle.trim(), description: newDesc.trim(), release_date: newDate || null,
+      title: newTitle.trim(), description: newDesc.trim(), release_date: newHasDate && newDate ? newDate : null,
       status: newStatus, sort_order: nextOrder,
     } as any).select("*").single();
     if (data) {
       setFeatures(prev => [...prev, data as any].sort((a, b) => a.sort_order - b.sort_order));
-      setNewTitle(""); setNewDesc(""); setNewDate(""); setNewStatus("planned"); setAddMode(false);
+      setNewTitle(""); setNewDesc(""); setNewDate(""); setNewHasDate(false); setNewStatus("planned"); setAddMode(false);
       toast.success("Feature added ✅");
     }
   };
@@ -222,9 +225,15 @@ const ComingSoonAdminSection = () => {
                             <SelectTrigger className="h-8 text-xs w-36"><SelectValue /></SelectTrigger>
                             <SelectContent>{STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
                           </Select>
-                          <Input type="date" value={editDate} onChange={e => setEditDate(e.target.value)} className="h-8 text-xs w-40" />
                           <Input type="number" min={0} value={editOrder} onChange={e => setEditOrder(parseInt(e.target.value) || 0)} className="w-20 h-8 text-xs" placeholder="Order" />
                         </div>
+                        <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
+                          <input type="checkbox" checked={editHasDate} onChange={e => { setEditHasDate(e.target.checked); if (!e.target.checked) setEditDate(""); }} className="accent-primary" />
+                          Estimated release date
+                        </label>
+                        {editHasDate && (
+                          <Input type="date" value={editDate} onChange={e => setEditDate(e.target.value)} className="h-8 text-xs w-40" />
+                        )}
                         <div className="flex gap-2">
                           <Button size="sm" onClick={saveEdit} className="gap-1.5 h-7 text-xs"><Save className="w-3.5 h-3.5" /> Save</Button>
                           <Button size="sm" variant="ghost" onClick={() => setEditingId(null)} className="h-7 text-xs">Cancel</Button>
@@ -320,8 +329,14 @@ const ComingSoonAdminSection = () => {
                   <SelectTrigger className="h-8 text-xs w-36"><SelectValue /></SelectTrigger>
                   <SelectContent>{STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
                 </Select>
-                <Input type="date" value={newDate} onChange={e => setNewDate(e.target.value)} className="h-8 text-xs w-40" placeholder="Release date" />
               </div>
+              <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
+                <input type="checkbox" checked={newHasDate} onChange={e => { setNewHasDate(e.target.checked); if (!e.target.checked) setNewDate(""); }} className="accent-primary" />
+                Estimated release date
+              </label>
+              {newHasDate && (
+                <Input type="date" value={newDate} onChange={e => setNewDate(e.target.value)} className="h-8 text-xs w-40" placeholder="Release date" />
+              )}
               <div className="flex gap-2">
                 <Button size="sm" onClick={addFeature} disabled={!newTitle.trim()} className="gap-1.5 h-7 text-xs"><Plus className="w-3.5 h-3.5" /> Add</Button>
                 <Button size="sm" variant="ghost" onClick={() => setAddMode(false)} className="h-7 text-xs">Cancel</Button>
