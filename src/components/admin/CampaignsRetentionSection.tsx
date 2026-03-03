@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   Megaphone, ChevronDown, Plus, Pencil, Save, Trash2, X, Lock, Unlock,
   Rocket, CheckCircle2, Circle, Eye, Edit2, ArrowRight, FolderPlus, Folder,
-  ToggleLeft, ToggleRight, GripVertical, UserPlus, Clock, Users
+  ToggleLeft, ToggleRight, GripVertical, UserPlus, Clock, Users, Sparkles, Loader2
 } from "lucide-react";
 import TrialSignupsSection from "./TrialSignupsSection";
 import { Button } from "@/components/ui/button";
@@ -84,6 +84,12 @@ const CampaignsRetentionSection = () => {
 
   // Filter
   const [filterCatId, setFilterCatId] = useState<string | null>(null);
+
+  // AI customization
+  const [aiPromptStepId, setAiPromptStepId] = useState<string | null>(null);
+  const [aiInstruction, setAiInstruction] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiPreview, setAiPreview] = useState<{ title: string; message: string } | null>(null);
 
   useEffect(() => { fetchAll(); }, []);
 
@@ -216,6 +222,50 @@ const CampaignsRetentionSection = () => {
   const uncategorized = campaigns.filter(c => !c.category_id);
   const getCatName = (id: string | null) => categories.find(c => c.id === id)?.name || "Uncategorized";
   const getCatIcon = (id: string | null) => categories.find(c => c.id === id)?.icon || "📁";
+
+  // ── AI Email Customization for campaign steps ──
+  const handleAiCustomizeStep = async (campaign: Campaign, stepIdx: number) => {
+    const step = campaign.steps[stepIdx];
+    if (!aiInstruction.trim()) { toast.error("Enter an instruction for AI"); return; }
+    setAiLoading(true);
+    setAiPreview(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-ai-tasks", {
+        body: {
+          action: "customize_email",
+          context: {
+            instruction: aiInstruction.trim(),
+            currentTitle: step.title,
+            currentMessage: step.message,
+            dayNumber: step.day_number,
+          },
+        },
+      });
+      if (error) throw error;
+      if (data?.email?.title && data?.email?.message) {
+        setAiPreview(data.email);
+        toast.success("AI suggestion ready — review below");
+      } else {
+        toast.error("AI returned empty response");
+      }
+    } catch (e: any) {
+      if (e?.status === 429) toast.error("Rate limit exceeded, try again shortly");
+      else if (e?.status === 402) toast.error("AI credits depleted");
+      else toast.error("AI customization failed");
+    }
+    setAiLoading(false);
+  };
+
+  const applyAiStepSuggestion = async (campaign: Campaign, stepIdx: number) => {
+    if (!aiPreview) return;
+    const newSteps = [...campaign.steps];
+    newSteps[stepIdx] = { ...newSteps[stepIdx], title: aiPreview.title, message: aiPreview.message };
+    await updateSteps(campaign.id, newSteps);
+    setAiPreview(null);
+    setAiPromptStepId(null);
+    setAiInstruction("");
+    toast.success("AI changes applied ✅");
+  };
 
   const statusBadge = (status: string) => {
     switch (status) {
@@ -445,29 +495,104 @@ const CampaignsRetentionSection = () => {
                                 </div>
                               </div>
                             ) : (
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <div className="flex items-center justify-center w-7 h-7 rounded-full bg-primary/10 text-primary text-[10px] font-bold shrink-0">{step.day_number}</div>
-                                  <div className="min-w-0">
-                                    <p className="text-sm font-medium text-foreground truncate">{step.title}</p>
-                                    {step.message && <p className="text-[10px] text-muted-foreground line-clamp-1">{step.message}</p>}
+                              <div className="space-y-2">
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <div className="flex items-center justify-center w-7 h-7 rounded-full bg-primary/10 text-primary text-[10px] font-bold shrink-0">{step.day_number}</div>
+                                    <div className="min-w-0">
+                                      <p className="text-sm font-medium text-foreground truncate">{step.title}</p>
+                                      {step.message && <p className="text-[10px] text-muted-foreground line-clamp-1">{step.message}</p>}
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    {step.confirmed ? (
+                                      <span className="flex items-center gap-0.5 text-[10px] text-profit font-bold"><CheckCircle2 className="w-3.5 h-3.5" /> Ready</span>
+                                    ) : (
+                                      <Button size="sm" variant="outline" onClick={() => confirmStep(idx)} className="gap-1 h-6 text-[10px] px-2">
+                                        <CheckCircle2 className="w-3 h-3" /> Confirm
+                                      </Button>
+                                    )}
+                                    {!camp.locked && (
+                                      <>
+                                        <button onClick={() => { setAiPromptStepId(step.id); setAiInstruction(""); setAiPreview(null); }} className="p-1 hover:bg-muted rounded" title="AI Customize"><Sparkles className="w-3 h-3 text-primary" /></button>
+                                        <button onClick={() => { setEditingStepIdx(idx); setStepTitle(step.title); setStepMessage(step.message); setStepDay(step.day_number); }} className="p-1 hover:bg-muted rounded"><Pencil className="w-3 h-3 text-muted-foreground" /></button>
+                                        <button onClick={() => { setPendingDeleteFn(() => () => deleteStep(idx)); deleteConfirm.requestDelete(step.id); }} className="p-1 hover:bg-muted rounded"><Trash2 className="w-3 h-3 text-muted-foreground hover:text-destructive" /></button>
+                                      </>
+                                    )}
                                   </div>
                                 </div>
-                                <div className="flex items-center gap-1 shrink-0">
-                                  {step.confirmed ? (
-                                    <span className="flex items-center gap-0.5 text-[10px] text-profit font-bold"><CheckCircle2 className="w-3.5 h-3.5" /> Ready</span>
-                                  ) : (
-                                    <Button size="sm" variant="outline" onClick={() => confirmStep(idx)} className="gap-1 h-6 text-[10px] px-2">
-                                      <CheckCircle2 className="w-3 h-3" /> Confirm
-                                    </Button>
-                                  )}
-                                  {!camp.locked && (
-                                    <>
-                                      <button onClick={() => { setEditingStepIdx(idx); setStepTitle(step.title); setStepMessage(step.message); setStepDay(step.day_number); }} className="p-1 hover:bg-muted rounded"><Pencil className="w-3 h-3 text-muted-foreground" /></button>
-                                      <button onClick={() => { setPendingDeleteFn(() => () => deleteStep(idx)); deleteConfirm.requestDelete(step.id); }} className="p-1 hover:bg-muted rounded"><Trash2 className="w-3 h-3 text-muted-foreground hover:text-destructive" /></button>
-                                    </>
-                                  )}
-                                </div>
+
+                                {/* AI Customization Panel */}
+                                {aiPromptStepId === step.id && (
+                                  <div className="bg-muted/50 border border-border rounded-lg p-3 space-y-3 animate-fade-in">
+                                    <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                                      <Sparkles className="w-3.5 h-3.5 text-primary" /> AI Email Customization
+                                    </p>
+                                    {/* Tone presets */}
+                                    <div className="space-y-1">
+                                      <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Quick Tones</p>
+                                      <div className="flex flex-wrap gap-1.5">
+                                        {[
+                                          { label: "🔥 Urgent", value: "Make the tone more urgent with a sense of FOMO and countdown pressure" },
+                                          { label: "😊 Friendly", value: "Make it warm, friendly and conversational like a helpful friend" },
+                                          { label: "💼 Professional", value: "Make it professional and polished, suitable for business users" },
+                                          { label: "🎉 Excited", value: "Make it enthusiastic and exciting, celebrating the opportunity" },
+                                          { label: "✂️ Shorter", value: "Make it significantly shorter and more concise, keep only the essentials" },
+                                          { label: "💡 Educational", value: "Make it educational and informative, focus on value and learning" },
+                                          { label: "🤝 Personal", value: "Add a personal touch, make it feel like a 1-on-1 message" },
+                                          { label: "⚡ Action", value: "Make it action-oriented with a strong clear call-to-action" },
+                                        ].map(tone => (
+                                          <button
+                                            key={tone.label}
+                                            onClick={() => setAiInstruction(tone.value)}
+                                            className={cn(
+                                              "px-2 py-1 rounded-full text-[10px] font-medium border transition-colors",
+                                              aiInstruction === tone.value
+                                                ? "border-primary bg-primary/10 text-primary"
+                                                : "border-border text-muted-foreground hover:text-foreground hover:border-primary/30"
+                                            )}
+                                          >
+                                            {tone.label}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+                                    <div>
+                                      <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mb-1">Or type custom instructions</p>
+                                      <Textarea
+                                        value={aiInstruction}
+                                        onChange={e => setAiInstruction(e.target.value)}
+                                        placeholder="e.g. Make it more urgent, add a countdown feel, shorten it, make it friendlier..."
+                                        className="text-sm min-h-[60px]"
+                                      />
+                                    </div>
+                                    <div className="flex gap-2">
+                                      <Button size="sm" onClick={() => handleAiCustomizeStep(camp, idx)} disabled={aiLoading || !aiInstruction.trim()} className="gap-1.5 h-7 text-xs">
+                                        {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                                        {aiLoading ? "Generating…" : "Generate"}
+                                      </Button>
+                                      <Button size="sm" variant="ghost" onClick={() => { setAiPromptStepId(null); setAiInstruction(""); setAiPreview(null); }} className="h-7 text-xs">Cancel</Button>
+                                    </div>
+
+                                    {/* AI Preview */}
+                                    {aiPreview && (
+                                      <div className="mt-2 rounded-lg border-2 border-primary/30 bg-primary/5 p-3 space-y-2 animate-fade-in">
+                                        <p className="text-[10px] font-bold text-primary uppercase tracking-wide">AI Suggestion</p>
+                                        <div className="bg-card border border-border rounded-lg p-3">
+                                          <p className="text-[10px] text-muted-foreground">SUBJECT: <span className="text-foreground font-medium">{aiPreview.title}</span></p>
+                                          <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed mt-2">{aiPreview.message}</p>
+                                        </div>
+                                        <div className="flex gap-2">
+                                          <Button size="sm" onClick={() => applyAiStepSuggestion(camp, idx)} className="gap-1.5 h-7 text-xs bg-profit text-white hover:bg-profit/90">
+                                            <CheckCircle2 className="w-3.5 h-3.5" /> Apply Changes
+                                          </Button>
+                                          <Button size="sm" variant="ghost" onClick={() => setAiPreview(null)} className="h-7 text-xs">Discard</Button>
+                                          <Button size="sm" variant="outline" onClick={() => setAiPreview(null)} className="h-7 text-xs">Try Again</Button>
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             )}
                           </div>
