@@ -14,7 +14,8 @@ import { CURRENCIES, BILLING_CYCLES } from '@/types/budget';
 import { useDisplayName } from '@/hooks/useDisplayName';
 import { useWidgetOrder } from '@/hooks/useWidgetOrder';
 import { WidgetReorderControls, ReorderToggle } from '@/components/WidgetReorderControls';
-import { BUDGET_CHART_COLORS } from '@/lib/chartColors';
+import { BUDGET_CHART_COLORS, getCategoryColor, buildColorMap } from '@/lib/chartColors';
+import CategoryColorPicker from '@/components/budget/CategoryColorPicker';
 
 const formatCurrency = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
@@ -337,7 +338,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
                   <ResponsiveContainer width="100%" height={280}>
                     <PieChart>
                       <Pie data={categorySpending} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={3} dataKey="value">
-                        {categorySpending.map((_, i) => <Cell key={i} fill={BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length]} />)}
+                        {categorySpending.map((d) => <Cell key={d.name} fill={getCategoryColor(d.name)} />)}
                       </Pie>
                       <Tooltip formatter={(value: number) => formatCurrency(value)} />
                     </PieChart>
@@ -393,16 +394,16 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
                     <ResponsiveContainer width="50%" height={220}>
                       <PieChart>
                         <Pie data={allRecurringData} cx="50%" cy="50%" innerRadius={45} outerRadius={80} paddingAngle={3} dataKey="value">
-                          {allRecurringData.map((_, i) => <Cell key={i} fill={BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length]} />)}
+                          {allRecurringData.map((d) => <Cell key={d.name} fill={getCategoryColor(d.name)} />)}
                         </Pie>
                         <Tooltip formatter={(value: number) => formatCurrency(value)} />
                       </PieChart>
                     </ResponsiveContainer>
                     <div className="flex-1 space-y-1.5">
-                      {allRecurringData.map((cat, i) => (
+                      {allRecurringData.map((cat) => (
                         <div key={cat.name} className="flex items-center justify-between text-sm">
                           <div className="flex items-center gap-2">
-                            <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length] }} />
+                            <CategoryColorPicker categoryName={cat.name} currentColor={getCategoryColor(cat.name)} />
                             <span className="text-xs">{cat.name}</span>
                           </div>
                           <span className="text-xs font-mono text-muted-foreground">{formatCurrency(cat.value)}</span>

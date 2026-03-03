@@ -9,7 +9,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
-import { BUDGET_CHART_COLORS } from '@/lib/chartColors';
+import { BUDGET_CHART_COLORS, getCategoryColor, buildColorMap } from '@/lib/chartColors';
+import CategoryColorPicker from '@/components/budget/CategoryColorPicker';
 
 const ADMIN_CURRENCIES = [
   { value: "USD", symbol: "$" }, { value: "AUD", symbol: "A$" }, { value: "EUR", symbol: "€" },
@@ -509,16 +510,16 @@ const DevExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync }) => {
               <ResponsiveContainer width="100%" height={180}>
                 <PieChart>
                   <Pie data={donutData} cx="50%" cy="50%" innerRadius={45} outerRadius={75} dataKey="value" paddingAngle={2} stroke="none">
-                    {donutData.map((_, i) => <Cell key={i} fill={BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length]} />)}
+                    {donutData.map((d) => <Cell key={d.name} fill={getCategoryColor(d.name)} />)}
                   </Pie>
                   <Tooltip formatter={(v: number) => `$${v.toFixed(2)}`}
                     contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, color: "hsl(var(--foreground))", fontSize: 12 }} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="grid grid-cols-2 gap-1 mt-2">
-                {donutData.map((d, i) => (
+                {donutData.map((d) => (
                   <div key={d.name} className="flex items-center gap-2 text-xs">
-                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length] }} />
+                    <CategoryColorPicker categoryName={d.name} currentColor={getCategoryColor(d.name)} onColorChange={() => fetchAll()} />
                     <span className="text-muted-foreground truncate">{d.name}</span>
                     <span className="ml-auto font-mono text-foreground">${d.value.toFixed(2)}</span>
                   </div>

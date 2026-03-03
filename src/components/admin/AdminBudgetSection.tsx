@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils";
 import { format, addDays, addWeeks, addMonths, addQuarters, addYears, differenceInDays, isPast, isToday } from "date-fns";
 import type { SubscriptionTier } from "@/lib/tierConfig";
 import BudgetIncomeAnalytics from "./BudgetIncomeAnalytics";
-import { BUDGET_CHART_COLORS } from '@/lib/chartColors';
+import { BUDGET_CHART_COLORS, getCategoryColor, buildColorMap } from '@/lib/chartColors';
+import CategoryColorPicker from '@/components/budget/CategoryColorPicker';
 import DevExpensesSection from "./DevExpensesSection";
 import MarketingExpensesSection from "./MarketingExpensesSection";
 import { useWidgetOrder } from "@/hooks/useWidgetOrder";
@@ -741,8 +742,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     <PieChart>
                       <Pie data={donutData} cx="50%" cy="50%" innerRadius={55} outerRadius={90}
                         dataKey="value" paddingAngle={2} stroke="none">
-                        {donutData.map((_, i) => (
-                          <Cell key={i} fill={BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length]} />
+                        {donutData.map((d) => (
+                          <Cell key={d.name} fill={getCategoryColor(d.name)} />
                         ))}
                       </Pie>
                       <Tooltip formatter={(v: number) => `$${v.toFixed(2)}/mo`}
@@ -750,9 +751,9 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="grid grid-cols-2 gap-1 mt-2">
-                    {donutData.map((d, i) => (
+                    {donutData.map((d) => (
                       <div key={d.name} className="flex items-center gap-2 text-xs">
-                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length] }} />
+                        <CategoryColorPicker categoryName={d.name} currentColor={getCategoryColor(d.name)} onColorChange={() => fetchAll()} />
                         <span className="text-muted-foreground truncate">{d.name}</span>
                         <span className="ml-auto font-mono text-foreground">${d.value.toFixed(2)}</span>
                       </div>
