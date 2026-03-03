@@ -123,8 +123,21 @@ const DevExpensesSection: React.FC = () => {
   };
 
   const syncToRecurringPayments = async (expenseData: any, expenseId: string) => {
-    if (!expenseData.is_recurring || !user) return;
-    await supabase.from("admin_expenses").insert({
+    if (!user) return;
+    const syncNote = `Auto-synced from Dev Expenses (${expenseId})`;
+    // Check if already synced
+    const { data: existing } = await supabase.from("admin_expenses")
+      .select("id").eq("notes", syncNote).limit(1);
+    
+    if (!expenseData.is_recurring) {
+      // Remove synced entry if no longer recurring
+      if (existing && existing.length > 0) {
+        await supabase.from("admin_expenses").delete().eq("id", existing[0].id);
+      }
+      return;
+    }
+
+    const payload = {
       name: `🏗️ ${expenseData.name}`,
       amount: expenseData.amount,
       currency: expenseData.currency,
@@ -133,14 +146,20 @@ const DevExpensesSection: React.FC = () => {
       frequency: expenseData.frequency,
       next_payment_date: expenseData.expense_date,
       is_recurring: true,
-      notes: `Auto-synced from Dev Expenses (${expenseId})`,
+      notes: syncNote,
       created_by: user.id,
-    });
-    await supabase.from("notifications" as any).insert({
-      user_id: user.id,
-      title: "🏗️ Recurring Dev Expense Added",
-      message: `"${expenseData.name}" has been added to your recurring payments. Due reminders will be sent 7 days before.`,
-    });
+    };
+
+    if (existing && existing.length > 0) {
+      await supabase.from("admin_expenses").update(payload).eq("id", existing[0].id);
+    } else {
+      await supabase.from("admin_expenses").insert(payload);
+      await supabase.from("notifications" as any).insert({
+        user_id: user.id,
+        title: "🏗️ Recurring Dev Expense Added",
+        message: `"${expenseData.name}" has been added to your recurring payments. Due reminders will be sent 7 days before.`,
+      });
+    }
   };
 
   const handleSave = async () => {
@@ -161,6 +180,8 @@ const DevExpensesSection: React.FC = () => {
           if (file === receiptFile) data.receipt_url = path;
         }
         await supabase.from("admin_dev_expenses").update(data).eq("id", editing.id);
+        // Sync recurring on edit too
+        await syncToRecurringPayments({ ...data, expense_date: format(expenseDate, "yyyy-MM-dd") }, editing.id);
         toast.success("Expense updated");
       } else {
         const { data: inserted, error } = await supabase.from("admin_dev_expenses").insert(data).select().single();
