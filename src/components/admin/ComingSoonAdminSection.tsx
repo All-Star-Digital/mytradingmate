@@ -281,7 +281,7 @@ const ComingSoonAdminSection = () => {
                           </div>
                           <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{f.description}</p>
                           <div className="flex items-center gap-2 mt-1 flex-wrap">
-                            {f.release_date && <span className="text-[9px] text-muted-foreground/60 inline-block">📅 {f.release_date}</span>}
+                            {f.release_date && <span className="text-[9px] text-muted-foreground/60 inline-block">📅 Est. release: {f.release_date}</span>}
                             {rule && rule.start_work_date && (
                               <span className="text-[9px] text-blue-400">🔨 Start: {format(new Date(rule.start_work_date), "MMM d")}</span>
                             )}
