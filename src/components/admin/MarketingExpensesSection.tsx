@@ -122,9 +122,21 @@ const MarketingExpensesSection: React.FC = () => {
   };
 
   const syncToRecurringPayments = async (expenseData: any, expenseId: string) => {
-    if (!expenseData.is_recurring || !user) return;
-    // Auto-create in admin_expenses (recurring payments area)
-    await supabase.from("admin_expenses").insert({
+    if (!user) return;
+    const syncNote = `Auto-synced from Marketing Expenses (${expenseId})`;
+    // Check if already synced
+    const { data: existing } = await supabase.from("admin_expenses")
+      .select("id").eq("notes", syncNote).limit(1);
+    
+    if (!expenseData.is_recurring) {
+      // Remove synced entry if no longer recurring
+      if (existing && existing.length > 0) {
+        await supabase.from("admin_expenses").delete().eq("id", existing[0].id);
+      }
+      return;
+    }
+
+    const payload = {
       name: `📣 ${expenseData.name}`,
       amount: expenseData.amount,
       currency: expenseData.currency,
@@ -133,15 +145,20 @@ const MarketingExpensesSection: React.FC = () => {
       frequency: expenseData.frequency,
       next_payment_date: expenseData.expense_date,
       is_recurring: true,
-      notes: `Auto-synced from Marketing Expenses (${expenseId})`,
+      notes: syncNote,
       created_by: user.id,
-    });
-    // Send notification
-    await supabase.from("notifications" as any).insert({
-      user_id: user.id,
-      title: "📣 Recurring Marketing Expense Added",
-      message: `"${expenseData.name}" (${getCurrencySymbol(expenseData.currency)}${expenseData.amount}) has been added to your recurring payments. Due reminders will be sent 7 days before.`,
-    });
+    };
+
+    if (existing && existing.length > 0) {
+      await supabase.from("admin_expenses").update(payload).eq("id", existing[0].id);
+    } else {
+      await supabase.from("admin_expenses").insert(payload);
+      await supabase.from("notifications" as any).insert({
+        user_id: user.id,
+        title: "📣 Recurring Marketing Expense Added",
+        message: `"${expenseData.name}" (${getCurrencySymbol(expenseData.currency)}${expenseData.amount}) has been added to your recurring payments. Due reminders will be sent 7 days before.`,
+      });
+    }
   };
 
   const handleSave = async () => {
@@ -162,6 +179,8 @@ const MarketingExpensesSection: React.FC = () => {
           if (file === receiptFile) data.receipt_url = path;
         }
         await supabase.from("admin_marketing_expenses" as any).update(data).eq("id", editing.id);
+        // Sync recurring on edit too
+        await syncToRecurringPayments({ ...data, expense_date: format(expenseDate, "yyyy-MM-dd") }, (editing as any).id);
         toast.success("Marketing expense updated");
       } else {
         const { data: inserted, error } = await supabase.from("admin_marketing_expenses" as any).insert(data).select().single();
