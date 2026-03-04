@@ -207,15 +207,15 @@ const CampaignLandingPage = () => {
         <div className="absolute top-0 left-0 w-full h-full opacity-5" style={{ backgroundImage: `linear-gradient(${accentColor}22 1px, transparent 1px), linear-gradient(90deg, ${accentColor}22 1px, transparent 1px)`, backgroundSize: '40px 40px' }} />
         <div className="relative max-w-3xl text-center space-y-6 z-10">
           {content.headline && (
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground leading-tight">
+            <h1 style={{ fontFamily: headlineFont, fontSize: headlineSize, fontWeight: headlineBold ? 800 : 400 }} className="text-foreground leading-tight">
               {content.headline}
             </h1>
           )}
           {content.subheadline && (
-            <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">{content.subheadline}</p>
+            <p style={{ fontFamily: bodyFont, fontSize: subheadlineSize, fontWeight: subheadlineBold ? 700 : 400 }} className="text-muted-foreground max-w-2xl mx-auto">{content.subheadline}</p>
           )}
           {content.body && (
-            <p className="text-sm text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{content.body}</p>
+            <p style={{ fontFamily: bodyFont, fontSize: bodySize, fontWeight: bodyBold ? 700 : 400 }} className="text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{content.body}</p>
           )}
           {/* Lead Capture */}
           {!leadCaptured && (
