@@ -133,6 +133,7 @@ const AdminDashboard = () => {
     localStorage.setItem('admin-view-mode', mode);
     if (mode === 'list') setActiveCard(null);
     setFunnelSubView('menu');
+    setContentSubView('menu');
   };
 
   const CARD_MENU_ITEMS = [
