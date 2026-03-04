@@ -83,8 +83,9 @@ const AdminDashboard = () => {
   });
   const [activeCard, setActiveCard] = useState<string | null>(null);
   const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder'>('menu');
+  const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
 
-  const ADMIN_SECTIONS = ['users-table', 'calendar', 'tasks', 'business-goals', 'budget', 'campaigns', 'funnels', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'faqs', 'coming-soon', 'charts', 'section-control'];
+  const ADMIN_SECTIONS = ['users-table', 'calendar', 'tasks', 'business-goals', 'budget', 'campaigns', 'funnels', 'content', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'charts', 'section-control'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
 
   useEffect(() => {
@@ -132,6 +133,7 @@ const AdminDashboard = () => {
     localStorage.setItem('admin-view-mode', mode);
     if (mode === 'list') setActiveCard(null);
     setFunnelSubView('menu');
+    setContentSubView('menu');
   };
 
   const CARD_MENU_ITEMS = [
@@ -145,8 +147,7 @@ const AdminDashboard = () => {
     { key: 'funnels', icon: Globe, label: 'Funnels', desc: 'Landing pages, analytics & conversion tracking', color: 'from-sky-500/20 to-sky-500/5', iconColor: 'text-sky-400' },
     { key: 'referrals', icon: Link2, label: 'Referrals', desc: 'Referral codes, referrers & signups', color: 'from-blue-500/20 to-blue-500/5', iconColor: 'text-blue-400' },
     { key: 'contact-submissions', icon: MessageCircle, label: 'Contact Submissions', desc: 'Bug reports, suggestions & enquiries', color: 'from-violet-500/20 to-violet-500/5', iconColor: 'text-violet-400' },
-    { key: 'faqs', icon: HelpCircle, label: 'FAQs', desc: 'Manage frequently asked questions', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
-    { key: 'coming-soon', icon: Rocket, label: 'Coming Soon', desc: 'Manage upcoming feature announcements', color: 'from-rose-500/20 to-rose-500/5', iconColor: 'text-rose-400' },
+    { key: 'content', icon: BookOpen, label: 'Content', desc: 'FAQs & upcoming feature announcements', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
     { key: 'email-preferences', icon: Mail, label: 'Email Preferences', desc: 'User email notification settings & unsubscribe', color: 'from-orange-500/20 to-orange-500/5', iconColor: 'text-orange-400' },
     { key: 'charts', icon: PieChart, label: 'Analytics Charts', desc: 'Signup trends & user distribution', color: 'from-pink-500/20 to-pink-500/5', iconColor: 'text-pink-400' },
     { key: 'section-control', icon: Settings, label: 'Section Control', desc: 'Feature access & section defaults', color: 'from-amber-500/20 to-amber-500/5', iconColor: 'text-amber-400' },
@@ -215,8 +216,42 @@ const AdminDashboard = () => {
             )}
           </div>
         );
-      case 'contact-submissions':
-        return <ContactSubmissionsSection />;
+      case 'content':
+        return (
+          <div className="animate-fade-in">
+            {contentSubView === 'menu' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+                <button
+                  onClick={() => setContentSubView('faqs')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-teal-500/20 to-teal-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-teal-400">
+                    <HelpCircle className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">FAQs</h3>
+                  <p className="text-xs text-muted-foreground">Manage frequently asked questions</p>
+                </button>
+                <button
+                  onClick={() => setContentSubView('coming-soon')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-rose-500/20 to-rose-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-rose-400">
+                    <Rocket className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">Coming Soon</h3>
+                  <p className="text-xs text-muted-foreground">Manage upcoming feature announcements</p>
+                </button>
+              </div>
+            ) : (
+              <div>
+                <button onClick={() => setContentSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
+                  <ArrowLeft className="w-4 h-4" /> Back to Content
+                </button>
+                {contentSubView === 'faqs' ? <FAQAdminSection /> : <ComingSoonAdminSection />}
+              </div>
+            )}
+          </div>
+        );
       case 'faqs':
         return <FAQAdminSection />;
       case 'coming-soon':
@@ -263,7 +298,7 @@ const AdminDashboard = () => {
       <header className="border-b border-border bg-card px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {activeCard ? (
-            <button onClick={() => { setActiveCard(null); setFunnelSubView('menu'); }} className="text-muted-foreground hover:text-foreground transition-colors">
+            <button onClick={() => { setActiveCard(null); setFunnelSubView('menu'); setContentSubView('menu'); }} className="text-muted-foreground hover:text-foreground transition-colors">
               <ArrowLeft className="w-5 h-5" />
             </button>
           ) : (
