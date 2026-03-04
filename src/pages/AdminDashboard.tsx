@@ -216,8 +216,42 @@ const AdminDashboard = () => {
             )}
           </div>
         );
-      case 'contact-submissions':
-        return <ContactSubmissionsSection />;
+      case 'content':
+        return (
+          <div className="animate-fade-in">
+            {contentSubView === 'menu' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+                <button
+                  onClick={() => setContentSubView('faqs')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-teal-500/20 to-teal-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-teal-400">
+                    <HelpCircle className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">FAQs</h3>
+                  <p className="text-xs text-muted-foreground">Manage frequently asked questions</p>
+                </button>
+                <button
+                  onClick={() => setContentSubView('coming-soon')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-rose-500/20 to-rose-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-rose-400">
+                    <Rocket className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">Coming Soon</h3>
+                  <p className="text-xs text-muted-foreground">Manage upcoming feature announcements</p>
+                </button>
+              </div>
+            ) : (
+              <div>
+                <button onClick={() => setContentSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
+                  <ArrowLeft className="w-4 h-4" /> Back to Content
+                </button>
+                {contentSubView === 'faqs' ? <FAQAdminSection /> : <ComingSoonAdminSection />}
+              </div>
+            )}
+          </div>
+        );
       case 'faqs':
         return <FAQAdminSection />;
       case 'coming-soon':
