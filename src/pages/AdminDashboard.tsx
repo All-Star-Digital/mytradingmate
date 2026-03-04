@@ -252,6 +252,8 @@ const AdminDashboard = () => {
             )}
           </div>
         );
+      case 'contact-submissions':
+        return <ContactSubmissionsSection />;
       case 'faqs':
         return <FAQAdminSection />;
       case 'coming-soon':
