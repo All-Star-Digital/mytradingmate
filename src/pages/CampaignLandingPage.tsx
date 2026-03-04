@@ -68,6 +68,17 @@ const CampaignLandingPage = () => {
   useEffect(() => {
     if (page) {
       initFunnelTracking();
+      // Load Google Fonts for custom typography
+      const pc = page.page_content || {};
+      const fonts = new Set<string>();
+      if (pc.headline_font && pc.headline_font !== "Inter") fonts.add(pc.headline_font);
+      if (pc.body_font && pc.body_font !== "Inter") fonts.add(pc.body_font);
+      if (fonts.size > 0) {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = `https://fonts.googleapis.com/css2?${[...fonts].map(f => `family=${f.replace(/ /g, "+")}:wght@400;700;800`).join("&")}&display=swap`;
+        document.head.appendChild(link);
+      }
     }
   }, [page]);
 
