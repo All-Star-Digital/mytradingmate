@@ -93,6 +93,17 @@ const CampaignLandingPage = () => {
   const template = page.template || "hero-cta";
   const accentColor = content.hero_color || "hsl(217, 91%, 60%)";
 
+  // Typography settings
+  const headlineFont = (content as any).headline_font || "Inter";
+  const bodyFont = (content as any).body_font || "Inter";
+  const sizeMap: Record<string, string> = { "2xl": "1.5rem", "3xl": "1.875rem", "4xl": "2.25rem", "5xl": "3rem", "6xl": "3.75rem", xs: "0.75rem", sm: "0.875rem", base: "1rem", lg: "1.125rem", xl: "1.25rem" };
+  const headlineSize = sizeMap[(content as any).headline_size || "5xl"] || "3rem";
+  const subheadlineSize = sizeMap[(content as any).subheadline_size || "xl"] || "1.25rem";
+  const bodySize = sizeMap[(content as any).body_size || "sm"] || "0.875rem";
+  const headlineBold = (content as any).headline_bold === undefined || (content as any).headline_bold === "true" || (content as any).headline_bold === true;
+  const subheadlineBold = (content as any).subheadline_bold === "true" || (content as any).subheadline_bold === true;
+  const bodyBold = (content as any).body_bold === "true" || (content as any).body_bold === true;
+
   const handleCtaClick = () => {
     trackFunnelEvent("hero_cta_click", { page_slug: slug, template });
   };
