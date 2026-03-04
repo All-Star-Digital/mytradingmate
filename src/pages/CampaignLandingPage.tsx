@@ -128,13 +128,13 @@ const CampaignLandingPage = () => {
         <div className="absolute inset-0 opacity-5" style={{ background: `radial-gradient(ellipse at 50% 30%, ${accentColor}, transparent 60%)` }} />
         <div className="max-w-xl w-full text-center space-y-6 relative z-10">
           {content.headline && (
-            <h1 className="text-3xl md:text-4xl font-bold text-foreground leading-tight">{content.headline}</h1>
+            <h1 style={{ fontFamily: headlineFont, fontSize: headlineSize, fontWeight: headlineBold ? 800 : 400 }} className="text-foreground leading-tight">{content.headline}</h1>
           )}
           {content.subheadline && (
-            <p className="text-lg text-muted-foreground">{content.subheadline}</p>
+            <p style={{ fontFamily: bodyFont, fontSize: subheadlineSize, fontWeight: subheadlineBold ? 700 : 400 }} className="text-muted-foreground">{content.subheadline}</p>
           )}
           {content.body && (
-            <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">{content.body}</p>
+            <p style={{ fontFamily: bodyFont, fontSize: bodySize, fontWeight: bodyBold ? 700 : 400 }} className="text-muted-foreground leading-relaxed whitespace-pre-line">{content.body}</p>
           )}
           {/* Lead Capture */}
           {!leadCaptured && (
