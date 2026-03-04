@@ -58,6 +58,95 @@ export type Database = {
           },
         ]
       }
+      admin_business_goal_categories: {
+        Row: {
+          color: string
+          created_at: string
+          created_by: string
+          icon: string
+          id: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          created_by: string
+          icon?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          created_by?: string
+          icon?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      admin_business_goals: {
+        Row: {
+          category_id: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          description: string
+          id: string
+          locked: boolean
+          priority: string
+          progress: number
+          sort_order: number
+          status: string
+          target_date: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          description?: string
+          id?: string
+          locked?: boolean
+          priority?: string
+          progress?: number
+          sort_order?: number
+          status?: string
+          target_date?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          category_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string
+          id?: string
+          locked?: boolean
+          priority?: string
+          progress?: number
+          sort_order?: number
+          status?: string
+          target_date?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_business_goals_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "admin_business_goal_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_campaign_categories: {
         Row: {
           created_at: string
