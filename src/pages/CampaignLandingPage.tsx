@@ -212,6 +212,7 @@ const CampaignLandingPage = () => {
   // hero-cta and features-grid share the same hero
   return (
     <div className="min-h-screen bg-background">
+      {isTestMode && <div className="fixed top-0 left-0 right-0 z-50 bg-yellow-500 text-black text-center text-xs font-bold py-1">🧪 TEST MODE — Analytics disabled</div>}
       {/* Hero */}
       <section className="relative px-6 py-20 md:py-32 flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 opacity-15" style={{ background: `radial-gradient(ellipse at 50% 20%, ${accentColor}, transparent 60%)` }} />
