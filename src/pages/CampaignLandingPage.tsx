@@ -141,7 +141,8 @@ const CampaignLandingPage = () => {
 
   if (template === "minimal") {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-6">
+      <div className="min-h-screen bg-background flex items-center justify-center px-6 relative">
+        {isTestMode && <div className="fixed top-0 left-0 right-0 z-50 bg-yellow-500 text-black text-center text-xs font-bold py-1">🧪 TEST MODE — Analytics disabled</div>}
         <div className="absolute inset-0 opacity-5" style={{ background: `radial-gradient(ellipse at 50% 30%, ${accentColor}, transparent 60%)` }} />
         <div className="max-w-xl w-full text-center space-y-6 relative z-10">
           {content.headline && (
