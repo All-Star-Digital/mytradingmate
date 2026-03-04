@@ -24,6 +24,26 @@ const CampaignLandingPage = () => {
   const [page, setPage] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [leadName, setLeadName] = useState("");
+  const [leadEmail, setLeadEmail] = useState("");
+  const [leadCaptured, setLeadCaptured] = useState(false);
+
+  const canLaunch = leadName.trim().length > 0 && leadEmail.trim().length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(leadEmail.trim());
+
+  const handleLeadSubmit = () => {
+    if (!canLaunch) return;
+    setLeadCaptured(true);
+    trackFunnelEvent("hero_cta_click", { page_slug: slug, lead_name: leadName.trim(), lead_email: leadEmail.trim() });
+    // Store lead in funnel_events metadata
+    supabase.from("funnel_events" as any).insert({
+      event_type: "newsletter_signup",
+      session_id: sessionStorage.getItem("mtm_session_id") || "",
+      visitor_id: localStorage.getItem("mtm_visitor_id") || "",
+      referrer: document.referrer || "",
+      page_url: window.location.pathname,
+      metadata: { name: leadName.trim(), email: leadEmail.trim(), source: "funnel_landing" },
+    } as any).then(() => {});
+  };
 
   useEffect(() => {
     const fetchPage = async () => {
@@ -103,14 +123,40 @@ const CampaignLandingPage = () => {
           {content.body && (
             <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">{content.body}</p>
           )}
+          {/* Lead Capture */}
+          {!leadCaptured && (
+            <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+              <input
+                type="text"
+                placeholder="Enter First Name"
+                value={leadName}
+                onChange={e => setLeadName(e.target.value)}
+                className="flex-1 h-11 rounded-lg border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+              />
+              <input
+                type="email"
+                placeholder="Enter Best Email"
+                value={leadEmail}
+                onChange={e => setLeadEmail(e.target.value)}
+                className="flex-1 h-11 rounded-lg border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+              />
+            </div>
+          )}
           {content.cta_text && (
             <Link
-              to={buildCtaUrl()}
-              onClick={handleCtaClick}
-              className="inline-block px-8 py-3 rounded-xl text-white font-semibold text-lg transition-transform hover:scale-105"
+              to={leadCaptured ? buildCtaUrl() : "#"}
+              onClick={e => {
+                if (!leadCaptured) {
+                  e.preventDefault();
+                  handleLeadSubmit();
+                } else {
+                  handleCtaClick();
+                }
+              }}
+              className={`inline-block px-8 py-3 rounded-xl text-white font-semibold text-lg transition-transform hover:scale-105 ${!canLaunch && !leadCaptured ? "opacity-50 cursor-not-allowed" : ""}`}
               style={{ backgroundColor: accentColor }}
             >
-              {content.cta_text}
+              {leadCaptured ? content.cta_text : "🚀 Launch"}
             </Link>
           )}
         </div>
@@ -134,15 +180,41 @@ const CampaignLandingPage = () => {
           {content.body && (
             <p className="text-sm text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{content.body}</p>
           )}
+          {/* Lead Capture */}
+          {!leadCaptured && (
+            <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+              <input
+                type="text"
+                placeholder="Enter First Name"
+                value={leadName}
+                onChange={e => setLeadName(e.target.value)}
+                className="flex-1 h-12 rounded-lg border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+              />
+              <input
+                type="email"
+                placeholder="Enter Best Email"
+                value={leadEmail}
+                onChange={e => setLeadEmail(e.target.value)}
+                className="flex-1 h-12 rounded-lg border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+              />
+            </div>
+          )}
           {content.cta_text && (
             <div>
               <Link
-                to={buildCtaUrl()}
-                onClick={handleCtaClick}
-                className="inline-block px-10 py-4 rounded-xl text-white font-bold text-lg shadow-lg transition-all hover:scale-105 hover:shadow-xl"
+                to={leadCaptured ? buildCtaUrl() : "#"}
+                onClick={e => {
+                  if (!leadCaptured) {
+                    e.preventDefault();
+                    handleLeadSubmit();
+                  } else {
+                    handleCtaClick();
+                  }
+                }}
+                className={`inline-block px-10 py-4 rounded-xl text-white font-bold text-lg shadow-lg transition-all hover:scale-105 hover:shadow-xl ${!canLaunch && !leadCaptured ? "opacity-50 cursor-not-allowed" : ""}`}
                 style={{ backgroundColor: accentColor }}
               >
-                {content.cta_text}
+                {leadCaptured ? content.cta_text : "🚀 Launch"}
               </Link>
             </div>
           )}
