@@ -123,19 +123,42 @@ const CampaignLandingPage = () => {
           {content.body && (
             <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">{content.body}</p>
           )}
+          {/* Lead Capture */}
+          {!leadCaptured && (
+            <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+              <input
+                type="text"
+                placeholder="Enter First Name"
+                value={leadName}
+                onChange={e => setLeadName(e.target.value)}
+                className="flex-1 h-11 rounded-lg border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+              />
+              <input
+                type="email"
+                placeholder="Enter Best Email"
+                value={leadEmail}
+                onChange={e => setLeadEmail(e.target.value)}
+                className="flex-1 h-11 rounded-lg border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+              />
+            </div>
+          )}
           {content.cta_text && (
             <Link
-              to={buildCtaUrl()}
-              onClick={handleCtaClick}
-              className="inline-block px-8 py-3 rounded-xl text-white font-semibold text-lg transition-transform hover:scale-105"
+              to={leadCaptured ? buildCtaUrl() : "#"}
+              onClick={e => {
+                if (!leadCaptured) {
+                  e.preventDefault();
+                  handleLeadSubmit();
+                } else {
+                  handleCtaClick();
+                }
+              }}
+              className={`inline-block px-8 py-3 rounded-xl text-white font-semibold text-lg transition-transform hover:scale-105 ${!canLaunch && !leadCaptured ? "opacity-50 cursor-not-allowed" : ""}`}
               style={{ backgroundColor: accentColor }}
             >
-              {content.cta_text}
+              {leadCaptured ? content.cta_text : "🚀 Launch"}
             </Link>
           )}
-        </div>
-      </div>
-    );
   }
 
   // hero-cta and features-grid share the same hero
