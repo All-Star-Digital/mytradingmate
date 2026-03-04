@@ -434,9 +434,9 @@ const SalesPage = () => {
       <section className="py-16 px-4" id="pricing">
         <div className="max-w-6xl mx-auto">
           <h2 className="text-3xl font-bold text-foreground text-center mb-4">
-            Simple, <span className="text-primary">Transparent Pricing</span>
+            Simple & <span className="text-primary">Transparent Pricing</span>
           </h2>
-          <p className="text-center text-muted-foreground mb-10">All prices in USD. Start with a 7-day free trial. Cancel anytime.</p>
+          <p className="text-center text-muted-foreground mb-10">All Prices Are In USD. NO Lock In Contracts & Cancel At Anytime.</p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {tiers.map((t, i) => (
