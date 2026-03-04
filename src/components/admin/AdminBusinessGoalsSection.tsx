@@ -10,8 +10,10 @@ import { Progress } from "@/components/ui/progress";
 import {
   Target, Plus, Trash2, Pencil, Check, X, Lock, Unlock,
   ChevronDown, ChevronUp, Tag, Loader2, Calendar, Flag,
-  CheckCircle2, Circle, Clock, Pause, AlertTriangle
+  CheckCircle2, Circle, Clock, Pause, AlertTriangle,
+  LayoutGrid, Filter, RefreshCw, ArrowUpDown, Eye, EyeOff
 } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface GoalCategory {
   id: string;
@@ -62,6 +64,8 @@ const AdminBusinessGoalsSection = () => {
   const [editingGoalId, setEditingGoalId] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterCategory, setFilterCategory] = useState<string>("all");
+  const [showCompleted, setShowCompleted] = useState(true);
+  const [sortBy, setSortBy] = useState<"date" | "priority">("date");
 
   // New goal form
   const [newTitle, setNewTitle] = useState("");
@@ -189,7 +193,14 @@ const AdminBusinessGoalsSection = () => {
   const filteredGoals = goals.filter(g => {
     if (filterStatus !== "all" && g.status !== filterStatus) return false;
     if (filterCategory !== "all" && (g.category_id || "") !== filterCategory) return false;
+    if (!showCompleted && g.status === "completed") return false;
     return true;
+  }).sort((a, b) => {
+    if (sortBy === "priority") {
+      const order = { critical: 0, high: 1, medium: 2, low: 3 };
+      return (order[a.priority as keyof typeof order] ?? 2) - (order[b.priority as keyof typeof order] ?? 2);
+    }
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
   });
 
   const statusCounts = STATUSES.reduce((acc, s) => {
@@ -207,15 +218,103 @@ const AdminBusinessGoalsSection = () => {
           <Target className="w-5 h-5 text-primary" /> Business Goals
           <span className="text-xs font-normal text-muted-foreground ml-1">({goals.length})</span>
         </h2>
-        <div className="flex gap-2">
-          <button onClick={() => setShowCategories(!showCategories)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-muted text-muted-foreground hover:text-foreground border border-border transition-colors">
-            <Tag className="w-3.5 h-3.5" /> Categories
-          </button>
-          <button onClick={() => setShowAddGoal(!showAddGoal)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
-            <Plus className="w-3.5 h-3.5" /> Add Goal
-          </button>
-        </div>
       </div>
+
+      {/* Icon Menu Toolbar */}
+      <TooltipProvider delayDuration={200}>
+        <div className="flex items-center gap-1 flex-wrap">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={() => setShowAddGoal(!showAddGoal)}
+                className={cn(
+                  "flex items-center justify-center w-9 h-9 rounded-lg border transition-all",
+                  showAddGoal ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
+                )}
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom"><p className="text-xs">Add Goal</p></TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={() => setShowCategories(!showCategories)}
+                className={cn(
+                  "flex items-center justify-center w-9 h-9 rounded-lg border transition-all",
+                  showCategories ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
+                )}
+              >
+                <Tag className="w-4 h-4" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom"><p className="text-xs">Categories</p></TooltipContent>
+          </Tooltip>
+
+          <div className="w-px h-6 bg-border mx-1" />
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={() => setSortBy(sortBy === "date" ? "priority" : "date")}
+                className={cn(
+                  "flex items-center justify-center w-9 h-9 rounded-lg border transition-all",
+                  "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
+                )}
+              >
+                <ArrowUpDown className="w-4 h-4" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom"><p className="text-xs">Sort: {sortBy === "date" ? "Date" : "Priority"}</p></TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={() => setFilterStatus("all")}
+                className={cn(
+                  "flex items-center justify-center w-9 h-9 rounded-lg border transition-all",
+                  filterStatus !== "all" ? "bg-primary/10 text-primary border-primary/30" : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
+                )}
+              >
+                <Filter className="w-4 h-4" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom"><p className="text-xs">{filterStatus !== "all" ? "Clear Filter" : "No Filter"}</p></TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={() => setShowCompleted(!showCompleted)}
+                className={cn(
+                  "flex items-center justify-center w-9 h-9 rounded-lg border transition-all",
+                  !showCompleted ? "bg-primary/10 text-primary border-primary/30" : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
+                )}
+              >
+                {showCompleted ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom"><p className="text-xs">{showCompleted ? "Hide Completed" : "Show Completed"}</p></TooltipContent>
+          </Tooltip>
+
+          <div className="w-px h-6 bg-border mx-1" />
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={() => fetchAll()}
+                className="flex items-center justify-center w-9 h-9 rounded-lg border bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/40 transition-all"
+              >
+                <RefreshCw className="w-4 h-4" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom"><p className="text-xs">Refresh</p></TooltipContent>
+          </Tooltip>
+        </div>
+      </TooltipProvider>
 
       {/* Status summary cards */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
