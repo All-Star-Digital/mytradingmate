@@ -192,10 +192,13 @@ const CampaignLandingPage = () => {
     <div className="min-h-screen bg-background">
       {/* Hero */}
       <section className="relative px-6 py-20 md:py-32 flex items-center justify-center overflow-hidden">
-        <div className="absolute inset-0 opacity-10" style={{ background: `radial-gradient(ellipse at center, ${accentColor}, transparent 70%)` }} />
+        <div className="absolute inset-0 opacity-15" style={{ background: `radial-gradient(ellipse at 50% 20%, ${accentColor}, transparent 60%)` }} />
+        <div className="absolute top-0 left-0 w-full h-full opacity-5" style={{ backgroundImage: `linear-gradient(${accentColor}22 1px, transparent 1px), linear-gradient(90deg, ${accentColor}22 1px, transparent 1px)`, backgroundSize: '40px 40px' }} />
         <div className="relative max-w-3xl text-center space-y-6 z-10">
           {content.headline && (
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground leading-tight">{content.headline}</h1>
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground leading-tight">
+              {content.headline}
+            </h1>
           )}
           {content.subheadline && (
             <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">{content.subheadline}</p>
@@ -205,21 +208,36 @@ const CampaignLandingPage = () => {
           )}
           {/* Lead Capture */}
           {!leadCaptured && (
-            <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
-              <input
-                type="text"
-                placeholder="Enter First Name"
-                value={leadName}
-                onChange={e => setLeadName(e.target.value)}
-                className="flex-1 h-12 rounded-lg border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-              />
-              <input
-                type="email"
-                placeholder="Enter Best Email"
-                value={leadEmail}
-                onChange={e => setLeadEmail(e.target.value)}
-                className="flex-1 h-12 rounded-lg border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-              />
+            <div className="bg-card/70 backdrop-blur-sm border rounded-2xl p-6 md:p-8 space-y-5 max-w-md mx-auto shadow-2xl" style={{ borderColor: `${accentColor}40`, boxShadow: `0 20px 60px -15px ${accentColor}25` }}>
+              <div className="flex items-center justify-center gap-2 font-bold text-base" style={{ color: accentColor }}>
+                <Sparkles className="w-5 h-5" />
+                Get Instant Access
+              </div>
+              <div className="space-y-3">
+                <div className="relative group">
+                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
+                  <input
+                    type="text"
+                    placeholder="Enter First Name"
+                    value={leadName}
+                    onChange={e => setLeadName(e.target.value)}
+                    className="w-full h-12 rounded-xl border border-border bg-background pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent transition-all"
+                    style={{ "--tw-ring-color": `${accentColor}66` } as any}
+                  />
+                </div>
+                <div className="relative group">
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
+                  <input
+                    type="email"
+                    placeholder="Enter Best Email"
+                    value={leadEmail}
+                    onChange={e => setLeadEmail(e.target.value)}
+                    className="w-full h-12 rounded-xl border border-border bg-background pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent transition-all"
+                    style={{ "--tw-ring-color": `${accentColor}66` } as any}
+                  />
+                </div>
+              </div>
+              <p className="text-[10px] text-muted-foreground">🔒 Your info is safe. No spam, ever.</p>
             </div>
           )}
           {content.cta_text && (
@@ -234,23 +252,30 @@ const CampaignLandingPage = () => {
                     handleCtaClick();
                   }
                 }}
-                className={`inline-block px-10 py-4 rounded-xl text-white font-bold text-lg shadow-lg transition-all hover:scale-105 hover:shadow-xl ${!canLaunch && !leadCaptured ? "opacity-50 cursor-not-allowed" : ""}`}
-                style={{ backgroundColor: accentColor }}
+                className={cn(
+                  "inline-flex items-center gap-2 px-10 py-4 rounded-xl text-white font-bold text-lg shadow-lg transition-all hover:scale-105 hover:shadow-xl",
+                  !canLaunch && !leadCaptured ? "opacity-50 cursor-not-allowed" : "animate-pulse-subtle"
+                )}
+                style={{
+                  backgroundColor: accentColor,
+                  boxShadow: canLaunch || leadCaptured ? `0 10px 40px -8px ${accentColor}90` : undefined,
+                }}
               >
-                {leadCaptured ? content.cta_text : "🚀 Launch"}
+                <Rocket className="w-5 h-5" />
+                {leadCaptured ? content.cta_text : "Launch"}
               </Link>
             </div>
           )}
         </div>
       </section>
 
-      {/* Features grid (for features-grid and hero-cta with features) */}
+      {/* Features grid */}
       {content.features && content.features.length > 0 && (
         <section className="px-6 py-16 max-w-5xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {content.features.map((feat, i) => (
-              <div key={i} className="bg-card border border-border rounded-xl p-6 hover:border-primary/30 transition-colors">
-                <span className="text-2xl mb-3 block">{feat.icon}</span>
+              <div key={i} className="bg-card border border-border rounded-xl p-6 hover:shadow-lg transition-all hover:-translate-y-1 group" style={{ borderColor: `${accentColor}20` }}>
+                <span className="text-3xl mb-3 block group-hover:scale-110 transition-transform">{feat.icon}</span>
                 <h3 className="font-bold text-foreground mb-2">{feat.title}</h3>
                 <p className="text-sm text-muted-foreground">{feat.desc}</p>
               </div>
