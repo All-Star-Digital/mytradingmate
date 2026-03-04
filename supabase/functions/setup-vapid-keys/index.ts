@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
 
     if (!secretRes.ok) {
       // Log privately server-side only — never expose private key to client
-      console.error("Failed to auto-store VAPID_PRIVATE_KEY via Management API. Private key (server log only):", privateKeyBase64);
+      console.error("Failed to auto-store VAPID_PRIVATE_KEY via Management API. Manual setup required: add the generated private key as a project secret named VAPID_PRIVATE_KEY.");
       return new Response(
         JSON.stringify({
           publicKey: publicKeyBase64,
