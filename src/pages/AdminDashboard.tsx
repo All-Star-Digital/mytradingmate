@@ -25,6 +25,7 @@ import TierMigrationChart from "@/components/admin/TierMigrationChart";
 import CampaignsRetentionSection from "@/components/admin/CampaignsRetentionSection";
 import FunnelAnalytics from "@/components/admin/FunnelAnalytics";
 import FunnelBuilderSection from "@/components/admin/FunnelBuilderSection";
+import AdminBusinessGoalsSection from "@/components/admin/AdminBusinessGoalsSection";
 
 interface UserRow {
   id: string;
@@ -82,7 +83,7 @@ const AdminDashboard = () => {
   });
   const [activeCard, setActiveCard] = useState<string | null>(null);
 
-  const ADMIN_SECTIONS = ['stats', 'calendar', 'tasks', 'budget', 'campaigns', 'funnel', 'funnel-builder', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'faqs', 'coming-soon', 'charts', 'section-control', 'users-table'];
+  const ADMIN_SECTIONS = ['stats', 'calendar', 'tasks', 'business-goals', 'budget', 'campaigns', 'funnel', 'funnel-builder', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'faqs', 'coming-soon', 'charts', 'section-control', 'users-table'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
 
   useEffect(() => {
@@ -136,6 +137,7 @@ const AdminDashboard = () => {
     { key: 'calendar', icon: CalendarDays, label: 'Calendar', desc: 'Bills, deadlines, SLA tracking & schedules', color: 'from-indigo-500/20 to-indigo-500/5', iconColor: 'text-indigo-400' },
     { key: 'budget', icon: Receipt, label: 'Budget', desc: 'Expenses, income, PayPal balance & payments', color: 'from-green-500/20 to-green-500/5', iconColor: 'text-green-400' },
     { key: 'tasks', icon: ClipboardList, label: 'Tasks', desc: 'Task management, AI flows & automations', color: 'from-fuchsia-500/20 to-fuchsia-500/5', iconColor: 'text-fuchsia-400' },
+    { key: 'business-goals', icon: Target, label: 'Business Goals', desc: 'Track business objectives, milestones & KPIs', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
     { key: 'revenue', icon: DollarSign, label: 'Revenue & Tiers', desc: 'Subscription revenue & tier management', color: 'from-emerald-500/20 to-emerald-500/5', iconColor: 'text-emerald-400' },
     { key: 'campaigns', icon: Megaphone, label: 'Campaigns & Retention', desc: 'Email flows, drip sequences & retention', color: 'from-lime-500/20 to-lime-500/5', iconColor: 'text-lime-400' },
     { key: 'funnel', icon: TrendingDown, label: 'Funnel Analytics', desc: 'Page views, signups, conversions & campaigns', color: 'from-sky-500/20 to-sky-500/5', iconColor: 'text-sky-400' },
@@ -168,6 +170,8 @@ const AdminDashboard = () => {
         return <AdminCalendarSection />;
       case 'tasks':
         return <AdminTasksSection />;
+      case 'business-goals':
+        return <AdminBusinessGoalsSection />;
       case 'budget':
         return loading ? null : <AdminBudgetSection users={users} />;
       case 'revenue':
