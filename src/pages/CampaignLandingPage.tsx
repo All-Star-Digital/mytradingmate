@@ -73,7 +73,7 @@ const CampaignLandingPage = () => {
 
   useEffect(() => {
     if (page) {
-      initFunnelTracking();
+      if (!isTestMode) initFunnelTracking();
       // Load Google Fonts for custom typography
       const pc = page.page_content || {};
       const fonts = new Set<string>();
