@@ -333,7 +333,19 @@ const AdminDashboard = () => {
 
   function renderUsersTable() {
     return (
-      <div className="bg-card border border-border rounded-xl overflow-hidden">
+      <div className="space-y-4">
+        {/* Overview Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {statCards.map((s) => (
+            <div key={s.label} className="bg-card border border-border rounded-xl p-4">
+              <div className="flex items-center justify-between mb-2"><s.icon className={cn("w-5 h-5", s.color)} /></div>
+              <p className="text-2xl font-bold text-foreground">{loading ? "—" : s.value.toLocaleString()}</p>
+              <p className="text-xs text-muted-foreground">{s.label}</p>
+            </div>
+          ))}
+        </div>
+        {/* Users Table */}
+        <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="p-4 border-b border-border flex items-center justify-between">
           <h2 className="font-semibold text-foreground">All Users</h2>
           <div className="relative">
