@@ -82,8 +82,9 @@ const AdminDashboard = () => {
     return (localStorage.getItem('admin-view-mode') as 'list' | 'cards') || 'list';
   });
   const [activeCard, setActiveCard] = useState<string | null>(null);
+  const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder'>('menu');
 
-  const ADMIN_SECTIONS = ['users-table', 'calendar', 'tasks', 'business-goals', 'budget', 'campaigns', 'funnel', 'funnel-builder', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'faqs', 'coming-soon', 'charts', 'section-control'];
+  const ADMIN_SECTIONS = ['users-table', 'calendar', 'tasks', 'business-goals', 'budget', 'campaigns', 'funnels', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'faqs', 'coming-soon', 'charts', 'section-control'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
 
   useEffect(() => {
@@ -130,6 +131,7 @@ const AdminDashboard = () => {
     setViewMode(mode);
     localStorage.setItem('admin-view-mode', mode);
     if (mode === 'list') setActiveCard(null);
+    setFunnelSubView('menu');
   };
 
   const CARD_MENU_ITEMS = [
@@ -140,8 +142,7 @@ const AdminDashboard = () => {
     { key: 'business-goals', icon: Target, label: 'Business Goals', desc: 'Track business objectives, milestones & KPIs', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
     { key: 'revenue', icon: DollarSign, label: 'Revenue & Tiers', desc: 'Subscription revenue & tier management', color: 'from-emerald-500/20 to-emerald-500/5', iconColor: 'text-emerald-400' },
     { key: 'campaigns', icon: Megaphone, label: 'Campaigns & Retention', desc: 'Email flows, drip sequences & retention', color: 'from-lime-500/20 to-lime-500/5', iconColor: 'text-lime-400' },
-    { key: 'funnel', icon: TrendingDown, label: 'Funnel Analytics', desc: 'Page views, signups, conversions & campaigns', color: 'from-sky-500/20 to-sky-500/5', iconColor: 'text-sky-400' },
-    { key: 'funnel-builder', icon: Globe, label: 'Funnel Builder', desc: 'Create campaign landing pages & funnels', color: 'from-purple-500/20 to-purple-500/5', iconColor: 'text-purple-400' },
+    { key: 'funnels', icon: Globe, label: 'Funnels', desc: 'Landing pages, analytics & conversion tracking', color: 'from-sky-500/20 to-sky-500/5', iconColor: 'text-sky-400' },
     { key: 'referrals', icon: Link2, label: 'Referrals', desc: 'Referral codes, referrers & signups', color: 'from-blue-500/20 to-blue-500/5', iconColor: 'text-blue-400' },
     { key: 'contact-submissions', icon: MessageCircle, label: 'Contact Submissions', desc: 'Bug reports, suggestions & enquiries', color: 'from-violet-500/20 to-violet-500/5', iconColor: 'text-violet-400' },
     { key: 'faqs', icon: HelpCircle, label: 'FAQs', desc: 'Manage frequently asked questions', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
@@ -178,10 +179,42 @@ const AdminDashboard = () => {
         return loading ? null : <ReferralSection />;
       case 'campaigns':
         return <CampaignsRetentionSection />;
-      case 'funnel':
-        return <FunnelAnalytics />;
-      case 'funnel-builder':
-        return <FunnelBuilderSection />;
+      case 'funnels':
+        return (
+          <div className="animate-fade-in">
+            {funnelSubView === 'menu' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+                <button
+                  onClick={() => setFunnelSubView('builder')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-purple-500/20 to-purple-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-purple-400">
+                    <Globe className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">Funnel Builder</h3>
+                  <p className="text-xs text-muted-foreground">Create campaign landing pages & funnels</p>
+                </button>
+                <button
+                  onClick={() => setFunnelSubView('analytics')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-sky-500/20 to-sky-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-sky-400">
+                    <TrendingDown className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">Funnel Analytics</h3>
+                  <p className="text-xs text-muted-foreground">Page views, signups, conversions & campaigns</p>
+                </button>
+              </div>
+            ) : (
+              <div>
+                <button onClick={() => setFunnelSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
+                  <ArrowLeft className="w-4 h-4" /> Back to Funnels
+                </button>
+                {funnelSubView === 'analytics' ? <FunnelAnalytics /> : <FunnelBuilderSection />}
+              </div>
+            )}
+          </div>
+        );
       case 'contact-submissions':
         return <ContactSubmissionsSection />;
       case 'faqs':
@@ -230,7 +263,7 @@ const AdminDashboard = () => {
       <header className="border-b border-border bg-card px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {activeCard ? (
-            <button onClick={() => setActiveCard(null)} className="text-muted-foreground hover:text-foreground transition-colors">
+            <button onClick={() => { setActiveCard(null); setFunnelSubView('menu'); }} className="text-muted-foreground hover:text-foreground transition-colors">
               <ArrowLeft className="w-5 h-5" />
             </button>
           ) : (
