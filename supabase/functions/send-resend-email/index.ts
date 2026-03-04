@@ -45,18 +45,10 @@ Deno.serve(async (req) => {
     const isServiceRole = token === serviceRoleKey;
 
     if (!isServiceRole) {
-      const supabase = createClient(
-        Deno.env.get("SUPABASE_URL")!,
-        Deno.env.get("SUPABASE_ANON_KEY")!,
-        { global: { headers: { Authorization: authHeader! } } }
-      );
-      const { data, error } = await supabase.auth.getUser(token);
-      if (error || !data?.user) {
-        return new Response(JSON.stringify({ error: "Unauthorized" }), {
-          status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
