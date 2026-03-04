@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket } from "lucide-react";
+import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket, FlaskConical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import FunnelPageEditor from "./FunnelPageEditor";
@@ -234,6 +234,9 @@ const FunnelBuilderSection = () => {
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5">
+                          <a href={`/go/${page.slug}?test`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Test mode (no analytics)" className="p-1.5 text-yellow-500 hover:text-yellow-400 transition-colors">
+                            <FlaskConical className="w-3.5 h-3.5" />
+                          </a>
                           <a href={`/go/${page.slug}`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Preview page" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
                             <Eye className="w-3.5 h-3.5" />
                           </a>
