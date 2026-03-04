@@ -83,7 +83,7 @@ const AdminDashboard = () => {
   });
   const [activeCard, setActiveCard] = useState<string | null>(null);
 
-  const ADMIN_SECTIONS = ['stats', 'calendar', 'tasks', 'business-goals', 'budget', 'campaigns', 'funnel', 'funnel-builder', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'faqs', 'coming-soon', 'charts', 'section-control', 'users-table'];
+  const ADMIN_SECTIONS = ['users-table', 'calendar', 'tasks', 'business-goals', 'budget', 'campaigns', 'funnel', 'funnel-builder', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'faqs', 'coming-soon', 'charts', 'section-control'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
 
   useEffect(() => {
