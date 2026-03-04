@@ -180,15 +180,41 @@ const CampaignLandingPage = () => {
           {content.body && (
             <p className="text-sm text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{content.body}</p>
           )}
+          {/* Lead Capture */}
+          {!leadCaptured && (
+            <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+              <input
+                type="text"
+                placeholder="Enter First Name"
+                value={leadName}
+                onChange={e => setLeadName(e.target.value)}
+                className="flex-1 h-12 rounded-lg border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+              />
+              <input
+                type="email"
+                placeholder="Enter Best Email"
+                value={leadEmail}
+                onChange={e => setLeadEmail(e.target.value)}
+                className="flex-1 h-12 rounded-lg border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+              />
+            </div>
+          )}
           {content.cta_text && (
             <div>
               <Link
-                to={buildCtaUrl()}
-                onClick={handleCtaClick}
-                className="inline-block px-10 py-4 rounded-xl text-white font-bold text-lg shadow-lg transition-all hover:scale-105 hover:shadow-xl"
+                to={leadCaptured ? buildCtaUrl() : "#"}
+                onClick={e => {
+                  if (!leadCaptured) {
+                    e.preventDefault();
+                    handleLeadSubmit();
+                  } else {
+                    handleCtaClick();
+                  }
+                }}
+                className={`inline-block px-10 py-4 rounded-xl text-white font-bold text-lg shadow-lg transition-all hover:scale-105 hover:shadow-xl ${!canLaunch && !leadCaptured ? "opacity-50 cursor-not-allowed" : ""}`}
                 style={{ backgroundColor: accentColor }}
               >
-                {content.cta_text}
+                {leadCaptured ? content.cta_text : "🚀 Launch"}
               </Link>
             </div>
           )}
