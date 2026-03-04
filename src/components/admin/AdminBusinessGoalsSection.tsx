@@ -27,6 +27,7 @@ interface BusinessGoal {
   id: string;
   title: string;
   description: string;
+  icon: string;
   category_id: string | null;
   status: string;
   priority: string;
@@ -38,6 +39,12 @@ interface BusinessGoal {
   created_at: string;
   updated_at: string;
 }
+
+const GOAL_EMOJIS = [
+  "🎯", "🚀", "💰", "📈", "🏆", "⭐", "💎", "🔥", "✅", "📊",
+  "🧠", "💡", "🛠️", "📦", "🌍", "👥", "📣", "🎨", "🔒", "⏰",
+  "📱", "💻", "🤝", "📋", "🏗️", "🎉", "🧩", "📌", "🪄", "🌟",
+];
 
 const STATUSES = [
   { value: "not_started", label: "Not Started", icon: Circle, color: "text-muted-foreground" },
@@ -70,6 +77,7 @@ const AdminBusinessGoalsSection = () => {
   // New goal form
   const [newTitle, setNewTitle] = useState("");
   const [newDesc, setNewDesc] = useState("");
+  const [newIcon, setNewIcon] = useState("🎯");
   const [newCategoryId, setNewCategoryId] = useState<string>("");
   const [newPriority, setNewPriority] = useState("medium");
   const [newTargetDate, setNewTargetDate] = useState("");
@@ -77,6 +85,7 @@ const AdminBusinessGoalsSection = () => {
   // Edit goal form
   const [editTitle, setEditTitle] = useState("");
   const [editDesc, setEditDesc] = useState("");
+  const [editIcon, setEditIcon] = useState("🎯");
   const [editCategoryId, setEditCategoryId] = useState<string>("");
   const [editPriority, setEditPriority] = useState("medium");
   const [editStatus, setEditStatus] = useState("not_started");
@@ -110,13 +119,14 @@ const AdminBusinessGoalsSection = () => {
       created_by: user.id,
       title: newTitle.trim(),
       description: newDesc.trim(),
+      icon: newIcon,
       category_id: newCategoryId || null,
       priority: newPriority,
       target_date: newTargetDate || null,
     } as any);
     if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
     toast({ title: "Goal added" });
-    setNewTitle(""); setNewDesc(""); setNewCategoryId(""); setNewPriority("medium"); setNewTargetDate("");
+    setNewTitle(""); setNewDesc(""); setNewIcon("🎯"); setNewCategoryId(""); setNewPriority("medium"); setNewTargetDate("");
     setShowAddGoal(false);
     fetchAll();
   };
@@ -125,6 +135,7 @@ const AdminBusinessGoalsSection = () => {
     setEditingGoalId(g.id);
     setEditTitle(g.title);
     setEditDesc(g.description);
+    setEditIcon(g.icon || "🎯");
     setEditCategoryId(g.category_id || "");
     setEditPriority(g.priority);
     setEditStatus(g.status);
@@ -137,6 +148,7 @@ const AdminBusinessGoalsSection = () => {
     const { error } = await supabase.from("admin_business_goals").update({
       title: editTitle.trim(),
       description: editDesc.trim(),
+      icon: editIcon,
       category_id: editCategoryId || null,
       priority: editPriority,
       status: editStatus,
@@ -398,10 +410,31 @@ const AdminBusinessGoalsSection = () => {
       {showAddGoal && (
         <div className="bg-card border border-border rounded-xl p-4 space-y-3">
           <h3 className="text-sm font-semibold text-foreground">New Business Goal</h3>
+          <div>
+            <Label className="text-xs text-muted-foreground">Icon</Label>
+            <div className="flex flex-wrap gap-1 mt-1 p-2 bg-muted/30 rounded-lg border border-border max-h-24 overflow-y-auto">
+              {GOAL_EMOJIS.map(e => (
+                <button
+                  key={e}
+                  type="button"
+                  onClick={() => setNewIcon(e)}
+                  className={cn(
+                    "w-8 h-8 rounded-md text-base flex items-center justify-center transition-all",
+                    newIcon === e ? "bg-primary/20 ring-2 ring-primary scale-110" : "hover:bg-muted"
+                  )}
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
               <Label className="text-xs text-muted-foreground">Title</Label>
-              <Input value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="e.g. Launch premium tier" className="h-8 text-xs mt-1" />
+              <div className="flex gap-2 mt-1">
+                <span className="flex items-center justify-center w-8 h-8 rounded-md bg-muted text-base shrink-0">{newIcon}</span>
+                <Input value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="e.g. Launch premium tier" className="h-8 text-xs" />
+              </div>
             </div>
             <div className="sm:col-span-2">
               <Label className="text-xs text-muted-foreground">Description</Label>
@@ -451,10 +484,31 @@ const AdminBusinessGoalsSection = () => {
             if (isEditing) {
               return (
                 <div key={g.id} className="bg-card border-2 border-primary/30 rounded-xl p-4 space-y-3">
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Icon</Label>
+                    <div className="flex flex-wrap gap-1 mt-1 p-2 bg-muted/30 rounded-lg border border-border max-h-24 overflow-y-auto">
+                      {GOAL_EMOJIS.map(e => (
+                        <button
+                          key={e}
+                          type="button"
+                          onClick={() => setEditIcon(e)}
+                          className={cn(
+                            "w-8 h-8 rounded-md text-base flex items-center justify-center transition-all",
+                            editIcon === e ? "bg-primary/20 ring-2 ring-primary scale-110" : "hover:bg-muted"
+                          )}
+                        >
+                          {e}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="sm:col-span-2">
                       <Label className="text-xs text-muted-foreground">Title</Label>
-                      <Input value={editTitle} onChange={e => setEditTitle(e.target.value)} className="h-8 text-xs mt-1" />
+                      <div className="flex gap-2 mt-1">
+                        <span className="flex items-center justify-center w-8 h-8 rounded-md bg-muted text-base shrink-0">{editIcon}</span>
+                        <Input value={editTitle} onChange={e => setEditTitle(e.target.value)} className="h-8 text-xs" />
+                      </div>
                     </div>
                     <div className="sm:col-span-2">
                       <Label className="text-xs text-muted-foreground">Description</Label>
@@ -518,6 +572,7 @@ const AdminBusinessGoalsSection = () => {
                   </button>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-base">{g.icon || "🎯"}</span>
                       <h4 className={cn("font-semibold text-sm text-foreground", g.status === "completed" && "line-through")}>{g.title}</h4>
                       <span className={cn("text-[10px] px-1.5 py-0.5 rounded font-medium", priorityInfo.color)}>{priorityInfo.label}</span>
                       {cat && <span className="text-[10px] text-muted-foreground">{cat.icon} {cat.name}</span>}
