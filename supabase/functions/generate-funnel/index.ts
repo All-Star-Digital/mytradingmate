@@ -5,6 +5,28 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+async function fetchUrlContent(url: string): Promise<string> {
+  try {
+    const res = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; FunnelBot/1.0)" },
+      redirect: "follow",
+    });
+    if (!res.ok) return `[Could not fetch ${url}: ${res.status}]`;
+    const html = await res.text();
+    // Strip scripts/styles, extract text content
+    const stripped = html
+      .replace(/<script[\s\S]*?<\/script>/gi, "")
+      .replace(/<style[\s\S]*?<\/style>/gi, "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    // Limit to ~4000 chars to avoid token overflow
+    return stripped.slice(0, 4000);
+  } catch (e) {
+    return `[Error fetching ${url}: ${e instanceof Error ? e.message : "unknown"}]`;
+  }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -27,9 +49,25 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const { instructions, tone } = await req.json();
+    const { instructions, tone, referenceUrls } = await req.json();
     if (!instructions || typeof instructions !== "string" || instructions.length > 2000) {
       return new Response(JSON.stringify({ error: "Invalid instructions" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    // Validate and fetch reference URLs (max 3)
+    let referenceContent = "";
+    if (Array.isArray(referenceUrls) && referenceUrls.length > 0) {
+      const validUrls = referenceUrls
+        .filter((u: unknown) => typeof u === "string" && u.startsWith("http"))
+        .slice(0, 3);
+      
+      if (validUrls.length > 0) {
+        const contents = await Promise.all(validUrls.map(async (url: string) => {
+          const content = await fetchUrlContent(url);
+          return `\n--- Reference from ${url} ---\n${content}\n---`;
+        }));
+        referenceContent = "\n\nThe user provided reference web pages. Use their content, structure, and messaging as inspiration:\n" + contents.join("\n");
+      }
     }
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -45,7 +83,10 @@ Guidelines:
 - Include 3-6 feature cards if the template is "features-grid" or "hero-cta"
 - Match the tone: ${tone || "professional"}
 - CTA should drive action
-- UTM params should match the campaign theme`;
+- UTM params should match the campaign theme
+- If reference pages are provided, draw inspiration from their content, headlines, features, and structure`;
+
+    const userMessage = instructions + referenceContent;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -57,7 +98,7 @@ Guidelines:
         model: "google/gemini-3-flash-preview",
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user", content: instructions },
+          { role: "user", content: userMessage },
         ],
         tools: [
           {
