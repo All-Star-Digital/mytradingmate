@@ -261,30 +261,23 @@ const CampaignLandingPage = () => {
               <p className="text-[10px] text-muted-foreground">🔒 Your info is safe. No spam, ever.</p>
             </div>
           )}
-          {content.cta_text && (
+          {content.cta_text && !leadCaptured && (
             <div>
-              <Link
-                to={leadCaptured ? buildCtaUrl() : "#"}
-                onClick={e => {
-                  if (!leadCaptured) {
-                    e.preventDefault();
-                    handleLeadSubmit();
-                  } else {
-                    handleCtaClick();
-                  }
-                }}
+              <button
+                onClick={handleLeadSubmit}
+                disabled={!canLaunch}
                 className={cn(
                   "inline-flex items-center gap-2 px-10 py-4 rounded-xl text-white font-bold text-lg shadow-lg transition-all hover:scale-105 hover:shadow-xl",
-                  !canLaunch && !leadCaptured ? "opacity-50 cursor-not-allowed" : "animate-pulse-subtle"
+                  !canLaunch ? "opacity-50 cursor-not-allowed" : "animate-pulse-subtle"
                 )}
                 style={{
                   backgroundColor: accentColor,
-                  boxShadow: canLaunch || leadCaptured ? `0 10px 40px -8px ${accentColor}90` : undefined,
+                  boxShadow: canLaunch ? `0 10px 40px -8px ${accentColor}90` : undefined,
                 }}
               >
-                <Rocket className="w-5 h-5" />
-                {leadCaptured ? content.cta_text : "Launch"}
-              </Link>
+                <span className="inline-flex text-2xl" style={{ filter: "drop-shadow(0 0 6px rgba(255,200,0,0.8))" }}>🚀</span>
+                Launch
+              </button>
             </div>
           )}
         </div>
