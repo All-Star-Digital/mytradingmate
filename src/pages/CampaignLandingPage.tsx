@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { initFunnelTracking, trackFunnelEvent } from "@/lib/funnelTracking";
-import { Loader2 } from "lucide-react";
+import { Loader2, Rocket, User, Mail, Sparkles } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface PageContent {
   headline: string;
