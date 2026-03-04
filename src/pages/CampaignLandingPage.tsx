@@ -68,6 +68,17 @@ const CampaignLandingPage = () => {
   useEffect(() => {
     if (page) {
       initFunnelTracking();
+      // Load Google Fonts for custom typography
+      const pc = page.page_content || {};
+      const fonts = new Set<string>();
+      if (pc.headline_font && pc.headline_font !== "Inter") fonts.add(pc.headline_font);
+      if (pc.body_font && pc.body_font !== "Inter") fonts.add(pc.body_font);
+      if (fonts.size > 0) {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = `https://fonts.googleapis.com/css2?${[...fonts].map(f => `family=${f.replace(/ /g, "+")}:wght@400;700;800`).join("&")}&display=swap`;
+        document.head.appendChild(link);
+      }
     }
   }, [page]);
 
@@ -93,6 +104,17 @@ const CampaignLandingPage = () => {
   const template = page.template || "hero-cta";
   const accentColor = content.hero_color || "hsl(217, 91%, 60%)";
 
+  // Typography settings
+  const headlineFont = (content as any).headline_font || "Inter";
+  const bodyFont = (content as any).body_font || "Inter";
+  const sizeMap: Record<string, string> = { "2xl": "1.5rem", "3xl": "1.875rem", "4xl": "2.25rem", "5xl": "3rem", "6xl": "3.75rem", xs: "0.75rem", sm: "0.875rem", base: "1rem", lg: "1.125rem", xl: "1.25rem" };
+  const headlineSize = sizeMap[(content as any).headline_size || "5xl"] || "3rem";
+  const subheadlineSize = sizeMap[(content as any).subheadline_size || "xl"] || "1.25rem";
+  const bodySize = sizeMap[(content as any).body_size || "sm"] || "0.875rem";
+  const headlineBold = (content as any).headline_bold === undefined || (content as any).headline_bold === "true" || (content as any).headline_bold === true;
+  const subheadlineBold = (content as any).subheadline_bold === "true" || (content as any).subheadline_bold === true;
+  const bodyBold = (content as any).body_bold === "true" || (content as any).body_bold === true;
+
   const handleCtaClick = () => {
     trackFunnelEvent("hero_cta_click", { page_slug: slug, template });
   };
@@ -117,13 +139,13 @@ const CampaignLandingPage = () => {
         <div className="absolute inset-0 opacity-5" style={{ background: `radial-gradient(ellipse at 50% 30%, ${accentColor}, transparent 60%)` }} />
         <div className="max-w-xl w-full text-center space-y-6 relative z-10">
           {content.headline && (
-            <h1 className="text-3xl md:text-4xl font-bold text-foreground leading-tight">{content.headline}</h1>
+            <h1 style={{ fontFamily: headlineFont, fontSize: headlineSize, fontWeight: headlineBold ? 800 : 400 }} className="text-foreground leading-tight">{content.headline}</h1>
           )}
           {content.subheadline && (
-            <p className="text-lg text-muted-foreground">{content.subheadline}</p>
+            <p style={{ fontFamily: bodyFont, fontSize: subheadlineSize, fontWeight: subheadlineBold ? 700 : 400 }} className="text-muted-foreground">{content.subheadline}</p>
           )}
           {content.body && (
-            <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">{content.body}</p>
+            <p style={{ fontFamily: bodyFont, fontSize: bodySize, fontWeight: bodyBold ? 700 : 400 }} className="text-muted-foreground leading-relaxed whitespace-pre-line">{content.body}</p>
           )}
           {/* Lead Capture */}
           {!leadCaptured && (
@@ -196,15 +218,15 @@ const CampaignLandingPage = () => {
         <div className="absolute top-0 left-0 w-full h-full opacity-5" style={{ backgroundImage: `linear-gradient(${accentColor}22 1px, transparent 1px), linear-gradient(90deg, ${accentColor}22 1px, transparent 1px)`, backgroundSize: '40px 40px' }} />
         <div className="relative max-w-3xl text-center space-y-6 z-10">
           {content.headline && (
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground leading-tight">
+            <h1 style={{ fontFamily: headlineFont, fontSize: headlineSize, fontWeight: headlineBold ? 800 : 400 }} className="text-foreground leading-tight">
               {content.headline}
             </h1>
           )}
           {content.subheadline && (
-            <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">{content.subheadline}</p>
+            <p style={{ fontFamily: bodyFont, fontSize: subheadlineSize, fontWeight: subheadlineBold ? 700 : 400 }} className="text-muted-foreground max-w-2xl mx-auto">{content.subheadline}</p>
           )}
           {content.body && (
-            <p className="text-sm text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{content.body}</p>
+            <p style={{ fontFamily: bodyFont, fontSize: bodySize, fontWeight: bodyBold ? 700 : 400 }} className="text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{content.body}</p>
           )}
           {/* Lead Capture */}
           {!leadCaptured && (

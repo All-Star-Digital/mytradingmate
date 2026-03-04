@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, Save, Eye, ExternalLink, Copy } from "lucide-react";
+import { ArrowLeft, Save, Eye, ExternalLink, Copy, Bold } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
@@ -123,9 +125,10 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
       </div>
 
       <Tabs defaultValue="ai-assist" className="w-full">
-        <TabsList className="w-full">
+        <TabsList className="w-full flex-wrap">
           <TabsTrigger value="ai-assist" className="flex-1">✨ AI Assist</TabsTrigger>
           <TabsTrigger value="content" className="flex-1">Content</TabsTrigger>
+          <TabsTrigger value="typography" className="flex-1">🔤 Typography</TabsTrigger>
           <TabsTrigger value="features" className="flex-1">Features List</TabsTrigger>
           <TabsTrigger value="utm" className="flex-1">UTM & Tracking</TabsTrigger>
           <TabsTrigger value="settings" className="flex-1">Settings</TabsTrigger>
@@ -179,6 +182,103 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
           <div>
             <Label>Hero Accent Color (HSL)</Label>
             <Input value={content.hero_color || "hsl(217, 91%, 60%)"} onChange={e => updateContent("hero_color", e.target.value)} placeholder="hsl(217, 91%, 60%)" />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="typography" className="space-y-5 mt-4">
+          <p className="text-xs text-muted-foreground">Control fonts, sizes, and bold styling for your landing page text.</p>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label>Headline Font</Label>
+              <Select value={content.headline_font || "Inter"} onValueChange={v => updateContent("headline_font", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {["Inter", "JetBrains Mono", "Georgia", "Playfair Display", "Oswald", "Raleway", "Merriweather", "Roboto Slab", "Montserrat", "Poppins"].map(f => (
+                    <SelectItem key={f} value={f}><span style={{ fontFamily: f }}>{f}</span></SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Body Font</Label>
+              <Select value={content.body_font || "Inter"} onValueChange={v => updateContent("body_font", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {["Inter", "JetBrains Mono", "Georgia", "Merriweather", "Roboto", "Lato", "Open Sans", "Source Sans Pro", "Nunito", "Poppins"].map(f => (
+                    <SelectItem key={f} value={f}><span style={{ fontFamily: f }}>{f}</span></SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <Label>Headline Size</Label>
+              <Select value={content.headline_size || "5xl"} onValueChange={v => updateContent("headline_size", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {[{ value: "2xl", label: "Small" }, { value: "3xl", label: "Medium" }, { value: "4xl", label: "Large" }, { value: "5xl", label: "XL" }, { value: "6xl", label: "XXL" }].map(s => (
+                    <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Subheadline Size</Label>
+              <Select value={content.subheadline_size || "xl"} onValueChange={v => updateContent("subheadline_size", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {[{ value: "sm", label: "Small" }, { value: "base", label: "Base" }, { value: "lg", label: "Large" }, { value: "xl", label: "XL" }, { value: "2xl", label: "2XL" }].map(s => (
+                    <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Body Size</Label>
+              <Select value={content.body_size || "sm"} onValueChange={v => updateContent("body_size", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {[{ value: "xs", label: "XS" }, { value: "sm", label: "Small" }, { value: "base", label: "Base" }, { value: "lg", label: "Large" }].map(s => (
+                    <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <Label className="flex items-center gap-2"><Bold className="w-4 h-4" /> Bold Controls</Label>
+            <div className="grid grid-cols-3 gap-4">
+              {[
+                { key: "headline_bold", label: "Headline", defaultVal: true },
+                { key: "subheadline_bold", label: "Subheadline", defaultVal: false },
+                { key: "body_bold", label: "Body", defaultVal: false },
+              ].map(item => (
+                <div key={item.key} className="flex items-center justify-between bg-muted/30 border border-border rounded-lg px-3 py-2">
+                  <span className="text-xs text-foreground">{item.label}</span>
+                  <Switch
+                    checked={content[item.key] !== undefined ? content[item.key] === "true" || content[item.key] === true : item.defaultVal}
+                    onCheckedChange={v => updateContent(item.key, v ? "true" : "false")}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-muted/20 border border-border rounded-lg p-4 space-y-2">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Preview</p>
+            <p style={{ fontFamily: content.headline_font || "Inter", fontWeight: (content.headline_bold === undefined || content.headline_bold === "true" || content.headline_bold === true) ? 800 : 400, fontSize: { "2xl": "1.5rem", "3xl": "1.875rem", "4xl": "2.25rem", "5xl": "3rem", "6xl": "3.75rem" }[content.headline_size || "5xl"] }} className="text-foreground leading-tight">
+              {content.headline || "Your Headline"}
+            </p>
+            <p style={{ fontFamily: content.body_font || "Inter", fontWeight: content.subheadline_bold === "true" ? 700 : 400, fontSize: { sm: "0.875rem", base: "1rem", lg: "1.125rem", xl: "1.25rem", "2xl": "1.5rem" }[content.subheadline_size || "xl"] }} className="text-muted-foreground">
+              {content.subheadline || "Your subheadline"}
+            </p>
+            <p style={{ fontFamily: content.body_font || "Inter", fontWeight: content.body_bold === "true" ? 700 : 400, fontSize: { xs: "0.75rem", sm: "0.875rem", base: "1rem", lg: "1.125rem" }[content.body_size || "sm"] }} className="text-muted-foreground">
+              {content.body?.slice(0, 100) || "Body text preview..."}
+            </p>
           </div>
         </TabsContent>
 
