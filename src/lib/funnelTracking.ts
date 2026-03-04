@@ -54,6 +54,7 @@ export type FunnelEventType =
   | "hero_cta_click"
   | "pricing_view"
   | "feature_expand"
+  | "trial_form_open"
   | "trial_form_start"
   | "trial_signup_complete"
   | "newsletter_signup"

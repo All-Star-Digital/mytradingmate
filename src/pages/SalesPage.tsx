@@ -249,11 +249,13 @@ const FEATURE_SHOWCASES = [
 const SalesPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [fullName, setFullName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [countryCode, setCountryCode] = useState("");
   const [phone, setPhone] = useState("");
+  const [showTrialForm, setShowTrialForm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -308,13 +310,15 @@ const SalesPage = () => {
   const handleTrialSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true); setError(""); setSuccess("");
-    if (fullName.trim().length < 2) { setError("Please enter your full name."); setLoading(false); return; }
-    if (password.length < 6) { setError("Password must be at least 6 characters."); setLoading(false); return; }
+    if (firstName.trim().length < 2) { setError("Please enter your first name."); setLoading(false); return; }
+    if (lastName.trim().length < 1) { setError("Please enter your last name."); setLoading(false); return; }
+    if (password.length < 8) { setError("Password must be at least 8 characters."); setLoading(false); return; }
+    const fullName = `${firstName.trim()} ${lastName.trim()}`;
     const { data: authData, error: authErr } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
     if (authErr) { setError(authErr.message); setLoading(false); return; }
     if (authData.user) {
-      await supabase.from("profiles").update({ display_name: fullName.trim() }).eq("user_id", authData.user.id);
-      await supabase.from("trial_signups").insert({ user_id: authData.user.id, full_name: fullName.trim(), email: email.trim(), phone: phone.trim(), country_code: countryCode } as any);
+      await supabase.from("profiles").update({ display_name: fullName }).eq("user_id", authData.user.id);
+      await supabase.from("trial_signups").insert({ user_id: authData.user.id, full_name: fullName, email: email.trim(), phone: phone.trim(), country_code: countryCode } as any);
       trackFunnelEvent("trial_signup_complete", { user_id: authData.user.id });
     }
     setSuccess("🎉 Check your email to verify your account and start your 7-day free trial!");
@@ -381,7 +385,7 @@ const SalesPage = () => {
           <h2 className="text-3xl font-bold text-foreground text-center mb-4">
             Everything You Need to <span className="text-primary">Trade Smarter</span>
           </h2>
-          <p className="text-center text-muted-foreground mb-12">Click any feature to see a preview 👇</p>
+          <p className="text-center text-lg sm:text-xl font-semibold text-primary mb-12 animate-pulse">Click any feature to see a preview 👇</p>
 
           <div className="space-y-4">
             {FEATURE_SHOWCASES.map((f, i) => {
@@ -507,6 +511,18 @@ const SalesPage = () => {
             </p>
           </div>
 
+          {!showTrialForm && !success && (
+            <div className="text-center">
+              <button
+                onClick={() => { setShowTrialForm(true); trackFunnelEvent("trial_form_open"); }}
+                className="px-8 py-3.5 bg-gradient-to-r from-primary to-accent text-primary-foreground rounded-xl text-lg font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2 mx-auto"
+              >
+                <Rocket className="w-5 h-5" /> Start Free Trial <ArrowRight className="w-5 h-5" />
+              </button>
+            </div>
+          )}
+
+          {(showTrialForm || success) && (
           <div className="bg-card border border-border rounded-2xl p-6 shadow-xl shadow-primary/5">
             {success ? (
               <div className="text-center py-8 animate-fade-in">
@@ -517,9 +533,15 @@ const SalesPage = () => {
               </div>
             ) : (
               <form onSubmit={handleTrialSignup} className="space-y-4" onFocusCapture={(e) => { if (!e.currentTarget.dataset.tracked) { e.currentTarget.dataset.tracked = "1"; trackFunnelEvent("trial_form_start"); } }}>
-                <div>
-                  <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5"><User className="w-3.5 h-3.5" /> Full Name <span className="text-destructive">*</span></label>
-                  <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="John Doe" maxLength={100} className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all" />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5"><User className="w-3.5 h-3.5" /> First Name <span className="text-destructive">*</span></label>
+                    <input type="text" required value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="John" maxLength={50} className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all" />
+                  </div>
+                  <div>
+                    <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5"><User className="w-3.5 h-3.5" /> Last Name <span className="text-destructive">*</span></label>
+                    <input type="text" required value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Doe" maxLength={50} className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all" />
+                  </div>
                 </div>
                 <div>
                   <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5"><Mail className="w-3.5 h-3.5" /> Email <span className="text-destructive">*</span></label>
@@ -527,7 +549,7 @@ const SalesPage = () => {
                 </div>
                 <div>
                   <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5"><Shield className="w-3.5 h-3.5" /> Password <span className="text-destructive">*</span></label>
-                  <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Min 6 characters" minLength={6} className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all" />
+                  <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Min 8 characters" minLength={8} className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all" />
                 </div>
                 <div>
                   <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5"><Phone className="w-3.5 h-3.5" /> Phone <span className="text-xs opacity-60">(optional)</span></label>
@@ -549,6 +571,7 @@ const SalesPage = () => {
               </form>
             )}
           </div>
+          )}
         </div>
       </section>
 
