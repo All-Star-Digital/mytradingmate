@@ -487,7 +487,7 @@ const SalesPage = () => {
           <div className="flex items-center justify-center gap-1 mb-4">
             {[...Array(5)].map((_, i) => <Star key={i} className="w-6 h-6 text-yellow-500 fill-yellow-500" />)}
           </div>
-          <p className="text-lg text-foreground font-medium italic">"The most comprehensive trading toolkit I've ever used. The journal and risk calculators alone are worth it."</p>
+          <p className="text-lg text-foreground font-medium italic">"The most comprehensive trading tool I have ever used. No more spreadsheets for me. The trade journal and the risk calculators are worth the price alone."</p>
           <p className="text-sm text-muted-foreground mt-2">— Active Trader</p>
         </div>
       </section>
