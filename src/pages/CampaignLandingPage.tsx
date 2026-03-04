@@ -114,7 +114,8 @@ const CampaignLandingPage = () => {
   if (template === "minimal") {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center px-6">
-        <div className="max-w-xl w-full text-center space-y-6">
+        <div className="absolute inset-0 opacity-5" style={{ background: `radial-gradient(ellipse at 50% 30%, ${accentColor}, transparent 60%)` }} />
+        <div className="max-w-xl w-full text-center space-y-6 relative z-10">
           {content.headline && (
             <h1 className="text-3xl md:text-4xl font-bold text-foreground leading-tight">{content.headline}</h1>
           )}
@@ -126,21 +127,35 @@ const CampaignLandingPage = () => {
           )}
           {/* Lead Capture */}
           {!leadCaptured && (
-            <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
-              <input
-                type="text"
-                placeholder="Enter First Name"
-                value={leadName}
-                onChange={e => setLeadName(e.target.value)}
-                className="flex-1 h-11 rounded-lg border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-              />
-              <input
-                type="email"
-                placeholder="Enter Best Email"
-                value={leadEmail}
-                onChange={e => setLeadEmail(e.target.value)}
-                className="flex-1 h-11 rounded-lg border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-              />
+            <div className="bg-card/60 backdrop-blur-sm border border-border rounded-2xl p-6 space-y-4 max-w-md mx-auto shadow-lg" style={{ borderColor: `${accentColor}33` }}>
+              <div className="flex items-center justify-center gap-2 text-sm font-semibold" style={{ color: accentColor }}>
+                <Sparkles className="w-4 h-4" />
+                Get Started
+              </div>
+              <div className="space-y-3">
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <input
+                    type="text"
+                    placeholder="Enter First Name"
+                    value={leadName}
+                    onChange={e => setLeadName(e.target.value)}
+                    className="w-full h-12 rounded-xl border border-border bg-background pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-all"
+                    style={{ "--tw-ring-color": `${accentColor}66` } as any}
+                  />
+                </div>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <input
+                    type="email"
+                    placeholder="Enter Best Email"
+                    value={leadEmail}
+                    onChange={e => setLeadEmail(e.target.value)}
+                    className="w-full h-12 rounded-xl border border-border bg-background pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-all"
+                    style={{ "--tw-ring-color": `${accentColor}66` } as any}
+                  />
+                </div>
+              </div>
             </div>
           )}
           {content.cta_text && (
@@ -154,10 +169,17 @@ const CampaignLandingPage = () => {
                   handleCtaClick();
                 }
               }}
-              className={`inline-block px-8 py-3 rounded-xl text-white font-semibold text-lg transition-transform hover:scale-105 ${!canLaunch && !leadCaptured ? "opacity-50 cursor-not-allowed" : ""}`}
-              style={{ backgroundColor: accentColor }}
+              className={cn(
+                "inline-flex items-center gap-2 px-8 py-3.5 rounded-xl text-white font-bold text-lg shadow-lg transition-all hover:scale-105 hover:shadow-xl",
+                !canLaunch && !leadCaptured ? "opacity-50 cursor-not-allowed" : ""
+              )}
+              style={{
+                backgroundColor: accentColor,
+                boxShadow: canLaunch || leadCaptured ? `0 8px 30px -6px ${accentColor}80` : undefined,
+              }}
             >
-              {leadCaptured ? content.cta_text : "🚀 Launch"}
+              <Rocket className="w-5 h-5" />
+              {leadCaptured ? content.cta_text : "Launch"}
             </Link>
           )}
         </div>
