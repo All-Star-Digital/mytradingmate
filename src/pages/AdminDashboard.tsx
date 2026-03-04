@@ -133,7 +133,7 @@ const AdminDashboard = () => {
   };
 
   const CARD_MENU_ITEMS = [
-    { key: 'stats', icon: BarChart3, label: 'Overview Stats', desc: 'Users, trades, accounts & activity', color: 'from-primary/20 to-primary/5', iconColor: 'text-primary' },
+    { key: 'users-table', icon: Users, label: 'Users & Stats', desc: 'Overview stats, user table & drill-down details', color: 'from-cyan-500/20 to-cyan-500/5', iconColor: 'text-cyan-400' },
     { key: 'calendar', icon: CalendarDays, label: 'Calendar', desc: 'Bills, deadlines, SLA tracking & schedules', color: 'from-indigo-500/20 to-indigo-500/5', iconColor: 'text-indigo-400' },
     { key: 'budget', icon: Receipt, label: 'Budget', desc: 'Expenses, income, PayPal balance & payments', color: 'from-green-500/20 to-green-500/5', iconColor: 'text-green-400' },
     { key: 'tasks', icon: ClipboardList, label: 'Tasks', desc: 'Task management, AI flows & automations', color: 'from-fuchsia-500/20 to-fuchsia-500/5', iconColor: 'text-fuchsia-400' },
@@ -149,23 +149,13 @@ const AdminDashboard = () => {
     { key: 'email-preferences', icon: Mail, label: 'Email Preferences', desc: 'User email notification settings & unsubscribe', color: 'from-orange-500/20 to-orange-500/5', iconColor: 'text-orange-400' },
     { key: 'charts', icon: PieChart, label: 'Analytics Charts', desc: 'Signup trends & user distribution', color: 'from-pink-500/20 to-pink-500/5', iconColor: 'text-pink-400' },
     { key: 'section-control', icon: Settings, label: 'Section Control', desc: 'Feature access & section defaults', color: 'from-amber-500/20 to-amber-500/5', iconColor: 'text-amber-400' },
-    { key: 'users-table', icon: Users, label: 'All Users', desc: 'User table with drill-down details', color: 'from-cyan-500/20 to-cyan-500/5', iconColor: 'text-cyan-400' },
   ];
 
   const renderSectionContent = (sectionId: string) => {
     switch (sectionId) {
       case 'stats':
-        return (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {statCards.map((s) => (
-              <div key={s.label} className="bg-card border border-border rounded-xl p-4">
-                <div className="flex items-center justify-between mb-2"><s.icon className={cn("w-5 h-5", s.color)} /></div>
-                <p className="text-2xl font-bold text-foreground">{loading ? "—" : s.value.toLocaleString()}</p>
-                <p className="text-xs text-muted-foreground">{s.label}</p>
-              </div>
-            ))}
-          </div>
-        );
+        // Legacy fallback — redirects to users-table
+        return renderUsersTable();
       case 'calendar':
         return <AdminCalendarSection />;
       case 'tasks':
@@ -343,7 +333,19 @@ const AdminDashboard = () => {
 
   function renderUsersTable() {
     return (
-      <div className="bg-card border border-border rounded-xl overflow-hidden">
+      <div className="space-y-4">
+        {/* Overview Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {statCards.map((s) => (
+            <div key={s.label} className="bg-card border border-border rounded-xl p-4">
+              <div className="flex items-center justify-between mb-2"><s.icon className={cn("w-5 h-5", s.color)} /></div>
+              <p className="text-2xl font-bold text-foreground">{loading ? "—" : s.value.toLocaleString()}</p>
+              <p className="text-xs text-muted-foreground">{s.label}</p>
+            </div>
+          ))}
+        </div>
+        {/* Users Table */}
+        <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="p-4 border-b border-border flex items-center justify-between">
           <h2 className="font-semibold text-foreground">All Users</h2>
           <div className="relative">
@@ -479,6 +481,7 @@ const AdminDashboard = () => {
               )}
             </tbody>
           </table>
+        </div>
         </div>
       </div>
     );
