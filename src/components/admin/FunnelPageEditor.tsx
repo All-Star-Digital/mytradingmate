@@ -123,9 +123,10 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
       </div>
 
       <Tabs defaultValue="ai-assist" className="w-full">
-        <TabsList className="w-full">
+        <TabsList className="w-full flex-wrap">
           <TabsTrigger value="ai-assist" className="flex-1">✨ AI Assist</TabsTrigger>
           <TabsTrigger value="content" className="flex-1">Content</TabsTrigger>
+          <TabsTrigger value="typography" className="flex-1">🔤 Typography</TabsTrigger>
           <TabsTrigger value="features" className="flex-1">Features List</TabsTrigger>
           <TabsTrigger value="utm" className="flex-1">UTM & Tracking</TabsTrigger>
           <TabsTrigger value="settings" className="flex-1">Settings</TabsTrigger>
