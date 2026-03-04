@@ -36,20 +36,24 @@ const CampaignLandingPage = () => {
 
   const handleLeadSubmit = () => {
     if (!canLaunch) return;
-    setLeadCaptured(true);
+    // Fire analytics in background (don't await or set state before navigating)
     if (!isTestMode) {
-      trackFunnelEvent("hero_cta_click", { page_slug: slug, lead_name: leadName.trim(), lead_email: leadEmail.trim() });
-      supabase.from("funnel_events" as any).insert({
-        event_type: "newsletter_signup",
-        session_id: sessionStorage.getItem("mtm_session_id") || "",
-        visitor_id: localStorage.getItem("mtm_visitor_id") || "",
-        referrer: document.referrer || "",
-        page_url: window.location.pathname,
-        metadata: { name: leadName.trim(), email: leadEmail.trim(), source: "funnel_landing" },
-      } as any).then(() => {});
+      try {
+        trackFunnelEvent("hero_cta_click", { page_slug: slug, lead_name: leadName.trim(), lead_email: leadEmail.trim() });
+        supabase.from("funnel_events" as any).insert({
+          event_type: "newsletter_signup",
+          session_id: sessionStorage.getItem("mtm_session_id") || "",
+          visitor_id: localStorage.getItem("mtm_visitor_id") || "",
+          referrer: document.referrer || "",
+          page_url: window.location.pathname,
+          metadata: { name: leadName.trim(), email: leadEmail.trim(), source: "funnel_landing" },
+        } as any).then(() => {});
+      } catch (err) {
+        console.error("Analytics error:", err);
+      }
     }
-    // Redirect to sales page after capture
-    setTimeout(() => navigate("/sales"), 600);
+    // Navigate immediately — no state change to avoid flash
+    navigate("/sales");
   };
 
   useEffect(() => {
