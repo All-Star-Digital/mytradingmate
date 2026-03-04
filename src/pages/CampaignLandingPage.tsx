@@ -159,6 +159,9 @@ const CampaignLandingPage = () => {
               {leadCaptured ? content.cta_text : "🚀 Launch"}
             </Link>
           )}
+        </div>
+      </div>
+    );
   }
 
   // hero-cta and features-grid share the same hero
