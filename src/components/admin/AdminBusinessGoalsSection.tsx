@@ -46,6 +46,12 @@ const GOAL_EMOJIS = [
   "📱", "💻", "🤝", "📋", "🏗️", "🎉", "🧩", "📌", "🪄", "🌟",
 ];
 
+const CAT_EMOJIS = [
+  "📌", "📂", "🗂️", "💼", "🏷️", "🎯", "📊", "💰", "🚀", "🛠️",
+  "📣", "👥", "🌍", "🔒", "⚡", "🧪", "📱", "🎨", "📈", "🏗️",
+  "💡", "🤝", "📋", "🧩", "⭐", "🔔", "🏆", "💎", "🌟", "🧠",
+];
+
 const STATUSES = [
   { value: "not_started", label: "Not Started", icon: Circle, color: "text-muted-foreground" },
   { value: "in_progress", label: "In Progress", icon: Clock, color: "text-blue-400" },
@@ -378,30 +384,65 @@ const AdminBusinessGoalsSection = () => {
           <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5"><Tag className="w-4 h-4" /> Manage Categories</h3>
           <div className="flex gap-2 flex-wrap">
             {categories.map(c => (
-              <div key={c.id} className="flex items-center gap-1.5 bg-card border border-border rounded-lg px-2.5 py-1.5 text-xs">
+              <div key={c.id} className="bg-card border border-border rounded-lg px-2.5 py-1.5 text-xs">
                 {editingCatId === c.id ? (
-                  <>
-                    <Input value={editCatIcon} onChange={e => setEditCatIcon(e.target.value)} className="w-10 h-6 text-xs p-1 text-center" maxLength={4} />
-                    <Input value={editCatName} onChange={e => setEditCatName(e.target.value)} className="w-24 h-6 text-xs px-1.5" />
-                    <button onClick={saveCategory} className="text-emerald-400 hover:text-emerald-300"><Check className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => setEditingCatId(null)} className="text-muted-foreground hover:text-foreground"><X className="w-3.5 h-3.5" /></button>
-                  </>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-base w-8 h-8 flex items-center justify-center rounded-md bg-muted">{editCatIcon}</span>
+                      <Input value={editCatName} onChange={e => setEditCatName(e.target.value)} className="w-28 h-6 text-xs px-1.5" />
+                      <button onClick={saveCategory} className="text-emerald-400 hover:text-emerald-300"><Check className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => setEditingCatId(null)} className="text-muted-foreground hover:text-foreground"><X className="w-3.5 h-3.5" /></button>
+                    </div>
+                    <div className="flex flex-wrap gap-1 p-1.5 bg-muted/30 rounded-md border border-border max-h-20 overflow-y-auto">
+                      {CAT_EMOJIS.map(e => (
+                        <button
+                          key={e}
+                          type="button"
+                          onClick={() => setEditCatIcon(e)}
+                          className={cn(
+                            "w-7 h-7 rounded text-sm flex items-center justify-center transition-all",
+                            editCatIcon === e ? "bg-primary/20 ring-2 ring-primary scale-110" : "hover:bg-muted"
+                          )}
+                        >
+                          {e}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 ) : (
-                  <>
+                  <div className="flex items-center gap-1.5">
                     <span>{c.icon} {c.name}</span>
                     <button onClick={() => { setEditingCatId(c.id); setEditCatName(c.name); setEditCatIcon(c.icon); }} className="text-muted-foreground hover:text-foreground"><Pencil className="w-3 h-3" /></button>
                     <button onClick={() => deleteCategory(c.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="w-3 h-3" /></button>
-                  </>
+                  </div>
                 )}
               </div>
             ))}
           </div>
-          <div className="flex gap-2 items-end">
-            <Input value={newCatIcon} onChange={e => setNewCatIcon(e.target.value)} className="w-12 h-8 text-sm text-center" maxLength={4} placeholder="📌" />
-            <Input value={newCatName} onChange={e => setNewCatName(e.target.value)} className="h-8 text-xs flex-1" placeholder="New category name" />
-            <button onClick={addCategory} disabled={!newCatName.trim()} className="flex items-center gap-1 px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 disabled:opacity-40 transition-colors">
-              <Plus className="w-3 h-3" /> Add
-            </button>
+          <div className="space-y-2">
+            <Label className="text-xs text-muted-foreground">Pick an icon</Label>
+            <div className="flex flex-wrap gap-1 p-2 bg-muted/20 rounded-lg border border-border max-h-24 overflow-y-auto">
+              {CAT_EMOJIS.map(e => (
+                <button
+                  key={e}
+                  type="button"
+                  onClick={() => setNewCatIcon(e)}
+                  className={cn(
+                    "w-8 h-8 rounded-md text-base flex items-center justify-center transition-all",
+                    newCatIcon === e ? "bg-primary/20 ring-2 ring-primary scale-110" : "hover:bg-muted"
+                  )}
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-2 items-end">
+              <span className="flex items-center justify-center w-8 h-8 rounded-md bg-muted text-base shrink-0">{newCatIcon}</span>
+              <Input value={newCatName} onChange={e => setNewCatName(e.target.value)} className="h-8 text-xs flex-1" placeholder="New category name" />
+              <button onClick={addCategory} disabled={!newCatName.trim()} className="flex items-center gap-1 px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 disabled:opacity-40 transition-colors">
+                <Plus className="w-3 h-3" /> Add
+              </button>
+            </div>
           </div>
         </div>
       )}
