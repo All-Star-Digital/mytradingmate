@@ -24,6 +24,26 @@ const CampaignLandingPage = () => {
   const [page, setPage] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [leadName, setLeadName] = useState("");
+  const [leadEmail, setLeadEmail] = useState("");
+  const [leadCaptured, setLeadCaptured] = useState(false);
+
+  const canLaunch = leadName.trim().length > 0 && leadEmail.trim().length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(leadEmail.trim());
+
+  const handleLeadSubmit = () => {
+    if (!canLaunch) return;
+    setLeadCaptured(true);
+    trackFunnelEvent("hero_cta_click", { page_slug: slug, lead_name: leadName.trim(), lead_email: leadEmail.trim() });
+    // Store lead in funnel_events metadata
+    supabase.from("funnel_events" as any).insert({
+      event_type: "newsletter_signup",
+      session_id: sessionStorage.getItem("mtm_session_id") || "",
+      visitor_id: localStorage.getItem("mtm_visitor_id") || "",
+      referrer: document.referrer || "",
+      page_url: window.location.pathname,
+      metadata: { name: leadName.trim(), email: leadEmail.trim(), source: "funnel_landing" },
+    } as any).then(() => {});
+  };
 
   useEffect(() => {
     const fetchPage = async () => {
