@@ -1,0 +1,1 @@
+ALTER TABLE public.admin_business_goals ADD COLUMN icon text NOT NULL DEFAULT '🎯';

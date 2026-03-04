@@ -95,6 +95,7 @@ export type Database = {
           created_at: string
           created_by: string
           description: string
+          icon: string
           id: string
           locked: boolean
           priority: string
@@ -111,6 +112,7 @@ export type Database = {
           created_at?: string
           created_by: string
           description?: string
+          icon?: string
           id?: string
           locked?: boolean
           priority?: string
@@ -127,6 +129,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           description?: string
+          icon?: string
           id?: string
           locked?: boolean
           priority?: string
