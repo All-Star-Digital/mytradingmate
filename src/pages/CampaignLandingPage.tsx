@@ -122,7 +122,7 @@ const CampaignLandingPage = () => {
   const bodyBold = (content as any).body_bold === "true" || (content as any).body_bold === true;
 
   const handleCtaClick = () => {
-    trackFunnelEvent("hero_cta_click", { page_slug: slug, template });
+    if (!isTestMode) trackFunnelEvent("hero_cta_click", { page_slug: slug, template });
   };
 
   // Build CTA URL with UTM params
