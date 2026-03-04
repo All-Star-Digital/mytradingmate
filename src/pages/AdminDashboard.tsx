@@ -133,7 +133,7 @@ const AdminDashboard = () => {
   };
 
   const CARD_MENU_ITEMS = [
-    { key: 'stats', icon: BarChart3, label: 'Overview Stats', desc: 'Users, trades, accounts & activity', color: 'from-primary/20 to-primary/5', iconColor: 'text-primary' },
+    { key: 'users-table', icon: Users, label: 'Users & Stats', desc: 'Overview stats, user table & drill-down details', color: 'from-cyan-500/20 to-cyan-500/5', iconColor: 'text-cyan-400' },
     { key: 'calendar', icon: CalendarDays, label: 'Calendar', desc: 'Bills, deadlines, SLA tracking & schedules', color: 'from-indigo-500/20 to-indigo-500/5', iconColor: 'text-indigo-400' },
     { key: 'budget', icon: Receipt, label: 'Budget', desc: 'Expenses, income, PayPal balance & payments', color: 'from-green-500/20 to-green-500/5', iconColor: 'text-green-400' },
     { key: 'tasks', icon: ClipboardList, label: 'Tasks', desc: 'Task management, AI flows & automations', color: 'from-fuchsia-500/20 to-fuchsia-500/5', iconColor: 'text-fuchsia-400' },
@@ -149,7 +149,6 @@ const AdminDashboard = () => {
     { key: 'email-preferences', icon: Mail, label: 'Email Preferences', desc: 'User email notification settings & unsubscribe', color: 'from-orange-500/20 to-orange-500/5', iconColor: 'text-orange-400' },
     { key: 'charts', icon: PieChart, label: 'Analytics Charts', desc: 'Signup trends & user distribution', color: 'from-pink-500/20 to-pink-500/5', iconColor: 'text-pink-400' },
     { key: 'section-control', icon: Settings, label: 'Section Control', desc: 'Feature access & section defaults', color: 'from-amber-500/20 to-amber-500/5', iconColor: 'text-amber-400' },
-    { key: 'users-table', icon: Users, label: 'All Users', desc: 'User table with drill-down details', color: 'from-cyan-500/20 to-cyan-500/5', iconColor: 'text-cyan-400' },
   ];
 
   const renderSectionContent = (sectionId: string) => {
