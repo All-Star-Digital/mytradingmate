@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { initFunnelTracking, trackFunnelEvent } from "@/lib/funnelTracking";
 import { Loader2, Rocket, User, Mail, Sparkles } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
 interface PageContent {
@@ -22,6 +23,7 @@ interface PageContent {
 
 const CampaignLandingPage = () => {
   const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
   const [page, setPage] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -29,21 +31,25 @@ const CampaignLandingPage = () => {
   const [leadEmail, setLeadEmail] = useState("");
   const [leadCaptured, setLeadCaptured] = useState(false);
 
+  const isTestMode = new URLSearchParams(window.location.search).has("test");
   const canLaunch = leadName.trim().length > 0 && leadEmail.trim().length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(leadEmail.trim());
 
   const handleLeadSubmit = () => {
     if (!canLaunch) return;
     setLeadCaptured(true);
-    trackFunnelEvent("hero_cta_click", { page_slug: slug, lead_name: leadName.trim(), lead_email: leadEmail.trim() });
-    // Store lead in funnel_events metadata
-    supabase.from("funnel_events" as any).insert({
-      event_type: "newsletter_signup",
-      session_id: sessionStorage.getItem("mtm_session_id") || "",
-      visitor_id: localStorage.getItem("mtm_visitor_id") || "",
-      referrer: document.referrer || "",
-      page_url: window.location.pathname,
-      metadata: { name: leadName.trim(), email: leadEmail.trim(), source: "funnel_landing" },
-    } as any).then(() => {});
+    if (!isTestMode) {
+      trackFunnelEvent("hero_cta_click", { page_slug: slug, lead_name: leadName.trim(), lead_email: leadEmail.trim() });
+      supabase.from("funnel_events" as any).insert({
+        event_type: "newsletter_signup",
+        session_id: sessionStorage.getItem("mtm_session_id") || "",
+        visitor_id: localStorage.getItem("mtm_visitor_id") || "",
+        referrer: document.referrer || "",
+        page_url: window.location.pathname,
+        metadata: { name: leadName.trim(), email: leadEmail.trim(), source: "funnel_landing" },
+      } as any).then(() => {});
+    }
+    // Redirect to sales page after capture
+    setTimeout(() => navigate("/sales"), 600);
   };
 
   useEffect(() => {
@@ -67,7 +73,7 @@ const CampaignLandingPage = () => {
 
   useEffect(() => {
     if (page) {
-      initFunnelTracking();
+      if (!isTestMode) initFunnelTracking();
       // Load Google Fonts for custom typography
       const pc = page.page_content || {};
       const fonts = new Set<string>();
@@ -116,7 +122,7 @@ const CampaignLandingPage = () => {
   const bodyBold = (content as any).body_bold === "true" || (content as any).body_bold === true;
 
   const handleCtaClick = () => {
-    trackFunnelEvent("hero_cta_click", { page_slug: slug, template });
+    if (!isTestMode) trackFunnelEvent("hero_cta_click", { page_slug: slug, template });
   };
 
   // Build CTA URL with UTM params
@@ -135,7 +141,8 @@ const CampaignLandingPage = () => {
 
   if (template === "minimal") {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-6">
+      <div className="min-h-screen bg-background flex items-center justify-center px-6 relative">
+        {isTestMode && <div className="fixed top-0 left-0 right-0 z-50 bg-yellow-500 text-black text-center text-xs font-bold py-1">🧪 TEST MODE — Analytics disabled</div>}
         <div className="absolute inset-0 opacity-5" style={{ background: `radial-gradient(ellipse at 50% 30%, ${accentColor}, transparent 60%)` }} />
         <div className="max-w-xl w-full text-center space-y-6 relative z-10">
           {content.headline && (
@@ -180,29 +187,22 @@ const CampaignLandingPage = () => {
               </div>
             </div>
           )}
-          {content.cta_text && (
-            <Link
-              to={leadCaptured ? buildCtaUrl() : "#"}
-              onClick={e => {
-                if (!leadCaptured) {
-                  e.preventDefault();
-                  handleLeadSubmit();
-                } else {
-                  handleCtaClick();
-                }
-              }}
+          {content.cta_text && !leadCaptured && (
+            <button
+              onClick={handleLeadSubmit}
+              disabled={!canLaunch}
               className={cn(
                 "inline-flex items-center gap-2 px-8 py-3.5 rounded-xl text-white font-bold text-lg shadow-lg transition-all hover:scale-105 hover:shadow-xl",
-                !canLaunch && !leadCaptured ? "opacity-50 cursor-not-allowed" : ""
+                !canLaunch ? "opacity-50 cursor-not-allowed" : ""
               )}
               style={{
                 backgroundColor: accentColor,
-                boxShadow: canLaunch || leadCaptured ? `0 8px 30px -6px ${accentColor}80` : undefined,
+                boxShadow: canLaunch ? `0 8px 30px -6px ${accentColor}80` : undefined,
               }}
             >
-              <Rocket className="w-5 h-5" />
-              {leadCaptured ? content.cta_text : "Launch"}
-            </Link>
+              <span className="inline-flex" style={{ filter: "drop-shadow(0 0 4px rgba(255,200,0,0.7))" }}>🚀</span>
+              Launch
+            </button>
           )}
         </div>
       </div>
@@ -212,6 +212,7 @@ const CampaignLandingPage = () => {
   // hero-cta and features-grid share the same hero
   return (
     <div className="min-h-screen bg-background">
+      {isTestMode && <div className="fixed top-0 left-0 right-0 z-50 bg-yellow-500 text-black text-center text-xs font-bold py-1">🧪 TEST MODE — Analytics disabled</div>}
       {/* Hero */}
       <section className="relative px-6 py-20 md:py-32 flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 opacity-15" style={{ background: `radial-gradient(ellipse at 50% 20%, ${accentColor}, transparent 60%)` }} />
@@ -262,30 +263,23 @@ const CampaignLandingPage = () => {
               <p className="text-[10px] text-muted-foreground">🔒 Your info is safe. No spam, ever.</p>
             </div>
           )}
-          {content.cta_text && (
+          {content.cta_text && !leadCaptured && (
             <div>
-              <Link
-                to={leadCaptured ? buildCtaUrl() : "#"}
-                onClick={e => {
-                  if (!leadCaptured) {
-                    e.preventDefault();
-                    handleLeadSubmit();
-                  } else {
-                    handleCtaClick();
-                  }
-                }}
+              <button
+                onClick={handleLeadSubmit}
+                disabled={!canLaunch}
                 className={cn(
                   "inline-flex items-center gap-2 px-10 py-4 rounded-xl text-white font-bold text-lg shadow-lg transition-all hover:scale-105 hover:shadow-xl",
-                  !canLaunch && !leadCaptured ? "opacity-50 cursor-not-allowed" : "animate-pulse-subtle"
+                  !canLaunch ? "opacity-50 cursor-not-allowed" : "animate-pulse-subtle"
                 )}
                 style={{
                   backgroundColor: accentColor,
-                  boxShadow: canLaunch || leadCaptured ? `0 10px 40px -8px ${accentColor}90` : undefined,
+                  boxShadow: canLaunch ? `0 10px 40px -8px ${accentColor}90` : undefined,
                 }}
               >
-                <Rocket className="w-5 h-5" />
-                {leadCaptured ? content.cta_text : "Launch"}
-              </Link>
+                <span className="inline-flex text-2xl" style={{ filter: "drop-shadow(0 0 6px rgba(255,200,0,0.8))" }}>🚀</span>
+                Launch
+              </button>
             </div>
           )}
         </div>
