@@ -662,7 +662,28 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
                 >
                   ♀️ Female
                 </button>
+                <button
+                  onClick={() => setGender("custom")}
+                  className={cn(
+                    "flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-full text-sm font-medium transition-all border",
+                    gender === "custom"
+                      ? "bg-purple-500/15 border-purple-500/40 text-purple-500"
+                      : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-purple-500/20"
+                  )}
+                >
+                  🌈 Custom
+                </button>
               </div>
+              {gender === "custom" && (
+                <input
+                  type="text"
+                  placeholder="Enter your preference..."
+                  value={customGender}
+                  onChange={(e) => setCustomGender(e.target.value)}
+                  maxLength={50}
+                  className="mt-3 w-full px-4 py-2.5 rounded-lg bg-muted border border-border text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-purple-500/40"
+                />
+              )}
             </div>
           </>
         )}
