@@ -598,13 +598,14 @@ const AdminDashboard = () => {
                   onDragEnd={() => setDragOverKey(null)}
                   onClick={() => setActiveCard(item.key)}
                   className={cn(
-                    "group text-left p-5 rounded-2xl border border-border bg-gradient-to-br transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30 animate-fade-in cursor-grab active:cursor-grabbing w-full",
-                    item.color,
+                    "group relative text-left p-5 rounded-2xl border border-border bg-gradient-to-br transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30 animate-fade-in cursor-grab active:cursor-grabbing w-full",
+                    !cardColors[item.key] && item.color,
                     dragOverKey === item.key && "ring-2 ring-primary/50 scale-[1.03]"
                   )}
-                  style={{ animationDelay: `${i * 0.05}s` }}
+                  style={{ ...cardStyle(item.key, item.color), animationDelay: `${i * 0.05}s` }}
                 >
-                  <div className={cn("w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform", item.iconColor)}>
+                  <AdminCardColorPicker cardKey={item.key} currentColor={cardColors[item.key]} onColorChange={handleCardColor} />
+                  <div className={cn("w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform", !cardColors[item.key] && item.iconColor)} style={iconStyle(item.key)}>
                     <item.icon className="w-5 h-5" />
                   </div>
                   <h3 className="font-bold text-foreground text-sm mb-1">{item.label}</h3>
