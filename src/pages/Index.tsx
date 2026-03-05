@@ -110,6 +110,13 @@ const Index = () => {
   } = useTradeData();
   const { tickers: categoryTickers, addTicker, removeTicker, getTickersForCategory } = useCategoryTickers(activeAccountId);
   const [activeTab, setActiveTab] = useState("dashboard");
+  
+  // Track tab/section changes
+  useEffect(() => {
+    if (user && activeTab) {
+      trackPageView(activeTab);
+    }
+  }, [activeTab, user]);
   const [triggerNewAccount, setTriggerNewAccount] = useState(false);
   const [profileDefaultCurrency, setProfileDefaultCurrency] = useState("USD");
   const avatarCtx = useAvatarProvider();
