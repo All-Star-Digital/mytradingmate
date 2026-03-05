@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, Pill, ChevronDown, ChevronRight, Check, X } from "lucide-react";
+import { Plus, Pencil, Trash2, Pill, Check, X } from "lucide-react";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -49,7 +49,7 @@ const MySupplements = () => {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const deleteConfirm = useDeleteConfirm();
+  const { deleteId, requestDelete, cancelDelete, confirmDelete, isOpen } = useDeleteConfirm();
 
   // Form state
   const [name, setName] = useState("");
@@ -169,20 +169,17 @@ const MySupplements = () => {
     <div className="space-y-6 max-w-4xl mx-auto">
       <AffirmationCard page="goals" />
 
-      {/* Header */}
       <div className="text-center space-y-2">
         <h1 className="text-3xl font-bold text-foreground">💊 My Supplements</h1>
         <p className="text-muted-foreground text-lg">Track your daily supplements and vitamins ✨</p>
       </div>
 
-      {/* Add Supplement Button */}
       {!showForm && (
         <Button onClick={() => setShowForm(true)} className="w-full" variant="outline">
           <Plus className="w-4 h-4 mr-2" /> Add Supplement
         </Button>
       )}
 
-      {/* Add/Edit Form */}
       {showForm && (
         <Card className="border-emerald-500/20 bg-gradient-to-br from-emerald-500/5 to-teal-500/10">
           <CardHeader>
@@ -251,17 +248,15 @@ const MySupplements = () => {
         </Card>
       )}
 
-      {/* Loading */}
       {loading && <p className="text-center text-muted-foreground">Loading supplements...</p>}
 
-      {/* Active Supplements */}
       {activeSupps.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
             ✅ Active Supplements ({activeSupps.length})
           </h2>
           {activeSupps.map(s => (
-            <Card key={s.id} className="border-border hover:border-emerald-500/30 transition-colors">
+            <Card key={s.id} className="border-border hover:border-primary/30 transition-colors">
               <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 space-y-1.5">
@@ -282,13 +277,13 @@ const MySupplements = () => {
                     )}
                   </div>
                   <div className="flex gap-1 shrink-0">
-                    <button onClick={() => toggleActive(s.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-amber-500 transition-colors" title="Pause">
+                    <button onClick={() => toggleActive(s.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-accent-foreground transition-colors" title="Pause">
                       <X className="w-3.5 h-3.5" />
                     </button>
                     <button onClick={() => handleEdit(s)} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground transition-colors" title="Edit">
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
-                    <button onClick={() => deleteConfirm.open(() => handleDelete(s.id))} className="p-1.5 rounded-md text-muted-foreground hover:text-destructive transition-colors" title="Delete">
+                    <button onClick={() => requestDelete(s.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-destructive transition-colors" title="Delete">
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -299,7 +294,6 @@ const MySupplements = () => {
         </div>
       )}
 
-      {/* Paused Supplements */}
       {pausedSupps.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-lg font-semibold text-muted-foreground flex items-center gap-2">
@@ -314,10 +308,10 @@ const MySupplements = () => {
                     {s.brand && <span className="text-xs text-muted-foreground ml-2">({s.brand})</span>}
                   </div>
                   <div className="flex gap-1 shrink-0">
-                    <button onClick={() => toggleActive(s.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-emerald-500 transition-colors" title="Reactivate">
+                    <button onClick={() => toggleActive(s.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-primary transition-colors" title="Reactivate">
                       <Check className="w-3.5 h-3.5" />
                     </button>
-                    <button onClick={() => deleteConfirm.open(() => handleDelete(s.id))} className="p-1.5 rounded-md text-muted-foreground hover:text-destructive transition-colors" title="Delete">
+                    <button onClick={() => requestDelete(s.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-destructive transition-colors" title="Delete">
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -328,7 +322,6 @@ const MySupplements = () => {
         </div>
       )}
 
-      {/* Empty state */}
       {!loading && supplements.length === 0 && !showForm && (
         <Card className="border-dashed border-2 border-muted">
           <CardContent className="p-8 text-center space-y-3">
@@ -342,9 +335,14 @@ const MySupplements = () => {
         </Card>
       )}
 
-      <DeleteConfirmDialog {...deleteConfirm.props} />
+      <DeleteConfirmDialog
+        open={isOpen}
+        onOpenChange={(open) => { if (!open) cancelDelete(); }}
+        onConfirm={() => confirmDelete(handleDelete)}
+        title="Delete Supplement"
+        description="Are you sure you want to delete this supplement? This action cannot be undone."
+      />
 
-      {/* Footer */}
       <div className="text-center py-6 space-y-2">
         <p className="text-2xl">💊 Consistency is key to feeling your best 💪</p>
         <p className="text-sm text-muted-foreground">Small daily habits build a healthier you</p>
