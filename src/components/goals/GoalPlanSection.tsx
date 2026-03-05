@@ -44,6 +44,7 @@ interface GoalArea {
   icon: string;
   color: string;
   sortOrder: number;
+  startDate?: string | null;
 }
 
 interface GoalPlanSectionProps {
