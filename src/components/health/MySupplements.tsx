@@ -173,10 +173,23 @@ const MySupplements = () => {
   };
 
   const handleEdit = (s: Supplement) => {
+    if (s.locked) {
+      toast.error("Unlock this supplement first 🔒");
+      return;
+    }
     setName(s.name); setBrand(s.brand); setDose(s.dose); setQuantity(s.quantity);
     setFrequency(s.frequency); setTimesOfDay(s.timesOfDay); setNotes(s.notes);
     setStartedDate(s.startedDate ? new Date(s.startedDate + "T00:00:00") : undefined);
     setEditingId(s.id); setShowForm(true);
+  };
+
+  const toggleLock = async (id: string) => {
+    const s = supplements.find(x => x.id === id);
+    if (!s) return;
+    const newLocked = !s.locked;
+    await supabase.from("health_supplements" as any).update({ locked: newLocked }).eq("id", id);
+    setSupplements(prev => prev.map(x => x.id === id ? { ...x, locked: newLocked } : x));
+    toast.success(newLocked ? "Supplement locked 🔒" : "Supplement unlocked 🔓");
   };
 
   const handleDelete = async (id: string) => {
