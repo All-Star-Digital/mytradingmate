@@ -99,6 +99,7 @@ const MySupplements = () => {
           notes: d.notes,
           isActive: d.is_active,
           startedDate: d.started_date || null,
+          locked: d.locked ?? true,
         })));
       }
       setLoading(false);
