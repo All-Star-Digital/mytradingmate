@@ -85,11 +85,11 @@ const AdminDashboard = () => {
   const [activeCard, setActiveCard] = useState<string | null>(null);
   const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
-  const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity'>('menu');
+  const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs'>('menu');
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals'>('menu');
   const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access'>('menu');
 
-  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'campaigns', 'funnels', 'content', 'revenue-access', 'referrals', 'contact-submissions', 'email-preferences', 'charts'];
+  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'campaigns', 'funnels', 'content', 'revenue-access', 'referrals', 'contact-submissions', 'charts'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder, reorderByDrag } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
@@ -146,7 +146,7 @@ const AdminDashboard = () => {
   };
 
   const CARD_MENU_ITEMS = [
-    { key: 'users-stats', icon: Users, label: 'Users & Activity', desc: 'User stats, table, click tracking & interactions', color: 'from-cyan-500/20 to-cyan-500/5', iconColor: 'text-cyan-400' },
+    { key: 'users-stats', icon: Users, label: 'Users & Activity', desc: 'User stats, table, click tracking & email preferences', color: 'from-cyan-500/20 to-cyan-500/5', iconColor: 'text-cyan-400' },
     { key: 'calendar', icon: CalendarDays, label: 'Calendar', desc: 'Bills, deadlines, SLA tracking & schedules', color: 'from-indigo-500/20 to-indigo-500/5', iconColor: 'text-indigo-400' },
     { key: 'tasks', icon: ClipboardList, label: 'Tasks', desc: 'Task management, AI flows & automations', color: 'from-fuchsia-500/20 to-fuchsia-500/5', iconColor: 'text-fuchsia-400' },
     { key: 'budget-goals', icon: Receipt, label: 'Budget & Goals', desc: 'Expenses, income, payments & business objectives', color: 'from-green-500/20 to-green-500/5', iconColor: 'text-green-400' },
@@ -156,7 +156,7 @@ const AdminDashboard = () => {
     { key: 'referrals', icon: Link2, label: 'Referrals', desc: 'Referral codes, referrers & signups', color: 'from-blue-500/20 to-blue-500/5', iconColor: 'text-blue-400' },
     { key: 'contact-submissions', icon: MessageCircle, label: 'Contact Submissions', desc: 'Bug reports, suggestions & enquiries', color: 'from-violet-500/20 to-violet-500/5', iconColor: 'text-violet-400' },
     { key: 'content', icon: BookOpen, label: 'Content', desc: 'FAQs & upcoming feature announcements', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
-    { key: 'email-preferences', icon: Mail, label: 'Email Preferences', desc: 'User email notification settings & unsubscribe', color: 'from-orange-500/20 to-orange-500/5', iconColor: 'text-orange-400' },
+    
     { key: 'charts', icon: PieChart, label: 'Analytics Charts', desc: 'Signup trends & user distribution', color: 'from-pink-500/20 to-pink-500/5', iconColor: 'text-pink-400' },
   ];
 
@@ -169,7 +169,7 @@ const AdminDashboard = () => {
         return (
           <div className="animate-fade-in">
             {usersSubView === 'menu' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
                 <button
                   onClick={() => setUsersSubView('stats')}
                   className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-cyan-500/20 to-cyan-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
@@ -190,14 +190,35 @@ const AdminDashboard = () => {
                   <h3 className="font-bold text-foreground text-sm mb-1">User Activity</h3>
                   <p className="text-xs text-muted-foreground">Track clicks, page visits & interactions per user</p>
                 </button>
+                <button
+                  onClick={() => setUsersSubView('email-prefs')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-orange-500/20 to-orange-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-orange-400">
+                    <Mail className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">Email Preferences</h3>
+                  <p className="text-xs text-muted-foreground">User email notification settings & unsubscribe</p>
+                </button>
               </div>
             ) : (
               <div>
                 <button onClick={() => setUsersSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
                   <ArrowLeft className="w-4 h-4" /> Back to Users & Activity
                 </button>
-                {usersSubView === 'stats' ? renderUsersTable() : (
+                {usersSubView === 'stats' ? renderUsersTable() : usersSubView === 'activity' ? (
                   <UserActivityAnalytics users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName }))} />
+                ) : (
+                  <EmailPreferencesSection users={users.map(u => ({
+                    id: u.id,
+                    email: u.email,
+                    displayName: u.displayName,
+                    emailReminders: u.emailReminders ?? true,
+                    emailWeeklySummary: u.emailWeeklySummary ?? true,
+                    emailSupportReplies: u.emailSupportReplies ?? true,
+                    emailWelcome: u.emailWelcome ?? true,
+                    emailDripCampaign: u.emailDripCampaign ?? true,
+                  }))} />
                 )}
               </div>
             )}
