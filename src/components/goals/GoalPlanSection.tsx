@@ -74,6 +74,17 @@ const AREA_PRESETS = [
   { name: "Creative", icon: "🎨", color: "orange" },
 ];
 
+const HEALTH_AREA_PRESETS = [
+  { name: "Mental Health", icon: "🧠", color: "purple" },
+  { name: "Physical Health", icon: "💪", color: "red" },
+  { name: "Nutrition", icon: "🥗", color: "green" },
+  { name: "Sleep", icon: "😴", color: "indigo" },
+  { name: "Fitness", icon: "🏃", color: "orange" },
+  { name: "Mindfulness", icon: "🧘", color: "cyan" },
+  { name: "Recovery", icon: "🩹", color: "pink" },
+  { name: "Hydration", icon: "💧", color: "blue" },
+];
+
 const PERIOD_ORDER: PlanItem["periodType"][] = ["yearly", "quarterly", "monthly", "weekly", "daily"];
 const PERIOD_LABELS: Record<string, string> = {
   yearly: "Yearly",
