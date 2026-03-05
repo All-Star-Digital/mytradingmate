@@ -86,8 +86,9 @@ const AdminDashboard = () => {
   const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
   const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity'>('menu');
+  const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals'>('menu');
 
-  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'business-goals', 'budget', 'campaigns', 'funnels', 'content', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'charts', 'section-control'];
+  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'campaigns', 'funnels', 'content', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'charts', 'section-control'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
 
   useEffect(() => {
@@ -137,14 +138,14 @@ const AdminDashboard = () => {
     setFunnelSubView('menu');
     setContentSubView('menu');
     setUsersSubView('menu');
+    setBudgetSubView('menu');
   };
 
   const CARD_MENU_ITEMS = [
     { key: 'users-stats', icon: Users, label: 'Users & Activity', desc: 'User stats, table, click tracking & interactions', color: 'from-cyan-500/20 to-cyan-500/5', iconColor: 'text-cyan-400' },
     { key: 'calendar', icon: CalendarDays, label: 'Calendar', desc: 'Bills, deadlines, SLA tracking & schedules', color: 'from-indigo-500/20 to-indigo-500/5', iconColor: 'text-indigo-400' },
-    { key: 'budget', icon: Receipt, label: 'Budget', desc: 'Expenses, income, PayPal balance & payments', color: 'from-green-500/20 to-green-500/5', iconColor: 'text-green-400' },
     { key: 'tasks', icon: ClipboardList, label: 'Tasks', desc: 'Task management, AI flows & automations', color: 'from-fuchsia-500/20 to-fuchsia-500/5', iconColor: 'text-fuchsia-400' },
-    { key: 'business-goals', icon: Target, label: 'Business Goals', desc: 'Track business objectives, milestones & KPIs', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
+    { key: 'budget-goals', icon: Receipt, label: 'Budget & Goals', desc: 'Expenses, income, payments & business objectives', color: 'from-green-500/20 to-green-500/5', iconColor: 'text-green-400' },
     { key: 'revenue', icon: DollarSign, label: 'Revenue & Tiers', desc: 'Subscription revenue & tier management', color: 'from-emerald-500/20 to-emerald-500/5', iconColor: 'text-emerald-400' },
     { key: 'campaigns', icon: Megaphone, label: 'Campaigns & Retention', desc: 'Email flows, drip sequences & retention', color: 'from-lime-500/20 to-lime-500/5', iconColor: 'text-lime-400' },
     { key: 'funnels', icon: Globe, label: 'Funnels', desc: 'Landing pages, analytics & conversion tracking', color: 'from-sky-500/20 to-sky-500/5', iconColor: 'text-sky-400' },
@@ -207,6 +208,46 @@ const AdminDashboard = () => {
         return <AdminBusinessGoalsSection />;
       case 'budget':
         return loading ? null : <AdminBudgetSection users={users} />;
+      case 'budget-goals':
+        return (
+          <div className="animate-fade-in">
+            {budgetSubView === 'menu' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+                <button
+                  onClick={() => setBudgetSubView('budget')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-green-500/20 to-green-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-green-400">
+                    <Receipt className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">Budget</h3>
+                  <p className="text-xs text-muted-foreground">Expenses, income, PayPal balance & payments</p>
+                </button>
+                <button
+                  onClick={() => setBudgetSubView('goals')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-teal-500/20 to-teal-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-teal-400">
+                    <Target className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">Business Goals</h3>
+                  <p className="text-xs text-muted-foreground">Track business objectives, milestones & KPIs</p>
+                </button>
+              </div>
+            ) : (
+              <div>
+                <button onClick={() => setBudgetSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
+                  <ArrowLeft className="w-4 h-4" /> Back to Budget & Goals
+                </button>
+                {budgetSubView === 'budget' ? (
+                  loading ? null : <AdminBudgetSection users={users} />
+                ) : (
+                  <AdminBusinessGoalsSection />
+                )}
+              </div>
+            )}
+          </div>
+        );
       case 'revenue':
         return loading ? null : (
           <div className="space-y-6">
@@ -341,7 +382,7 @@ const AdminDashboard = () => {
       <header className="border-b border-border bg-card px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {activeCard ? (
-            <button onClick={() => { setActiveCard(null); setFunnelSubView('menu'); setContentSubView('menu'); setUsersSubView('menu'); }} className="text-muted-foreground hover:text-foreground transition-colors">
+            <button onClick={() => { setActiveCard(null); setFunnelSubView('menu'); setContentSubView('menu'); setUsersSubView('menu'); setBudgetSubView('menu'); }} className="text-muted-foreground hover:text-foreground transition-colors">
               <ArrowLeft className="w-5 h-5" />
             </button>
           ) : (
