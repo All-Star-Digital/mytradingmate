@@ -552,6 +552,7 @@ const MyGoals = ({ defaultCurrency = "USD", context = "trading" }: MyGoalsProps)
           userId={user.id}
           open={actionBreakdownOpen}
           onToggle={() => setActionBreakdownOpen(!actionBreakdownOpen)}
+          context={context}
         />
       )}
 
