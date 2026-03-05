@@ -103,6 +103,7 @@ export default function ReferralSection() {
   const [allNotes, setAllNotes] = useState<ReferralNote[]>([]);
   const [discoverySources, setDiscoverySources] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeCard, setActiveCard] = useState<'pipeline' | 'income' | null>('pipeline');
 
   // Dialogs
   const [referrerDialogOpen, setReferrerDialogOpen] = useState(false);
