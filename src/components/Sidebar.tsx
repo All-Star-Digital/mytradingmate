@@ -291,7 +291,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                     >
                       <Target className="w-3.5 h-3.5 shrink-0" />
                       <span className="flex-1 text-left">My Health</span>
-                      <Shield className="w-3 h-3 shrink-0 text-amber-500" title="Admin only" />
+                      <span className="text-amber-500" title="Admin only"><Shield className="w-3 h-3 shrink-0" /></span>
                     </button>
                     <button
                       onClick={() => handleTabChange("firemeup")}
