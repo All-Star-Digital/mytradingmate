@@ -16,8 +16,9 @@ import {
   Plus, Link2, Copy, Trash2, Pencil, Users, DollarSign, Percent, Gift,
   ToggleLeft, ToggleRight, MessageSquare, MapPin, Globe, Building2, Phone,
   Mail, CalendarIcon, ExternalLink, Clock, UserPlus, Key, GripVertical,
-  ChevronDown, ChevronRight, ArrowRight, Lock
+  ChevronDown, ChevronRight, ArrowRight, Lock, BarChart3
 } from 'lucide-react';
+import ReferrerRevenueAnalytics from './ReferrerRevenueAnalytics';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
