@@ -111,6 +111,9 @@ const Index = () => {
   } = useTradeData();
   const { tickers: categoryTickers, addTicker, removeTicker, getTickersForCategory } = useCategoryTickers(activeAccountId);
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
+  const [hasProfile, setHasProfile] = useState(false);
   
   // Track tab/section changes
   useEffect(() => {
@@ -122,6 +125,55 @@ const Index = () => {
   const [profileDefaultCurrency, setProfileDefaultCurrency] = useState("USD");
   const avatarCtx = useAvatarProvider();
   const { canAccess, isPremium, tier, requiredTierLabel } = useSectionAccess();
+
+  // Check if user needs onboarding
+  useEffect(() => {
+    if (!user) return;
+    const checkOnboarding = async () => {
+      const skipped = localStorage.getItem(`onboarding_skipped_${user.id}`);
+      if (skipped) {
+        setOnboardingChecked(true);
+        return;
+      }
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("display_name")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      const profileDone = !!(profile?.display_name);
+      setHasProfile(profileDone);
+      // accounts come from useTradeData — check after data loads
+    };
+    checkOnboarding();
+  }, [user]);
+
+  // After data loads, finalize onboarding check
+  useEffect(() => {
+    if (!user || dataLoading || onboardingChecked) return;
+    const skipped = localStorage.getItem(`onboarding_skipped_${user.id}`);
+    if (skipped) {
+      setOnboardingChecked(true);
+      return;
+    }
+    const setupComplete = hasProfile && accounts.length > 0;
+    if (setupComplete) {
+      setOnboardingChecked(true);
+    } else {
+      setShowOnboarding(true);
+      setOnboardingChecked(true);
+    }
+  }, [user, dataLoading, accounts, hasProfile, onboardingChecked]);
+
+  const handleSkipOnboarding = useCallback(() => {
+    if (user) localStorage.setItem(`onboarding_skipped_${user.id}`, "true");
+    setShowOnboarding(false);
+  }, [user]);
+
+  const handleGoToAccountManagement = useCallback(() => {
+    setShowOnboarding(false);
+    if (user) localStorage.setItem(`onboarding_skipped_${user.id}`, "true");
+    setActiveTab("position");
+  }, [user]);
 
   useEffect(() => {
     if (!user) return;
