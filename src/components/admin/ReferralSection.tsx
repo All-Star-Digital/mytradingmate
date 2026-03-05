@@ -791,7 +791,23 @@ export default function ReferralSection() {
         </Card>
       )}
 
-      {/* ─── Referrer Income & Payments Due Card ─── */}
+      {/* ─── Revenue Analytics Card ─── */}
+      {activeCard === 'analytics' && (
+        <Card className="bg-card border border-border shadow-sm">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-profit" /> Referrer Revenue Analytics
+            </CardTitle>
+            <p className="text-[11px] text-muted-foreground">
+              Detailed revenue analytics per referrer with tier breakdowns, billing cycles, and printable transparency reports.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <ReferrerRevenueAnalytics codes={codes as any} signups={signups as any} profiles={profiles} />
+          </CardContent>
+        </Card>
+      )}
+
       {activeCard === 'income' && (
         <Card className="bg-card border border-border shadow-sm">
           <CardHeader className="pb-3">
