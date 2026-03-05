@@ -15,30 +15,10 @@ interface UserData {
   created_at?: string;
 }
 
-interface ReferralCode {
-  id: string;
-  code: string;
-  referrer_name: string;
-  referrer_email: string;
-  reward_type: string;
-  reward_value: number;
-  is_active: boolean;
-  referrer_id: string | null;
-}
-
-interface ReferralSignup {
-  id: string;
-  referral_code_id: string;
-  referred_user_id: string;
-  subscription_tier: string;
-  total_revenue_generated: number;
-  referrer_earnings: number;
-}
-
 interface BudgetIncomeAnalyticsProps {
   users: UserData[];
-  referralCodes: ReferralCode[];
-  referralSignups: ReferralSignup[];
+  referralCodes: any[];
+  referralSignups: any[];
 }
 
 const PAID_TIERS: PaidTier[] = ["bronze", "silver", "gold", "platinum"];
