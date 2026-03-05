@@ -90,7 +90,8 @@ const AdminDashboard = () => {
   const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access'>('menu');
 
   const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'campaigns', 'funnels', 'content', 'revenue-access', 'referrals', 'contact-submissions', 'email-preferences', 'charts'];
-  const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
+  const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder, reorderByDrag } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
+  const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isAdmin || roleLoading) return;
@@ -484,22 +485,23 @@ const AdminDashboard = () => {
         {viewMode === 'cards' && !activeCard ? (
           /* Card Menu Grid — respect saved order */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Reorder controls for card view */}
-            {isReordering && (
-              <div className="col-span-full text-xs text-muted-foreground bg-muted/30 rounded-lg p-2 text-center">
-                Use the arrows in List View to reorder sections. Card order syncs automatically.
-              </div>
-            )}
             {order.map((key, i) => {
               const item = CARD_MENU_ITEMS.find(c => c.key === key);
               if (!item) return null;
               return (
                 <button
                   key={item.key}
+                  draggable
+                  onDragStart={(e) => { e.dataTransfer.setData('text/plain', item.key); e.dataTransfer.effectAllowed = 'move'; }}
+                  onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setDragOverKey(item.key); }}
+                  onDragLeave={() => setDragOverKey(null)}
+                  onDrop={(e) => { e.preventDefault(); const fromKey = e.dataTransfer.getData('text/plain'); reorderByDrag(fromKey, item.key); setDragOverKey(null); }}
+                  onDragEnd={() => setDragOverKey(null)}
                   onClick={() => setActiveCard(item.key)}
                   className={cn(
-                    "group text-left p-5 rounded-2xl border border-border bg-gradient-to-br transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30 animate-fade-in",
-                    item.color
+                    "group text-left p-5 rounded-2xl border border-border bg-gradient-to-br transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30 animate-fade-in cursor-grab active:cursor-grabbing",
+                    item.color,
+                    dragOverKey === item.key && "ring-2 ring-primary/50 scale-[1.03]"
                   )}
                   style={{ animationDelay: `${i * 0.05}s` }}
                 >
