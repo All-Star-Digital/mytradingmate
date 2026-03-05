@@ -280,6 +280,32 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   <Trophy className="w-3.5 h-3.5 shrink-0" />
                   <span>My Goals</span>
                 </button>
+                {isAdmin && (
+                  <>
+                    <button
+                      onClick={() => handleTabChange("healthgoals")}
+                      className={cn(
+                        "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                        activeTab === "healthgoals" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                      )}
+                    >
+                      <Target className="w-3.5 h-3.5 shrink-0" />
+                      <span className="flex-1 text-left">My Health</span>
+                      <span className="text-amber-500" title="Admin only"><Shield className="w-3 h-3 shrink-0" /></span>
+                    </button>
+                    <button
+                      onClick={() => handleTabChange("firemeup")}
+                      className={cn(
+                        "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                        activeTab === "firemeup" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                      )}
+                    >
+                      <Rocket className="w-3.5 h-3.5 shrink-0" />
+                      <span className="flex-1 text-left">Fire Me Up Goals</span>
+                      <span className="text-amber-500" title="Admin only"><Shield className="w-3 h-3 shrink-0" /></span>
+                    </button>
+                  </>
+                )}
               </div>
             )}
 
