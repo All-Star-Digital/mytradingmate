@@ -552,7 +552,8 @@ const AdminDashboard = () => {
             {order.map((key, i) => {
               const item = CARD_MENU_ITEMS.find(c => c.key === key);
               if (!item) return null;
-              return (
+              const subItems = CARD_SUB_ITEMS[item.key];
+              const cardButton = (
                 <button
                   key={item.key}
                   draggable
@@ -563,7 +564,7 @@ const AdminDashboard = () => {
                   onDragEnd={() => setDragOverKey(null)}
                   onClick={() => setActiveCard(item.key)}
                   className={cn(
-                    "group text-left p-5 rounded-2xl border border-border bg-gradient-to-br transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30 animate-fade-in cursor-grab active:cursor-grabbing",
+                    "group text-left p-5 rounded-2xl border border-border bg-gradient-to-br transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30 animate-fade-in cursor-grab active:cursor-grabbing w-full",
                     item.color,
                     dragOverKey === item.key && "ring-2 ring-primary/50 scale-[1.03]"
                   )}
@@ -575,6 +576,27 @@ const AdminDashboard = () => {
                   <h3 className="font-bold text-foreground text-sm mb-1">{item.label}</h3>
                   <p className="text-xs text-muted-foreground">{item.desc}</p>
                 </button>
+              );
+
+              if (!subItems) return cardButton;
+
+              return (
+                <HoverCard key={item.key} openDelay={300} closeDelay={100}>
+                  <HoverCardTrigger asChild>
+                    {cardButton}
+                  </HoverCardTrigger>
+                  <HoverCardContent side="bottom" align="start" className="w-52 p-3">
+                    <p className="text-xs font-semibold text-foreground mb-2">Contains</p>
+                    <ul className="space-y-1.5">
+                      {subItems.map((sub) => (
+                        <li key={sub.label} className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <sub.icon className="w-3.5 h-3.5 text-primary/70 shrink-0" />
+                          {sub.label}
+                        </li>
+                      ))}
+                    </ul>
+                  </HoverCardContent>
+                </HoverCard>
               );
             })}
           </div>
