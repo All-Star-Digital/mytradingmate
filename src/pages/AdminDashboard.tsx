@@ -144,9 +144,7 @@ const AdminDashboard = () => {
   const CARD_MENU_ITEMS = [
     { key: 'users-stats', icon: Users, label: 'Users & Activity', desc: 'User stats, table, click tracking & interactions', color: 'from-cyan-500/20 to-cyan-500/5', iconColor: 'text-cyan-400' },
     { key: 'calendar', icon: CalendarDays, label: 'Calendar', desc: 'Bills, deadlines, SLA tracking & schedules', color: 'from-indigo-500/20 to-indigo-500/5', iconColor: 'text-indigo-400' },
-    { key: 'budget', icon: Receipt, label: 'Budget', desc: 'Expenses, income, PayPal balance & payments', color: 'from-green-500/20 to-green-500/5', iconColor: 'text-green-400' },
-    { key: 'tasks', icon: ClipboardList, label: 'Tasks', desc: 'Task management, AI flows & automations', color: 'from-fuchsia-500/20 to-fuchsia-500/5', iconColor: 'text-fuchsia-400' },
-    { key: 'business-goals', icon: Target, label: 'Business Goals', desc: 'Track business objectives, milestones & KPIs', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
+    { key: 'budget-goals', icon: Receipt, label: 'Budget & Goals', desc: 'Expenses, income, payments & business objectives', color: 'from-green-500/20 to-green-500/5', iconColor: 'text-green-400' },
     { key: 'revenue', icon: DollarSign, label: 'Revenue & Tiers', desc: 'Subscription revenue & tier management', color: 'from-emerald-500/20 to-emerald-500/5', iconColor: 'text-emerald-400' },
     { key: 'campaigns', icon: Megaphone, label: 'Campaigns & Retention', desc: 'Email flows, drip sequences & retention', color: 'from-lime-500/20 to-lime-500/5', iconColor: 'text-lime-400' },
     { key: 'funnels', icon: Globe, label: 'Funnels', desc: 'Landing pages, analytics & conversion tracking', color: 'from-sky-500/20 to-sky-500/5', iconColor: 'text-sky-400' },
