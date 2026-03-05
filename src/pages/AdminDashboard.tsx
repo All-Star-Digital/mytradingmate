@@ -259,6 +259,61 @@ const AdminDashboard = () => {
             </div>
           </div>
         );
+      case 'revenue-access':
+        return (
+          <div className="animate-fade-in">
+            {revenueSubView === 'menu' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+                <button
+                  onClick={() => setRevenueSubView('revenue')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-emerald-500/20 to-emerald-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-emerald-400">
+                    <DollarSign className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">Revenue & Tiers</h3>
+                  <p className="text-xs text-muted-foreground">Subscription revenue & tier management</p>
+                </button>
+                <button
+                  onClick={() => setRevenueSubView('access')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-amber-500/20 to-amber-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-amber-400">
+                    <Settings className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">Section Control</h3>
+                  <p className="text-xs text-muted-foreground">Feature access & section defaults</p>
+                </button>
+              </div>
+            ) : (
+              <div>
+                <button onClick={() => setRevenueSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
+                  <ArrowLeft className="w-4 h-4" /> Back to Revenue & Access
+                </button>
+                {revenueSubView === 'revenue' ? (
+                  loading ? null : (
+                    <div className="space-y-6">
+                      <RevenueSection users={users} onUserTierChange={(userId, newTier) => setUsers(prev => prev.map(u => u.id === userId ? { ...u, subscriptionTier: newTier, isPremium: newTier !== 'free' } : u))} />
+                      <div className="border-t border-border pt-6">
+                        <h2 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">🔄 Tier Migration & Billing Rules</h2>
+                        <TierMigrationChart />
+                      </div>
+                    </div>
+                  )
+                ) : (
+                  (loading || Object.keys(sectionDefaults).length === 0) ? null : (
+                    <SectionControlCard
+                      sectionDefaults={sectionDefaults}
+                      onUpdate={setSectionDefaults}
+                      users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName, subscriptionTier: u.subscriptionTier }))}
+                      onSelectUser={(userId) => { setExpandedUserId(userId); setTimeout(() => document.getElementById(`user-row-${userId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100); }}
+                    />
+                  )
+                )}
+              </div>
+            )}
+          </div>
+        );
       case 'referrals':
         return loading ? null : <ReferralSection />;
       case 'campaigns':
