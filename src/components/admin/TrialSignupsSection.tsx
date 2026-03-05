@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Users, Clock, CheckCircle, UserPlus, Mail, Send, X, Loader2 } from "lucide-react";
+import { Users, Clock, CheckCircle, UserPlus, Mail, Send, X, Loader2, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { differenceInHours, differenceInDays, format } from "date-fns";
 import { Button } from "@/components/ui/button";
