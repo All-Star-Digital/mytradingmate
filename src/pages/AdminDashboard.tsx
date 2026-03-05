@@ -89,7 +89,7 @@ const AdminDashboard = () => {
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
   const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts'>('menu');
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals'>('menu');
-  const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access'>('menu');
+  const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access' | 'referrals'>('menu');
 
   // Card color customization
   const [cardColors, setCardColors] = useState<Record<string, string>>(() => {
@@ -131,7 +131,7 @@ const AdminDashboard = () => {
     </button>
   );
 
-  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'funnels', 'content', 'revenue-access', 'referrals', 'contact-submissions'];
+  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'funnels', 'content', 'revenue-access', 'contact-submissions'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder, reorderByDrag } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
@@ -192,9 +192,8 @@ const AdminDashboard = () => {
     { key: 'calendar', icon: CalendarDays, label: 'Calendar', desc: 'Bills, deadlines, SLA tracking & schedules', color: 'from-indigo-500/20 to-indigo-500/5', iconColor: 'text-indigo-400' },
     { key: 'tasks', icon: ClipboardList, label: 'Tasks', desc: 'Task management, AI flows & automations', color: 'from-fuchsia-500/20 to-fuchsia-500/5', iconColor: 'text-fuchsia-400' },
     { key: 'budget-goals', icon: Receipt, label: 'Budget & Goals', desc: 'Expenses, income, payments & business objectives', color: 'from-green-500/20 to-green-500/5', iconColor: 'text-green-400' },
-    { key: 'revenue-access', icon: DollarSign, label: 'Revenue & Access', desc: 'Subscription revenue, tiers & feature access control', color: 'from-emerald-500/20 to-emerald-500/5', iconColor: 'text-emerald-400' },
+    { key: 'revenue-access', icon: DollarSign, label: 'Revenue & Access', desc: 'Subscription revenue, tiers, referrals & feature access control', color: 'from-emerald-500/20 to-emerald-500/5', iconColor: 'text-emerald-400' },
     { key: 'funnels', icon: Globe, label: 'Funnels & Campaigns', desc: 'Landing pages, analytics, email flows & retention', color: 'from-sky-500/20 to-sky-500/5', iconColor: 'text-sky-400' },
-    { key: 'referrals', icon: Link2, label: 'Referrals', desc: 'Referral codes, referrers & signups', color: 'from-blue-500/20 to-blue-500/5', iconColor: 'text-blue-400' },
     { key: 'contact-submissions', icon: MessageCircle, label: 'Contact Submissions', desc: 'Bug reports, suggestions & enquiries', color: 'from-violet-500/20 to-violet-500/5', iconColor: 'text-violet-400' },
     { key: 'content', icon: BookOpen, label: 'Content', desc: 'FAQs & upcoming feature announcements', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
     
@@ -213,6 +212,7 @@ const AdminDashboard = () => {
     ],
     'revenue-access': [
       { label: 'Revenue & Tiers', icon: DollarSign },
+      { label: 'Referrals', icon: Link2 },
       { label: 'Section Access Control', icon: Shield },
     ],
     'funnels': [
@@ -316,8 +316,9 @@ const AdminDashboard = () => {
         return (
           <div className="animate-fade-in">
             {revenueSubView === 'menu' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
                 <SubCard cardKey="sub-revenue" icon={DollarSign} label="Revenue & Tiers" desc="Subscription revenue & tier management" fallbackColor="from-emerald-500/20 to-emerald-500/5" fallbackIconColor="text-emerald-400" onClick={() => setRevenueSubView('revenue')} />
+                <SubCard cardKey="sub-referrals" icon={Link2} label="Referrals" desc="Referral codes, referrers & signups" fallbackColor="from-blue-500/20 to-blue-500/5" fallbackIconColor="text-blue-400" onClick={() => setRevenueSubView('referrals')} />
                 <SubCard cardKey="sub-access" icon={Settings} label="Section Control" desc="Feature access & section defaults" fallbackColor="from-amber-500/20 to-amber-500/5" fallbackIconColor="text-amber-400" onClick={() => setRevenueSubView('access')} />
               </div>
             ) : (
@@ -335,6 +336,8 @@ const AdminDashboard = () => {
                       </div>
                     </div>
                   )
+                ) : revenueSubView === 'referrals' ? (
+                  loading ? null : <ReferralSection />
                 ) : (
                   (loading || Object.keys(sectionDefaults).length === 0) ? null : (
                     <SectionControlCard
@@ -349,8 +352,6 @@ const AdminDashboard = () => {
             )}
           </div>
         );
-      case 'referrals':
-        return loading ? null : <ReferralSection />;
       case 'funnels':
         return (
           <div className="animate-fade-in">
