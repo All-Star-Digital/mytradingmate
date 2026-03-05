@@ -3,7 +3,7 @@ import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
-import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AnalyticsCharts from "@/components/admin/AnalyticsCharts";
 import SectionControlCard from "@/components/admin/SectionControlCard";
