@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   Megaphone, ChevronDown, Plus, Pencil, Save, Trash2, X, Lock, Unlock,
   Rocket, CheckCircle2, Circle, Eye, Edit2, ArrowRight, FolderPlus, Folder,
-  ToggleLeft, ToggleRight, GripVertical, UserPlus, Clock, Users, Sparkles, Loader2
+  ToggleLeft, ToggleRight, GripVertical, UserPlus, Clock, Users, Sparkles, Loader2, Mail
 } from "lucide-react";
 import TrialSignupsSection from "./TrialSignupsSection";
 import EmailLogsSection from "./EmailLogsSection";
