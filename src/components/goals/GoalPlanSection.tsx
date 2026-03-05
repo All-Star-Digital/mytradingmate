@@ -1354,7 +1354,7 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
               {Array.from({ length: planYears }, (_, i) => i + 1).map(yr => {
                 const yearItems = items.filter(i => i.yearNumber === yr);
                 const completedCount = yearItems.filter(i => i.completed).length;
-                const yearRange = getYearDateRange(yr - 1, startDate);
+                const yearRange = getYearDateRange(yr - 1, effectiveStartDate);
                 return (
                   <button key={yr} type="button" onClick={() => setSelectedYear(yr)}
                     className={cn("px-4 py-2 rounded-lg text-sm font-semibold border transition-all relative",
