@@ -134,6 +134,7 @@ const AdminDashboard = () => {
   const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'funnels', 'content', 'revenue-access', 'contact-submissions'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder, reorderByDrag } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
+  const dragHappenedRef = React.useRef(false);
 
   useEffect(() => {
     if (!isAdmin || roleLoading) return;
@@ -490,12 +491,13 @@ const AdminDashboard = () => {
                 <button
                   key={item.key}
                   draggable
-                  onDragStart={(e) => { e.dataTransfer.setData('text/plain', item.key); e.dataTransfer.effectAllowed = 'move'; }}
+                  onDragStart={(e) => { dragHappenedRef.current = false; e.dataTransfer.setData('text/plain', item.key); e.dataTransfer.effectAllowed = 'move'; }}
+                  onDrag={() => { dragHappenedRef.current = true; }}
                   onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setDragOverKey(item.key); }}
                   onDragLeave={() => setDragOverKey(null)}
                   onDrop={(e) => { e.preventDefault(); const fromKey = e.dataTransfer.getData('text/plain'); reorderByDrag(fromKey, item.key); setDragOverKey(null); }}
-                  onDragEnd={() => setDragOverKey(null)}
-                  onClick={() => setActiveCard(item.key)}
+                  onDragEnd={() => { setDragOverKey(null); }}
+                  onClick={() => { if (dragHappenedRef.current) { dragHappenedRef.current = false; return; } setActiveCard(item.key); }}
                   className={cn(
                     "group relative text-left p-5 rounded-2xl border border-border bg-gradient-to-br transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30 animate-fade-in cursor-grab active:cursor-grabbing w-full",
                     !cardColors[item.key] && item.color,
