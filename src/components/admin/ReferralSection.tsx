@@ -1,7 +1,25 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useToast } from '@/hooks/use-toast';
+import { TIER_PRICING, TIER_LABELS, type SubscriptionTier, type PaidTier } from '@/lib/tierConfig';
+import {
+  Plus, Link2, Copy, Trash2, Pencil, Users, DollarSign, Percent, Gift,
+  ToggleLeft, ToggleRight, MessageSquare, MapPin, Globe, Building2, Phone,
+  Mail, CalendarIcon, ExternalLink, Clock, UserPlus, Key, GripVertical,
+  ChevronDown, ChevronRight, ArrowRight, Lock
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
