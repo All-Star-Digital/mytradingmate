@@ -144,6 +144,7 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
   const [newAreaName, setNewAreaName] = useState("");
   const [newAreaIcon, setNewAreaIcon] = useState("🎯");
   const [selectedAreaFilter, setSelectedAreaFilter] = useState<string | null>(null);
+  const [areaStartDateOpen, setAreaStartDateOpen] = useState<string | null>(null);
 
   // Daily recurrence state (for new goals)
   const [dailyRecurrenceType, setDailyRecurrenceType] = useState<RecurrenceType>("none");
