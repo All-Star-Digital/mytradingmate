@@ -163,7 +163,8 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
   const [changingPassword, setChangingPassword] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(undefined);
-  const [gender, setGender] = useState<"male" | "female" | "">("");
+  const [gender, setGender] = useState("");
+  const [customGender, setCustomGender] = useState("");
   const [profilePictureLocked, setProfilePictureLocked] = useState(false);
   const [appearanceLocked, setAppearanceLocked] = useState(false);
   const [profileLocked, setProfileLocked] = useState(false);
@@ -217,7 +218,13 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
           setDateOfBirth(new Date((data as any).date_of_birth + "T00:00:00"));
         }
         if ((data as any).gender) {
-          setGender((data as any).gender);
+          const g = (data as any).gender;
+          if (g === "male" || g === "female") {
+            setGender(g);
+          } else {
+            setGender("custom");
+            setCustomGender(g);
+          }
         }
         // Lock profile section if display name, DOB, and gender are all set
         if ((data as any).display_name && (data as any).date_of_birth && (data as any).gender) {
@@ -283,7 +290,7 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
         notifications_enabled: notificationsEnabled,
         default_currency: defaultCurrency,
         date_of_birth: dateOfBirth ? format(dateOfBirth, "yyyy-MM-dd") : null,
-        gender: gender,
+        gender: gender === "custom" ? customGender : gender,
         email_reminders: emailReminders,
         email_weekly_summary: emailWeeklySummary,
         email_support_replies: emailSupportReplies,
@@ -308,7 +315,8 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
       if (defaultCurrency && preferredAssets.length > 0) {
         setTradingDefaultsLocked(true);
       }
-      if (displayName && dateOfBirth && gender) {
+      const genderSet = gender === "male" || gender === "female" || (gender === "custom" && customGender.trim());
+      if (displayName && dateOfBirth && genderSet) {
         setProfileLocked(true);
       }
       if (avatarUrl) {
@@ -551,9 +559,9 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
                 <span>📅 {dateOfBirth ? format(dateOfBirth, "PPP") : "Not set"}</span>
                 <span className="text-muted-foreground">•</span>
                 <span className={cn(
-                  gender === "male" ? "text-blue-500" : gender === "female" ? "text-pink-500" : ""
+                  gender === "male" ? "text-blue-500" : gender === "female" ? "text-pink-500" : "text-purple-500"
                 )}>
-                  {gender === "male" ? "♂️ Male" : gender === "female" ? "♀️ Female" : "Not set"}
+                  {gender === "male" ? "♂️ Male" : gender === "female" ? "♀️ Female" : gender === "custom" ? `🌈 ${customGender || "Custom"}` : "Not set"}
                 </span>
               </div>
             </div>
@@ -655,7 +663,28 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
                 >
                   ♀️ Female
                 </button>
+                <button
+                  onClick={() => setGender("custom")}
+                  className={cn(
+                    "flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-full text-sm font-medium transition-all border",
+                    gender === "custom"
+                      ? "bg-purple-500/15 border-purple-500/40 text-purple-500"
+                      : "bg-muted border-border text-muted-foreground hover:text-foreground hover:border-purple-500/20"
+                  )}
+                >
+                  🌈 Custom
+                </button>
               </div>
+              {gender === "custom" && (
+                <input
+                  type="text"
+                  placeholder="Enter your preference..."
+                  value={customGender}
+                  onChange={(e) => setCustomGender(e.target.value)}
+                  maxLength={50}
+                  className="mt-3 w-full px-4 py-2.5 rounded-lg bg-muted border border-border text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-purple-500/40"
+                />
+              )}
             </div>
           </>
         )}
