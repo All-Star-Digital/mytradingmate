@@ -160,6 +160,8 @@ const AdminDashboard = () => {
       case 'stats':
         // Legacy fallback — redirects to users-table
         return renderUsersTable();
+      case 'user-activity':
+        return loading ? null : <UserActivityAnalytics users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName }))} />;
       case 'calendar':
         return <AdminCalendarSection />;
       case 'tasks':
