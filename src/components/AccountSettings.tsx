@@ -558,9 +558,9 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
                 <span>📅 {dateOfBirth ? format(dateOfBirth, "PPP") : "Not set"}</span>
                 <span className="text-muted-foreground">•</span>
                 <span className={cn(
-                  gender === "male" ? "text-blue-500" : gender === "female" ? "text-pink-500" : ""
+                  gender === "male" ? "text-blue-500" : gender === "female" ? "text-pink-500" : "text-purple-500"
                 )}>
-                  {gender === "male" ? "♂️ Male" : gender === "female" ? "♀️ Female" : "Not set"}
+                  {gender === "male" ? "♂️ Male" : gender === "female" ? "♀️ Female" : gender === "custom" ? `🌈 ${customGender || "Custom"}` : "Not set"}
                 </span>
               </div>
             </div>
