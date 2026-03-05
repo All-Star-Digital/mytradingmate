@@ -336,6 +336,8 @@ const AdminDashboard = () => {
                       </div>
                     </div>
                   )
+                ) : revenueSubView === 'referrals' ? (
+                  loading ? null : <ReferralSection />
                 ) : (
                   (loading || Object.keys(sectionDefaults).length === 0) ? null : (
                     <SectionControlCard
