@@ -328,9 +328,9 @@ export default function UserActivityAnalytics({ users }: { users: UserInfo[] }) 
                         className={cn(
                           "text-[9px] py-0 shrink-0",
                           e.event_type === "page_view" && "border-primary/40 text-primary",
-                          e.event_type === "button_click" && "border-yellow-500/40 text-yellow-500",
-                          e.event_type === "form_submit" && "border-green-500/40 text-green-500",
-                          e.event_type === "navigation" && "border-blue-500/40 text-blue-500"
+                          e.event_type === "button_click" && "border-accent/40 text-accent-foreground",
+                          e.event_type === "form_submit" && "border-primary/40 text-primary",
+                          e.event_type === "navigation" && "border-secondary/40 text-secondary-foreground"
                         )}
                       >
                         {e.event_type.replace(/_/g, " ")}
