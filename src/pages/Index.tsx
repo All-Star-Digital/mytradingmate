@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,6 +28,7 @@ import { BalanceVisibilityProvider } from "@/context/BalanceVisibilityContext";
 import { AvatarContext, useAvatarProvider } from "@/hooks/useAvatar";
 import { useSectionAccess } from "@/hooks/useSectionAccess";
 import PremiumUpgradeDialog from "@/components/PremiumUpgradeDialog";
+import { trackPageView, trackClick } from "@/lib/activityTracker";
 
 const LockedView = ({ label, requiredTier }: { label: string; requiredTier?: string }) => {
   const [showUpgrade, setShowUpgrade] = useState(false);
@@ -109,6 +110,13 @@ const Index = () => {
   } = useTradeData();
   const { tickers: categoryTickers, addTicker, removeTicker, getTickersForCategory } = useCategoryTickers(activeAccountId);
   const [activeTab, setActiveTab] = useState("dashboard");
+  
+  // Track tab/section changes
+  useEffect(() => {
+    if (user && activeTab) {
+      trackPageView(activeTab);
+    }
+  }, [activeTab, user]);
   const [triggerNewAccount, setTriggerNewAccount] = useState(false);
   const [profileDefaultCurrency, setProfileDefaultCurrency] = useState("USD");
   const avatarCtx = useAvatarProvider();

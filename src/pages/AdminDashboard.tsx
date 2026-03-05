@@ -3,7 +3,7 @@ import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
-import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AnalyticsCharts from "@/components/admin/AnalyticsCharts";
 import SectionControlCard from "@/components/admin/SectionControlCard";
@@ -26,6 +26,7 @@ import CampaignsRetentionSection from "@/components/admin/CampaignsRetentionSect
 import FunnelAnalytics from "@/components/admin/FunnelAnalytics";
 import FunnelBuilderSection from "@/components/admin/FunnelBuilderSection";
 import AdminBusinessGoalsSection from "@/components/admin/AdminBusinessGoalsSection";
+import UserActivityAnalytics from "@/components/admin/UserActivityAnalytics";
 
 interface UserRow {
   id: string;
@@ -85,7 +86,7 @@ const AdminDashboard = () => {
   const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
 
-  const ADMIN_SECTIONS = ['users-table', 'calendar', 'tasks', 'business-goals', 'budget', 'campaigns', 'funnels', 'content', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'charts', 'section-control'];
+  const ADMIN_SECTIONS = ['users-table', 'user-activity', 'calendar', 'tasks', 'business-goals', 'budget', 'campaigns', 'funnels', 'content', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'charts', 'section-control'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
 
   useEffect(() => {
@@ -138,6 +139,7 @@ const AdminDashboard = () => {
 
   const CARD_MENU_ITEMS = [
     { key: 'users-table', icon: Users, label: 'Users & Stats', desc: 'Overview stats, user table & drill-down details', color: 'from-cyan-500/20 to-cyan-500/5', iconColor: 'text-cyan-400' },
+    { key: 'user-activity', icon: Activity, label: 'User Activity', desc: 'Track clicks, page visits & interactions per user', color: 'from-rose-500/20 to-rose-500/5', iconColor: 'text-rose-400' },
     { key: 'calendar', icon: CalendarDays, label: 'Calendar', desc: 'Bills, deadlines, SLA tracking & schedules', color: 'from-indigo-500/20 to-indigo-500/5', iconColor: 'text-indigo-400' },
     { key: 'budget', icon: Receipt, label: 'Budget', desc: 'Expenses, income, PayPal balance & payments', color: 'from-green-500/20 to-green-500/5', iconColor: 'text-green-400' },
     { key: 'tasks', icon: ClipboardList, label: 'Tasks', desc: 'Task management, AI flows & automations', color: 'from-fuchsia-500/20 to-fuchsia-500/5', iconColor: 'text-fuchsia-400' },
@@ -158,6 +160,8 @@ const AdminDashboard = () => {
       case 'stats':
         // Legacy fallback — redirects to users-table
         return renderUsersTable();
+      case 'user-activity':
+        return loading ? null : <UserActivityAnalytics users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName }))} />;
       case 'calendar':
         return <AdminCalendarSection />;
       case 'tasks':

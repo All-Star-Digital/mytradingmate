@@ -1,5 +1,6 @@
 import { useState, useEffect, createContext, useContext } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { setTrackingUserId } from "@/lib/activityTracker";
 import type { User, Session } from "@supabase/supabase-js";
 
 interface AuthContextType {
@@ -27,12 +28,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
+      setTrackingUserId(session?.user?.id ?? null);
       setLoading(false);
     });
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
+      setTrackingUserId(session?.user?.id ?? null);
       setLoading(false);
     });
 

@@ -3208,6 +3208,39 @@ export type Database = {
         }
         Relationships: []
       }
+      user_activity_events: {
+        Row: {
+          created_at: string
+          element: string
+          event_type: string
+          id: string
+          metadata: Json
+          page_url: string
+          section: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          element?: string
+          event_type?: string
+          id?: string
+          metadata?: Json
+          page_url?: string
+          section?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          element?: string
+          event_type?: string
+          id?: string
+          metadata?: Json
+          page_url?: string
+          section?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_quotes: {
         Row: {
           color: string
