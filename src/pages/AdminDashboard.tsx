@@ -85,8 +85,9 @@ const AdminDashboard = () => {
   const [activeCard, setActiveCard] = useState<string | null>(null);
   const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
+  const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity'>('menu');
 
-  const ADMIN_SECTIONS = ['users-table', 'user-activity', 'calendar', 'tasks', 'business-goals', 'budget', 'campaigns', 'funnels', 'content', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'charts', 'section-control'];
+  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'business-goals', 'budget', 'campaigns', 'funnels', 'content', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'charts', 'section-control'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
 
   useEffect(() => {
@@ -135,11 +136,11 @@ const AdminDashboard = () => {
     if (mode === 'list') setActiveCard(null);
     setFunnelSubView('menu');
     setContentSubView('menu');
+    setUsersSubView('menu');
   };
 
   const CARD_MENU_ITEMS = [
-    { key: 'users-table', icon: Users, label: 'Users & Stats', desc: 'Overview stats, user table & drill-down details', color: 'from-cyan-500/20 to-cyan-500/5', iconColor: 'text-cyan-400' },
-    { key: 'user-activity', icon: Activity, label: 'User Activity', desc: 'Track clicks, page visits & interactions per user', color: 'from-rose-500/20 to-rose-500/5', iconColor: 'text-rose-400' },
+    { key: 'users-stats', icon: Users, label: 'Users & Activity', desc: 'User stats, table, click tracking & interactions', color: 'from-cyan-500/20 to-cyan-500/5', iconColor: 'text-cyan-400' },
     { key: 'calendar', icon: CalendarDays, label: 'Calendar', desc: 'Bills, deadlines, SLA tracking & schedules', color: 'from-indigo-500/20 to-indigo-500/5', iconColor: 'text-indigo-400' },
     { key: 'budget', icon: Receipt, label: 'Budget', desc: 'Expenses, income, PayPal balance & payments', color: 'from-green-500/20 to-green-500/5', iconColor: 'text-green-400' },
     { key: 'tasks', icon: ClipboardList, label: 'Tasks', desc: 'Task management, AI flows & automations', color: 'from-fuchsia-500/20 to-fuchsia-500/5', iconColor: 'text-fuchsia-400' },
@@ -158,10 +159,46 @@ const AdminDashboard = () => {
   const renderSectionContent = (sectionId: string) => {
     switch (sectionId) {
       case 'stats':
-        // Legacy fallback — redirects to users-table
+      case 'users-table':
         return renderUsersTable();
-      case 'user-activity':
-        return loading ? null : <UserActivityAnalytics users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName }))} />;
+      case 'users-stats':
+        return (
+          <div className="animate-fade-in">
+            {usersSubView === 'menu' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+                <button
+                  onClick={() => setUsersSubView('stats')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-cyan-500/20 to-cyan-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-cyan-400">
+                    <Users className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">Users & Stats</h3>
+                  <p className="text-xs text-muted-foreground">Overview stats, user table & drill-down details</p>
+                </button>
+                <button
+                  onClick={() => setUsersSubView('activity')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-rose-500/20 to-rose-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-rose-400">
+                    <Activity className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">User Activity</h3>
+                  <p className="text-xs text-muted-foreground">Track clicks, page visits & interactions per user</p>
+                </button>
+              </div>
+            ) : (
+              <div>
+                <button onClick={() => setUsersSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
+                  <ArrowLeft className="w-4 h-4" /> Back to Users & Activity
+                </button>
+                {usersSubView === 'stats' ? renderUsersTable() : (
+                  <UserActivityAnalytics users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName }))} />
+                )}
+              </div>
+            )}
+          </div>
+        );
       case 'calendar':
         return <AdminCalendarSection />;
       case 'tasks':
@@ -304,7 +341,7 @@ const AdminDashboard = () => {
       <header className="border-b border-border bg-card px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {activeCard ? (
-            <button onClick={() => { setActiveCard(null); setFunnelSubView('menu'); setContentSubView('menu'); }} className="text-muted-foreground hover:text-foreground transition-colors">
+            <button onClick={() => { setActiveCard(null); setFunnelSubView('menu'); setContentSubView('menu'); setUsersSubView('menu'); }} className="text-muted-foreground hover:text-foreground transition-colors">
               <ArrowLeft className="w-5 h-5" />
             </button>
           ) : (
