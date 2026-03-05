@@ -218,7 +218,13 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
           setDateOfBirth(new Date((data as any).date_of_birth + "T00:00:00"));
         }
         if ((data as any).gender) {
-          setGender((data as any).gender);
+          const g = (data as any).gender;
+          if (g === "male" || g === "female") {
+            setGender(g);
+          } else {
+            setGender("custom");
+            setCustomGender(g);
+          }
         }
         // Lock profile section if display name, DOB, and gender are all set
         if ((data as any).display_name && (data as any).date_of_birth && (data as any).gender) {
