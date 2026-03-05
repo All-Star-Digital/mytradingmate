@@ -44,5 +44,18 @@ export function useWidgetOrder(storageKey: string, defaultOrder: string[]) {
     localStorage.removeItem(storageKey);
   }, [storageKey, defaultOrder]);
 
-  return { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder };
+  const reorderByDrag = useCallback((fromId: string, toId: string) => {
+    setOrder(prev => {
+      const fromIdx = prev.indexOf(fromId);
+      const toIdx = prev.indexOf(toId);
+      if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return prev;
+      const next = [...prev];
+      next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, fromId);
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      return next;
+    });
+  }, [storageKey]);
+
+  return { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder, reorderByDrag };
 }
