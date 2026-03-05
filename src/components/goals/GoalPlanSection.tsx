@@ -1181,7 +1181,7 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
       <CardHeader className="cursor-pointer select-none" onClick={onToggle}>
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2 text-xl">
-            🔥 That's Awesome — Now How Do We Get There?
+            {context === "health" ? "🌿 Amazing! — Now Let's Create Your Action Plan" : "🔥 That's Awesome — Now How Do We Get There?"}
           </CardTitle>
           {open ? <ChevronDown className="w-5 h-5 text-muted-foreground" /> : <ChevronRight className="w-5 h-5 text-muted-foreground" />}
         </div>
