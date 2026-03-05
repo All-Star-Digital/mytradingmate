@@ -14,8 +14,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { TradingAccount } from "@/hooks/useTradeData";
 
 const navItems = [
-  { id: "dashboard", label: "Dashboard", icon: BarChart3 },
   { id: "position", label: "Account Management", icon: Calculator, hasSubmenu: true },
+  { id: "dashboard", label: "Dashboard", icon: BarChart3 },
   { id: "riskreward", label: "Calculators", icon: Target },
   { id: "journal", label: "Trade Journal", icon: BookOpen },
   { id: "goals", label: "My Goals", icon: Trophy, hasGoalsSubmenu: true },
