@@ -163,7 +163,8 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
   const [changingPassword, setChangingPassword] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(undefined);
-  const [gender, setGender] = useState<"male" | "female" | "">("");
+  const [gender, setGender] = useState("");
+  const [customGender, setCustomGender] = useState("");
   const [profilePictureLocked, setProfilePictureLocked] = useState(false);
   const [appearanceLocked, setAppearanceLocked] = useState(false);
   const [profileLocked, setProfileLocked] = useState(false);
