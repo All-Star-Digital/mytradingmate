@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Plus, Pencil, Trash2, Pill, Check, X, CalendarIcon } from "lucide-react";
+import { Plus, Pencil, Trash2, Pill, Check, X, CalendarIcon, Lock, Unlock } from "lucide-react";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -28,6 +28,7 @@ interface Supplement {
   notes: string;
   isActive: boolean;
   startedDate: string | null;
+  locked: boolean;
 }
 
 const FREQUENCY_OPTIONS = [
@@ -98,6 +99,7 @@ const MySupplements = () => {
           notes: d.notes,
           isActive: d.is_active,
           startedDate: d.started_date || null,
+          locked: d.locked ?? true,
         })));
       }
       setLoading(false);
@@ -163,7 +165,7 @@ const MySupplements = () => {
         id: (data as any).id, name: payload.name, brand: payload.brand,
         dose: payload.dose, quantity: payload.quantity, frequency,
         timesOfDay, notes: payload.notes, isActive: true,
-        startedDate: payload.started_date,
+        startedDate: payload.started_date, locked: true,
       }]);
       toast.success("Supplement added! 💊🎉");
     }
@@ -171,10 +173,23 @@ const MySupplements = () => {
   };
 
   const handleEdit = (s: Supplement) => {
+    if (s.locked) {
+      toast.error("Unlock this supplement first 🔒");
+      return;
+    }
     setName(s.name); setBrand(s.brand); setDose(s.dose); setQuantity(s.quantity);
     setFrequency(s.frequency); setTimesOfDay(s.timesOfDay); setNotes(s.notes);
     setStartedDate(s.startedDate ? new Date(s.startedDate + "T00:00:00") : undefined);
     setEditingId(s.id); setShowForm(true);
+  };
+
+  const toggleLock = async (id: string) => {
+    const s = supplements.find(x => x.id === id);
+    if (!s) return;
+    const newLocked = !s.locked;
+    await supabase.from("health_supplements" as any).update({ locked: newLocked }).eq("id", id);
+    setSupplements(prev => prev.map(x => x.id === id ? { ...x, locked: newLocked } : x));
+    toast.success(newLocked ? "Supplement locked 🔒" : "Supplement unlocked 🔓");
   };
 
   const handleDelete = async (id: string) => {
@@ -366,15 +381,22 @@ const MySupplements = () => {
                     )}
                   </div>
                   <div className="flex gap-1 shrink-0">
-                    <button onClick={() => toggleActive(s.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-accent-foreground transition-colors" title="Pause">
-                      <X className="w-3.5 h-3.5" />
+                    <button onClick={() => toggleLock(s.id)} className={cn("p-1.5 rounded-md transition-colors", s.locked ? "text-primary hover:text-primary/80" : "text-muted-foreground hover:text-foreground")} title={s.locked ? "Unlock" : "Lock"}>
+                      {s.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
                     </button>
-                    <button onClick={() => handleEdit(s)} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground transition-colors" title="Edit">
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button onClick={() => requestDelete(s.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-destructive transition-colors" title="Delete">
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {!s.locked && (
+                      <>
+                        <button onClick={() => toggleActive(s.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-accent-foreground transition-colors" title="Pause">
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                        <button onClick={() => handleEdit(s)} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground transition-colors" title="Edit">
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button onClick={() => requestDelete(s.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-destructive transition-colors" title="Delete">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               </CardContent>

@@ -1,0 +1,1 @@
+ALTER TABLE public.health_supplements ADD COLUMN locked boolean NOT NULL DEFAULT true;

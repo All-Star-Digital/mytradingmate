@@ -2164,6 +2164,7 @@ export type Database = {
           frequency: string
           id: string
           is_active: boolean
+          locked: boolean
           name: string
           notes: string
           quantity: string
@@ -2179,6 +2180,7 @@ export type Database = {
           frequency?: string
           id?: string
           is_active?: boolean
+          locked?: boolean
           name?: string
           notes?: string
           quantity?: string
@@ -2194,6 +2196,7 @@ export type Database = {
           frequency?: string
           id?: string
           is_active?: boolean
+          locked?: boolean
           name?: string
           notes?: string
           quantity?: string
