@@ -85,7 +85,7 @@ const AdminDashboard = () => {
   const [activeCard, setActiveCard] = useState<string | null>(null);
   const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
-  const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs'>('menu');
+  const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts'>('menu');
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals'>('menu');
   const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access'>('menu');
 
