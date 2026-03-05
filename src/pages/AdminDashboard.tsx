@@ -91,6 +91,31 @@ const AdminDashboard = () => {
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals'>('menu');
   const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access'>('menu');
 
+  // Card color customization
+  const [cardColors, setCardColors] = useState<Record<string, string>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('admin-card-colors') || '{}');
+    } catch { return {}; }
+  });
+  const handleCardColor = (key: string, color: string) => {
+    setCardColors(prev => {
+      const next = { ...prev };
+      if (color) next[key] = color; else delete next[key];
+      localStorage.setItem('admin-card-colors', JSON.stringify(next));
+      return next;
+    });
+  };
+  const cardStyle = (key: string, fallbackGradient: string) => {
+    const c = cardColors[key];
+    if (c) return { background: `linear-gradient(135deg, ${c}33 0%, ${c}0D 100%)` };
+    return {};
+  };
+  const iconStyle = (key: string) => {
+    const c = cardColors[key];
+    if (c) return { color: c };
+    return {};
+  };
+
   const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'funnels', 'content', 'revenue-access', 'referrals', 'contact-submissions'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder, reorderByDrag } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
