@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { TIER_PRICING, TIER_LABELS, type SubscriptionTier, type PaidTier } from "@/lib/tierConfig";
 import { cn } from "@/lib/utils";
-import { DollarSign, TrendingUp, Users, Calculator, Percent, BarChart3 } from "lucide-react";
+import { DollarSign, TrendingUp, Calculator, Percent, BarChart3 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 
 interface UserData {
