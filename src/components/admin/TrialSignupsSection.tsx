@@ -30,6 +30,7 @@ const TrialSignupsSection = () => {
   const [emailSubject, setEmailSubject] = useState("");
   const [emailBody, setEmailBody] = useState("");
   const [sending, setSending] = useState(false);
+  const [triggeringDrip, setTriggeringDrip] = useState(false);
 
   useEffect(() => {
     fetchSignups();
