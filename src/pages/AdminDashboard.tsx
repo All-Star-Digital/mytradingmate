@@ -160,6 +160,31 @@ const AdminDashboard = () => {
     
   ];
 
+  const CARD_SUB_ITEMS: Record<string, { label: string; icon: typeof Users }[]> = {
+    'users-stats': [
+      { label: 'Users & Stats', icon: Users },
+      { label: 'User Activity', icon: Activity },
+      { label: 'Email Preferences', icon: Mail },
+      { label: 'Analytics Charts', icon: PieChart },
+    ],
+    'budget-goals': [
+      { label: 'Budget', icon: Receipt },
+      { label: 'Business Goals', icon: Target },
+    ],
+    'revenue-access': [
+      { label: 'Revenue & Tiers', icon: DollarSign },
+      { label: 'Section Access Control', icon: Shield },
+    ],
+    'funnels': [
+      { label: 'Funnel Analytics', icon: BarChart3 },
+      { label: 'Funnel Builder', icon: Globe },
+    ],
+    'content': [
+      { label: 'FAQs', icon: HelpCircle },
+      { label: 'Coming Soon', icon: Rocket },
+    ],
+  };
+
   const renderSectionContent = (sectionId: string) => {
     switch (sectionId) {
       case 'stats':
