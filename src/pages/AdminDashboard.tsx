@@ -138,6 +138,7 @@ const AdminDashboard = () => {
     setFunnelSubView('menu');
     setContentSubView('menu');
     setUsersSubView('menu');
+    setBudgetSubView('menu');
   };
 
   const CARD_MENU_ITEMS = [
