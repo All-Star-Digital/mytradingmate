@@ -56,6 +56,7 @@ const CURRENCIES = [
 
 interface MyGoalsProps {
   defaultCurrency?: string;
+  context?: "trading" | "health";
 }
 
 const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
