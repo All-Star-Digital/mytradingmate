@@ -315,7 +315,8 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
       if (defaultCurrency && preferredAssets.length > 0) {
         setTradingDefaultsLocked(true);
       }
-      if (displayName && dateOfBirth && gender) {
+      const genderSet = gender === "male" || gender === "female" || (gender === "custom" && customGender.trim());
+      if (displayName && dateOfBirth && genderSet) {
         setProfileLocked(true);
       }
       if (avatarUrl) {
