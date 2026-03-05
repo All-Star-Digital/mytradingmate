@@ -85,11 +85,11 @@ const AdminDashboard = () => {
   const [activeCard, setActiveCard] = useState<string | null>(null);
   const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
-  const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs'>('menu');
+  const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts'>('menu');
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals'>('menu');
   const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access'>('menu');
 
-  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'campaigns', 'funnels', 'content', 'revenue-access', 'referrals', 'contact-submissions', 'charts'];
+  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'campaigns', 'funnels', 'content', 'revenue-access', 'referrals', 'contact-submissions'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder, reorderByDrag } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
@@ -146,7 +146,7 @@ const AdminDashboard = () => {
   };
 
   const CARD_MENU_ITEMS = [
-    { key: 'users-stats', icon: Users, label: 'Users & Activity', desc: 'User stats, table, click tracking & email preferences', color: 'from-cyan-500/20 to-cyan-500/5', iconColor: 'text-cyan-400' },
+    { key: 'users-stats', icon: Users, label: 'Users & Activity', desc: 'User stats, click tracking, email prefs & analytics charts', color: 'from-cyan-500/20 to-cyan-500/5', iconColor: 'text-cyan-400' },
     { key: 'calendar', icon: CalendarDays, label: 'Calendar', desc: 'Bills, deadlines, SLA tracking & schedules', color: 'from-indigo-500/20 to-indigo-500/5', iconColor: 'text-indigo-400' },
     { key: 'tasks', icon: ClipboardList, label: 'Tasks', desc: 'Task management, AI flows & automations', color: 'from-fuchsia-500/20 to-fuchsia-500/5', iconColor: 'text-fuchsia-400' },
     { key: 'budget-goals', icon: Receipt, label: 'Budget & Goals', desc: 'Expenses, income, payments & business objectives', color: 'from-green-500/20 to-green-500/5', iconColor: 'text-green-400' },
@@ -157,7 +157,6 @@ const AdminDashboard = () => {
     { key: 'contact-submissions', icon: MessageCircle, label: 'Contact Submissions', desc: 'Bug reports, suggestions & enquiries', color: 'from-violet-500/20 to-violet-500/5', iconColor: 'text-violet-400' },
     { key: 'content', icon: BookOpen, label: 'Content', desc: 'FAQs & upcoming feature announcements', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
     
-    { key: 'charts', icon: PieChart, label: 'Analytics Charts', desc: 'Signup trends & user distribution', color: 'from-pink-500/20 to-pink-500/5', iconColor: 'text-pink-400' },
   ];
 
   const renderSectionContent = (sectionId: string) => {
@@ -169,7 +168,7 @@ const AdminDashboard = () => {
         return (
           <div className="animate-fade-in">
             {usersSubView === 'menu' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
                 <button
                   onClick={() => setUsersSubView('stats')}
                   className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-cyan-500/20 to-cyan-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
@@ -200,6 +199,16 @@ const AdminDashboard = () => {
                   <h3 className="font-bold text-foreground text-sm mb-1">Email Preferences</h3>
                   <p className="text-xs text-muted-foreground">User email notification settings & unsubscribe</p>
                 </button>
+                <button
+                  onClick={() => setUsersSubView('charts')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-pink-500/20 to-pink-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-pink-400">
+                    <PieChart className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">Analytics Charts</h3>
+                  <p className="text-xs text-muted-foreground">Signup trends, user distribution & behavior</p>
+                </button>
               </div>
             ) : (
               <div>
@@ -208,7 +217,7 @@ const AdminDashboard = () => {
                 </button>
                 {usersSubView === 'stats' ? renderUsersTable() : usersSubView === 'activity' ? (
                   <UserActivityAnalytics users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName }))} />
-                ) : (
+                ) : usersSubView === 'email-prefs' ? (
                   <EmailPreferencesSection users={users.map(u => ({
                     id: u.id,
                     email: u.email,
@@ -219,6 +228,14 @@ const AdminDashboard = () => {
                     emailWelcome: u.emailWelcome ?? true,
                     emailDripCampaign: u.emailDripCampaign ?? true,
                   }))} />
+                ) : (
+                  <div className="space-y-6">
+                    <AnalyticsCharts chartData={chartData} premiumCount={stats.premiumCount} freeCount={stats.freeCount} />
+                    <div className="border-t border-border pt-6">
+                      <h2 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">📊 User Behavior & Tier Metrics</h2>
+                      <UserBehaviorChart totalUsers={stats.totalUsers} premiumCount={stats.premiumCount} freeCount={stats.freeCount} />
+                    </div>
+                  </div>
                 )}
               </div>
             )}
