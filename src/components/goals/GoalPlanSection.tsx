@@ -258,7 +258,7 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
         .order("sort_order", { ascending: true });
       if (areasData) {
         setAreas((areasData as any[]).map((a: any) => ({
-          id: a.id, name: a.name, icon: a.icon, color: a.color, sortOrder: a.sort_order,
+          id: a.id, name: a.name, icon: a.icon, color: a.color, sortOrder: a.sort_order, startDate: a.start_date || null,
         })));
       }
       // Load completion history
