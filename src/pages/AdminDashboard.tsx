@@ -382,13 +382,11 @@ const AdminDashboard = () => {
         );
       case 'referrals':
         return loading ? null : <ReferralSection />;
-      case 'campaigns':
-        return <CampaignsRetentionSection />;
       case 'funnels':
         return (
           <div className="animate-fade-in">
             {funnelSubView === 'menu' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
                 <button
                   onClick={() => setFunnelSubView('builder')}
                   className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-purple-500/20 to-purple-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
@@ -409,13 +407,23 @@ const AdminDashboard = () => {
                   <h3 className="font-bold text-foreground text-sm mb-1">Funnel Analytics</h3>
                   <p className="text-xs text-muted-foreground">Page views, signups, conversions & campaigns</p>
                 </button>
+                <button
+                  onClick={() => setFunnelSubView('campaigns')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-lime-500/20 to-lime-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-lime-400">
+                    <Megaphone className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">Campaigns & Retention</h3>
+                  <p className="text-xs text-muted-foreground">Email flows, drip sequences & retention</p>
+                </button>
               </div>
             ) : (
               <div>
                 <button onClick={() => setFunnelSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
-                  <ArrowLeft className="w-4 h-4" /> Back to Funnels
+                  <ArrowLeft className="w-4 h-4" /> Back to Funnels & Campaigns
                 </button>
-                {funnelSubView === 'analytics' ? <FunnelAnalytics /> : <FunnelBuilderSection />}
+                {funnelSubView === 'analytics' ? <FunnelAnalytics /> : funnelSubView === 'builder' ? <FunnelBuilderSection /> : <CampaignsRetentionSection />}
               </div>
             )}
           </div>
