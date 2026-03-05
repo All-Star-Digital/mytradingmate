@@ -146,7 +146,7 @@ const AdminDashboard = () => {
   };
 
   const CARD_MENU_ITEMS = [
-    { key: 'users-stats', icon: Users, label: 'Users & Activity', desc: 'User stats, table, click tracking & interactions', color: 'from-cyan-500/20 to-cyan-500/5', iconColor: 'text-cyan-400' },
+    { key: 'users-stats', icon: Users, label: 'Users & Activity', desc: 'User stats, table, click tracking & email preferences', color: 'from-cyan-500/20 to-cyan-500/5', iconColor: 'text-cyan-400' },
     { key: 'calendar', icon: CalendarDays, label: 'Calendar', desc: 'Bills, deadlines, SLA tracking & schedules', color: 'from-indigo-500/20 to-indigo-500/5', iconColor: 'text-indigo-400' },
     { key: 'tasks', icon: ClipboardList, label: 'Tasks', desc: 'Task management, AI flows & automations', color: 'from-fuchsia-500/20 to-fuchsia-500/5', iconColor: 'text-fuchsia-400' },
     { key: 'budget-goals', icon: Receipt, label: 'Budget & Goals', desc: 'Expenses, income, payments & business objectives', color: 'from-green-500/20 to-green-500/5', iconColor: 'text-green-400' },
