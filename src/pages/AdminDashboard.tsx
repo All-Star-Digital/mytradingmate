@@ -175,8 +175,9 @@ const AdminDashboard = () => {
       { label: 'Section Access Control', icon: Shield },
     ],
     'funnels': [
-      { label: 'Funnel Analytics', icon: BarChart3 },
       { label: 'Funnel Builder', icon: Globe },
+      { label: 'Funnel Analytics', icon: BarChart3 },
+      { label: 'Campaigns & Retention', icon: Megaphone },
     ],
     'content': [
       { label: 'FAQs', icon: HelpCircle },
