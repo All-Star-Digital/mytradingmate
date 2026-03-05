@@ -159,6 +159,71 @@ export default function ReferralSection() {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
+  // ── Referrer Income Calculations ────────────────────────────────────
+  const PAID_TIERS: PaidTier[] = ['bronze', 'silver', 'gold', 'platinum'];
+  const TIER_BADGE_INCOME: Record<string, string> = {
+    bronze: 'bg-amber-700/15 text-amber-700',
+    silver: 'bg-slate-400/15 text-slate-400',
+    gold: 'bg-yellow-500/15 text-yellow-500',
+    platinum: 'bg-violet-400/15 text-violet-400',
+  };
+
+  function getMonthlyRevenue(tier: SubscriptionTier, cycle: string): number {
+    if (tier === 'free' || tier === 'no_charge') return 0;
+    const p = TIER_PRICING[tier as PaidTier];
+    if (!p) return 0;
+    switch (cycle) {
+      case 'yearly': return p.yearly / 12;
+      case 'quarterly': return p.quarterly / 3;
+      default: return p.monthly;
+    }
+  }
+
+  const fmtMoney = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  const incomeAnalysis = useMemo(() => {
+    // We need user subscription data — fetch from signups + codes
+    const codeMap = new Map(codes.map(c => [c.id, c]));
+    const referrerIncome: Record<string, {
+      name: string; email: string; rewardType: string; rewardValue: number;
+      signups: number; tierBreakdown: Record<string, number>;
+      totalRevenue: number; paymentDue: number;
+    }> = {};
+
+    for (const signup of signups) {
+      const code = codeMap.get(signup.referral_code_id);
+      if (!code) continue;
+      const key = code.referrer_id || code.referrer_email || code.code;
+      if (!referrerIncome[key]) {
+        referrerIncome[key] = {
+          name: code.referrer_name || code.code,
+          email: code.referrer_email,
+          rewardType: code.reward_type,
+          rewardValue: code.reward_value,
+          signups: 0, tierBreakdown: {}, totalRevenue: 0, paymentDue: 0,
+        };
+      }
+      const r = referrerIncome[key];
+      r.signups++;
+      const st = signup.subscription_tier || 'free';
+      r.tierBreakdown[st] = (r.tierBreakdown[st] || 0) + 1;
+      r.totalRevenue += Number(signup.total_revenue_generated || 0);
+    }
+
+    for (const key of Object.keys(referrerIncome)) {
+      const r = referrerIncome[key];
+      if (r.rewardType === 'revenue_share' || r.rewardType === 'Revenue Share') {
+        r.paymentDue = Math.round(r.totalRevenue * (r.rewardValue / 100) * 100) / 100;
+      } else {
+        r.paymentDue = 0;
+      }
+    }
+
+    const referrerList = Object.values(referrerIncome).sort((a, b) => b.paymentDue - a.paymentDue);
+    const totalReferrerPaymentDue = referrerList.reduce((s, r) => s + r.paymentDue, 0);
+    return { referrerList, totalReferrerPaymentDue };
+  }, [codes, signups]);
+
   // ── Helpers ────────────────────────────────────────────────────────────
 
   const generateCode = () => {
