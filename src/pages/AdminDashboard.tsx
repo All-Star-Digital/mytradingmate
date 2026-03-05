@@ -26,6 +26,7 @@ import CampaignsRetentionSection from "@/components/admin/CampaignsRetentionSect
 import FunnelAnalytics from "@/components/admin/FunnelAnalytics";
 import FunnelBuilderSection from "@/components/admin/FunnelBuilderSection";
 import AdminBusinessGoalsSection from "@/components/admin/AdminBusinessGoalsSection";
+import UserActivityAnalytics from "@/components/admin/UserActivityAnalytics";
 
 interface UserRow {
   id: string;
