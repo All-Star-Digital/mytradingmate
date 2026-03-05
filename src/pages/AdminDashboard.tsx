@@ -169,7 +169,7 @@ const AdminDashboard = () => {
         return (
           <div className="animate-fade-in">
             {usersSubView === 'menu' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
                 <button
                   onClick={() => setUsersSubView('stats')}
                   className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-cyan-500/20 to-cyan-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
@@ -190,14 +190,35 @@ const AdminDashboard = () => {
                   <h3 className="font-bold text-foreground text-sm mb-1">User Activity</h3>
                   <p className="text-xs text-muted-foreground">Track clicks, page visits & interactions per user</p>
                 </button>
+                <button
+                  onClick={() => setUsersSubView('email-prefs')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-orange-500/20 to-orange-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-orange-400">
+                    <Mail className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">Email Preferences</h3>
+                  <p className="text-xs text-muted-foreground">User email notification settings & unsubscribe</p>
+                </button>
               </div>
             ) : (
               <div>
                 <button onClick={() => setUsersSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
                   <ArrowLeft className="w-4 h-4" /> Back to Users & Activity
                 </button>
-                {usersSubView === 'stats' ? renderUsersTable() : (
+                {usersSubView === 'stats' ? renderUsersTable() : usersSubView === 'activity' ? (
                   <UserActivityAnalytics users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName }))} />
+                ) : (
+                  <EmailPreferencesSection users={users.map(u => ({
+                    id: u.id,
+                    email: u.email,
+                    displayName: u.displayName,
+                    emailReminders: u.emailReminders ?? true,
+                    emailWeeklySummary: u.emailWeeklySummary ?? true,
+                    emailSupportReplies: u.emailSupportReplies ?? true,
+                    emailWelcome: u.emailWelcome ?? true,
+                    emailDripCampaign: u.emailDripCampaign ?? true,
+                  }))} />
                 )}
               </div>
             )}
