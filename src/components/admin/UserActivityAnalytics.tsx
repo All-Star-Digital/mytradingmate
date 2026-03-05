@@ -53,7 +53,7 @@ export default function UserActivityAnalytics({ users }: { users: UserInfo[] }) 
         .select("*")
         .order("created_at", { ascending: false })
         .limit(1000);
-      setEvents((data as ActivityEvent[]) || []);
+      setEvents((data as unknown as ActivityEvent[]) || []);
       setLoading(false);
     })();
   }, []);
