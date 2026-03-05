@@ -50,6 +50,7 @@ interface GoalPlanSectionProps {
   userId: string;
   open: boolean;
   onToggle: () => void;
+  context?: "trading" | "health";
 }
 
 const PERIOD_COLORS: Record<string, { border: string; bg: string; text: string; checkbox: string }> = {
@@ -71,6 +72,17 @@ const AREA_PRESETS = [
   { name: "Education", icon: "📚", color: "amber" },
   { name: "Spiritual", icon: "🙏", color: "indigo" },
   { name: "Creative", icon: "🎨", color: "orange" },
+];
+
+const HEALTH_AREA_PRESETS = [
+  { name: "Mental Health", icon: "🧠", color: "purple" },
+  { name: "Physical Health", icon: "💪", color: "red" },
+  { name: "Nutrition", icon: "🥗", color: "green" },
+  { name: "Sleep", icon: "😴", color: "indigo" },
+  { name: "Fitness", icon: "🏃", color: "orange" },
+  { name: "Mindfulness", icon: "🧘", color: "cyan" },
+  { name: "Recovery", icon: "🩹", color: "pink" },
+  { name: "Hydration", icon: "💧", color: "blue" },
 ];
 
 const PERIOD_ORDER: PlanItem["periodType"][] = ["yearly", "quarterly", "monthly", "weekly", "daily"];
@@ -106,7 +118,8 @@ const getYearDateRange = (yearIndex: number, startDate: Date | null) => {
 
 const QUARTER_LABELS_DEFAULT = ["1st Quarter (Jan–Mar)", "2nd Quarter (Apr–Jun)", "3rd Quarter (Jul–Sep)", "4th Quarter (Oct–Dec)"];
 
-const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
+const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPlanSectionProps) => {
+  const activePresets = context === "health" ? HEALTH_AREA_PRESETS : AREA_PRESETS;
   const [planYears, setPlanYears] = useState(5);
   const [selectedYear, setSelectedYear] = useState(1);
   const [startDate, setStartDate] = useState<Date | null>(null);
@@ -1259,7 +1272,7 @@ const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
               <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 space-y-3">
                 <p className="text-xs font-medium text-foreground">Create Goal Area</p>
                 <div className="flex flex-wrap gap-1.5">
-                  {AREA_PRESETS.filter(p => !areas.some(a => a.name === p.name)).map(preset => (
+                  {activePresets.filter(p => !areas.some(a => a.name === p.name)).map(preset => (
                     <button key={preset.name} onClick={() => addArea(preset.name, preset.icon)}
                       className="px-2 py-1 rounded-md text-[11px] border border-border bg-muted text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-all flex items-center gap-1">
                       {preset.icon} {preset.name}
