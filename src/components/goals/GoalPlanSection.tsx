@@ -1419,7 +1419,7 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
                         {[1, 2, 3].map(m => {
                           const actualMonth = (q - 1) * 3 + m;
                           const totalMonthOffset = (selectedYear - 1) * 12 + actualMonth - 1;
-                          const monthLabel = startDate ? getMonthLabel(totalMonthOffset, startDate) : `${MONTH_NAMES[actualMonth - 1]} (Month ${actualMonth})`;
+                          const monthLabel = effectiveStartDate ? getMonthLabel(totalMonthOffset, effectiveStartDate) : `${MONTH_NAMES[actualMonth - 1]} (Month ${actualMonth})`;
                           return renderSection(`m${actualMonth}-${selectedYear}`, "🗓️", monthLabel, "monthly", "What's the #1 focus?", q, actualMonth);
                         })}
                       </div>
