@@ -1682,6 +1682,45 @@ export type Database = {
         }
         Relationships: []
       }
+      email_send_logs: {
+        Row: {
+          created_at: string
+          email_category: string
+          error_message: string
+          id: string
+          metadata: Json
+          recipient_email: string
+          resend_id: string
+          sender_type: string
+          status: string
+          subject: string
+        }
+        Insert: {
+          created_at?: string
+          email_category?: string
+          error_message?: string
+          id?: string
+          metadata?: Json
+          recipient_email?: string
+          resend_id?: string
+          sender_type?: string
+          status?: string
+          subject?: string
+        }
+        Update: {
+          created_at?: string
+          email_category?: string
+          error_message?: string
+          id?: string
+          metadata?: Json
+          recipient_email?: string
+          resend_id?: string
+          sender_type?: string
+          status?: string
+          subject?: string
+        }
+        Relationships: []
+      }
       faqs: {
         Row: {
           answer: string
