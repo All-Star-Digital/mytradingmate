@@ -909,7 +909,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
 
       case 'income-analytics':
         return users.length > 0 ? (
-          <BudgetIncomeAnalytics users={users} referralCodes={referralCodes} referralSignups={referralSignups} />
+          <BudgetIncomeAnalytics users={users} referralCodes={[]} referralSignups={[]} />
         ) : null;
 
       default:

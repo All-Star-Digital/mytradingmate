@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { TIER_PRICING, TIER_LABELS, type SubscriptionTier, type PaidTier } from "@/lib/tierConfig";
 import { cn } from "@/lib/utils";
-import { DollarSign, TrendingUp, Users, Calculator, Percent, BarChart3 } from "lucide-react";
+import { DollarSign, TrendingUp, Calculator, Percent, BarChart3 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 
 interface UserData {
@@ -15,30 +15,10 @@ interface UserData {
   created_at?: string;
 }
 
-interface ReferralCode {
-  id: string;
-  code: string;
-  referrer_name: string;
-  referrer_email: string;
-  reward_type: string;
-  reward_value: number;
-  is_active: boolean;
-  referrer_id: string | null;
-}
-
-interface ReferralSignup {
-  id: string;
-  referral_code_id: string;
-  referred_user_id: string;
-  subscription_tier: string;
-  total_revenue_generated: number;
-  referrer_earnings: number;
-}
-
 interface BudgetIncomeAnalyticsProps {
   users: UserData[];
-  referralCodes: ReferralCode[];
-  referralSignups: ReferralSignup[];
+  referralCodes: any[];
+  referralSignups: any[];
 }
 
 const PAID_TIERS: PaidTier[] = ["bronze", "silver", "gold", "platinum"];
@@ -63,14 +43,13 @@ function getMonthlyRevenue(tier: SubscriptionTier, cycle: string): number {
 
 const fmt = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-const BudgetIncomeAnalytics: React.FC<BudgetIncomeAnalyticsProps> = ({ users, referralCodes, referralSignups }) => {
+const BudgetIncomeAnalytics: React.FC<BudgetIncomeAnalyticsProps> = ({ users }) => {
   const [growthRate, setGrowthRate] = useState(10); // default 10% monthly growth
 
   const analysis = useMemo(() => {
     const now = new Date();
     const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
-    const lastMonthStr = `${lastMonth.getFullYear()}-${String(lastMonth.getMonth() + 1).padStart(2, "0")}`;
 
     // ─── Last month actual income by tier ───
     const lastMonthByTier = PAID_TIERS.map(tier => {
@@ -115,67 +94,8 @@ const BudgetIncomeAnalytics: React.FC<BudgetIncomeAnalyticsProps> = ({ users, re
       return { month: label, ...tierData, total };
     });
 
-    // ─── Referrer income calculations ───
-    // Map referral code -> referrer info
-    const codeMap = new Map(referralCodes.map(c => [c.id, c]));
-    
-    // Group signups by referral code, calculate revenue per referrer
-    const referrerIncome: Record<string, {
-      name: string;
-      email: string;
-      rewardType: string;
-      rewardValue: number;
-      signups: number;
-      tierBreakdown: Record<string, number>;
-      totalRevenue: number;
-      paymentDue: number;
-    }> = {};
-
-    for (const signup of referralSignups) {
-      const code = codeMap.get(signup.referral_code_id);
-      if (!code) continue;
-      const key = code.referrer_id || code.referrer_email || code.code;
-      if (!referrerIncome[key]) {
-        referrerIncome[key] = {
-          name: code.referrer_name || code.code,
-          email: code.referrer_email,
-          rewardType: code.reward_type,
-          rewardValue: code.reward_value,
-          signups: 0,
-          tierBreakdown: {},
-          totalRevenue: 0,
-          paymentDue: 0,
-        };
-      }
-      const r = referrerIncome[key];
-      r.signups++;
-      const st = signup.subscription_tier || "free";
-      r.tierBreakdown[st] = (r.tierBreakdown[st] || 0) + 1;
-
-      // Calculate monthly revenue from this referred user
-      const referredUser = users.find(u => u.id === signup.referred_user_id);
-      if (referredUser && referredUser.subscriptionTier !== "free" && referredUser.subscriptionTier !== "no_charge") {
-        const monthlyRev = getMonthlyRevenue(referredUser.subscriptionTier, referredUser.billingCycle || "monthly");
-        r.totalRevenue += monthlyRev;
-      }
-    }
-
-    // Calculate payment due (1 month in arrears)
-    for (const key of Object.keys(referrerIncome)) {
-      const r = referrerIncome[key];
-      if (r.rewardType === "revenue_share" || r.rewardType === "Revenue Share") {
-        r.paymentDue = Math.round(r.totalRevenue * (r.rewardValue / 100) * 100) / 100;
-      } else {
-        // Flat discount per signup
-        r.paymentDue = 0; // Discount codes don't generate referrer payments
-      }
-    }
-
-    const referrerList = Object.values(referrerIncome).sort((a, b) => b.paymentDue - a.paymentDue);
-    const totalReferrerPaymentDue = referrerList.reduce((s, r) => s + r.paymentDue, 0);
-
-    return { lastMonthByTier, lastMonthTotal, currentByTier, expectedMonthly, expectedYearly, projected, referrerList, totalReferrerPaymentDue };
-  }, [users, referralCodes, referralSignups, growthRate]);
+    return { lastMonthByTier, lastMonthTotal, currentByTier, expectedMonthly, expectedYearly, projected };
+  }, [users, growthRate]);
 
   const chartData = analysis.projected;
 
@@ -317,68 +237,6 @@ const BudgetIncomeAnalytics: React.FC<BudgetIncomeAnalyticsProps> = ({ users, re
         </div>
       </div>
 
-      {/* ─── Referrer Income & Payments Due ─── */}
-      <div className="bg-card border border-border rounded-xl p-4">
-        <h3 className="text-sm font-bold text-foreground mb-1 flex items-center gap-2">
-          <Users className="w-4 h-4 text-primary" /> Referrer Income & Payments Due
-        </h3>
-        <p className="text-[11px] text-muted-foreground mb-3">
-          Referrer payments are calculated 1 month in arrears based on agreed % of monthly revenue from referred subscribers.
-        </p>
-        {analysis.referrerList.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-6">No referral signups yet</p>
-        ) : (
-          <>
-            <div className="space-y-2 max-h-[350px] overflow-y-auto">
-              {analysis.referrerList.map((r, i) => (
-                <div key={i} className="p-3 rounded-lg border border-border hover:border-primary/30 transition-colors">
-                  <div className="flex items-center justify-between mb-2">
-                    <div>
-                      <p className="text-sm font-medium text-foreground">{r.name}</p>
-                      <p className="text-[11px] text-muted-foreground">{r.email} · {r.signups} signup{r.signups !== 1 ? "s" : ""}</p>
-                    </div>
-                    <div className="text-right">
-                      <span className={cn(
-                        "text-[10px] font-bold uppercase px-2 py-0.5 rounded-full",
-                        r.rewardType === "Revenue Share" || r.rewardType === "revenue_share"
-                          ? "bg-primary/15 text-primary"
-                          : "bg-muted text-muted-foreground"
-                      )}>
-                        {r.rewardType === "Revenue Share" || r.rewardType === "revenue_share"
-                          ? `${r.rewardValue}% Revenue Share`
-                          : `${r.rewardValue}% Discount`}
-                      </span>
-                    </div>
-                  </div>
-                  {/* Tier breakdown */}
-                  <div className="flex items-center gap-2 mb-2">
-                    {Object.entries(r.tierBreakdown).filter(([t]) => t !== "free").map(([t, count]) => (
-                      <span key={t} className={cn("text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full", TIER_BADGE[t] || "bg-muted text-muted-foreground")}>
-                        {TIER_LABELS[t as SubscriptionTier] || t}: {count}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-border/30">
-                    <div className="text-xs text-muted-foreground">
-                      Monthly revenue from referrals: <span className="font-mono text-foreground">{fmt(r.totalRevenue)}</span>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-[10px] text-muted-foreground">Payment Due (in arrears)</p>
-                      <p className={cn("font-mono text-sm font-bold", r.paymentDue > 0 ? "text-amber-400" : "text-muted-foreground")}>
-                        {fmt(r.paymentDue)}/mo
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
-              <span className="text-sm font-semibold text-foreground">Total Referrer Payments Due</span>
-              <span className="font-mono text-sm font-bold text-amber-400">{fmt(analysis.totalReferrerPaymentDue)}/mo</span>
-            </div>
-          </>
-        )}
-      </div>
     </div>
   );
 };
