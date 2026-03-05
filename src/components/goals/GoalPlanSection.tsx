@@ -1394,9 +1394,9 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
           <div className="space-y-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
               📌 Year {selectedYear} Goals
-              {startDate && (
+              {effectiveStartDate && (
                 <span className="text-xs font-normal text-muted-foreground ml-1">
-                  ({getYearDateRange(selectedYear - 1, startDate)})
+                  ({getYearDateRange(selectedYear - 1, effectiveStartDate)})
                 </span>
               )}
             </h2>
