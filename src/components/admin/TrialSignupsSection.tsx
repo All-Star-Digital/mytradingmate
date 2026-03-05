@@ -65,6 +65,20 @@ const TrialSignupsSection = () => {
     { label: "Converted", value: converted.length, icon: CheckCircle, color: "text-accent" },
   ];
 
+  const triggerDripNow = async () => {
+    setTriggeringDrip(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("send-trial-drip", { body: {} });
+      if (error) throw error;
+      toast.success(`Drip sent! ${data?.notificationsSent || 0} notifications, ${data?.emailsSent || 0} emails ✅`);
+      fetchSignups(); // Refresh to see updated last_drip_day
+    } catch (err: any) {
+      console.error("Drip trigger error:", err);
+      toast.error("Failed to trigger drip emails");
+    }
+    setTriggeringDrip(false);
+  };
+
   const openFollowUp = (s: TrialSignup) => {
     const firstName = (s.full_name || "").split(" ")[0] || "there";
     setEmailTarget(s);
