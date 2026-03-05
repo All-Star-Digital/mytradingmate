@@ -118,7 +118,8 @@ const getYearDateRange = (yearIndex: number, startDate: Date | null) => {
 
 const QUARTER_LABELS_DEFAULT = ["1st Quarter (Jan–Mar)", "2nd Quarter (Apr–Jun)", "3rd Quarter (Jul–Sep)", "4th Quarter (Oct–Dec)"];
 
-const GoalPlanSection = ({ userId, open, onToggle }: GoalPlanSectionProps) => {
+const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPlanSectionProps) => {
+  const activePresets = context === "health" ? HEALTH_AREA_PRESETS : AREA_PRESETS;
   const [planYears, setPlanYears] = useState(5);
   const [selectedYear, setSelectedYear] = useState(1);
   const [startDate, setStartDate] = useState<Date | null>(null);
