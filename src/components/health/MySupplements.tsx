@@ -5,11 +5,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, Pill, Check, X } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Plus, Pencil, Trash2, Pill, Check, X, CalendarIcon } from "lucide-react";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 import AffirmationCard from "@/components/budget/AffirmationCard";
 
 interface Supplement {
@@ -19,9 +24,10 @@ interface Supplement {
   dose: string;
   quantity: string;
   frequency: string;
-  timeOfDay: string;
+  timesOfDay: string[];
   notes: string;
   isActive: boolean;
+  startedDate: string | null;
 }
 
 const FREQUENCY_OPTIONS = [
@@ -40,8 +46,19 @@ const TIME_OPTIONS = [
   { value: "before_bed", label: "🌙 Before Bed" },
   { value: "with_meals", label: "🍽️ With Meals" },
   { value: "empty_stomach", label: "💧 Empty Stomach" },
+  { value: "before_breakfast", label: "🥣 Before Breakfast" },
+  { value: "after_breakfast", label: "🍳 After Breakfast" },
+  { value: "before_lunch", label: "🥗 Before Lunch" },
+  { value: "after_lunch", label: "🍱 After Lunch" },
+  { value: "before_dinner", label: "🍽️ Before Dinner" },
+  { value: "after_dinner", label: "🍲 After Dinner" },
   { value: "anytime", label: "⏰ Anytime" },
 ];
+
+const parseTimesOfDay = (raw: string): string[] => {
+  if (!raw) return ["morning"];
+  return raw.split(",").map(s => s.trim()).filter(Boolean);
+};
 
 const MySupplements = () => {
   const { user } = useAuth();
@@ -57,8 +74,9 @@ const MySupplements = () => {
   const [dose, setDose] = useState("");
   const [quantity, setQuantity] = useState("");
   const [frequency, setFrequency] = useState("daily");
-  const [timeOfDay, setTimeOfDay] = useState("morning");
+  const [timesOfDay, setTimesOfDay] = useState<string[]>(["morning"]);
   const [notes, setNotes] = useState("");
+  const [startedDate, setStartedDate] = useState<Date | undefined>(undefined);
 
   useEffect(() => {
     if (!user) return;
@@ -76,9 +94,10 @@ const MySupplements = () => {
           dose: d.dose,
           quantity: d.quantity,
           frequency: d.frequency,
-          timeOfDay: d.time_of_day,
+          timesOfDay: parseTimesOfDay(d.time_of_day),
           notes: d.notes,
           isActive: d.is_active,
+          startedDate: d.started_date || null,
         })));
       }
       setLoading(false);
@@ -88,13 +107,23 @@ const MySupplements = () => {
 
   const resetForm = () => {
     setName(""); setBrand(""); setDose(""); setQuantity("");
-    setFrequency("daily"); setTimeOfDay("morning"); setNotes("");
-    setEditingId(null); setShowForm(false);
+    setFrequency("daily"); setTimesOfDay(["morning"]); setNotes("");
+    setStartedDate(undefined); setEditingId(null); setShowForm(false);
+  };
+
+  const toggleTimeOfDay = (value: string) => {
+    setTimesOfDay(prev =>
+      prev.includes(value) ? prev.filter(v => v !== value) : [...prev, value]
+    );
   };
 
   const handleSave = async () => {
     if (!user || !name.trim()) {
       toast.error("Supplement name is required");
+      return;
+    }
+    if (timesOfDay.length === 0) {
+      toast.error("Please select at least one time of day");
       return;
     }
 
@@ -105,8 +134,9 @@ const MySupplements = () => {
       dose: dose.trim(),
       quantity: quantity.trim(),
       frequency,
-      time_of_day: timeOfDay,
+      time_of_day: timesOfDay.join(","),
       notes: notes.trim(),
+      started_date: startedDate ? format(startedDate, "yyyy-MM-dd") : null,
       updated_at: new Date().toISOString(),
     };
 
@@ -118,7 +148,8 @@ const MySupplements = () => {
       if (error) { toast.error("Failed to update"); return; }
       setSupplements(prev => prev.map(s => s.id === editingId ? {
         ...s, name: payload.name, brand: payload.brand, dose: payload.dose,
-        quantity: payload.quantity, frequency, timeOfDay, notes: payload.notes,
+        quantity: payload.quantity, frequency, timesOfDay,
+        notes: payload.notes, startedDate: payload.started_date,
       } : s));
       toast.success("Supplement updated! 💊✅");
     } else {
@@ -131,7 +162,8 @@ const MySupplements = () => {
       setSupplements(prev => [...prev, {
         id: (data as any).id, name: payload.name, brand: payload.brand,
         dose: payload.dose, quantity: payload.quantity, frequency,
-        timeOfDay, notes: payload.notes, isActive: true,
+        timesOfDay, notes: payload.notes, isActive: true,
+        startedDate: payload.started_date,
       }]);
       toast.success("Supplement added! 💊🎉");
     }
@@ -140,7 +172,8 @@ const MySupplements = () => {
 
   const handleEdit = (s: Supplement) => {
     setName(s.name); setBrand(s.brand); setDose(s.dose); setQuantity(s.quantity);
-    setFrequency(s.frequency); setTimeOfDay(s.timeOfDay); setNotes(s.notes);
+    setFrequency(s.frequency); setTimesOfDay(s.timesOfDay); setNotes(s.notes);
+    setStartedDate(s.startedDate ? new Date(s.startedDate + "T00:00:00") : undefined);
     setEditingId(s.id); setShowForm(true);
   };
 
@@ -220,15 +253,60 @@ const MySupplements = () => {
                 </Select>
               </div>
               <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">⏰ When</label>
-                <Select value={timeOfDay} onValueChange={setTimeOfDay}>
-                  <SelectTrigger className="bg-muted border-border"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {TIME_OPTIONS.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">📅 Date Started</label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start text-left font-normal bg-muted border-border",
+                        !startedDate && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {startedDate ? format(startedDate, "PPP") : "Pick a date"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={startedDate}
+                      onSelect={setStartedDate}
+                      initialFocus
+                      className={cn("p-3 pointer-events-auto")}
+                    />
+                  </PopoverContent>
+                </Popover>
               </div>
             </div>
+
+            {/* Multi-select When/Time of Day */}
+            <div>
+              <label className="text-sm font-medium text-foreground mb-2 block">
+                ⏰ When do you take it? <span className="text-muted-foreground text-xs">(select all that apply)</span>
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {TIME_OPTIONS.map(t => (
+                  <label
+                    key={t.value}
+                    className={cn(
+                      "flex items-center gap-2 rounded-md border px-3 py-2 cursor-pointer transition-colors text-sm",
+                      timesOfDay.includes(t.value)
+                        ? "border-primary bg-primary/10 text-foreground"
+                        : "border-border bg-muted/50 text-muted-foreground hover:border-primary/40"
+                    )}
+                  >
+                    <Checkbox
+                      checked={timesOfDay.includes(t.value)}
+                      onCheckedChange={() => toggleTimeOfDay(t.value)}
+                      className="h-3.5 w-3.5"
+                    />
+                    <span className="truncate">{t.label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
             <div>
               <label className="text-sm font-medium text-foreground mb-1.5 block">📝 Notes</label>
               <Textarea
@@ -268,8 +346,19 @@ const MySupplements = () => {
                       {s.dose && <span>💉 {s.dose}</span>}
                       {s.quantity && <span>🔢 {s.quantity}</span>}
                       <span>🔁 {freqLabel(s.frequency)}</span>
-                      <span>{timeLabel(s.timeOfDay)}</span>
                     </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {s.timesOfDay.map(t => (
+                        <Badge key={t} variant="outline" className="text-[10px] font-normal">
+                          {timeLabel(t)}
+                        </Badge>
+                      ))}
+                    </div>
+                    {s.startedDate && (
+                      <p className="text-xs text-muted-foreground">
+                        📅 Started: {format(new Date(s.startedDate + "T00:00:00"), "PPP")}
+                      </p>
+                    )}
                     {s.notes && (
                       <p className="text-xs text-muted-foreground mt-1 bg-muted/50 rounded px-2 py-1">
                         📝 {s.notes}
