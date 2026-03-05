@@ -54,11 +54,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Use service role for DB operations
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
+    // Reuse admin service-role client for DB operations
+    const supabase = adminClient;
 
     // Check if VAPID public key exists in DB
     const { data: existing } = await supabase
