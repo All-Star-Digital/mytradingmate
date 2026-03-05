@@ -1,0 +1,1 @@
+ALTER TABLE public.goal_areas ADD COLUMN start_date date DEFAULT NULL;
