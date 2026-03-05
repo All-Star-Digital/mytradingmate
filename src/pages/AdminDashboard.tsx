@@ -352,8 +352,6 @@ const AdminDashboard = () => {
             )}
           </div>
         );
-      case 'referrals':
-        return loading ? null : <ReferralSection />;
       case 'funnels':
         return (
           <div className="animate-fade-in">
