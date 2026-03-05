@@ -89,6 +89,24 @@ Deno.serve(async (req) => {
 
     const resendData = await resendRes.json();
 
+    // Log the email send attempt
+    try {
+      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+      const logClient = createClient(supabaseUrl, serviceRoleKey);
+      await logClient.from("email_send_logs").insert({
+        recipient_email: to,
+        subject,
+        sender_type: sender_type || "info",
+        email_category: from ? "custom" : (sender_type || "general"),
+        status: resendRes.ok ? "sent" : "failed",
+        resend_id: resendData?.id || "",
+        error_message: resendRes.ok ? "" : JSON.stringify(resendData).slice(0, 500),
+        metadata: { from: resolvedFrom, skip_unsubscribe: !!skip_unsubscribe },
+      });
+    } catch (logErr) {
+      console.error("Failed to log email:", logErr);
+    }
+
     if (!resendRes.ok) {
       console.error("Resend API error:", resendData);
       return new Response(
