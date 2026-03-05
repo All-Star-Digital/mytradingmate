@@ -2156,6 +2156,51 @@ export type Database = {
         }
         Relationships: []
       }
+      health_supplements: {
+        Row: {
+          brand: string
+          created_at: string
+          dose: string
+          frequency: string
+          id: string
+          is_active: boolean
+          name: string
+          notes: string
+          quantity: string
+          time_of_day: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          brand?: string
+          created_at?: string
+          dose?: string
+          frequency?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string
+          quantity?: string
+          time_of_day?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          brand?: string
+          created_at?: string
+          dose?: string
+          frequency?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string
+          quantity?: string
+          time_of_day?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       marketing_contact_campaigns: {
         Row: {
           base_url: string

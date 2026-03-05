@@ -294,6 +294,17 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                       <span className="text-amber-500" title="Admin only"><Shield className="w-3 h-3 shrink-0" /></span>
                     </button>
                     <button
+                      onClick={() => handleTabChange("health-supplements")}
+                      className={cn(
+                        "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ml-3",
+                        activeTab === "health-supplements" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                      )}
+                    >
+                      <span className="w-3.5 h-3.5 shrink-0 text-center">💊</span>
+                      <span className="flex-1 text-left">My Supplements</span>
+                      <span className="text-amber-500" title="Admin only"><Shield className="w-3 h-3 shrink-0" /></span>
+                    </button>
+                    <button
                       onClick={() => handleTabChange("firemeup")}
                       className={cn(
                         "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
