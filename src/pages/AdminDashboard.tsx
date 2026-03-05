@@ -84,13 +84,13 @@ const AdminDashboard = () => {
     return (localStorage.getItem('admin-view-mode') as 'list' | 'cards') || 'list';
   });
   const [activeCard, setActiveCard] = useState<string | null>(null);
-  const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder'>('menu');
+  const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder' | 'campaigns'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
   const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts'>('menu');
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals'>('menu');
   const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access'>('menu');
 
-  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'campaigns', 'funnels', 'content', 'revenue-access', 'referrals', 'contact-submissions'];
+  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'funnels', 'content', 'revenue-access', 'referrals', 'contact-submissions'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder, reorderByDrag } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
@@ -152,8 +152,7 @@ const AdminDashboard = () => {
     { key: 'tasks', icon: ClipboardList, label: 'Tasks', desc: 'Task management, AI flows & automations', color: 'from-fuchsia-500/20 to-fuchsia-500/5', iconColor: 'text-fuchsia-400' },
     { key: 'budget-goals', icon: Receipt, label: 'Budget & Goals', desc: 'Expenses, income, payments & business objectives', color: 'from-green-500/20 to-green-500/5', iconColor: 'text-green-400' },
     { key: 'revenue-access', icon: DollarSign, label: 'Revenue & Access', desc: 'Subscription revenue, tiers & feature access control', color: 'from-emerald-500/20 to-emerald-500/5', iconColor: 'text-emerald-400' },
-    { key: 'campaigns', icon: Megaphone, label: 'Campaigns & Retention', desc: 'Email flows, drip sequences & retention', color: 'from-lime-500/20 to-lime-500/5', iconColor: 'text-lime-400' },
-    { key: 'funnels', icon: Globe, label: 'Funnels', desc: 'Landing pages, analytics & conversion tracking', color: 'from-sky-500/20 to-sky-500/5', iconColor: 'text-sky-400' },
+    { key: 'funnels', icon: Globe, label: 'Funnels & Campaigns', desc: 'Landing pages, analytics, email flows & retention', color: 'from-sky-500/20 to-sky-500/5', iconColor: 'text-sky-400' },
     { key: 'referrals', icon: Link2, label: 'Referrals', desc: 'Referral codes, referrers & signups', color: 'from-blue-500/20 to-blue-500/5', iconColor: 'text-blue-400' },
     { key: 'contact-submissions', icon: MessageCircle, label: 'Contact Submissions', desc: 'Bug reports, suggestions & enquiries', color: 'from-violet-500/20 to-violet-500/5', iconColor: 'text-violet-400' },
     { key: 'content', icon: BookOpen, label: 'Content', desc: 'FAQs & upcoming feature announcements', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
@@ -176,8 +175,9 @@ const AdminDashboard = () => {
       { label: 'Section Access Control', icon: Shield },
     ],
     'funnels': [
-      { label: 'Funnel Analytics', icon: BarChart3 },
       { label: 'Funnel Builder', icon: Globe },
+      { label: 'Funnel Analytics', icon: BarChart3 },
+      { label: 'Campaigns & Retention', icon: Megaphone },
     ],
     'content': [
       { label: 'FAQs', icon: HelpCircle },
@@ -382,13 +382,11 @@ const AdminDashboard = () => {
         );
       case 'referrals':
         return loading ? null : <ReferralSection />;
-      case 'campaigns':
-        return <CampaignsRetentionSection />;
       case 'funnels':
         return (
           <div className="animate-fade-in">
             {funnelSubView === 'menu' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
                 <button
                   onClick={() => setFunnelSubView('builder')}
                   className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-purple-500/20 to-purple-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
@@ -409,13 +407,23 @@ const AdminDashboard = () => {
                   <h3 className="font-bold text-foreground text-sm mb-1">Funnel Analytics</h3>
                   <p className="text-xs text-muted-foreground">Page views, signups, conversions & campaigns</p>
                 </button>
+                <button
+                  onClick={() => setFunnelSubView('campaigns')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-lime-500/20 to-lime-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-lime-400">
+                    <Megaphone className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">Campaigns & Retention</h3>
+                  <p className="text-xs text-muted-foreground">Email flows, drip sequences & retention</p>
+                </button>
               </div>
             ) : (
               <div>
                 <button onClick={() => setFunnelSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
-                  <ArrowLeft className="w-4 h-4" /> Back to Funnels
+                  <ArrowLeft className="w-4 h-4" /> Back to Funnels & Campaigns
                 </button>
-                {funnelSubView === 'analytics' ? <FunnelAnalytics /> : <FunnelBuilderSection />}
+                {funnelSubView === 'analytics' ? <FunnelAnalytics /> : funnelSubView === 'builder' ? <FunnelBuilderSection /> : <CampaignsRetentionSection />}
               </div>
             )}
           </div>
