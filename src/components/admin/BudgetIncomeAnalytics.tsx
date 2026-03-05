@@ -43,14 +43,13 @@ function getMonthlyRevenue(tier: SubscriptionTier, cycle: string): number {
 
 const fmt = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-const BudgetIncomeAnalytics: React.FC<BudgetIncomeAnalyticsProps> = ({ users, referralCodes, referralSignups }) => {
+const BudgetIncomeAnalytics: React.FC<BudgetIncomeAnalyticsProps> = ({ users }) => {
   const [growthRate, setGrowthRate] = useState(10); // default 10% monthly growth
 
   const analysis = useMemo(() => {
     const now = new Date();
     const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
-    const lastMonthStr = `${lastMonth.getFullYear()}-${String(lastMonth.getMonth() + 1).padStart(2, "0")}`;
 
     // ─── Last month actual income by tier ───
     const lastMonthByTier = PAID_TIERS.map(tier => {
@@ -95,67 +94,8 @@ const BudgetIncomeAnalytics: React.FC<BudgetIncomeAnalyticsProps> = ({ users, re
       return { month: label, ...tierData, total };
     });
 
-    // ─── Referrer income calculations ───
-    // Map referral code -> referrer info
-    const codeMap = new Map(referralCodes.map(c => [c.id, c]));
-    
-    // Group signups by referral code, calculate revenue per referrer
-    const referrerIncome: Record<string, {
-      name: string;
-      email: string;
-      rewardType: string;
-      rewardValue: number;
-      signups: number;
-      tierBreakdown: Record<string, number>;
-      totalRevenue: number;
-      paymentDue: number;
-    }> = {};
-
-    for (const signup of referralSignups) {
-      const code = codeMap.get(signup.referral_code_id);
-      if (!code) continue;
-      const key = code.referrer_id || code.referrer_email || code.code;
-      if (!referrerIncome[key]) {
-        referrerIncome[key] = {
-          name: code.referrer_name || code.code,
-          email: code.referrer_email,
-          rewardType: code.reward_type,
-          rewardValue: code.reward_value,
-          signups: 0,
-          tierBreakdown: {},
-          totalRevenue: 0,
-          paymentDue: 0,
-        };
-      }
-      const r = referrerIncome[key];
-      r.signups++;
-      const st = signup.subscription_tier || "free";
-      r.tierBreakdown[st] = (r.tierBreakdown[st] || 0) + 1;
-
-      // Calculate monthly revenue from this referred user
-      const referredUser = users.find(u => u.id === signup.referred_user_id);
-      if (referredUser && referredUser.subscriptionTier !== "free" && referredUser.subscriptionTier !== "no_charge") {
-        const monthlyRev = getMonthlyRevenue(referredUser.subscriptionTier, referredUser.billingCycle || "monthly");
-        r.totalRevenue += monthlyRev;
-      }
-    }
-
-    // Calculate payment due (1 month in arrears)
-    for (const key of Object.keys(referrerIncome)) {
-      const r = referrerIncome[key];
-      if (r.rewardType === "revenue_share" || r.rewardType === "Revenue Share") {
-        r.paymentDue = Math.round(r.totalRevenue * (r.rewardValue / 100) * 100) / 100;
-      } else {
-        // Flat discount per signup
-        r.paymentDue = 0; // Discount codes don't generate referrer payments
-      }
-    }
-
-    const referrerList = Object.values(referrerIncome).sort((a, b) => b.paymentDue - a.paymentDue);
-    const totalReferrerPaymentDue = referrerList.reduce((s, r) => s + r.paymentDue, 0);
-
-    return { lastMonthByTier, lastMonthTotal, currentByTier, expectedMonthly, expectedYearly, projected, referrerList, totalReferrerPaymentDue };
-  }, [users, referralCodes, referralSignups, growthRate]);
+    return { lastMonthByTier, lastMonthTotal, currentByTier, expectedMonthly, expectedYearly, projected };
+  }, [users, growthRate]);
 
   const chartData = analysis.projected;
 
