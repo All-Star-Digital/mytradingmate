@@ -69,9 +69,9 @@ const WelcomePage = ({ onGoToAccountManagement, onSkip, hasProfile, hasAccounts 
                   <h3 className="font-semibold text-foreground text-lg">{step.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{step.description}</p>
                   {step.tip && (
-                    <div className="flex items-start gap-2 mt-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
-                      <Lightbulb className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
-                      <p className="text-xs text-amber-600 dark:text-amber-400">{step.tip}</p>
+                    <div className="flex items-start gap-2 mt-2 p-2.5 rounded-lg bg-accent/50 border border-accent">
+                      <Lightbulb className="w-4 h-4 text-accent-foreground mt-0.5 flex-shrink-0" />
+                      <p className="text-xs text-accent-foreground">{step.tip}</p>
                     </div>
                   )}
                 </div>
