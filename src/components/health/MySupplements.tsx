@@ -28,6 +28,7 @@ interface Supplement {
   notes: string;
   isActive: boolean;
   startedDate: string | null;
+  locked: boolean;
 }
 
 const FREQUENCY_OPTIONS = [
