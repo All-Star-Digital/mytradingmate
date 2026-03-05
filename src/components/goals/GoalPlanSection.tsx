@@ -1345,6 +1345,18 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
                 </div>
               </div>
             )}
+            {selectedAreaFilter && (() => {
+              const area = areas.find(a => a.id === selectedAreaFilter);
+              if (!area) return null;
+              return (
+                <p className="text-xs text-muted-foreground">
+                  {area.icon} <span className="font-medium">{area.name}</span> start date: {area.startDate
+                    ? <span className="text-emerald-400 font-medium">{format(new Date(area.startDate + "T00:00:00"), "PPP")}</span>
+                    : <span className="italic">Not set (using global start date)</span>
+                  }
+                </p>
+              );
+            })()}
           </div>
 
           {/* Year Tabs */}
