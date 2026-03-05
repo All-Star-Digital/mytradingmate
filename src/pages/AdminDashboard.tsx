@@ -136,6 +136,7 @@ const AdminDashboard = () => {
     if (mode === 'list') setActiveCard(null);
     setFunnelSubView('menu');
     setContentSubView('menu');
+    setUsersSubView('menu');
   };
 
   const CARD_MENU_ITEMS = [
