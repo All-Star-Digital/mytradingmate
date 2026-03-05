@@ -89,6 +89,9 @@ const CampaignsRetentionSection = () => {
   const deleteConfirm = useDeleteConfirm();
   const [pendingDeleteFn, setPendingDeleteFn] = useState<(() => void) | null>(null);
 
+  // Email config reference
+  const [showEmailConfig, setShowEmailConfig] = useState(false);
+
   // Filter
   const [filterCatId, setFilterCatId] = useState<string | null>(null);
 
@@ -297,6 +300,39 @@ const CampaignsRetentionSection = () => {
 
       {expanded && !loading && (
         <div className="p-4 space-y-4">
+          {/* ── Email Sender Configuration Reference ── */}
+          <div className="border border-border rounded-lg bg-muted/30 p-3">
+            <button
+              onClick={() => setShowEmailConfig(!showEmailConfig)}
+              className="w-full flex items-center justify-between text-sm font-medium text-foreground"
+            >
+              <span className="flex items-center gap-2">
+                <Mail className="w-4 h-4 text-primary" />
+                Email Sender Addresses
+              </span>
+              <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", showEmailConfig && "rotate-180")} />
+            </button>
+            {showEmailConfig && (
+              <div className="mt-3 space-y-2">
+                <p className="text-xs text-muted-foreground">These are the verified sender addresses used across the platform (domain: <span className="font-mono text-foreground">mytradingmate.app</span>):</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {[
+                    { type: "hello", address: "hello@mytradingmate.app", usage: "Trial drips, follow-ups, welcome emails" },
+                    { type: "alerts", address: "alerts@mytradingmate.app", usage: "Trade, goal & streak reminders" },
+                    { type: "support", address: "support@mytradingmate.app", usage: "Admin replies to contact submissions" },
+                    { type: "info", address: "info@mytradingmate.app", usage: "Auth emails & default fallback" },
+                  ].map(s => (
+                    <div key={s.type} className="bg-card border border-border rounded-md px-3 py-2">
+                      <p className="text-xs font-semibold text-foreground font-mono">{s.address}</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">{s.usage}</p>
+                      <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary">sender_type: "{s.type}"</span>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[11px] text-muted-foreground">⚠️ All addresses must be verified in Resend under the <span className="font-mono">mytradingmate.app</span> domain for emails to send successfully.</p>
+              </div>
+            )}
+          </div>
           {/* ── Categories bar ── */}
           <div className="flex items-center gap-2 flex-wrap">
             <button onClick={() => setFilterCatId(null)} className={cn("px-3 py-1.5 rounded-full text-xs font-medium border transition-colors", !filterCatId ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>
