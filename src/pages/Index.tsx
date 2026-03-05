@@ -24,6 +24,7 @@ import ContactOther from "@/components/contact-admin/ContactOther";
 import FAQPage from "@/components/FAQPage";
 import ComingSoonPage from "@/components/ComingSoonPage";
 import QuickAddTransaction from "@/components/QuickAddTransaction";
+import WelcomePage from "@/components/WelcomePage";
 import { BalanceVisibilityProvider } from "@/context/BalanceVisibilityContext";
 import { AvatarContext, useAvatarProvider } from "@/hooks/useAvatar";
 import { useSectionAccess } from "@/hooks/useSectionAccess";
