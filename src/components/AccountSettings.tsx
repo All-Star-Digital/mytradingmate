@@ -290,7 +290,7 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
         notifications_enabled: notificationsEnabled,
         default_currency: defaultCurrency,
         date_of_birth: dateOfBirth ? format(dateOfBirth, "yyyy-MM-dd") : null,
-        gender: gender,
+        gender: gender === "custom" ? customGender : gender,
         email_reminders: emailReminders,
         email_weekly_summary: emailWeeklySummary,
         email_support_replies: emailSupportReplies,
