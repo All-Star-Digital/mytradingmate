@@ -202,6 +202,17 @@ const Index = () => {
     return <Navigate to="/auth" replace />;
   }
 
+  if (showOnboarding) {
+    return (
+      <WelcomePage
+        onGoToAccountManagement={handleGoToAccountManagement}
+        onSkip={handleSkipOnboarding}
+        hasProfile={hasProfile}
+        hasAccounts={accounts.length > 0}
+      />
+    );
+  }
+
   const totalPnl = trades.reduce((sum, t) => {
     const val = parseFloat(t.pnl.replace(/[^0-9.\-]/g, "")) || 0;
     return sum + val;
