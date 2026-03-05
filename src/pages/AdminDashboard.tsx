@@ -285,26 +285,8 @@ const AdminDashboard = () => {
           <div className="animate-fade-in">
             {budgetSubView === 'menu' ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
-                <button
-                  onClick={() => setBudgetSubView('budget')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-green-500/20 to-green-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-green-400">
-                    <Receipt className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Budget</h3>
-                  <p className="text-xs text-muted-foreground">Expenses, income, PayPal balance & payments</p>
-                </button>
-                <button
-                  onClick={() => setBudgetSubView('goals')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-teal-500/20 to-teal-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-teal-400">
-                    <Target className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Business Goals</h3>
-                  <p className="text-xs text-muted-foreground">Track business objectives, milestones & KPIs</p>
-                </button>
+                <SubCard cardKey="sub-budget" icon={Receipt} label="Budget" desc="Expenses, income, PayPal balance & payments" fallbackColor="from-green-500/20 to-green-500/5" fallbackIconColor="text-green-400" onClick={() => setBudgetSubView('budget')} />
+                <SubCard cardKey="sub-goals" icon={Target} label="Business Goals" desc="Track business objectives, milestones & KPIs" fallbackColor="from-teal-500/20 to-teal-500/5" fallbackIconColor="text-teal-400" onClick={() => setBudgetSubView('goals')} />
               </div>
             ) : (
               <div>
