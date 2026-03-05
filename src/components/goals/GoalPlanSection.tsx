@@ -718,6 +718,23 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
     toast.success("Area removed");
   };
 
+  const saveAreaStartDate = async (areaId: string, date: Date | null) => {
+    const dateStr = date ? format(date, "yyyy-MM-dd") : null;
+    await supabase.from("goal_areas" as any).update({ start_date: dateStr }).eq("id", areaId);
+    setAreas(prev => prev.map(a => a.id === areaId ? { ...a, startDate: dateStr } : a));
+    toast.success(date ? `Area start date set to ${format(date, "PPP")} 📅` : "Area start date cleared");
+    setAreaStartDateOpen(null);
+  };
+
+  // Effective start date: use selected area's start date if filtering by area, else global
+  const effectiveStartDate = (() => {
+    if (selectedAreaFilter) {
+      const area = areas.find(a => a.id === selectedAreaFilter);
+      if (area?.startDate) return new Date(area.startDate + "T00:00:00");
+    }
+    return startDate;
+  })();
+
   const toggleSection = (key: string) => {
     setExpandedSections(prev => {
       const next = new Set(prev);
