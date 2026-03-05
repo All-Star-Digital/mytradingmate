@@ -302,7 +302,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                     >
                       <Rocket className="w-3.5 h-3.5 shrink-0" />
                       <span className="flex-1 text-left">Fire Me Up Goals</span>
-                      <Shield className="w-3 h-3 shrink-0 text-amber-500" title="Admin only" />
+                      <span className="text-amber-500" title="Admin only"><Shield className="w-3 h-3 shrink-0" /></span>
                     </button>
                   </>
                 )}
