@@ -44,6 +44,7 @@ interface GoalArea {
   icon: string;
   color: string;
   sortOrder: number;
+  startDate?: string | null;
 }
 
 interface GoalPlanSectionProps {
@@ -143,6 +144,7 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
   const [newAreaName, setNewAreaName] = useState("");
   const [newAreaIcon, setNewAreaIcon] = useState("🎯");
   const [selectedAreaFilter, setSelectedAreaFilter] = useState<string | null>(null);
+  const [areaStartDateOpen, setAreaStartDateOpen] = useState<string | null>(null);
 
   // Daily recurrence state (for new goals)
   const [dailyRecurrenceType, setDailyRecurrenceType] = useState<RecurrenceType>("none");
@@ -257,7 +259,7 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
         .order("sort_order", { ascending: true });
       if (areasData) {
         setAreas((areasData as any[]).map((a: any) => ({
-          id: a.id, name: a.name, icon: a.icon, color: a.color, sortOrder: a.sort_order,
+          id: a.id, name: a.name, icon: a.icon, color: a.color, sortOrder: a.sort_order, startDate: a.start_date || null,
         })));
       }
       // Load completion history
@@ -715,6 +717,23 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
     if (selectedAreaFilter === areaId) setSelectedAreaFilter(null);
     toast.success("Area removed");
   };
+
+  const saveAreaStartDate = async (areaId: string, date: Date | null) => {
+    const dateStr = date ? format(date, "yyyy-MM-dd") : null;
+    await supabase.from("goal_areas" as any).update({ start_date: dateStr }).eq("id", areaId);
+    setAreas(prev => prev.map(a => a.id === areaId ? { ...a, startDate: dateStr } : a));
+    toast.success(date ? `Area start date set to ${format(date, "PPP")} 📅` : "Area start date cleared");
+    setAreaStartDateOpen(null);
+  };
+
+  // Effective start date: use selected area's start date if filtering by area, else global
+  const effectiveStartDate = (() => {
+    if (selectedAreaFilter) {
+      const area = areas.find(a => a.id === selectedAreaFilter);
+      if (area?.startDate) return new Date(area.startDate + "T00:00:00");
+    }
+    return startDate;
+  })();
 
   const toggleSection = (key: string) => {
     setExpandedSections(prev => {
@@ -1253,14 +1272,46 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
                 )}
               >All</button>
               {areas.map(area => (
-                <button key={area.id} onClick={() => setSelectedAreaFilter(selectedAreaFilter === area.id ? null : area.id)}
-                  className={cn("px-3 py-1 rounded-full text-xs font-medium border transition-all flex items-center gap-1",
-                    selectedAreaFilter === area.id ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-400" : "bg-muted border-border text-muted-foreground hover:text-foreground"
-                  )}
-                >{area.icon} {area.name}
-                  <button onClick={(e) => { e.stopPropagation(); deleteConfirm.requestDelete(`area-${area.id}`); }}
-                    className="ml-1 p-0.5 hover:text-destructive transition-colors"><X className="w-2.5 h-2.5" /></button>
-                </button>
+                <div key={area.id} className="flex items-center gap-1">
+                  <button onClick={() => setSelectedAreaFilter(selectedAreaFilter === area.id ? null : area.id)}
+                    className={cn("px-3 py-1 rounded-full text-xs font-medium border transition-all flex items-center gap-1",
+                      selectedAreaFilter === area.id ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-400" : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                    )}
+                  >{area.icon} {area.name}
+                    <button onClick={(e) => { e.stopPropagation(); deleteConfirm.requestDelete(`area-${area.id}`); }}
+                      className="ml-1 p-0.5 hover:text-destructive transition-colors"><X className="w-2.5 h-2.5" /></button>
+                  </button>
+                  <Popover open={areaStartDateOpen === area.id} onOpenChange={(open) => setAreaStartDateOpen(open ? area.id : null)}>
+                    <PopoverTrigger asChild>
+                      <button
+                        className={cn("p-1 rounded-md border transition-all", area.startDate ? "border-emerald-500/50 text-emerald-400" : "border-border text-muted-foreground hover:text-foreground")}
+                        title={area.startDate ? `Start: ${format(new Date(area.startDate + "T00:00:00"), "PPP")}` : "Set area start date"}
+                      >
+                        <CalendarIcon className="w-3 h-3" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <div className="p-2 border-b border-border">
+                        <p className="text-xs font-medium text-foreground">{area.icon} {area.name} — Start Date</p>
+                        {area.startDate && (
+                          <Button variant="ghost" size="sm" className="text-xs mt-1 h-6" onClick={() => saveAreaStartDate(area.id, null)}>
+                            <X className="w-3 h-3 mr-1" /> Clear
+                          </Button>
+                        )}
+                      </div>
+                      <Calendar
+                        mode="single"
+                        selected={area.startDate ? new Date(area.startDate + "T00:00:00") : undefined}
+                        onSelect={(d) => { if (d) saveAreaStartDate(area.id, d); }}
+                        captionLayout="dropdown-buttons"
+                        fromYear={2020}
+                        toYear={2040}
+                        initialFocus
+                        className={cn("p-3 pointer-events-auto")}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
               ))}
               <button onClick={() => setShowAreaCreator(true)}
                 className="px-3 py-1 rounded-full text-xs font-medium border border-dashed border-border text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-all flex items-center gap-1">
@@ -1294,6 +1345,18 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
                 </div>
               </div>
             )}
+            {selectedAreaFilter && (() => {
+              const area = areas.find(a => a.id === selectedAreaFilter);
+              if (!area) return null;
+              return (
+                <p className="text-xs text-muted-foreground">
+                  {area.icon} <span className="font-medium">{area.name}</span> start date: {area.startDate
+                    ? <span className="text-emerald-400 font-medium">{format(new Date(area.startDate + "T00:00:00"), "PPP")}</span>
+                    : <span className="italic">Not set (using global start date)</span>
+                  }
+                </p>
+              );
+            })()}
           </div>
 
           {/* Year Tabs */}
@@ -1303,7 +1366,7 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
               {Array.from({ length: planYears }, (_, i) => i + 1).map(yr => {
                 const yearItems = items.filter(i => i.yearNumber === yr);
                 const completedCount = yearItems.filter(i => i.completed).length;
-                const yearRange = getYearDateRange(yr - 1, startDate);
+                const yearRange = getYearDateRange(yr - 1, effectiveStartDate);
                 return (
                   <button key={yr} type="button" onClick={() => setSelectedYear(yr)}
                     className={cn("px-4 py-2 rounded-lg text-sm font-semibold border transition-all relative",
@@ -1343,9 +1406,9 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
           <div className="space-y-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
               📌 Year {selectedYear} Goals
-              {startDate && (
+              {effectiveStartDate && (
                 <span className="text-xs font-normal text-muted-foreground ml-1">
-                  ({getYearDateRange(selectedYear - 1, startDate)})
+                  ({getYearDateRange(selectedYear - 1, effectiveStartDate)})
                 </span>
               )}
             </h2>
@@ -1359,7 +1422,7 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
               {[1, 2, 3, 4].map(q => {
                 const yearOffset = selectedYear - 1;
                 const quarterOffset = yearOffset * 4 + (q - 1);
-                const quarterLabel = startDate ? getQuarterLabel(quarterOffset, startDate) : QUARTER_LABELS_DEFAULT[q - 1];
+                const quarterLabel = effectiveStartDate ? getQuarterLabel(quarterOffset, effectiveStartDate) : QUARTER_LABELS_DEFAULT[q - 1];
                 return (
                   <div key={q} className="space-y-2">
                     {renderSection(`q${q}-${selectedYear}`, "📆", quarterLabel, "quarterly", "3-month milestones", q)}
@@ -1368,7 +1431,7 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
                         {[1, 2, 3].map(m => {
                           const actualMonth = (q - 1) * 3 + m;
                           const totalMonthOffset = (selectedYear - 1) * 12 + actualMonth - 1;
-                          const monthLabel = startDate ? getMonthLabel(totalMonthOffset, startDate) : `${MONTH_NAMES[actualMonth - 1]} (Month ${actualMonth})`;
+                          const monthLabel = effectiveStartDate ? getMonthLabel(totalMonthOffset, effectiveStartDate) : `${MONTH_NAMES[actualMonth - 1]} (Month ${actualMonth})`;
                           return renderSection(`m${actualMonth}-${selectedYear}`, "🗓️", monthLabel, "monthly", "What's the #1 focus?", q, actualMonth);
                         })}
                       </div>
