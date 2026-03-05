@@ -93,6 +93,7 @@ const CampaignsRetentionSection = () => {
   const [showEmailConfig, setShowEmailConfig] = useState(false);
 
   // Filter
+  const [filterCatId, setFilterCatId] = useState<string | null>(null);
 
   // AI customization
   const [aiPromptStepId, setAiPromptStepId] = useState<string | null>(null);
