@@ -317,26 +317,8 @@ const AdminDashboard = () => {
           <div className="animate-fade-in">
             {revenueSubView === 'menu' ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
-                <button
-                  onClick={() => setRevenueSubView('revenue')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-emerald-500/20 to-emerald-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-emerald-400">
-                    <DollarSign className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Revenue & Tiers</h3>
-                  <p className="text-xs text-muted-foreground">Subscription revenue & tier management</p>
-                </button>
-                <button
-                  onClick={() => setRevenueSubView('access')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-amber-500/20 to-amber-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-amber-400">
-                    <Settings className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Section Control</h3>
-                  <p className="text-xs text-muted-foreground">Feature access & section defaults</p>
-                </button>
+                <SubCard cardKey="sub-revenue" icon={DollarSign} label="Revenue & Tiers" desc="Subscription revenue & tier management" fallbackColor="from-emerald-500/20 to-emerald-500/5" fallbackIconColor="text-emerald-400" onClick={() => setRevenueSubView('revenue')} />
+                <SubCard cardKey="sub-access" icon={Settings} label="Section Control" desc="Feature access & section defaults" fallbackColor="from-amber-500/20 to-amber-500/5" fallbackIconColor="text-amber-400" onClick={() => setRevenueSubView('access')} />
               </div>
             ) : (
               <div>
