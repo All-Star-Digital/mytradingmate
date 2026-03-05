@@ -1272,7 +1272,7 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
               <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 space-y-3">
                 <p className="text-xs font-medium text-foreground">Create Goal Area</p>
                 <div className="flex flex-wrap gap-1.5">
-                  {AREA_PRESETS.filter(p => !areas.some(a => a.name === p.name)).map(preset => (
+                  {activePresets.filter(p => !areas.some(a => a.name === p.name)).map(preset => (
                     <button key={preset.name} onClick={() => addArea(preset.name, preset.icon)}
                       className="px-2 py-1 rounded-md text-[11px] border border-border bg-muted text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-all flex items-center gap-1">
                       {preset.icon} {preset.name}
