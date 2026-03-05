@@ -31,10 +31,30 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-    // Authenticate: only allow service role calls
+    // Authenticate: allow service role OR admin users
     const authHeader = req.headers.get("Authorization");
     const token = authHeader?.replace("Bearer ", "") || "";
-    if (token !== serviceRoleKey) {
+    const isServiceRole = token === serviceRoleKey;
+
+    let isAdmin = false;
+    if (!isServiceRole && token) {
+      // Check if the caller is an admin user
+      const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY") || serviceRoleKey, {
+        global: { headers: { Authorization: `Bearer ${token}` } },
+      });
+      const { data: { user } } = await userClient.auth.getUser(token);
+      if (user) {
+        const adminClient = createClient(supabaseUrl, serviceRoleKey);
+        const { data: roles } = await adminClient
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", user.id)
+          .eq("role", "admin");
+        isAdmin = !!(roles && roles.length > 0);
+      }
+    }
+
+    if (!isServiceRole && !isAdmin) {
       return new Response(
         JSON.stringify({ error: "Forbidden" }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
