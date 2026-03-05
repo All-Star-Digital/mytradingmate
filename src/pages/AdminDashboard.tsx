@@ -236,46 +236,10 @@ const AdminDashboard = () => {
           <div className="animate-fade-in">
             {usersSubView === 'menu' ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
-                <button
-                  onClick={() => setUsersSubView('stats')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-cyan-500/20 to-cyan-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-cyan-400">
-                    <Users className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Users & Stats</h3>
-                  <p className="text-xs text-muted-foreground">Overview stats, user table & drill-down details</p>
-                </button>
-                <button
-                  onClick={() => setUsersSubView('activity')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-rose-500/20 to-rose-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-rose-400">
-                    <Activity className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">User Activity</h3>
-                  <p className="text-xs text-muted-foreground">Track clicks, page visits & interactions per user</p>
-                </button>
-                <button
-                  onClick={() => setUsersSubView('email-prefs')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-orange-500/20 to-orange-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-orange-400">
-                    <Mail className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Email Preferences</h3>
-                  <p className="text-xs text-muted-foreground">User email notification settings & unsubscribe</p>
-                </button>
-                <button
-                  onClick={() => setUsersSubView('charts')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-pink-500/20 to-pink-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-pink-400">
-                    <PieChart className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Analytics Charts</h3>
-                  <p className="text-xs text-muted-foreground">Signup trends, user distribution & behavior</p>
-                </button>
+                <SubCard cardKey="sub-users-stats" icon={Users} label="Users & Stats" desc="Overview stats, user table & drill-down details" fallbackColor="from-cyan-500/20 to-cyan-500/5" fallbackIconColor="text-cyan-400" onClick={() => setUsersSubView('stats')} />
+                <SubCard cardKey="sub-users-activity" icon={Activity} label="User Activity" desc="Track clicks, page visits & interactions per user" fallbackColor="from-rose-500/20 to-rose-500/5" fallbackIconColor="text-rose-400" onClick={() => setUsersSubView('activity')} />
+                <SubCard cardKey="sub-users-email" icon={Mail} label="Email Preferences" desc="User email notification settings & unsubscribe" fallbackColor="from-orange-500/20 to-orange-500/5" fallbackIconColor="text-orange-400" onClick={() => setUsersSubView('email-prefs')} />
+                <SubCard cardKey="sub-users-charts" icon={PieChart} label="Analytics Charts" desc="Signup trends, user distribution & behavior" fallbackColor="from-pink-500/20 to-pink-500/5" fallbackIconColor="text-pink-400" onClick={() => setUsersSubView('charts')} />
               </div>
             ) : (
               <div>
