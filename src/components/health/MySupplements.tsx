@@ -165,7 +165,7 @@ const MySupplements = () => {
         id: (data as any).id, name: payload.name, brand: payload.brand,
         dose: payload.dose, quantity: payload.quantity, frequency,
         timesOfDay, notes: payload.notes, isActive: true,
-        startedDate: payload.started_date,
+        startedDate: payload.started_date, locked: true,
       }]);
       toast.success("Supplement added! 💊🎉");
     }
