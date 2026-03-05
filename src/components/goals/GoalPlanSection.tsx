@@ -1272,14 +1272,46 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
                 )}
               >All</button>
               {areas.map(area => (
-                <button key={area.id} onClick={() => setSelectedAreaFilter(selectedAreaFilter === area.id ? null : area.id)}
-                  className={cn("px-3 py-1 rounded-full text-xs font-medium border transition-all flex items-center gap-1",
-                    selectedAreaFilter === area.id ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-400" : "bg-muted border-border text-muted-foreground hover:text-foreground"
-                  )}
-                >{area.icon} {area.name}
-                  <button onClick={(e) => { e.stopPropagation(); deleteConfirm.requestDelete(`area-${area.id}`); }}
-                    className="ml-1 p-0.5 hover:text-destructive transition-colors"><X className="w-2.5 h-2.5" /></button>
-                </button>
+                <div key={area.id} className="flex items-center gap-1">
+                  <button onClick={() => setSelectedAreaFilter(selectedAreaFilter === area.id ? null : area.id)}
+                    className={cn("px-3 py-1 rounded-full text-xs font-medium border transition-all flex items-center gap-1",
+                      selectedAreaFilter === area.id ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-400" : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                    )}
+                  >{area.icon} {area.name}
+                    <button onClick={(e) => { e.stopPropagation(); deleteConfirm.requestDelete(`area-${area.id}`); }}
+                      className="ml-1 p-0.5 hover:text-destructive transition-colors"><X className="w-2.5 h-2.5" /></button>
+                  </button>
+                  <Popover open={areaStartDateOpen === area.id} onOpenChange={(open) => setAreaStartDateOpen(open ? area.id : null)}>
+                    <PopoverTrigger asChild>
+                      <button
+                        className={cn("p-1 rounded-md border transition-all", area.startDate ? "border-emerald-500/50 text-emerald-400" : "border-border text-muted-foreground hover:text-foreground")}
+                        title={area.startDate ? `Start: ${format(new Date(area.startDate + "T00:00:00"), "PPP")}` : "Set area start date"}
+                      >
+                        <CalendarIcon className="w-3 h-3" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <div className="p-2 border-b border-border">
+                        <p className="text-xs font-medium text-foreground">{area.icon} {area.name} — Start Date</p>
+                        {area.startDate && (
+                          <Button variant="ghost" size="sm" className="text-xs mt-1 h-6" onClick={() => saveAreaStartDate(area.id, null)}>
+                            <X className="w-3 h-3 mr-1" /> Clear
+                          </Button>
+                        )}
+                      </div>
+                      <Calendar
+                        mode="single"
+                        selected={area.startDate ? new Date(area.startDate + "T00:00:00") : undefined}
+                        onSelect={(d) => { if (d) saveAreaStartDate(area.id, d); }}
+                        captionLayout="dropdown-buttons"
+                        fromYear={2020}
+                        toYear={2040}
+                        initialFocus
+                        className={cn("p-3 pointer-events-auto")}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
               ))}
               <button onClick={() => setShowAreaCreator(true)}
                 className="px-3 py-1 rounded-full text-xs font-medium border border-dashed border-border text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-all flex items-center gap-1">
