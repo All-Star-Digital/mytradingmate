@@ -212,6 +212,7 @@ const AdminDashboard = () => {
     ],
     'revenue-access': [
       { label: 'Revenue & Tiers', icon: DollarSign },
+      { label: 'Referrals', icon: Link2 },
       { label: 'Section Access Control', icon: Shield },
     ],
     'funnels': [
