@@ -2167,6 +2167,7 @@ export type Database = {
           name: string
           notes: string
           quantity: string
+          started_date: string | null
           time_of_day: string
           updated_at: string
           user_id: string
@@ -2181,6 +2182,7 @@ export type Database = {
           name?: string
           notes?: string
           quantity?: string
+          started_date?: string | null
           time_of_day?: string
           updated_at?: string
           user_id: string
@@ -2195,6 +2197,7 @@ export type Database = {
           name?: string
           notes?: string
           quantity?: string
+          started_date?: string | null
           time_of_day?: string
           updated_at?: string
           user_id?: string
