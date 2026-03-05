@@ -89,7 +89,7 @@ const AdminDashboard = () => {
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals'>('menu');
   const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access'>('menu');
 
-  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'campaigns', 'funnels', 'content', 'revenue-access', 'referrals', 'contact-submissions', 'charts'];
+  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'campaigns', 'funnels', 'content', 'revenue-access', 'referrals', 'contact-submissions'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder, reorderByDrag } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
