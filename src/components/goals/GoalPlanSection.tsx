@@ -50,6 +50,7 @@ interface GoalPlanSectionProps {
   userId: string;
   open: boolean;
   onToggle: () => void;
+  context?: "trading" | "health";
 }
 
 const PERIOD_COLORS: Record<string, { border: string; bg: string; text: string; checkbox: string }> = {
