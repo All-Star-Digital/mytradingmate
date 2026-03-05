@@ -134,6 +134,7 @@ const AdminDashboard = () => {
   const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'funnels', 'content', 'revenue-access', 'contact-submissions'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder, reorderByDrag } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
+  const dragHappenedRef = React.useRef(false);
 
   useEffect(() => {
     if (!isAdmin || roleLoading) return;
