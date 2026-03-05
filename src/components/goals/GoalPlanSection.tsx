@@ -1410,7 +1410,7 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
               {[1, 2, 3, 4].map(q => {
                 const yearOffset = selectedYear - 1;
                 const quarterOffset = yearOffset * 4 + (q - 1);
-                const quarterLabel = startDate ? getQuarterLabel(quarterOffset, startDate) : QUARTER_LABELS_DEFAULT[q - 1];
+                const quarterLabel = effectiveStartDate ? getQuarterLabel(quarterOffset, effectiveStartDate) : QUARTER_LABELS_DEFAULT[q - 1];
                 return (
                   <div key={q} className="space-y-2">
                     {renderSection(`q${q}-${selectedYear}`, "📆", quarterLabel, "quarterly", "3-month milestones", q)}
