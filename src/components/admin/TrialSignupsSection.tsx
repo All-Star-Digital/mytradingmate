@@ -144,6 +144,20 @@ const TrialSignupsSection = () => {
         ))}
       </div>
 
+      {/* Send Drip Now */}
+      <div className="flex items-center gap-2">
+        <Button
+          size="sm"
+          onClick={triggerDripNow}
+          disabled={triggeringDrip}
+          className="gap-1.5 h-8 text-xs"
+        >
+          {triggeringDrip ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
+          {triggeringDrip ? "Sending Drips..." : "Send Drip Emails Now"}
+        </Button>
+        <span className="text-[10px] text-muted-foreground">Sends the next pending drip day to all eligible trial users</span>
+      </div>
+
       {/* Follow-up email compose */}
       {emailTarget && (
         <div className="border border-primary/30 rounded-xl p-4 space-y-3 bg-primary/5 animate-fade-in">
