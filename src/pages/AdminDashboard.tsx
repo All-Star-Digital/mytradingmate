@@ -375,26 +375,8 @@ const AdminDashboard = () => {
           <div className="animate-fade-in">
             {contentSubView === 'menu' ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
-                <button
-                  onClick={() => setContentSubView('faqs')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-teal-500/20 to-teal-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-teal-400">
-                    <HelpCircle className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">FAQs</h3>
-                  <p className="text-xs text-muted-foreground">Manage frequently asked questions</p>
-                </button>
-                <button
-                  onClick={() => setContentSubView('coming-soon')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-rose-500/20 to-rose-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-rose-400">
-                    <Rocket className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Coming Soon</h3>
-                  <p className="text-xs text-muted-foreground">Manage upcoming feature announcements</p>
-                </button>
+                <SubCard cardKey="sub-faqs" icon={HelpCircle} label="FAQs" desc="Manage frequently asked questions" fallbackColor="from-teal-500/20 to-teal-500/5" fallbackIconColor="text-teal-400" onClick={() => setContentSubView('faqs')} />
+                <SubCard cardKey="sub-coming-soon" icon={Rocket} label="Coming Soon" desc="Manage upcoming feature announcements" fallbackColor="from-rose-500/20 to-rose-500/5" fallbackIconColor="text-rose-400" onClick={() => setContentSubView('coming-soon')} />
               </div>
             ) : (
               <div>
