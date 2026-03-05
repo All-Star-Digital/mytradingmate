@@ -426,315 +426,417 @@ export default function ReferralSection() {
   const getReferrersByStage = (stage: PipelineStage) => referrers.filter(r => r.pipeline_stage === stage);
 
   return (
-    <Card className="bg-card border border-border shadow-sm">
-      <CardHeader className="pb-4">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-lg flex items-center gap-2">
-            <Link2 className="h-5 w-5 text-primary" /> Referral Pipeline
-          </CardTitle>
-          <Button size="sm" className="gap-1.5" onClick={() => openAddReferrer()}>
-            <UserPlus className="h-3.5 w-3.5" /> Referrer
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {/* Summary Stats */}
-        <div className="grid grid-cols-4 gap-3">
-          <div className="bg-muted/50 rounded-lg p-3">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Pipeline</p>
-            <p className="text-xl font-bold font-mono text-foreground">{referrers.length}</p>
+    <div className="space-y-4">
+      {/* ─── Card Selectors ─── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button
+          onClick={() => setActiveCard(activeCard === 'pipeline' ? null : 'pipeline')}
+          className={cn(
+            "p-4 rounded-xl border text-left transition-all",
+            activeCard === 'pipeline'
+              ? "bg-primary/10 border-primary/40 shadow-md"
+              : "bg-card border-border hover:border-primary/30 hover:shadow-sm"
+          )}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Link2 className="h-5 w-5 text-primary" />
+              <span className="text-sm font-bold text-foreground">Referral Pipeline</span>
+            </div>
+            {activeCard === 'pipeline' ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
           </div>
-          <div className="bg-muted/50 rounded-lg p-3">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Active Codes</p>
-            <p className="text-xl font-bold font-mono text-primary">{codes.filter(c => c.is_active).length}</p>
-          </div>
-          <div className="bg-muted/50 rounded-lg p-3">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Total Referred</p>
-            <p className="text-xl font-bold font-mono text-profit">{signups.length}</p>
-          </div>
-          <div className="bg-muted/50 rounded-lg p-3">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Earnings</p>
-            <p className="text-xl font-bold font-mono text-warning">${totalEarnings.toFixed(2)}</p>
-          </div>
-        </div>
+          <p className="text-xs text-muted-foreground mt-1">{referrers.length} referrers · {codes.filter(c => c.is_active).length} active codes · {signups.length} signups</p>
+        </button>
 
-        {/* Kanban Board */}
-        {loading ? (
-          <p className="text-sm text-muted-foreground text-center py-4">Loading...</p>
-        ) : (
-          <div className="grid grid-cols-4 gap-3 min-h-[300px]">
-            {STAGES.map(stage => {
-              const stageReferrers = getReferrersByStage(stage.id);
-              return (
-                <div
-                  key={stage.id}
-                  className="flex flex-col rounded-lg border border-border/50 bg-muted/20 overflow-hidden"
-                  onDragOver={handleDragOver}
-                  onDrop={(e) => handleDrop(e, stage.id)}
-                >
-                  {/* Column Header */}
-                  <div className={cn("px-3 py-2 border-b border-border/30 flex items-center justify-between", stage.color.split(' ')[0])}>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-sm">{stage.icon}</span>
-                      <span className={cn("text-xs font-bold uppercase tracking-wider", stage.color.split(' ')[1])}>{stage.label}</span>
-                      <Badge variant="secondary" className="text-[9px] h-4 px-1 ml-1">{stageReferrers.length}</Badge>
+        <button
+          onClick={() => setActiveCard(activeCard === 'income' ? null : 'income')}
+          className={cn(
+            "p-4 rounded-xl border text-left transition-all",
+            activeCard === 'income'
+              ? "bg-primary/10 border-primary/40 shadow-md"
+              : "bg-card border-border hover:border-primary/30 hover:shadow-sm"
+          )}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <DollarSign className="h-5 w-5 text-amber-400" />
+              <span className="text-sm font-bold text-foreground">Referrer Income & Payments</span>
+            </div>
+            {activeCard === 'income' ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            {incomeAnalysis.referrerList.length} referrers · {fmtMoney(incomeAnalysis.totalReferrerPaymentDue)}/mo due
+          </p>
+        </button>
+      </div>
+
+      {/* ─── Referral Pipeline Card ─── */}
+      {activeCard === 'pipeline' && (
+        <Card className="bg-card border border-border shadow-sm">
+          <CardHeader className="pb-4">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Link2 className="h-5 w-5 text-primary" /> Referral Pipeline
+              </CardTitle>
+              <Button size="sm" className="gap-1.5" onClick={() => openAddReferrer()}>
+                <UserPlus className="h-3.5 w-3.5" /> Referrer
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {/* Summary Stats */}
+            <div className="grid grid-cols-4 gap-3">
+              <div className="bg-muted/50 rounded-lg p-3">
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Pipeline</p>
+                <p className="text-xl font-bold font-mono text-foreground">{referrers.length}</p>
+              </div>
+              <div className="bg-muted/50 rounded-lg p-3">
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Active Codes</p>
+                <p className="text-xl font-bold font-mono text-primary">{codes.filter(c => c.is_active).length}</p>
+              </div>
+              <div className="bg-muted/50 rounded-lg p-3">
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Total Referred</p>
+                <p className="text-xl font-bold font-mono text-profit">{signups.length}</p>
+              </div>
+              <div className="bg-muted/50 rounded-lg p-3">
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Earnings</p>
+                <p className="text-xl font-bold font-mono text-warning">${totalEarnings.toFixed(2)}</p>
+              </div>
+            </div>
+
+            {/* Kanban Board */}
+            {loading ? (
+              <p className="text-sm text-muted-foreground text-center py-4">Loading...</p>
+            ) : (
+              <div className="grid grid-cols-4 gap-3 min-h-[300px]">
+                {STAGES.map(stage => {
+                  const stageReferrers = getReferrersByStage(stage.id);
+                  return (
+                    <div
+                      key={stage.id}
+                      className="flex flex-col rounded-lg border border-border/50 bg-muted/20 overflow-hidden"
+                      onDragOver={handleDragOver}
+                      onDrop={(e) => handleDrop(e, stage.id)}
+                    >
+                      <div className={cn("px-3 py-2 border-b border-border/30 flex items-center justify-between", stage.color.split(' ')[0])}>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-sm">{stage.icon}</span>
+                          <span className={cn("text-xs font-bold uppercase tracking-wider", stage.color.split(' ')[1])}>{stage.label}</span>
+                          <Badge variant="secondary" className="text-[9px] h-4 px-1 ml-1">{stageReferrers.length}</Badge>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => openAddReferrer(stage.id)}>
+                          <Plus className="h-3 w-3" />
+                        </Button>
+                      </div>
+                      <div className="flex-1 p-2 space-y-2 overflow-y-auto max-h-[500px]">
+                        {stageReferrers.length === 0 && (
+                          <p className="text-[10px] text-muted-foreground text-center py-4 italic">Drop referrers here</p>
+                        )}
+                        {stageReferrers.map(r => (
+                          <ReferrerCard
+                            key={r.id}
+                            referrer={r}
+                            codes={getCodesForReferrer(r.id)}
+                            signups={signups}
+                            allNotes={allNotes}
+                            isExpanded={expandedReferrerId === r.id}
+                            onToggleExpand={() => setExpandedReferrerId(expandedReferrerId === r.id ? null : r.id)}
+                            onEdit={() => openEditReferrer(r)}
+                            onDelete={() => deleteReferrer(r.id)}
+                            onGenerateCode={() => openGenerateCode(r)}
+                            onToggleCodeActive={toggleCodeActive}
+                            onDeleteCode={deleteCode}
+                            onCopyCode={copyCode}
+                            onOpenNotes={(codeId) => { setNotesDialogId(codeId); setNewNote(''); }}
+                            onDragStart={(e) => handleDragStart(e, r.id)}
+                            onMoveStage={(newStage) => moveReferrerStage(r.id, newStage)}
+                            onToggleLock={() => toggleReferrerLock(r.id)}
+                            stages={STAGES}
+                            currentStage={stage}
+                          />
+                        ))}
+                      </div>
                     </div>
-                    <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => openAddReferrer(stage.id)}>
-                      <Plus className="h-3 w-3" />
-                    </Button>
-                  </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
 
-                  {/* Cards */}
-                  <div className="flex-1 p-2 space-y-2 overflow-y-auto max-h-[500px]">
-                    {stageReferrers.length === 0 && (
-                      <p className="text-[10px] text-muted-foreground text-center py-4 italic">Drop referrers here</p>
-                    )}
-                    {stageReferrers.map(r => (
-                      <ReferrerCard
-                        key={r.id}
-                        referrer={r}
-                        codes={getCodesForReferrer(r.id)}
-                        signups={signups}
-                        allNotes={allNotes}
-                        isExpanded={expandedReferrerId === r.id}
-                        onToggleExpand={() => setExpandedReferrerId(expandedReferrerId === r.id ? null : r.id)}
-                        onEdit={() => openEditReferrer(r)}
-                        onDelete={() => deleteReferrer(r.id)}
-                        onGenerateCode={() => openGenerateCode(r)}
-                        onToggleCodeActive={toggleCodeActive}
-                        onDeleteCode={deleteCode}
-                        onCopyCode={copyCode}
-                        onOpenNotes={(codeId) => { setNotesDialogId(codeId); setNewNote(''); }}
-                        onDragStart={(e) => handleDragStart(e, r.id)}
-                        onMoveStage={(newStage) => moveReferrerStage(r.id, newStage)}
-                        onToggleLock={() => toggleReferrerLock(r.id)}
-                        stages={STAGES}
-                        currentStage={stage}
-                      />
-                    ))}
+          {/* Add / Edit Referrer Dialog */}
+          <Dialog open={referrerDialogOpen} onOpenChange={(v) => { if (!v) resetReferrerForm(); setReferrerDialogOpen(v); }}>
+            <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>{editReferrerId ? 'Edit' : 'Add'} Referrer</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label>Name *</Label>
+                    <Input value={formName} onChange={e => setFormName(e.target.value)} placeholder="John Doe" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Email</Label>
+                    <Input type="email" value={formEmail} onChange={e => setFormEmail(e.target.value)} placeholder="john@example.com" />
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </CardContent>
-
-      {/* Add / Edit Referrer Dialog */}
-      <Dialog open={referrerDialogOpen} onOpenChange={(v) => { if (!v) resetReferrerForm(); setReferrerDialogOpen(v); }}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editReferrerId ? 'Edit' : 'Add'} Referrer</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label>Name *</Label>
-                <Input value={formName} onChange={e => setFormName(e.target.value)} placeholder="John Doe" />
-              </div>
-              <div className="space-y-2">
-                <Label>Email</Label>
-                <Input type="email" value={formEmail} onChange={e => setFormEmail(e.target.value)} placeholder="john@example.com" />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label>Company / Business</Label>
-                <Input value={formCompany} onChange={e => setFormCompany(e.target.value)} placeholder="Acme Corp" />
-              </div>
-              <div className="space-y-2">
-                <Label>Phone</Label>
-                <Input type="tel" value={formPhone} onChange={e => setFormPhone(e.target.value)} placeholder="+1 555 123 4567" />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Website</Label>
-              <Input value={formWebsite} onChange={e => setFormWebsite(e.target.value)} placeholder="https://example.com" />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label>Country</Label>
-                <Input value={formCountry} onChange={e => setFormCountry(e.target.value)} placeholder="USA" />
-              </div>
-              <div className="space-y-2">
-                <Label>State / Region</Label>
-                <Input value={formState} onChange={e => setFormState(e.target.value)} placeholder="New York" />
-              </div>
-            </div>
-
-            {/* How Found Me */}
-            <div className="space-y-2">
-              <Label>How Did They Find Me?</Label>
-              {!showAddSource ? (
-                <div className="flex gap-2">
-                  <Select value={formHowFound} onValueChange={setFormHowFound}>
-                    <SelectTrigger><SelectValue placeholder="Select source..." /></SelectTrigger>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label>Company / Business</Label>
+                    <Input value={formCompany} onChange={e => setFormCompany(e.target.value)} placeholder="Acme Corp" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Phone</Label>
+                    <Input type="tel" value={formPhone} onChange={e => setFormPhone(e.target.value)} placeholder="+1 555 123 4567" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Website</Label>
+                  <Input value={formWebsite} onChange={e => setFormWebsite(e.target.value)} placeholder="https://example.com" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label>Country</Label>
+                    <Input value={formCountry} onChange={e => setFormCountry(e.target.value)} placeholder="USA" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>State / Region</Label>
+                    <Input value={formState} onChange={e => setFormState(e.target.value)} placeholder="New York" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>How Did They Find Me?</Label>
+                  {!showAddSource ? (
+                    <div className="flex gap-2">
+                      <Select value={formHowFound} onValueChange={setFormHowFound}>
+                        <SelectTrigger><SelectValue placeholder="Select source..." /></SelectTrigger>
+                        <SelectContent>
+                          {allSources.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <Button variant="outline" size="sm" onClick={() => setShowAddSource(true)} type="button">
+                        <Plus className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <Input value={newSource} onChange={e => setNewSource(e.target.value)} placeholder="New source..." autoFocus />
+                      <Button size="sm" onClick={addDiscoverySource} type="button">Add</Button>
+                      <Button variant="ghost" size="sm" onClick={() => { setShowAddSource(false); setNewSource(''); }} type="button">Cancel</Button>
+                    </div>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label>Pipeline Stage</Label>
+                  <Select value={formStage} onValueChange={(v) => setFormStage(v as PipelineStage)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {allSources.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                      {STAGES.map(s => <SelectItem key={s.id} value={s.id}>{s.icon} {s.label}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                  <Button variant="outline" size="sm" onClick={() => setShowAddSource(true)} type="button">
-                    <Plus className="h-3.5 w-3.5" />
-                  </Button>
                 </div>
-              ) : (
-                <div className="flex gap-2">
-                  <Input value={newSource} onChange={e => setNewSource(e.target.value)} placeholder="New source..." autoFocus />
-                  <Button size="sm" onClick={addDiscoverySource} type="button">Add</Button>
-                  <Button variant="ghost" size="sm" onClick={() => { setShowAddSource(false); setNewSource(''); }} type="button">Cancel</Button>
-                </div>
-              )}
-            </div>
-
-            {/* Pipeline Stage */}
-            <div className="space-y-2">
-              <Label>Pipeline Stage</Label>
-              <Select value={formStage} onValueChange={(v) => setFormStage(v as PipelineStage)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {STAGES.map(s => <SelectItem key={s.id} value={s.id}>{s.icon} {s.label}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Notes */}
-            <div className="space-y-2">
-              <Label>Notes</Label>
-              <Textarea value={formNotes} onChange={e => setFormNotes(e.target.value)} placeholder="Notes about this referrer, conversations, follow-ups..." rows={3} />
-            </div>
-
-            <Button className="w-full" onClick={saveReferrer} disabled={!formName.trim()}>
-              {editReferrerId ? 'Update Referrer' : 'Add to Pipeline'}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Generate Code Dialog */}
-      <Dialog open={codeDialogOpen} onOpenChange={(v) => { if (!v) resetCodeForm(); setCodeDialogOpen(v); }}>
-        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Key className="h-4 w-4 text-primary" />
-              Generate Referral Code
-              {codeReferrerId && (
-                <span className="text-sm font-normal text-muted-foreground">
-                  for {referrers.find(r => r.id === codeReferrerId)?.name}
-                </span>
-              )}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Referral Code</Label>
-              <div className="flex gap-2">
-                <Input value={formCode} onChange={e => setFormCode(e.target.value.toUpperCase())} placeholder="REF-XXXXXX" className="font-mono" />
-                <Button variant="outline" size="sm" onClick={generateCode} type="button">Generate</Button>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Reward Type</Label>
-              <Select value={formRewardType} onValueChange={(v) => setFormRewardType(v as any)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="revenue_share">💰 Revenue Share</SelectItem>
-                  <SelectItem value="discount">🎁 Discount</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label>{formRewardType === 'revenue_share' ? 'Revenue %' : 'Discount %'}</Label>
-                <Input type="number" min="1" max="100" value={formRewardValue} onChange={e => setFormRewardValue(e.target.value)} />
-              </div>
-              {formRewardType === 'discount' && (
                 <div className="space-y-2">
-                  <Label>Duration (months)</Label>
-                  <Input type="number" min="1" max="36" value={formDuration} onChange={e => setFormDuration(e.target.value)} />
+                  <Label>Notes</Label>
+                  <Textarea value={formNotes} onChange={e => setFormNotes(e.target.value)} placeholder="Notes about this referrer, conversations, follow-ups..." rows={3} />
                 </div>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label>Max Uses (optional)</Label>
-              <Input type="number" min="1" value={formMaxUses} onChange={e => setFormMaxUses(e.target.value)} placeholder="Unlimited" />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label>Start Date</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" className={cn("w-full justify-start text-left font-normal text-xs", !formStartsAt && "text-muted-foreground")}>
-                      <CalendarIcon className="mr-2 h-3.5 w-3.5" />
-                      {formStartsAt ? format(formStartsAt, 'PP') : 'Pick date'}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar mode="single" selected={formStartsAt} onSelect={setFormStartsAt} initialFocus className="p-3 pointer-events-auto" />
-                  </PopoverContent>
-                </Popover>
+                <Button className="w-full" onClick={saveReferrer} disabled={!formName.trim()}>
+                  {editReferrerId ? 'Update Referrer' : 'Add to Pipeline'}
+                </Button>
               </div>
-              <div className="space-y-2">
-                <Label>End Date</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" className={cn("w-full justify-start text-left font-normal text-xs", !formExpiresAt && "text-muted-foreground")}>
-                      <CalendarIcon className="mr-2 h-3.5 w-3.5" />
-                      {formExpiresAt ? format(formExpiresAt, 'PP') : 'No end'}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar mode="single" selected={formExpiresAt} onSelect={setFormExpiresAt} initialFocus className="p-3 pointer-events-auto" />
-                  </PopoverContent>
-                </Popover>
+            </DialogContent>
+          </Dialog>
+
+          {/* Generate Code Dialog */}
+          <Dialog open={codeDialogOpen} onOpenChange={(v) => { if (!v) resetCodeForm(); setCodeDialogOpen(v); }}>
+            <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Key className="h-4 w-4 text-primary" />
+                  Generate Referral Code
+                  {codeReferrerId && (
+                    <span className="text-sm font-normal text-muted-foreground">
+                      for {referrers.find(r => r.id === codeReferrerId)?.name}
+                    </span>
+                  )}
+                </DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label>Referral Code</Label>
+                  <div className="flex gap-2">
+                    <Input value={formCode} onChange={e => setFormCode(e.target.value.toUpperCase())} placeholder="REF-XXXXXX" className="font-mono" />
+                    <Button variant="outline" size="sm" onClick={generateCode} type="button">Generate</Button>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Reward Type</Label>
+                  <Select value={formRewardType} onValueChange={(v) => setFormRewardType(v as any)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="revenue_share">💰 Revenue Share</SelectItem>
+                      <SelectItem value="discount">🎁 Discount</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label>{formRewardType === 'revenue_share' ? 'Revenue %' : 'Discount %'}</Label>
+                    <Input type="number" min="1" max="100" value={formRewardValue} onChange={e => setFormRewardValue(e.target.value)} />
+                  </div>
+                  {formRewardType === 'discount' && (
+                    <div className="space-y-2">
+                      <Label>Duration (months)</Label>
+                      <Input type="number" min="1" max="36" value={formDuration} onChange={e => setFormDuration(e.target.value)} />
+                    </div>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label>Max Uses (optional)</Label>
+                  <Input type="number" min="1" value={formMaxUses} onChange={e => setFormMaxUses(e.target.value)} placeholder="Unlimited" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label>Start Date</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button variant="outline" className={cn("w-full justify-start text-left font-normal text-xs", !formStartsAt && "text-muted-foreground")}>
+                          <CalendarIcon className="mr-2 h-3.5 w-3.5" />
+                          {formStartsAt ? format(formStartsAt, 'PP') : 'Pick date'}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar mode="single" selected={formStartsAt} onSelect={setFormStartsAt} initialFocus className="p-3 pointer-events-auto" />
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>End Date</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button variant="outline" className={cn("w-full justify-start text-left font-normal text-xs", !formExpiresAt && "text-muted-foreground")}>
+                          <CalendarIcon className="mr-2 h-3.5 w-3.5" />
+                          {formExpiresAt ? format(formExpiresAt, 'PP') : 'No end'}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar mode="single" selected={formExpiresAt} onSelect={setFormExpiresAt} initialFocus className="p-3 pointer-events-auto" />
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                </div>
+                <Button className="w-full" onClick={saveCode} disabled={!formCode}>
+                  Generate Code
+                </Button>
               </div>
-            </div>
+            </DialogContent>
+          </Dialog>
 
-            <Button className="w-full" onClick={saveCode} disabled={!formCode}>
-              Generate Code
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+          {/* Notes Dialog */}
+          <Dialog open={!!notesDialogId} onOpenChange={(v) => { if (!v) setNotesDialogId(null); }}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4 text-primary" />
+                  Notes — {codes.find(c => c.id === notesDialogId)?.code}
+                </DialogTitle>
+              </DialogHeader>
+              <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+                {notesDialogId && getNotesForCode(notesDialogId).length === 0 && (
+                  <p className="text-sm text-muted-foreground text-center py-2">No notes yet.</p>
+                )}
+                {notesDialogId && getNotesForCode(notesDialogId).map(n => (
+                  <div key={n.id} className="rounded-lg bg-muted/40 p-3 space-y-1">
+                    <p className="text-sm text-foreground">{n.note}</p>
+                    <div className="flex items-center justify-between">
+                      <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                        <Clock className="h-2.5 w-2.5" />
+                        {new Date(n.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })} · {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                      <Button variant="ghost" size="icon" className="h-5 w-5 text-muted-foreground hover:text-destructive" onClick={() => deleteNote(n.id)}>
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                <div className="flex gap-2">
+                  <Textarea value={newNote} onChange={e => setNewNote(e.target.value)} placeholder="Add a note..." rows={2} className="flex-1" />
+                  <Button size="sm" className="self-end" onClick={() => notesDialogId && addNote(notesDialogId)} disabled={!newNote.trim()}>Add</Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </Card>
+      )}
 
-      {/* Notes Dialog */}
-      <Dialog open={!!notesDialogId} onOpenChange={(v) => { if (!v) setNotesDialogId(null); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <MessageSquare className="h-4 w-4 text-primary" />
-              Notes — {codes.find(c => c.id === notesDialogId)?.code}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 max-h-[60vh] overflow-y-auto">
-            {notesDialogId && getNotesForCode(notesDialogId).length === 0 && (
-              <p className="text-sm text-muted-foreground text-center py-2">No notes yet.</p>
+      {/* ─── Referrer Income & Payments Due Card ─── */}
+      {activeCard === 'income' && (
+        <Card className="bg-card border border-border shadow-sm">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Users className="w-4 h-4 text-primary" /> Referrer Income & Payments Due
+            </CardTitle>
+            <p className="text-[11px] text-muted-foreground">
+              Referrer payments are calculated 1 month in arrears based on agreed % of monthly revenue from referred subscribers.
+            </p>
+          </CardHeader>
+          <CardContent>
+            {incomeAnalysis.referrerList.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-6">No referral signups yet</p>
+            ) : (
+              <>
+                <div className="space-y-2 max-h-[350px] overflow-y-auto">
+                  {incomeAnalysis.referrerList.map((r, i) => (
+                    <div key={i} className="p-3 rounded-lg border border-border hover:border-primary/30 transition-colors">
+                      <div className="flex items-center justify-between mb-2">
+                        <div>
+                          <p className="text-sm font-medium text-foreground">{r.name}</p>
+                          <p className="text-[11px] text-muted-foreground">{r.email} · {r.signups} signup{r.signups !== 1 ? 's' : ''}</p>
+                        </div>
+                        <div className="text-right">
+                          <span className={cn(
+                            "text-[10px] font-bold uppercase px-2 py-0.5 rounded-full",
+                            r.rewardType === 'Revenue Share' || r.rewardType === 'revenue_share'
+                              ? "bg-primary/15 text-primary"
+                              : "bg-muted text-muted-foreground"
+                          )}>
+                            {r.rewardType === 'Revenue Share' || r.rewardType === 'revenue_share'
+                              ? `${r.rewardValue}% Revenue Share`
+                              : `${r.rewardValue}% Discount`}
+                          </span>
+                        </div>
+                      </div>
+                      {/* Tier breakdown */}
+                      <div className="flex items-center gap-2 mb-2">
+                        {Object.entries(r.tierBreakdown).filter(([t]) => t !== 'free').map(([t, count]) => (
+                          <span key={t} className={cn("text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full", TIER_BADGE_INCOME[t] || "bg-muted text-muted-foreground")}>
+                            {TIER_LABELS[t as SubscriptionTier] || t}: {count}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="flex items-center justify-between pt-2 border-t border-border/30">
+                        <div className="text-xs text-muted-foreground">
+                          Monthly revenue from referrals: <span className="font-mono text-foreground">{fmtMoney(r.totalRevenue)}</span>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-[10px] text-muted-foreground">Payment Due (in arrears)</p>
+                          <p className={cn("font-mono text-sm font-bold", r.paymentDue > 0 ? "text-amber-400" : "text-muted-foreground")}>
+                            {fmtMoney(r.paymentDue)}/mo
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
+                  <span className="text-sm font-semibold text-foreground">Total Referrer Payments Due</span>
+                  <span className="font-mono text-sm font-bold text-amber-400">{fmtMoney(incomeAnalysis.totalReferrerPaymentDue)}/mo</span>
+                </div>
+              </>
             )}
-            {notesDialogId && getNotesForCode(notesDialogId).map(n => (
-              <div key={n.id} className="rounded-lg bg-muted/40 p-3 space-y-1">
-                <p className="text-sm text-foreground">{n.note}</p>
-                <div className="flex items-center justify-between">
-                  <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-                    <Clock className="h-2.5 w-2.5" />
-                    {new Date(n.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })} · {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </p>
-                  <Button variant="ghost" size="icon" className="h-5 w-5 text-muted-foreground hover:text-destructive" onClick={() => deleteNote(n.id)}>
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </div>
-              </div>
-            ))}
-            <div className="flex gap-2">
-              <Textarea value={newNote} onChange={e => setNewNote(e.target.value)} placeholder="Add a note..." rows={2} className="flex-1" />
-              <Button size="sm" className="self-end" onClick={() => notesDialogId && addNote(notesDialogId)} disabled={!newNote.trim()}>Add</Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </Card>
+          </CardContent>
+        </Card>
+      )}
+    </div>
   );
 }
 
