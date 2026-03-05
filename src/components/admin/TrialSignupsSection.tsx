@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Users, Clock, CheckCircle, UserPlus, Mail, Send, X, Loader2 } from "lucide-react";
+import { Users, Clock, CheckCircle, UserPlus, Mail, Send, X, Loader2, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { differenceInHours, differenceInDays, format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,7 @@ const TrialSignupsSection = () => {
   const [emailSubject, setEmailSubject] = useState("");
   const [emailBody, setEmailBody] = useState("");
   const [sending, setSending] = useState(false);
+  const [triggeringDrip, setTriggeringDrip] = useState(false);
 
   useEffect(() => {
     fetchSignups();
@@ -63,6 +64,20 @@ const TrialSignupsSection = () => {
     { label: "Expired", value: expiredTrials.length, icon: Users, color: "text-muted-foreground" },
     { label: "Converted", value: converted.length, icon: CheckCircle, color: "text-accent" },
   ];
+
+  const triggerDripNow = async () => {
+    setTriggeringDrip(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("send-trial-drip", { body: {} });
+      if (error) throw error;
+      toast.success(`Drip sent! ${data?.notificationsSent || 0} notifications, ${data?.emailsSent || 0} emails ✅`);
+      fetchSignups(); // Refresh to see updated last_drip_day
+    } catch (err: any) {
+      console.error("Drip trigger error:", err);
+      toast.error("Failed to trigger drip emails");
+    }
+    setTriggeringDrip(false);
+  };
 
   const openFollowUp = (s: TrialSignup) => {
     const firstName = (s.full_name || "").split(" ")[0] || "there";
@@ -127,6 +142,20 @@ const TrialSignupsSection = () => {
             <p className="text-xs text-muted-foreground">{s.label}</p>
           </div>
         ))}
+      </div>
+
+      {/* Send Drip Now */}
+      <div className="flex items-center gap-2">
+        <Button
+          size="sm"
+          onClick={triggerDripNow}
+          disabled={triggeringDrip}
+          className="gap-1.5 h-8 text-xs"
+        >
+          {triggeringDrip ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
+          {triggeringDrip ? "Sending Drips..." : "Send Drip Emails Now"}
+        </Button>
+        <span className="text-[10px] text-muted-foreground">Sends the next pending drip day to all eligible trial users</span>
       </div>
 
       {/* Follow-up email compose */}
