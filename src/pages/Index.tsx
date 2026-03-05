@@ -28,6 +28,7 @@ import { BalanceVisibilityProvider } from "@/context/BalanceVisibilityContext";
 import { AvatarContext, useAvatarProvider } from "@/hooks/useAvatar";
 import { useSectionAccess } from "@/hooks/useSectionAccess";
 import PremiumUpgradeDialog from "@/components/PremiumUpgradeDialog";
+import { trackPageView, trackClick } from "@/lib/activityTracker";
 
 const LockedView = ({ label, requiredTier }: { label: string; requiredTier?: string }) => {
   const [showUpgrade, setShowUpgrade] = useState(false);
