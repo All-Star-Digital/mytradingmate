@@ -87,8 +87,9 @@ const AdminDashboard = () => {
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
   const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity'>('menu');
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals'>('menu');
+  const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access'>('menu');
 
-  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'campaigns', 'funnels', 'content', 'revenue', 'referrals', 'contact-submissions', 'email-preferences', 'charts', 'section-control'];
+  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'campaigns', 'funnels', 'content', 'revenue-access', 'referrals', 'contact-submissions', 'email-preferences', 'charts'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
 
   useEffect(() => {
@@ -139,6 +140,8 @@ const AdminDashboard = () => {
     setContentSubView('menu');
     setUsersSubView('menu');
     setBudgetSubView('menu');
+    setRevenueSubView('menu');
+    setBudgetSubView('menu');
   };
 
   const CARD_MENU_ITEMS = [
@@ -146,7 +149,7 @@ const AdminDashboard = () => {
     { key: 'calendar', icon: CalendarDays, label: 'Calendar', desc: 'Bills, deadlines, SLA tracking & schedules', color: 'from-indigo-500/20 to-indigo-500/5', iconColor: 'text-indigo-400' },
     { key: 'tasks', icon: ClipboardList, label: 'Tasks', desc: 'Task management, AI flows & automations', color: 'from-fuchsia-500/20 to-fuchsia-500/5', iconColor: 'text-fuchsia-400' },
     { key: 'budget-goals', icon: Receipt, label: 'Budget & Goals', desc: 'Expenses, income, payments & business objectives', color: 'from-green-500/20 to-green-500/5', iconColor: 'text-green-400' },
-    { key: 'revenue', icon: DollarSign, label: 'Revenue & Tiers', desc: 'Subscription revenue & tier management', color: 'from-emerald-500/20 to-emerald-500/5', iconColor: 'text-emerald-400' },
+    { key: 'revenue-access', icon: DollarSign, label: 'Revenue & Access', desc: 'Subscription revenue, tiers & feature access control', color: 'from-emerald-500/20 to-emerald-500/5', iconColor: 'text-emerald-400' },
     { key: 'campaigns', icon: Megaphone, label: 'Campaigns & Retention', desc: 'Email flows, drip sequences & retention', color: 'from-lime-500/20 to-lime-500/5', iconColor: 'text-lime-400' },
     { key: 'funnels', icon: Globe, label: 'Funnels', desc: 'Landing pages, analytics & conversion tracking', color: 'from-sky-500/20 to-sky-500/5', iconColor: 'text-sky-400' },
     { key: 'referrals', icon: Link2, label: 'Referrals', desc: 'Referral codes, referrers & signups', color: 'from-blue-500/20 to-blue-500/5', iconColor: 'text-blue-400' },
@@ -154,7 +157,6 @@ const AdminDashboard = () => {
     { key: 'content', icon: BookOpen, label: 'Content', desc: 'FAQs & upcoming feature announcements', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
     { key: 'email-preferences', icon: Mail, label: 'Email Preferences', desc: 'User email notification settings & unsubscribe', color: 'from-orange-500/20 to-orange-500/5', iconColor: 'text-orange-400' },
     { key: 'charts', icon: PieChart, label: 'Analytics Charts', desc: 'Signup trends & user distribution', color: 'from-pink-500/20 to-pink-500/5', iconColor: 'text-pink-400' },
-    { key: 'section-control', icon: Settings, label: 'Section Control', desc: 'Feature access & section defaults', color: 'from-amber-500/20 to-amber-500/5', iconColor: 'text-amber-400' },
   ];
 
   const renderSectionContent = (sectionId: string) => {
@@ -256,6 +258,61 @@ const AdminDashboard = () => {
               <h2 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">🔄 Tier Migration & Billing Rules</h2>
               <TierMigrationChart />
             </div>
+          </div>
+        );
+      case 'revenue-access':
+        return (
+          <div className="animate-fade-in">
+            {revenueSubView === 'menu' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+                <button
+                  onClick={() => setRevenueSubView('revenue')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-emerald-500/20 to-emerald-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-emerald-400">
+                    <DollarSign className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">Revenue & Tiers</h3>
+                  <p className="text-xs text-muted-foreground">Subscription revenue & tier management</p>
+                </button>
+                <button
+                  onClick={() => setRevenueSubView('access')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-amber-500/20 to-amber-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-amber-400">
+                    <Settings className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">Section Control</h3>
+                  <p className="text-xs text-muted-foreground">Feature access & section defaults</p>
+                </button>
+              </div>
+            ) : (
+              <div>
+                <button onClick={() => setRevenueSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
+                  <ArrowLeft className="w-4 h-4" /> Back to Revenue & Access
+                </button>
+                {revenueSubView === 'revenue' ? (
+                  loading ? null : (
+                    <div className="space-y-6">
+                      <RevenueSection users={users} onUserTierChange={(userId, newTier) => setUsers(prev => prev.map(u => u.id === userId ? { ...u, subscriptionTier: newTier, isPremium: newTier !== 'free' } : u))} />
+                      <div className="border-t border-border pt-6">
+                        <h2 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">🔄 Tier Migration & Billing Rules</h2>
+                        <TierMigrationChart />
+                      </div>
+                    </div>
+                  )
+                ) : (
+                  (loading || Object.keys(sectionDefaults).length === 0) ? null : (
+                    <SectionControlCard
+                      sectionDefaults={sectionDefaults}
+                      onUpdate={setSectionDefaults}
+                      users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName, subscriptionTier: u.subscriptionTier }))}
+                      onSelectUser={(userId) => { setExpandedUserId(userId); setTimeout(() => document.getElementById(`user-row-${userId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100); }}
+                    />
+                  )
+                )}
+              </div>
+            )}
           </div>
         );
       case 'referrals':
@@ -382,7 +439,7 @@ const AdminDashboard = () => {
       <header className="border-b border-border bg-card px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {activeCard ? (
-            <button onClick={() => { setActiveCard(null); setFunnelSubView('menu'); setContentSubView('menu'); setUsersSubView('menu'); setBudgetSubView('menu'); }} className="text-muted-foreground hover:text-foreground transition-colors">
+            <button onClick={() => { setActiveCard(null); setFunnelSubView('menu'); setContentSubView('menu'); setUsersSubView('menu'); setBudgetSubView('menu'); setRevenueSubView('menu'); }} className="text-muted-foreground hover:text-foreground transition-colors">
               <ArrowLeft className="w-5 h-5" />
             </button>
           ) : (
