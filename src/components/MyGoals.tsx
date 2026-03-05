@@ -59,7 +59,7 @@ interface MyGoalsProps {
   context?: "trading" | "health";
 }
 
-const MyGoals = ({ defaultCurrency = "USD" }: MyGoalsProps) => {
+const MyGoals = ({ defaultCurrency = "USD", context = "trading" }: MyGoalsProps) => {
   const { user } = useAuth();
   const [displayName, setDisplayName] = useState("");
 
