@@ -356,36 +356,9 @@ const AdminDashboard = () => {
           <div className="animate-fade-in">
             {funnelSubView === 'menu' ? (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
-                <button
-                  onClick={() => setFunnelSubView('builder')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-purple-500/20 to-purple-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-purple-400">
-                    <Globe className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Funnel Builder</h3>
-                  <p className="text-xs text-muted-foreground">Create campaign landing pages & funnels</p>
-                </button>
-                <button
-                  onClick={() => setFunnelSubView('analytics')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-sky-500/20 to-sky-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-sky-400">
-                    <TrendingDown className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Funnel Analytics</h3>
-                  <p className="text-xs text-muted-foreground">Page views, signups, conversions & campaigns</p>
-                </button>
-                <button
-                  onClick={() => setFunnelSubView('campaigns')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-lime-500/20 to-lime-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-lime-400">
-                    <Megaphone className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Campaigns & Retention</h3>
-                  <p className="text-xs text-muted-foreground">Email flows, drip sequences & retention</p>
-                </button>
+                <SubCard cardKey="sub-funnel-builder" icon={Globe} label="Funnel Builder" desc="Create campaign landing pages & funnels" fallbackColor="from-purple-500/20 to-purple-500/5" fallbackIconColor="text-purple-400" onClick={() => setFunnelSubView('builder')} />
+                <SubCard cardKey="sub-funnel-analytics" icon={TrendingDown} label="Funnel Analytics" desc="Page views, signups, conversions & campaigns" fallbackColor="from-sky-500/20 to-sky-500/5" fallbackIconColor="text-sky-400" onClick={() => setFunnelSubView('analytics')} />
+                <SubCard cardKey="sub-campaigns" icon={Megaphone} label="Campaigns & Retention" desc="Email flows, drip sequences & retention" fallbackColor="from-lime-500/20 to-lime-500/5" fallbackIconColor="text-lime-400" onClick={() => setFunnelSubView('campaigns')} />
               </div>
             ) : (
               <div>
