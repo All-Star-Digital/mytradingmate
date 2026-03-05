@@ -116,7 +116,21 @@ const AdminDashboard = () => {
     return {};
   };
 
-  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'funnels', 'content', 'revenue-access', 'referrals', 'contact-submissions'];
+  const SubCard = ({ cardKey, icon: Icon, label, desc, fallbackColor, fallbackIconColor, onClick }: { cardKey: string; icon: typeof Users; label: string; desc: string; fallbackColor: string; fallbackIconColor: string; onClick: () => void }) => (
+    <button
+      onClick={onClick}
+      className={cn("group relative text-left p-6 rounded-2xl border border-border bg-gradient-to-br transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30", !cardColors[cardKey] && fallbackColor)}
+      style={cardStyle(cardKey, fallbackColor)}
+    >
+      <AdminCardColorPicker cardKey={cardKey} currentColor={cardColors[cardKey]} onColorChange={handleCardColor} />
+      <div className={cn("w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform", !cardColors[cardKey] && fallbackIconColor)} style={iconStyle(cardKey)}>
+        <Icon className="w-5 h-5" />
+      </div>
+      <h3 className="font-bold text-foreground text-sm mb-1">{label}</h3>
+      <p className="text-xs text-muted-foreground">{desc}</p>
+    </button>
+  );
+
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder, reorderByDrag } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
