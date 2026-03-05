@@ -266,9 +266,7 @@ const Index = () => {
       case "strategies": return gated("strategies", "Create Strategies", <MyStrategies onStrategySaved={() => {}} />);
       case "mystrategies": return gated("strategies", "Create Strategies", <MyStrategies onStrategySaved={() => {}} />);
       case "firemeup": return gated("firemeup", "Fire Me Up Goals", <div className="p-6"><h2 className="text-xl font-bold text-foreground">Fire Me Up Goals</h2><p className="text-muted-foreground mt-2">Coming soon...</p></div>);
-      case "healthgoals": return gated("healthgoals", "My Health Goals", (
-        <div className="p-6"><h2 className="text-xl font-bold text-foreground">My Health Goals</h2><p className="text-muted-foreground mt-2">Coming soon...</p></div>
-      ));
+      case "healthgoals": return gated("healthgoals", "My Health Goals", <MyGoals defaultCurrency={activeAccount?.currency || profileDefaultCurrency} context="health" />);
       case "contact-bug": return <SomethingNotWorking />;
       case "contact-suggestions": return gated("contact-suggestions", "Feature Suggestions", <FeatureSuggestions />);
       case "contact-referrer": return gated("contact-referrer", "Become a Referrer", <BecomeReferrer />);
