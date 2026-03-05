@@ -411,6 +411,35 @@ const CampaignsRetentionSection = () => {
               )}
             </div>
 
+            {/* Email Delivery Log Card */}
+            <div
+              className={cn(
+                "rounded-xl border border-border bg-card cursor-pointer transition-all hover:border-primary/30 hover:shadow-md",
+                openCampaignId === "__email_logs__" && "col-span-full ring-2 ring-primary/30"
+              )}
+            >
+              <div
+                className="p-4 flex items-center justify-between gap-3"
+                onClick={() => setOpenCampaignId(openCampaignId === "__email_logs__" ? null : "__email_logs__")}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10 text-lg shrink-0">
+                    <Mail className="w-5 h-5 text-primary" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-foreground">Email Delivery Log</p>
+                    <p className="text-[10px] text-muted-foreground">Track all sent emails, status & delivery</p>
+                  </div>
+                </div>
+                <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform shrink-0", openCampaignId === "__email_logs__" && "rotate-180")} />
+              </div>
+              {openCampaignId === "__email_logs__" && (
+                <div className="border-t border-border animate-fade-in">
+                  <EmailLogsSection />
+                </div>
+              )}
+            </div>
+
             {/* Campaign Cards */}
             {filteredCampaigns.map(camp => (
               <div
