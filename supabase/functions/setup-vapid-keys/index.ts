@@ -36,6 +36,24 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Verify admin role — only admins can regenerate VAPID keys
+    const adminClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+    const { data: roleData } = await adminClient
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", claimsData.claims.sub)
+      .eq("role", "admin")
+      .maybeSingle();
+    if (!roleData) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden: admin only" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // Use service role for DB operations
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
