@@ -432,7 +432,7 @@ export default function ReferralSection() {
   return (
     <div className="space-y-4">
       {/* ─── Card Selectors ─── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <button
           onClick={() => setActiveCard(activeCard === 'pipeline' ? null : 'pipeline')}
           className={cn(
@@ -450,6 +450,25 @@ export default function ReferralSection() {
             {activeCard === 'pipeline' ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
           </div>
           <p className="text-xs text-muted-foreground mt-1">{referrers.length} referrers · {codes.filter(c => c.is_active).length} active codes · {signups.length} signups</p>
+        </button>
+
+        <button
+          onClick={() => setActiveCard(activeCard === 'analytics' ? null : 'analytics')}
+          className={cn(
+            "p-4 rounded-xl border text-left transition-all",
+            activeCard === 'analytics'
+              ? "bg-primary/10 border-primary/40 shadow-md"
+              : "bg-card border-border hover:border-primary/30 hover:shadow-sm"
+          )}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="h-5 w-5 text-profit" />
+              <span className="text-sm font-bold text-foreground">Revenue Analytics</span>
+            </div>
+            {activeCard === 'analytics' ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">Per-referrer income, tier breakdown & reports</p>
         </button>
 
         <button
