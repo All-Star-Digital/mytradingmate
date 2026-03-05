@@ -16,8 +16,9 @@ import {
   Plus, Link2, Copy, Trash2, Pencil, Users, DollarSign, Percent, Gift,
   ToggleLeft, ToggleRight, MessageSquare, MapPin, Globe, Building2, Phone,
   Mail, CalendarIcon, ExternalLink, Clock, UserPlus, Key, GripVertical,
-  ChevronDown, ChevronRight, ArrowRight, Lock
+  ChevronDown, ChevronRight, ArrowRight, Lock, BarChart3
 } from 'lucide-react';
+import ReferrerRevenueAnalytics from './ReferrerRevenueAnalytics';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
@@ -103,7 +104,8 @@ export default function ReferralSection() {
   const [allNotes, setAllNotes] = useState<ReferralNote[]>([]);
   const [discoverySources, setDiscoverySources] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeCard, setActiveCard] = useState<'pipeline' | 'income' | null>('pipeline');
+  const [activeCard, setActiveCard] = useState<'pipeline' | 'income' | 'analytics' | null>('pipeline');
+  const [profiles, setProfiles] = useState<any[]>([]);
 
   // Dialogs
   const [referrerDialogOpen, setReferrerDialogOpen] = useState(false);
@@ -142,18 +144,20 @@ export default function ReferralSection() {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
-    const [{ data: referrersData }, { data: codesData }, { data: signupsData }, { data: notesData }, { data: sourcesData }] = await Promise.all([
+    const [{ data: referrersData }, { data: codesData }, { data: signupsData }, { data: notesData }, { data: sourcesData }, { data: profilesData }] = await Promise.all([
       supabase.from('referrers' as any).select('*').order('created_at', { ascending: false }),
       supabase.from('referral_codes').select('*').order('created_at', { ascending: false }),
       supabase.from('referral_signups').select('*').order('signed_up_at', { ascending: false }),
       supabase.from('referral_notes').select('*').order('created_at', { ascending: false }),
       supabase.from('referral_discovery_sources').select('*').order('label'),
+      supabase.from('profiles').select('user_id, email, billing_cycle, subscription_tier, is_premium'),
     ]);
     if (referrersData) setReferrers(referrersData as any);
     if (codesData) setCodes(codesData as any);
     if (signupsData) setSignups(signupsData as any);
     if (notesData) setAllNotes(notesData as any);
     if (sourcesData) setDiscoverySources((sourcesData as any[]).map((s: any) => s.label));
+    if (profilesData) setProfiles(profilesData as any);
     setLoading(false);
   }, []);
 
@@ -428,7 +432,7 @@ export default function ReferralSection() {
   return (
     <div className="space-y-4">
       {/* ─── Card Selectors ─── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <button
           onClick={() => setActiveCard(activeCard === 'pipeline' ? null : 'pipeline')}
           className={cn(
@@ -446,6 +450,25 @@ export default function ReferralSection() {
             {activeCard === 'pipeline' ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
           </div>
           <p className="text-xs text-muted-foreground mt-1">{referrers.length} referrers · {codes.filter(c => c.is_active).length} active codes · {signups.length} signups</p>
+        </button>
+
+        <button
+          onClick={() => setActiveCard(activeCard === 'analytics' ? null : 'analytics')}
+          className={cn(
+            "p-4 rounded-xl border text-left transition-all",
+            activeCard === 'analytics'
+              ? "bg-primary/10 border-primary/40 shadow-md"
+              : "bg-card border-border hover:border-primary/30 hover:shadow-sm"
+          )}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="h-5 w-5 text-profit" />
+              <span className="text-sm font-bold text-foreground">Revenue Analytics</span>
+            </div>
+            {activeCard === 'analytics' ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">Per-referrer income, tier breakdown & reports</p>
         </button>
 
         <button
@@ -768,7 +791,23 @@ export default function ReferralSection() {
         </Card>
       )}
 
-      {/* ─── Referrer Income & Payments Due Card ─── */}
+      {/* ─── Revenue Analytics Card ─── */}
+      {activeCard === 'analytics' && (
+        <Card className="bg-card border border-border shadow-sm">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-profit" /> Referrer Revenue Analytics
+            </CardTitle>
+            <p className="text-[11px] text-muted-foreground">
+              Detailed revenue analytics per referrer with tier breakdowns, billing cycles, and printable transparency reports.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <ReferrerRevenueAnalytics codes={codes as any} signups={signups as any} profiles={profiles} />
+          </CardContent>
+        </Card>
+      )}
+
       {activeCard === 'income' && (
         <Card className="bg-card border border-border shadow-sm">
           <CardHeader className="pb-3">
