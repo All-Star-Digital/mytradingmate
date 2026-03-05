@@ -3,8 +3,9 @@ import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
-import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity, Palette } from "lucide-react";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import AdminCardColorPicker from "@/components/admin/AdminCardColorPicker";
 import { cn } from "@/lib/utils";
 import AnalyticsCharts from "@/components/admin/AnalyticsCharts";
 import SectionControlCard from "@/components/admin/SectionControlCard";
@@ -89,6 +90,46 @@ const AdminDashboard = () => {
   const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts'>('menu');
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals'>('menu');
   const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access'>('menu');
+
+  // Card color customization
+  const [cardColors, setCardColors] = useState<Record<string, string>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('admin-card-colors') || '{}');
+    } catch { return {}; }
+  });
+  const handleCardColor = (key: string, color: string) => {
+    setCardColors(prev => {
+      const next = { ...prev };
+      if (color) next[key] = color; else delete next[key];
+      localStorage.setItem('admin-card-colors', JSON.stringify(next));
+      return next;
+    });
+  };
+  const cardStyle = (key: string, fallbackGradient: string) => {
+    const c = cardColors[key];
+    if (c) return { background: `linear-gradient(135deg, ${c}33 0%, ${c}0D 100%)` };
+    return {};
+  };
+  const iconStyle = (key: string) => {
+    const c = cardColors[key];
+    if (c) return { color: c };
+    return {};
+  };
+
+  const SubCard = ({ cardKey, icon: Icon, label, desc, fallbackColor, fallbackIconColor, onClick }: { cardKey: string; icon: typeof Users; label: string; desc: string; fallbackColor: string; fallbackIconColor: string; onClick: () => void }) => (
+    <button
+      onClick={onClick}
+      className={cn("group relative text-left p-6 rounded-2xl border border-border bg-gradient-to-br transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30", !cardColors[cardKey] && fallbackColor)}
+      style={cardStyle(cardKey, fallbackColor)}
+    >
+      <AdminCardColorPicker cardKey={cardKey} currentColor={cardColors[cardKey]} onColorChange={handleCardColor} />
+      <div className={cn("w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform", !cardColors[cardKey] && fallbackIconColor)} style={iconStyle(cardKey)}>
+        <Icon className="w-5 h-5" />
+      </div>
+      <h3 className="font-bold text-foreground text-sm mb-1">{label}</h3>
+      <p className="text-xs text-muted-foreground">{desc}</p>
+    </button>
+  );
 
   const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'funnels', 'content', 'revenue-access', 'referrals', 'contact-submissions'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder, reorderByDrag } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
@@ -195,46 +236,10 @@ const AdminDashboard = () => {
           <div className="animate-fade-in">
             {usersSubView === 'menu' ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
-                <button
-                  onClick={() => setUsersSubView('stats')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-cyan-500/20 to-cyan-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-cyan-400">
-                    <Users className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Users & Stats</h3>
-                  <p className="text-xs text-muted-foreground">Overview stats, user table & drill-down details</p>
-                </button>
-                <button
-                  onClick={() => setUsersSubView('activity')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-rose-500/20 to-rose-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-rose-400">
-                    <Activity className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">User Activity</h3>
-                  <p className="text-xs text-muted-foreground">Track clicks, page visits & interactions per user</p>
-                </button>
-                <button
-                  onClick={() => setUsersSubView('email-prefs')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-orange-500/20 to-orange-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-orange-400">
-                    <Mail className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Email Preferences</h3>
-                  <p className="text-xs text-muted-foreground">User email notification settings & unsubscribe</p>
-                </button>
-                <button
-                  onClick={() => setUsersSubView('charts')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-pink-500/20 to-pink-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-pink-400">
-                    <PieChart className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Analytics Charts</h3>
-                  <p className="text-xs text-muted-foreground">Signup trends, user distribution & behavior</p>
-                </button>
+                <SubCard cardKey="sub-users-stats" icon={Users} label="Users & Stats" desc="Overview stats, user table & drill-down details" fallbackColor="from-cyan-500/20 to-cyan-500/5" fallbackIconColor="text-cyan-400" onClick={() => setUsersSubView('stats')} />
+                <SubCard cardKey="sub-users-activity" icon={Activity} label="User Activity" desc="Track clicks, page visits & interactions per user" fallbackColor="from-rose-500/20 to-rose-500/5" fallbackIconColor="text-rose-400" onClick={() => setUsersSubView('activity')} />
+                <SubCard cardKey="sub-users-email" icon={Mail} label="Email Preferences" desc="User email notification settings & unsubscribe" fallbackColor="from-orange-500/20 to-orange-500/5" fallbackIconColor="text-orange-400" onClick={() => setUsersSubView('email-prefs')} />
+                <SubCard cardKey="sub-users-charts" icon={PieChart} label="Analytics Charts" desc="Signup trends, user distribution & behavior" fallbackColor="from-pink-500/20 to-pink-500/5" fallbackIconColor="text-pink-400" onClick={() => setUsersSubView('charts')} />
               </div>
             ) : (
               <div>
@@ -280,26 +285,8 @@ const AdminDashboard = () => {
           <div className="animate-fade-in">
             {budgetSubView === 'menu' ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
-                <button
-                  onClick={() => setBudgetSubView('budget')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-green-500/20 to-green-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-green-400">
-                    <Receipt className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Budget</h3>
-                  <p className="text-xs text-muted-foreground">Expenses, income, PayPal balance & payments</p>
-                </button>
-                <button
-                  onClick={() => setBudgetSubView('goals')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-teal-500/20 to-teal-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-teal-400">
-                    <Target className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Business Goals</h3>
-                  <p className="text-xs text-muted-foreground">Track business objectives, milestones & KPIs</p>
-                </button>
+                <SubCard cardKey="sub-budget" icon={Receipt} label="Budget" desc="Expenses, income, PayPal balance & payments" fallbackColor="from-green-500/20 to-green-500/5" fallbackIconColor="text-green-400" onClick={() => setBudgetSubView('budget')} />
+                <SubCard cardKey="sub-goals" icon={Target} label="Business Goals" desc="Track business objectives, milestones & KPIs" fallbackColor="from-teal-500/20 to-teal-500/5" fallbackIconColor="text-teal-400" onClick={() => setBudgetSubView('goals')} />
               </div>
             ) : (
               <div>
@@ -330,26 +317,8 @@ const AdminDashboard = () => {
           <div className="animate-fade-in">
             {revenueSubView === 'menu' ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
-                <button
-                  onClick={() => setRevenueSubView('revenue')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-emerald-500/20 to-emerald-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-emerald-400">
-                    <DollarSign className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Revenue & Tiers</h3>
-                  <p className="text-xs text-muted-foreground">Subscription revenue & tier management</p>
-                </button>
-                <button
-                  onClick={() => setRevenueSubView('access')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-amber-500/20 to-amber-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-amber-400">
-                    <Settings className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Section Control</h3>
-                  <p className="text-xs text-muted-foreground">Feature access & section defaults</p>
-                </button>
+                <SubCard cardKey="sub-revenue" icon={DollarSign} label="Revenue & Tiers" desc="Subscription revenue & tier management" fallbackColor="from-emerald-500/20 to-emerald-500/5" fallbackIconColor="text-emerald-400" onClick={() => setRevenueSubView('revenue')} />
+                <SubCard cardKey="sub-access" icon={Settings} label="Section Control" desc="Feature access & section defaults" fallbackColor="from-amber-500/20 to-amber-500/5" fallbackIconColor="text-amber-400" onClick={() => setRevenueSubView('access')} />
               </div>
             ) : (
               <div>
@@ -387,36 +356,9 @@ const AdminDashboard = () => {
           <div className="animate-fade-in">
             {funnelSubView === 'menu' ? (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
-                <button
-                  onClick={() => setFunnelSubView('builder')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-purple-500/20 to-purple-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-purple-400">
-                    <Globe className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Funnel Builder</h3>
-                  <p className="text-xs text-muted-foreground">Create campaign landing pages & funnels</p>
-                </button>
-                <button
-                  onClick={() => setFunnelSubView('analytics')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-sky-500/20 to-sky-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-sky-400">
-                    <TrendingDown className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Funnel Analytics</h3>
-                  <p className="text-xs text-muted-foreground">Page views, signups, conversions & campaigns</p>
-                </button>
-                <button
-                  onClick={() => setFunnelSubView('campaigns')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-lime-500/20 to-lime-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-lime-400">
-                    <Megaphone className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Campaigns & Retention</h3>
-                  <p className="text-xs text-muted-foreground">Email flows, drip sequences & retention</p>
-                </button>
+                <SubCard cardKey="sub-funnel-builder" icon={Globe} label="Funnel Builder" desc="Create campaign landing pages & funnels" fallbackColor="from-purple-500/20 to-purple-500/5" fallbackIconColor="text-purple-400" onClick={() => setFunnelSubView('builder')} />
+                <SubCard cardKey="sub-funnel-analytics" icon={TrendingDown} label="Funnel Analytics" desc="Page views, signups, conversions & campaigns" fallbackColor="from-sky-500/20 to-sky-500/5" fallbackIconColor="text-sky-400" onClick={() => setFunnelSubView('analytics')} />
+                <SubCard cardKey="sub-campaigns" icon={Megaphone} label="Campaigns & Retention" desc="Email flows, drip sequences & retention" fallbackColor="from-lime-500/20 to-lime-500/5" fallbackIconColor="text-lime-400" onClick={() => setFunnelSubView('campaigns')} />
               </div>
             ) : (
               <div>
@@ -433,26 +375,8 @@ const AdminDashboard = () => {
           <div className="animate-fade-in">
             {contentSubView === 'menu' ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
-                <button
-                  onClick={() => setContentSubView('faqs')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-teal-500/20 to-teal-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-teal-400">
-                    <HelpCircle className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">FAQs</h3>
-                  <p className="text-xs text-muted-foreground">Manage frequently asked questions</p>
-                </button>
-                <button
-                  onClick={() => setContentSubView('coming-soon')}
-                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-rose-500/20 to-rose-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-rose-400">
-                    <Rocket className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm mb-1">Coming Soon</h3>
-                  <p className="text-xs text-muted-foreground">Manage upcoming feature announcements</p>
-                </button>
+                <SubCard cardKey="sub-faqs" icon={HelpCircle} label="FAQs" desc="Manage frequently asked questions" fallbackColor="from-teal-500/20 to-teal-500/5" fallbackIconColor="text-teal-400" onClick={() => setContentSubView('faqs')} />
+                <SubCard cardKey="sub-coming-soon" icon={Rocket} label="Coming Soon" desc="Manage upcoming feature announcements" fallbackColor="from-rose-500/20 to-rose-500/5" fallbackIconColor="text-rose-400" onClick={() => setContentSubView('coming-soon')} />
               </div>
             ) : (
               <div>
@@ -572,13 +496,14 @@ const AdminDashboard = () => {
                   onDragEnd={() => setDragOverKey(null)}
                   onClick={() => setActiveCard(item.key)}
                   className={cn(
-                    "group text-left p-5 rounded-2xl border border-border bg-gradient-to-br transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30 animate-fade-in cursor-grab active:cursor-grabbing w-full",
-                    item.color,
+                    "group relative text-left p-5 rounded-2xl border border-border bg-gradient-to-br transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30 animate-fade-in cursor-grab active:cursor-grabbing w-full",
+                    !cardColors[item.key] && item.color,
                     dragOverKey === item.key && "ring-2 ring-primary/50 scale-[1.03]"
                   )}
-                  style={{ animationDelay: `${i * 0.05}s` }}
+                  style={{ ...cardStyle(item.key, item.color), animationDelay: `${i * 0.05}s` }}
                 >
-                  <div className={cn("w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform", item.iconColor)}>
+                  <AdminCardColorPicker cardKey={item.key} currentColor={cardColors[item.key]} onColorChange={handleCardColor} />
+                  <div className={cn("w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform", !cardColors[item.key] && item.iconColor)} style={iconStyle(item.key)}>
                     <item.icon className="w-5 h-5" />
                   </div>
                   <h3 className="font-bold text-foreground text-sm mb-1">{item.label}</h3>
