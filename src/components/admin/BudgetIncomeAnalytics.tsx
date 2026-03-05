@@ -317,68 +317,6 @@ const BudgetIncomeAnalytics: React.FC<BudgetIncomeAnalyticsProps> = ({ users, re
         </div>
       </div>
 
-      {/* ─── Referrer Income & Payments Due ─── */}
-      <div className="bg-card border border-border rounded-xl p-4">
-        <h3 className="text-sm font-bold text-foreground mb-1 flex items-center gap-2">
-          <Users className="w-4 h-4 text-primary" /> Referrer Income & Payments Due
-        </h3>
-        <p className="text-[11px] text-muted-foreground mb-3">
-          Referrer payments are calculated 1 month in arrears based on agreed % of monthly revenue from referred subscribers.
-        </p>
-        {analysis.referrerList.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-6">No referral signups yet</p>
-        ) : (
-          <>
-            <div className="space-y-2 max-h-[350px] overflow-y-auto">
-              {analysis.referrerList.map((r, i) => (
-                <div key={i} className="p-3 rounded-lg border border-border hover:border-primary/30 transition-colors">
-                  <div className="flex items-center justify-between mb-2">
-                    <div>
-                      <p className="text-sm font-medium text-foreground">{r.name}</p>
-                      <p className="text-[11px] text-muted-foreground">{r.email} · {r.signups} signup{r.signups !== 1 ? "s" : ""}</p>
-                    </div>
-                    <div className="text-right">
-                      <span className={cn(
-                        "text-[10px] font-bold uppercase px-2 py-0.5 rounded-full",
-                        r.rewardType === "Revenue Share" || r.rewardType === "revenue_share"
-                          ? "bg-primary/15 text-primary"
-                          : "bg-muted text-muted-foreground"
-                      )}>
-                        {r.rewardType === "Revenue Share" || r.rewardType === "revenue_share"
-                          ? `${r.rewardValue}% Revenue Share`
-                          : `${r.rewardValue}% Discount`}
-                      </span>
-                    </div>
-                  </div>
-                  {/* Tier breakdown */}
-                  <div className="flex items-center gap-2 mb-2">
-                    {Object.entries(r.tierBreakdown).filter(([t]) => t !== "free").map(([t, count]) => (
-                      <span key={t} className={cn("text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full", TIER_BADGE[t] || "bg-muted text-muted-foreground")}>
-                        {TIER_LABELS[t as SubscriptionTier] || t}: {count}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-border/30">
-                    <div className="text-xs text-muted-foreground">
-                      Monthly revenue from referrals: <span className="font-mono text-foreground">{fmt(r.totalRevenue)}</span>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-[10px] text-muted-foreground">Payment Due (in arrears)</p>
-                      <p className={cn("font-mono text-sm font-bold", r.paymentDue > 0 ? "text-amber-400" : "text-muted-foreground")}>
-                        {fmt(r.paymentDue)}/mo
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
-              <span className="text-sm font-semibold text-foreground">Total Referrer Payments Due</span>
-              <span className="font-mono text-sm font-bold text-amber-400">{fmt(analysis.totalReferrerPaymentDue)}/mo</span>
-            </div>
-          </>
-        )}
-      </div>
     </div>
   );
 };
