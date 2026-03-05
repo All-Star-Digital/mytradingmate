@@ -168,7 +168,7 @@ const AdminDashboard = () => {
         return (
           <div className="animate-fade-in">
             {usersSubView === 'menu' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
                 <button
                   onClick={() => setUsersSubView('stats')}
                   className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-cyan-500/20 to-cyan-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
@@ -199,6 +199,16 @@ const AdminDashboard = () => {
                   <h3 className="font-bold text-foreground text-sm mb-1">Email Preferences</h3>
                   <p className="text-xs text-muted-foreground">User email notification settings & unsubscribe</p>
                 </button>
+                <button
+                  onClick={() => setUsersSubView('charts')}
+                  className="group text-left p-6 rounded-2xl border border-border bg-gradient-to-br from-pink-500/20 to-pink-500/5 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-card/80 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform text-pink-400">
+                    <PieChart className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-sm mb-1">Analytics Charts</h3>
+                  <p className="text-xs text-muted-foreground">Signup trends, user distribution & behavior</p>
+                </button>
               </div>
             ) : (
               <div>
@@ -207,7 +217,7 @@ const AdminDashboard = () => {
                 </button>
                 {usersSubView === 'stats' ? renderUsersTable() : usersSubView === 'activity' ? (
                   <UserActivityAnalytics users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName }))} />
-                ) : (
+                ) : usersSubView === 'email-prefs' ? (
                   <EmailPreferencesSection users={users.map(u => ({
                     id: u.id,
                     email: u.email,
@@ -218,6 +228,14 @@ const AdminDashboard = () => {
                     emailWelcome: u.emailWelcome ?? true,
                     emailDripCampaign: u.emailDripCampaign ?? true,
                   }))} />
+                ) : (
+                  <div className="space-y-6">
+                    <AnalyticsCharts chartData={chartData} premiumCount={stats.premiumCount} freeCount={stats.freeCount} />
+                    <div className="border-t border-border pt-6">
+                      <h2 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">📊 User Behavior & Tier Metrics</h2>
+                      <UserBehaviorChart totalUsers={stats.totalUsers} premiumCount={stats.premiumCount} freeCount={stats.freeCount} />
+                    </div>
+                  </div>
                 )}
               </div>
             )}
