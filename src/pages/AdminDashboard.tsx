@@ -52,6 +52,7 @@ interface UserRow {
   emailSupportReplies: boolean;
   emailWelcome: boolean;
   emailDripCampaign: boolean;
+  gender: string;
 }
 
 interface StatsData {
