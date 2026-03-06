@@ -29,6 +29,12 @@ interface Supplement {
   isActive: boolean;
   startedDate: string | null;
   locked: boolean;
+  productSize: string;
+  servesPerProduct: number | null;
+  cost: number;
+  servesPerDay: number | null;
+  website: string;
+  inStock: number;
 }
 
 const FREQUENCY_OPTIONS = [
