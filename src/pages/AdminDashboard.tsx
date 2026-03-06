@@ -76,7 +76,7 @@ const AdminDashboard = () => {
   const { user, loading: authLoading } = useAuth();
   const { isAdmin, loading: roleLoading } = useUserRole();
   const [users, setUsers] = useState<UserRow[]>([]);
-  const [stats, setStats] = useState<StatsData>({ totalUsers: 0, totalTrades: 0, totalAccounts: 0, activeToday: 0, premiumCount: 0, freeCount: 0 });
+  const [stats, setStats] = useState<StatsData>({ totalUsers: 0, totalTrades: 0, totalAccounts: 0, activeToday: 0, premiumCount: 0, freeCount: 0, genderCounts: {} });
   const [chartData, setChartData] = useState<ChartDataPoint[]>([]);
   const [sectionDefaults, setSectionDefaults] = useState<Record<string, { label: string; free: boolean }>>({});
   const [loading, setLoading] = useState(true);
