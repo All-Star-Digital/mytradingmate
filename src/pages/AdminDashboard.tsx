@@ -62,6 +62,7 @@ interface StatsData {
   activeToday: number;
   premiumCount: number;
   freeCount: number;
+  genderCounts: Record<string, number>;
 }
 
 interface ChartDataPoint {
