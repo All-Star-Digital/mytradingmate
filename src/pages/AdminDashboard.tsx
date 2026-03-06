@@ -668,6 +668,11 @@ const AdminDashboard = () => {
                             </div>
                             <div className="mt-3 flex items-center gap-4 flex-wrap">
                               <div className="flex items-center gap-2">
+                                <span className="px-2 py-1 rounded-md bg-muted border border-border text-muted-foreground text-[10px] font-mono select-all cursor-pointer" title="Click to select User ID">
+                                  ID: {u.id}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2">
                                 <Crown className="w-3.5 h-3.5 text-yellow-400" />
                                 <select
                                   value={u.subscriptionTier || 'free'}
