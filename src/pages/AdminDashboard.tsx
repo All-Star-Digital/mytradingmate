@@ -3,7 +3,8 @@ import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
-import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity, Palette } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity, Palette, UserPlus } from "lucide-react";
+import { UserSuspendButton, UserCampaignBadges, AssignCampaignButton, AddUserDialog } from "@/components/admin/AdminUserManagement";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import AdminCardColorPicker from "@/components/admin/AdminCardColorPicker";
 import { cn } from "@/lib/utils";
@@ -678,17 +679,20 @@ const AdminDashboard = () => {
         )}
         {/* Users Table */}
         <div className="bg-card border border-border rounded-xl overflow-hidden">
-        <div className="p-4 border-b border-border flex items-center justify-between">
+        <div className="p-4 border-b border-border flex items-center justify-between gap-3">
           <h2 className="font-semibold text-foreground">All Users</h2>
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search by email or name..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 pr-3 py-1.5 text-sm bg-muted border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-            />
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="text"
+                placeholder="Search by email or name..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9 pr-3 py-1.5 text-sm bg-muted border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+              />
+            </div>
+            <AddUserDialog onAdded={fetchData} />
           </div>
         </div>
         <div className="overflow-x-auto">
@@ -738,6 +742,7 @@ const AdminDashboard = () => {
                             )}
                           </div>
                           {u.displayName && <p className="text-xs text-muted-foreground">{u.displayName}</p>}
+                          <UserCampaignBadges userId={u.id} />
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">
                           {new Date(u.created_at).toLocaleDateString()}
@@ -771,6 +776,8 @@ const AdminDashboard = () => {
                                   ID: {u.id}
                                 </span>
                               </div>
+                              <UserSuspendButton userId={u.id} userName={u.displayName || u.email} />
+                              <AssignCampaignButton userId={u.id} userName={u.displayName || u.email} />
                               <div className="flex items-center gap-2">
                                 <Crown className="w-3.5 h-3.5 text-yellow-400" />
                                 <select

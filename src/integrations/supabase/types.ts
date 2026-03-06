@@ -58,6 +58,27 @@ export type Database = {
           },
         ]
       }
+      admin_add_user_reasons: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          reason: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          reason?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          reason?: string
+        }
+        Relationships: []
+      }
       admin_business_goal_categories: {
         Row: {
           color: string
@@ -511,6 +532,42 @@ export type Database = {
           locked?: boolean
           received_at?: string
           source?: string
+        }
+        Relationships: []
+      }
+      admin_manual_users: {
+        Row: {
+          added_by: string
+          created_at: string
+          email: string
+          first_name: string
+          id: string
+          invited: boolean
+          last_name: string
+          phone: string
+          reason: string
+        }
+        Insert: {
+          added_by: string
+          created_at?: string
+          email: string
+          first_name?: string
+          id?: string
+          invited?: boolean
+          last_name?: string
+          phone?: string
+          reason?: string
+        }
+        Update: {
+          added_by?: string
+          created_at?: string
+          email?: string
+          first_name?: string
+          id?: string
+          invited?: boolean
+          last_name?: string
+          phone?: string
+          reason?: string
         }
         Relationships: []
       }
@@ -3369,6 +3426,41 @@ export type Database = {
         }
         Relationships: []
       }
+      user_campaign_assignments: {
+        Row: {
+          assigned_by: string
+          campaign_id: string
+          created_at: string
+          id: string
+          source: string
+          user_id: string
+        }
+        Insert: {
+          assigned_by: string
+          campaign_id: string
+          created_at?: string
+          id?: string
+          source?: string
+          user_id: string
+        }
+        Update: {
+          assigned_by?: string
+          campaign_id?: string
+          created_at?: string
+          id?: string
+          source?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_campaign_assignments_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "admin_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_quotes: {
         Row: {
           color: string
@@ -3422,6 +3514,39 @@ export type Database = {
           created_at?: string
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_suspensions: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          lifted_at: string | null
+          reason: string
+          suspended_by: string
+          suspension_type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          lifted_at?: string | null
+          reason?: string
+          suspended_by: string
+          suspension_type?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          lifted_at?: string | null
+          reason?: string
+          suspended_by?: string
+          suspension_type?: string
           user_id?: string
         }
         Relationships: []
