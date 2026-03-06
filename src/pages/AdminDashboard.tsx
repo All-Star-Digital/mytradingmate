@@ -3,7 +3,7 @@ import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
-import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity, Palette, UserPlus } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity, Palette, UserPlus, Send } from "lucide-react";
 import { UserSuspendButton, UserCampaignBadges, AssignCampaignButton, AddUserDialog } from "@/components/admin/AdminUserManagement";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import AdminCardColorPicker from "@/components/admin/AdminCardColorPicker";
@@ -29,6 +29,7 @@ import CampaignsRetentionSection from "@/components/admin/CampaignsRetentionSect
 import FunnelAnalytics from "@/components/admin/FunnelAnalytics";
 import FunnelBuilderSection from "@/components/admin/FunnelBuilderSection";
 import AdminBusinessGoalsSection from "@/components/admin/AdminBusinessGoalsSection";
+import AdminMessaging from "@/components/admin/AdminMessaging";
 import UserActivityAnalytics from "@/components/admin/UserActivityAnalytics";
 
 interface UserRow {
@@ -104,7 +105,7 @@ const AdminDashboard = () => {
   const [activeCard, setActiveCard] = useState<string | null>(null);
   const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder' | 'campaigns'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
-  const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts'>('menu');
+  const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts' | 'messaging'>('menu');
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals'>('menu');
   const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access' | 'referrals'>('menu');
 
@@ -259,6 +260,7 @@ const AdminDashboard = () => {
                 <SubCard cardKey="sub-users-activity" icon={Activity} label="User Activity" desc="Track clicks, page visits & interactions per user" fallbackColor="from-rose-500/20 to-rose-500/5" fallbackIconColor="text-rose-400" onClick={() => setUsersSubView('activity')} />
                 <SubCard cardKey="sub-users-email" icon={Mail} label="Email Preferences" desc="User email notification settings & unsubscribe" fallbackColor="from-orange-500/20 to-orange-500/5" fallbackIconColor="text-orange-400" onClick={() => setUsersSubView('email-prefs')} />
                 <SubCard cardKey="sub-users-charts" icon={PieChart} label="Analytics Charts" desc="Signup trends, user distribution & behavior" fallbackColor="from-pink-500/20 to-pink-500/5" fallbackIconColor="text-pink-400" onClick={() => setUsersSubView('charts')} />
+                <SubCard cardKey="sub-users-messaging" icon={Send} label="In-App Messages" desc="Send messages to individual users or broadcast to all" fallbackColor="from-indigo-500/20 to-indigo-500/5" fallbackIconColor="text-indigo-400" onClick={() => setUsersSubView('messaging')} />
               </div>
             ) : (
               <div>
@@ -278,6 +280,8 @@ const AdminDashboard = () => {
                     emailWelcome: u.emailWelcome ?? true,
                     emailDripCampaign: u.emailDripCampaign ?? true,
                   }))} />
+                ) : usersSubView === 'messaging' ? (
+                  <AdminMessaging users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName }))} />
                 ) : (
                   <div className="space-y-6">
                     <AnalyticsCharts chartData={chartData} premiumCount={stats.premiumCount} freeCount={stats.freeCount} />

@@ -6,6 +6,7 @@ import { useSectionAccess } from "@/hooks/useSectionAccess";
 import { useSubscriptionTier } from "@/hooks/useSubscriptionTier";
 import { TIER_LABELS, TIER_COLORS } from "@/lib/tierConfig";
 import NotificationBell from "@/components/NotificationBell";
+import UserInbox from "@/components/UserInbox";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { useAvatar } from "@/hooks/useAvatar";
@@ -128,7 +129,12 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
               </div>
             )}
           </div>
-          {!collapsed && <NotificationBell />}
+          {!collapsed && (
+            <div className="flex items-center gap-0.5">
+              <UserInbox />
+              <NotificationBell />
+            </div>
+          )}
         </div>
       </div>
       <nav className="flex-1 p-2 space-y-1">
@@ -537,7 +543,10 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
             <span className="font-bold text-foreground">My Trading Mate</span>
           </div>
         </div>
-        <NotificationBell />
+        <div className="flex items-center gap-0.5">
+          <UserInbox />
+          <NotificationBell />
+        </div>
       </div>
 
       {/* Mobile overlay */}
