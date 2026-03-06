@@ -41,10 +41,31 @@ Deno.serve(async (req) => {
   try {
     const authHeader = req.headers.get("Authorization");
     const token = authHeader?.replace("Bearer ", "") || "";
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const isServiceRole = token === serviceRoleKey;
 
-    if (!isServiceRole) {
+    let authorized = isServiceRole;
+
+    // Also allow authenticated admin users
+    if (!authorized && token) {
+      const adminClient = createClient(supabaseUrl, serviceRoleKey);
+      const { data: { user } } = await createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
+        global: { headers: { Authorization: `Bearer ${token}` } },
+      }).auth.getUser();
+
+      if (user) {
+        const { data: roleData } = await adminClient
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", user.id)
+          .eq("role", "admin")
+          .maybeSingle();
+        if (roleData) authorized = true;
+      }
+    }
+
+    if (!authorized) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -91,7 +112,6 @@ Deno.serve(async (req) => {
 
     // Log the email send attempt
     try {
-      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
       const logClient = createClient(supabaseUrl, serviceRoleKey);
       await logClient.from("email_send_logs").insert({
         recipient_email: to,
