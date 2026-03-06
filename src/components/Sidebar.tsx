@@ -6,6 +6,7 @@ import { useSectionAccess } from "@/hooks/useSectionAccess";
 import { useSubscriptionTier } from "@/hooks/useSubscriptionTier";
 import { TIER_LABELS, TIER_COLORS } from "@/lib/tierConfig";
 import NotificationBell from "@/components/NotificationBell";
+import UserInbox from "@/components/UserInbox";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { useAvatar } from "@/hooks/useAvatar";
