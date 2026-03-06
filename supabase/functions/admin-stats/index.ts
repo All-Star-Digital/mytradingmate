@@ -217,6 +217,7 @@ Deno.serve(async (req) => {
         },
         users,
         chartData,
+        ageBreakdown,
         sectionDefaults: sectionData ? JSON.parse(sectionData.value) : null,
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
