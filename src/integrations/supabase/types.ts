@@ -710,6 +710,41 @@ export type Database = {
           },
         ]
       }
+      admin_message_replies: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          is_admin: boolean
+          message_id: string
+          sender_id: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          id?: string
+          is_admin?: boolean
+          message_id: string
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          is_admin?: boolean
+          message_id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_message_replies_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "admin_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_messages: {
         Row: {
           body: string
