@@ -129,7 +129,12 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
               </div>
             )}
           </div>
-          {!collapsed && <NotificationBell />}
+          {!collapsed && (
+            <div className="flex items-center gap-0.5">
+              <UserInbox />
+              <NotificationBell />
+            </div>
+          )}
         </div>
       </div>
       <nav className="flex-1 p-2 space-y-1">
