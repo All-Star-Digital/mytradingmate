@@ -389,6 +389,35 @@ export function AddUserDialog({ onAdded }: { onAdded?: () => void }) {
                 </div>
               )}
             </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Trial End Date</label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className={cn("h-9 w-full justify-start text-left text-sm font-normal", !trialEndDate && "text-muted-foreground")}>
+                      <CalendarIcon className="mr-2 h-3.5 w-3.5" />
+                      {trialEndDate ? format(trialEndDate, "dd MMM yyyy") : "Pick date"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar mode="single" selected={trialEndDate} onSelect={setTrialEndDate} initialFocus />
+                  </PopoverContent>
+                </Popover>
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Access Level</label>
+                <Select value={assignedTier} onValueChange={setAssignedTier}>
+                  <SelectTrigger className="text-sm h-9">
+                    <SelectValue placeholder="Select tier..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(["bronze", "silver", "gold", "platinum"] as const).map((t) => (
+                      <SelectItem key={t} value={t}>{TIER_LABELS[t]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setOpen(false)}>Cancel</Button>
