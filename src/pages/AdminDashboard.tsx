@@ -280,6 +280,8 @@ const AdminDashboard = () => {
                     emailWelcome: u.emailWelcome ?? true,
                     emailDripCampaign: u.emailDripCampaign ?? true,
                   }))} />
+                ) : usersSubView === 'messaging' ? (
+                  <AdminMessaging users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName }))} />
                 ) : (
                   <div className="space-y-6">
                     <AnalyticsCharts chartData={chartData} premiumCount={stats.premiumCount} freeCount={stats.freeCount} />
