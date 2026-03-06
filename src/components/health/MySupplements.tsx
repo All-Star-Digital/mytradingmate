@@ -195,6 +195,9 @@ const MySupplements = () => {
         dose: payload.dose, quantity: payload.quantity, frequency,
         timesOfDay, notes: payload.notes, isActive: true,
         startedDate: payload.started_date, locked: true,
+        productSize: payload.product_size, servesPerProduct: payload.serves_per_product,
+        cost: payload.cost, servesPerDay: payload.serves_per_day,
+        website: payload.website, inStock: payload.in_stock,
       }]);
       toast.success("Supplement added! 💊🎉");
     }
