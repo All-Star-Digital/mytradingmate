@@ -30,6 +30,7 @@ import FunnelAnalytics from "@/components/admin/FunnelAnalytics";
 import FunnelBuilderSection from "@/components/admin/FunnelBuilderSection";
 import AdminBusinessGoalsSection from "@/components/admin/AdminBusinessGoalsSection";
 import AdminMessaging from "@/components/admin/AdminMessaging";
+import UserActivityAnalytics from "@/components/admin/UserActivityAnalytics";
 
 interface UserRow {
   id: string;
