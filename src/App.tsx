@@ -12,6 +12,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
 import SalesPage from "./pages/SalesPage";
 import CampaignLandingPage from "./pages/CampaignLandingPage";
+import CheckItOutPage from "./pages/CheckItOutPage";
 
 const queryClient = new QueryClient();
 
@@ -29,6 +30,7 @@ const App = () => (
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/sales" element={<SalesPage />} />
+              <Route path="/checkitout" element={<CheckItOutPage />} />
               <Route path="/go/:slug" element={<CampaignLandingPage />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
