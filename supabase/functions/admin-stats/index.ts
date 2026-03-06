@@ -136,6 +136,35 @@ Deno.serve(async (req) => {
       }
     });
 
+    // Age statistics
+    const ageStats: { all: number[]; male: number[]; female: number[]; other: number[] } = { all: [], male: [], female: [], other: [] };
+    (profilesRes.data || []).forEach((p: any) => {
+      if (p.date_of_birth) {
+        const birth = new Date(p.date_of_birth);
+        const age = Math.floor((now.getTime() - birth.getTime()) / (365.25 * 24 * 60 * 60 * 1000));
+        if (age >= 0 && age <= 150) {
+          ageStats.all.push(age);
+          const g = (p.gender || "").toLowerCase();
+          if (g === "male") ageStats.male.push(age);
+          else if (g === "female") ageStats.female.push(age);
+          else if (g) ageStats.other.push(age);
+        }
+      }
+    });
+    const avgAge = (arr: number[]) => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null;
+    const ageBreakdown = {
+      total: ageStats.all.length,
+      averageAge: avgAge(ageStats.all),
+      youngest: ageStats.all.length ? Math.min(...ageStats.all) : null,
+      oldest: ageStats.all.length ? Math.max(...ageStats.all) : null,
+      averageAgeMale: avgAge(ageStats.male),
+      averageAgeFemale: avgAge(ageStats.female),
+      averageAgeOther: avgAge(ageStats.other),
+      maleCount: ageStats.male.length,
+      femaleCount: ageStats.female.length,
+      otherCount: ageStats.other.length,
+    };
+
     const chartData = months.map((m) => ({
       month: m,
       signups: signupsByMonth[m],
