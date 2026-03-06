@@ -451,6 +451,22 @@ const MySupplements = () => {
                         📝 {s.notes}
                       </p>
                     )}
+                    <div className="flex flex-wrap gap-2 text-xs text-muted-foreground mt-1">
+                      {s.productSize && <span>📦 {s.productSize}</span>}
+                      {s.servesPerProduct != null && <span>🔢 {s.servesPerProduct} serves</span>}
+                      {s.cost > 0 && <span>💰 ${s.cost.toFixed(2)}</span>}
+                      {s.inStock > 0 && <span>📦 {s.inStock} in stock</span>}
+                    </div>
+                    {s.servesPerProduct && s.servesPerDay && s.servesPerDay > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        ⏳ Lasts ~{Math.floor(s.servesPerProduct / s.servesPerDay)} days ({Math.floor(s.servesPerProduct / s.servesPerDay / 7)} weeks)
+                      </p>
+                    )}
+                    {s.website && (
+                      <a href={s.website.startsWith("http") ? s.website : `https://${s.website}`} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">
+                        🌐 Purchase Link
+                      </a>
+                    )}
                   </div>
                   <div className="flex gap-1 shrink-0">
                     <button onClick={() => toggleLock(s.id)} className={cn("p-1.5 rounded-md transition-colors", s.locked ? "text-primary hover:text-primary/80" : "text-muted-foreground hover:text-foreground")} title={s.locked ? "Unlock" : "Lock"}>
