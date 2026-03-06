@@ -212,6 +212,9 @@ const MySupplements = () => {
     setName(s.name); setBrand(s.brand); setDose(s.dose); setQuantity(s.quantity);
     setFrequency(s.frequency); setTimesOfDay(s.timesOfDay); setNotes(s.notes);
     setStartedDate(s.startedDate ? new Date(s.startedDate + "T00:00:00") : undefined);
+    setProductSize(s.productSize); setServesPerProduct(s.servesPerProduct?.toString() || "");
+    setCost(s.cost ? s.cost.toString() : ""); setServesPerDay(s.servesPerDay?.toString() || "");
+    setWebsite(s.website); setInStock(s.inStock ? s.inStock.toString() : "");
     setEditingId(s.id); setShowForm(true);
   };
 
