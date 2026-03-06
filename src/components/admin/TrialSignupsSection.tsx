@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Users, Clock, CheckCircle, UserPlus, Mail, Send, X, Loader2, Zap } from "lucide-react";
+import { Users, Clock, CheckCircle, UserPlus, Mail, Send, X, Loader2, Zap, ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { differenceInHours, differenceInDays, format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -18,12 +18,27 @@ interface TrialSignup {
   trial_start: string;
   trial_end: string;
   is_converted: boolean;
+  last_drip_day: number;
+  created_at: string;
+}
+
+interface EmailLog {
+  id: string;
+  recipient_email: string;
+  subject: string;
+  sender_type: string;
+  status: string;
   created_at: string;
 }
 
 const TrialSignupsSection = () => {
   const [signups, setSignups] = useState<TrialSignup[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Expanded row for email history
+  const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
+  const [userEmails, setUserEmails] = useState<EmailLog[]>([]);
+  const [loadingEmails, setLoadingEmails] = useState(false);
 
   // Follow-up email state
   const [emailTarget, setEmailTarget] = useState<TrialSignup | null>(null);
@@ -43,6 +58,22 @@ const TrialSignupsSection = () => {
       .order("created_at", { ascending: false });
     if (data) setSignups(data as any);
     setLoading(false);
+  };
+
+  const toggleEmailHistory = async (signup: TrialSignup) => {
+    if (expandedUserId === signup.id) {
+      setExpandedUserId(null);
+      return;
+    }
+    setExpandedUserId(signup.id);
+    setLoadingEmails(true);
+    const { data } = await supabase
+      .from("email_send_logs")
+      .select("id, recipient_email, subject, sender_type, status, created_at")
+      .eq("recipient_email", signup.email)
+      .order("created_at", { ascending: true });
+    setUserEmails((data as EmailLog[]) || []);
+    setLoadingEmails(false);
   };
 
   const activeTrials = signups.filter(s => !s.is_converted && new Date(s.trial_end) > new Date());
@@ -71,7 +102,7 @@ const TrialSignupsSection = () => {
       const { data, error } = await supabase.functions.invoke("send-trial-drip", { body: {} });
       if (error) throw error;
       toast.success(`Drip sent! ${data?.notificationsSent || 0} notifications, ${data?.emailsSent || 0} emails ✅`);
-      fetchSignups(); // Refresh to see updated last_drip_day
+      fetchSignups();
     } catch (err: any) {
       console.error("Drip trigger error:", err);
       toast.error("Failed to trigger drip emails");
@@ -202,10 +233,12 @@ const TrialSignupsSection = () => {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-muted-foreground">
+                <th className="text-left px-3 py-2 font-medium w-8"></th>
                 <th className="text-left px-3 py-2 font-medium">Name</th>
                 <th className="text-left px-3 py-2 font-medium">Email</th>
                 <th className="text-left px-3 py-2 font-medium">Phone</th>
                 <th className="text-left px-3 py-2 font-medium">Signed Up</th>
+                <th className="text-left px-3 py-2 font-medium">Drip Day</th>
                 <th className="text-left px-3 py-2 font-medium">Trial Status</th>
                 <th className="text-left px-3 py-2 font-medium">Action</th>
               </tr>
@@ -213,32 +246,85 @@ const TrialSignupsSection = () => {
             <tbody>
               {signups.map((s) => {
                 const status = getTrialStatus(s);
+                const isExpanded = expandedUserId === s.id;
                 return (
-                  <tr key={s.id} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
-                    <td className="px-3 py-2.5 font-medium text-foreground">{s.full_name || "—"}</td>
-                    <td className="px-3 py-2.5 text-foreground">{s.email}</td>
-                    <td className="px-3 py-2.5 text-muted-foreground">
-                      {s.phone ? `${s.country_code} ${s.phone}` : "—"}
-                    </td>
-                    <td className="px-3 py-2.5 text-muted-foreground">
-                      {format(new Date(s.created_at), "MMM d, yyyy h:mm a")}
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <span className={cn("px-2 py-0.5 rounded-full text-xs font-bold", status.color)}>
-                        {status.label}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <button
-                        onClick={() => openFollowUp(s)}
-                        className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium transition-colors"
-                        title="Send follow-up email"
-                      >
-                        <Mail className="w-3.5 h-3.5" />
-                        Follow up
-                      </button>
-                    </td>
-                  </tr>
+                  <>
+                    <tr key={s.id} className={cn("border-b border-border/50 hover:bg-muted/20 transition-colors cursor-pointer", isExpanded && "bg-muted/30")} onClick={() => toggleEmailHistory(s)}>
+                      <td className="px-3 py-2.5">
+                        {isExpanded ? <ChevronDown className="w-4 h-4 text-primary" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+                      </td>
+                      <td className="px-3 py-2.5 font-medium text-foreground">{s.full_name || "—"}</td>
+                      <td className="px-3 py-2.5 text-foreground">{s.email}</td>
+                      <td className="px-3 py-2.5 text-muted-foreground">
+                        {s.phone ? `${s.country_code} ${s.phone}` : "—"}
+                      </td>
+                      <td className="px-3 py-2.5 text-muted-foreground">
+                        {format(new Date(s.created_at), "MMM d, yyyy h:mm a")}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-muted text-foreground">
+                          Day {s.last_drip_day || 0}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <span className={cn("px-2 py-0.5 rounded-full text-xs font-bold", status.color)}>
+                          {status.label}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5" onClick={e => e.stopPropagation()}>
+                        <button
+                          onClick={() => openFollowUp(s)}
+                          className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium transition-colors"
+                          title="Send follow-up email"
+                        >
+                          <Mail className="w-3.5 h-3.5" />
+                          Follow up
+                        </button>
+                      </td>
+                    </tr>
+                    {isExpanded && (
+                      <tr key={`${s.id}-emails`} className="bg-muted/20">
+                        <td colSpan={8} className="px-6 py-3">
+                          <div className="space-y-2">
+                            <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                              <Mail className="w-3.5 h-3.5 text-primary" />
+                              Emails sent to {s.full_name || s.email}
+                            </p>
+                            {loadingEmails ? (
+                              <p className="text-xs text-muted-foreground">Loading email history...</p>
+                            ) : userEmails.length === 0 ? (
+                              <p className="text-xs text-muted-foreground">No emails sent yet</p>
+                            ) : (
+                              <div className="space-y-1">
+                                {userEmails.map((log) => (
+                                  <div
+                                    key={log.id}
+                                    className="flex items-center gap-3 p-2 rounded-lg bg-card border border-border/50 text-xs"
+                                  >
+                                    {log.status === "sent" ? (
+                                      <CheckCircle className="w-3.5 h-3.5 text-profit shrink-0" />
+                                    ) : (
+                                      <X className="w-3.5 h-3.5 text-destructive shrink-0" />
+                                    )}
+                                    <span className="text-foreground font-medium truncate flex-1">{log.subject}</span>
+                                    <span className="text-muted-foreground shrink-0">
+                                      {format(new Date(log.created_at), "MMM d, HH:mm")}
+                                    </span>
+                                    <span className={cn(
+                                      "px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0",
+                                      log.status === "sent" ? "bg-profit/10 text-profit" : "bg-destructive/10 text-destructive"
+                                    )}>
+                                      {log.status}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </>
                 );
               })}
             </tbody>
