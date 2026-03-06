@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Users, Clock, CheckCircle, UserPlus, Mail, Send, X, Loader2, Zap, ChevronDown, ChevronRight } from "lucide-react";
+import { Users, Clock, CheckCircle, UserPlus, Mail, Send, X, Loader2, Zap, ChevronDown, ChevronRight, RotateCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { differenceInHours, differenceInDays, format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,7 @@ const TrialSignupsSection = () => {
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [userEmails, setUserEmails] = useState<EmailLog[]>([]);
   const [loadingEmails, setLoadingEmails] = useState(false);
+  const [resendingId, setResendingId] = useState<string | null>(null);
 
   // Follow-up email state
   const [emailTarget, setEmailTarget] = useState<TrialSignup | null>(null);
@@ -316,6 +317,43 @@ const TrialSignupsSection = () => {
                                     )}>
                                       {log.status}
                                     </span>
+                                    {log.status === "failed" && (
+                                      <button
+                                        disabled={resendingId === log.id}
+                                        onClick={async (e) => {
+                                          e.stopPropagation();
+                                          setResendingId(log.id);
+                                          try {
+                                            const { error } = await supabase.functions.invoke("send-resend-email", {
+                                              body: {
+                                                to: log.recipient_email,
+                                                subject: log.subject,
+                                                html: `<div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;"><h2 style="color:#1a1a1a;margin-bottom:16px;">${log.subject}</h2><p style="color:#555;font-size:16px;line-height:1.6;">This is a resend of a previously failed email.</p><div style="margin-top:24px;"><a href="https://mytradingmate.lovable.app" style="display:inline-block;background:#0066ff;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">Open My Trading Mate</a></div><p style="color:#888;font-size:14px;margin-top:24px;">— My Trading Mate</p></div>`,
+                                                sender_type: log.sender_type || "hello",
+                                              },
+                                            });
+                                            if (error) throw error;
+                                            toast.success(`Resent to ${log.recipient_email} ✅`);
+                                            // Refresh email list
+                                            const current = signups.find(su => su.id === expandedUserId);
+                                            if (current) toggleEmailHistory(current);
+                                          } catch (err) {
+                                            console.error("Resend error:", err);
+                                            toast.error("Failed to resend email");
+                                          }
+                                          setResendingId(null);
+                                        }}
+                                        className="flex items-center gap-1 px-2 py-1 rounded-md bg-primary/10 text-primary hover:bg-primary/20 font-medium transition-colors shrink-0"
+                                        title="Resend this email"
+                                      >
+                                        {resendingId === log.id ? (
+                                          <Loader2 className="w-3 h-3 animate-spin" />
+                                        ) : (
+                                          <RotateCw className="w-3 h-3" />
+                                        )}
+                                        Resend
+                                      </button>
+                                    )}
                                   </div>
                                 ))}
                               </div>
