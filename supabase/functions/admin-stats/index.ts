@@ -183,6 +183,7 @@ Deno.serve(async (req) => {
           activeToday,
           premiumCount,
           freeCount,
+          genderCounts,
         },
         users,
         chartData,
