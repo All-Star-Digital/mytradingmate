@@ -84,6 +84,12 @@ const MySupplements = () => {
   const [timesOfDay, setTimesOfDay] = useState<string[]>(["morning"]);
   const [notes, setNotes] = useState("");
   const [startedDate, setStartedDate] = useState<Date | undefined>(undefined);
+  const [productSize, setProductSize] = useState("");
+  const [servesPerProduct, setServesPerProduct] = useState("");
+  const [cost, setCost] = useState("");
+  const [servesPerDay, setServesPerDay] = useState("");
+  const [website, setWebsite] = useState("");
+  const [inStock, setInStock] = useState("");
 
   useEffect(() => {
     if (!user) return;
