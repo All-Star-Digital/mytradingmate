@@ -12,6 +12,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
 import SalesPage from "./pages/SalesPage";
 import CampaignLandingPage from "./pages/CampaignLandingPage";
+import CheckItOutPage from "./pages/CheckItOutPage";
 
 const queryClient = new QueryClient();
 
