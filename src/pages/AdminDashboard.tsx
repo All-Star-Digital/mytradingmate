@@ -579,6 +579,33 @@ const AdminDashboard = () => {
             </div>
           ))}
         </div>
+        {/* Gender Breakdown */}
+        {Object.keys(stats.genderCounts || {}).length > 0 && (
+          <div className="bg-card border border-border rounded-xl p-4">
+            <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+              <Users className="w-4 h-4 text-primary" />
+              Gender Breakdown
+            </h3>
+            <div className="flex flex-wrap gap-3">
+              {Object.entries(stats.genderCounts).map(([gender, count]) => {
+                const icon = gender === "male" ? "👨" : gender === "female" ? "👩" : "🧑";
+                const label = gender.charAt(0).toUpperCase() + gender.slice(1);
+                return (
+                  <div key={gender} className="flex items-center gap-2 bg-muted/50 border border-border rounded-lg px-3 py-2">
+                    <span className="text-lg">{icon}</span>
+                    <span className="text-sm font-medium text-foreground">{count}</span>
+                    <span className="text-xs text-muted-foreground">{label}{count !== 1 ? (gender === "male" ? " Men" : gender === "female" ? " Women" : "") : (gender === "male" ? " Man" : gender === "female" ? " Woman" : "")}</span>
+                  </div>
+                );
+              })}
+              <div className="flex items-center gap-2 bg-muted/30 border border-border/50 rounded-lg px-3 py-2">
+                <span className="text-lg">📊</span>
+                <span className="text-sm font-medium text-foreground">{Object.values(stats.genderCounts).reduce((a, b) => a + b, 0)}</span>
+                <span className="text-xs text-muted-foreground">Total Responded</span>
+              </div>
+            </div>
+          </div>
+        )}
         {/* Users Table */}
         <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="p-4 border-b border-border flex items-center justify-between">
