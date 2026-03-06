@@ -742,6 +742,7 @@ const AdminDashboard = () => {
                             )}
                           </div>
                           {u.displayName && <p className="text-xs text-muted-foreground">{u.displayName}</p>}
+                          <UserCampaignBadges userId={u.id} />
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">
                           {new Date(u.created_at).toLocaleDateString()}
