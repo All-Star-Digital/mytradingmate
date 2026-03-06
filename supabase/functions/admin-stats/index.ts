@@ -127,6 +127,15 @@ Deno.serve(async (req) => {
     const premiumCount = (profilesRes.data || []).filter((p: any) => p.is_premium).length;
     const freeCount = allUsers.length - premiumCount;
 
+    // Gender breakdown
+    const genderCounts: Record<string, number> = {};
+    (profilesRes.data || []).forEach((p: any) => {
+      if (p.gender && p.gender.trim() !== "") {
+        const g = p.gender.toLowerCase();
+        genderCounts[g] = (genderCounts[g] || 0) + 1;
+      }
+    });
+
     const chartData = months.map((m) => ({
       month: m,
       signups: signupsByMonth[m],
