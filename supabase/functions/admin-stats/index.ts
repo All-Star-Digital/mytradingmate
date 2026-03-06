@@ -172,6 +172,7 @@ Deno.serve(async (req) => {
       emailSupportReplies: profilesByUser[u.id]?.email_support_replies ?? true,
       emailWelcome: profilesByUser[u.id]?.email_welcome ?? true,
       emailDripCampaign: profilesByUser[u.id]?.email_drip_campaign ?? true,
+      gender: profilesByUser[u.id]?.gender || "",
     }));
 
     return new Response(
