@@ -129,6 +129,8 @@ const MySupplements = () => {
     setName(""); setBrand(""); setDose(""); setQuantity("");
     setFrequency("daily"); setTimesOfDay(["morning"]); setNotes("");
     setStartedDate(undefined); setEditingId(null); setShowForm(false);
+    setProductSize(""); setServesPerProduct(""); setCost("");
+    setServesPerDay(""); setWebsite(""); setInStock("");
   };
 
   const toggleTimeOfDay = (value: string) => {
