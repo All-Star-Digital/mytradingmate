@@ -543,7 +543,10 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
             <span className="font-bold text-foreground">My Trading Mate</span>
           </div>
         </div>
-        <NotificationBell />
+        <div className="flex items-center gap-0.5">
+          <UserInbox />
+          <NotificationBell />
+        </div>
       </div>
 
       {/* Mobile overlay */}
