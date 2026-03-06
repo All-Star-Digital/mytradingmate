@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
       adminClient.from("trading_accounts").select("user_id"),
       adminClient.from("strategies").select("user_id"),
       adminClient.from("goal_areas").select("user_id"),
-      adminClient.from("profiles").select("user_id, display_name, default_currency, preferred_assets, is_premium, subscription_tier, billing_cycle, subscription_started_at, subscription_expires_at, email_reminders, email_weekly_summary, email_support_replies, email_welcome, email_drip_campaign"),
+      adminClient.from("profiles").select("user_id, display_name, default_currency, preferred_assets, is_premium, subscription_tier, billing_cycle, subscription_started_at, subscription_expires_at, email_reminders, email_weekly_summary, email_support_replies, email_welcome, email_drip_campaign, gender"),
     ]);
 
     const allUsers = usersRes.data?.users || [];
@@ -127,6 +127,15 @@ Deno.serve(async (req) => {
     const premiumCount = (profilesRes.data || []).filter((p: any) => p.is_premium).length;
     const freeCount = allUsers.length - premiumCount;
 
+    // Gender breakdown
+    const genderCounts: Record<string, number> = {};
+    (profilesRes.data || []).forEach((p: any) => {
+      if (p.gender && p.gender.trim() !== "") {
+        const g = p.gender.toLowerCase();
+        genderCounts[g] = (genderCounts[g] || 0) + 1;
+      }
+    });
+
     const chartData = months.map((m) => ({
       month: m,
       signups: signupsByMonth[m],
@@ -163,6 +172,7 @@ Deno.serve(async (req) => {
       emailSupportReplies: profilesByUser[u.id]?.email_support_replies ?? true,
       emailWelcome: profilesByUser[u.id]?.email_welcome ?? true,
       emailDripCampaign: profilesByUser[u.id]?.email_drip_campaign ?? true,
+      gender: profilesByUser[u.id]?.gender || "",
     }));
 
     return new Response(
@@ -174,6 +184,7 @@ Deno.serve(async (req) => {
           activeToday,
           premiumCount,
           freeCount,
+          genderCounts,
         },
         users,
         chartData,
