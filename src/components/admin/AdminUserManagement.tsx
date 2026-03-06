@@ -297,6 +297,8 @@ export function AddUserDialog({ onAdded }: { onAdded?: () => void }) {
         email: email.trim().toLowerCase(),
         phone: phone.trim(),
         reason: reason,
+        trial_end_date: trialEndDate ? format(trialEndDate, "yyyy-MM-dd") : null,
+        assigned_tier: assignedTier || null,
         added_by: user.id,
       });
     if (error?.code === "23505") {
@@ -305,12 +307,13 @@ export function AddUserDialog({ onAdded }: { onAdded?: () => void }) {
       toast.error("Failed to add user");
     } else {
       toast.success("User added successfully");
-      // TODO: Send invite email via edge function
       setFirstName("");
       setLastName("");
       setEmail("");
       setPhone("");
       setReason("");
+      setTrialEndDate(undefined);
+      setAssignedTier("");
       setOpen(false);
       onAdded?.();
     }
