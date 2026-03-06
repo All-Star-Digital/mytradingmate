@@ -2159,51 +2159,69 @@ export type Database = {
       health_supplements: {
         Row: {
           brand: string
+          cost: number
           created_at: string
           dose: string
           frequency: string
           id: string
+          in_stock: number
           is_active: boolean
           locked: boolean
           name: string
           notes: string
+          product_size: string
           quantity: string
+          serves_per_day: number | null
+          serves_per_product: number | null
           started_date: string | null
           time_of_day: string
           updated_at: string
           user_id: string
+          website: string
         }
         Insert: {
           brand?: string
+          cost?: number
           created_at?: string
           dose?: string
           frequency?: string
           id?: string
+          in_stock?: number
           is_active?: boolean
           locked?: boolean
           name?: string
           notes?: string
+          product_size?: string
           quantity?: string
+          serves_per_day?: number | null
+          serves_per_product?: number | null
           started_date?: string | null
           time_of_day?: string
           updated_at?: string
           user_id: string
+          website?: string
         }
         Update: {
           brand?: string
+          cost?: number
           created_at?: string
           dose?: string
           frequency?: string
           id?: string
+          in_stock?: number
           is_active?: boolean
           locked?: boolean
           name?: string
           notes?: string
+          product_size?: string
           quantity?: string
+          serves_per_day?: number | null
+          serves_per_product?: number | null
           started_date?: string | null
           time_of_day?: string
           updated_at?: string
           user_id?: string
+          website?: string
         }
         Relationships: []
       }
