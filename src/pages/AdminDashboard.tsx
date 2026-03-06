@@ -776,6 +776,8 @@ const AdminDashboard = () => {
                                   ID: {u.id}
                                 </span>
                               </div>
+                              <UserSuspendButton userId={u.id} userName={u.displayName || u.email} />
+                              <AssignCampaignButton userId={u.id} userName={u.displayName || u.email} />
                               <div className="flex items-center gap-2">
                                 <Crown className="w-3.5 h-3.5 text-yellow-400" />
                                 <select
