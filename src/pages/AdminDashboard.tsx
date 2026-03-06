@@ -65,6 +65,19 @@ interface StatsData {
   genderCounts: Record<string, number>;
 }
 
+interface AgeBreakdown {
+  total: number;
+  averageAge: number | null;
+  youngest: number | null;
+  oldest: number | null;
+  averageAgeMale: number | null;
+  averageAgeFemale: number | null;
+  averageAgeOther: number | null;
+  maleCount: number;
+  femaleCount: number;
+  otherCount: number;
+}
+
 interface ChartDataPoint {
   month: string;
   signups: number;
@@ -79,6 +92,7 @@ const AdminDashboard = () => {
   const [stats, setStats] = useState<StatsData>({ totalUsers: 0, totalTrades: 0, totalAccounts: 0, activeToday: 0, premiumCount: 0, freeCount: 0, genderCounts: {} });
   const [chartData, setChartData] = useState<ChartDataPoint[]>([]);
   const [sectionDefaults, setSectionDefaults] = useState<Record<string, { label: string; free: boolean }>>({});
+  const [ageBreakdown, setAgeBreakdown] = useState<AgeBreakdown | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
@@ -151,6 +165,7 @@ const AdminDashboard = () => {
       setUsers(statsData.users || []);
       setChartData(statsData.chartData || []);
       if (statsData.sectionDefaults) setSectionDefaults(statsData.sectionDefaults);
+      if (statsData.ageBreakdown) setAgeBreakdown(statsData.ageBreakdown);
     }
     setLoading(false);
   };
@@ -602,6 +617,61 @@ const AdminDashboard = () => {
                 <span className="text-lg">📊</span>
                 <span className="text-sm font-medium text-foreground">{Object.values(stats.genderCounts).reduce((a, b) => a + b, 0)}</span>
                 <span className="text-xs text-muted-foreground">Total Responded</span>
+              </div>
+            </div>
+          </div>
+        )}
+        {/* Age Breakdown */}
+        {ageBreakdown && ageBreakdown.total > 0 && (
+          <div className="bg-card border border-border rounded-xl p-4">
+            <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+              🎂 Age Breakdown
+            </h3>
+            <div className="flex flex-wrap gap-3">
+              <div className="flex items-center gap-2 bg-muted/50 border border-border rounded-lg px-3 py-2">
+                <span className="text-lg">📊</span>
+                <span className="text-sm font-medium text-foreground">{ageBreakdown.averageAge}</span>
+                <span className="text-xs text-muted-foreground">Avg Age (All)</span>
+              </div>
+              {ageBreakdown.youngest !== null && (
+                <div className="flex items-center gap-2 bg-muted/50 border border-border rounded-lg px-3 py-2">
+                  <span className="text-lg">👶</span>
+                  <span className="text-sm font-medium text-foreground">{ageBreakdown.youngest}</span>
+                  <span className="text-xs text-muted-foreground">Youngest</span>
+                </div>
+              )}
+              {ageBreakdown.oldest !== null && (
+                <div className="flex items-center gap-2 bg-muted/50 border border-border rounded-lg px-3 py-2">
+                  <span className="text-lg">🧓</span>
+                  <span className="text-sm font-medium text-foreground">{ageBreakdown.oldest}</span>
+                  <span className="text-xs text-muted-foreground">Oldest</span>
+                </div>
+              )}
+              {ageBreakdown.averageAgeMale !== null && (
+                <div className="flex items-center gap-2 bg-muted/50 border border-border rounded-lg px-3 py-2">
+                  <span className="text-lg">👨</span>
+                  <span className="text-sm font-medium text-foreground">{ageBreakdown.averageAgeMale}</span>
+                  <span className="text-xs text-muted-foreground">Avg Age ({ageBreakdown.maleCount} {ageBreakdown.maleCount === 1 ? "Man" : "Men"})</span>
+                </div>
+              )}
+              {ageBreakdown.averageAgeFemale !== null && (
+                <div className="flex items-center gap-2 bg-muted/50 border border-border rounded-lg px-3 py-2">
+                  <span className="text-lg">👩</span>
+                  <span className="text-sm font-medium text-foreground">{ageBreakdown.averageAgeFemale}</span>
+                  <span className="text-xs text-muted-foreground">Avg Age ({ageBreakdown.femaleCount} {ageBreakdown.femaleCount === 1 ? "Woman" : "Women"})</span>
+                </div>
+              )}
+              {ageBreakdown.averageAgeOther !== null && (
+                <div className="flex items-center gap-2 bg-muted/50 border border-border rounded-lg px-3 py-2">
+                  <span className="text-lg">🧑</span>
+                  <span className="text-sm font-medium text-foreground">{ageBreakdown.averageAgeOther}</span>
+                  <span className="text-xs text-muted-foreground">Avg Age ({ageBreakdown.otherCount} Other)</span>
+                </div>
+              )}
+              <div className="flex items-center gap-2 bg-muted/30 border border-border/50 rounded-lg px-3 py-2">
+                <span className="text-lg">🎂</span>
+                <span className="text-sm font-medium text-foreground">{ageBreakdown.total}</span>
+                <span className="text-xs text-muted-foreground">Users with Birthday</span>
               </div>
             </div>
           </div>
