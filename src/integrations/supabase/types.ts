@@ -3306,7 +3306,7 @@ export type Database = {
           phone: string
           trial_end: string
           trial_start: string
-          user_id: string | null
+          user_id: string
         }
         Insert: {
           country_code?: string
@@ -3319,7 +3319,7 @@ export type Database = {
           phone?: string
           trial_end?: string
           trial_start?: string
-          user_id?: string | null
+          user_id: string
         }
         Update: {
           country_code?: string
@@ -3332,7 +3332,7 @@ export type Database = {
           phone?: string
           trial_end?: string
           trial_start?: string
-          user_id?: string | null
+          user_id?: string
         }
         Relationships: []
       }
