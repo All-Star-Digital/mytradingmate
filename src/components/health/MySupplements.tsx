@@ -160,6 +160,12 @@ const MySupplements = () => {
       notes: notes.trim(),
       started_date: startedDate ? format(startedDate, "yyyy-MM-dd") : null,
       updated_at: new Date().toISOString(),
+      product_size: productSize.trim(),
+      serves_per_product: servesPerProduct ? parseInt(servesPerProduct) : null,
+      cost: cost ? parseFloat(cost) : 0,
+      serves_per_day: servesPerDay ? parseInt(servesPerDay) : null,
+      website: website.trim(),
+      in_stock: inStock ? parseInt(inStock) : 0,
     };
 
     if (editingId) {
