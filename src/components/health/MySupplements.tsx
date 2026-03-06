@@ -29,6 +29,12 @@ interface Supplement {
   isActive: boolean;
   startedDate: string | null;
   locked: boolean;
+  productSize: string;
+  servesPerProduct: number | null;
+  cost: number;
+  servesPerDay: number | null;
+  website: string;
+  inStock: number;
 }
 
 const FREQUENCY_OPTIONS = [
@@ -78,6 +84,12 @@ const MySupplements = () => {
   const [timesOfDay, setTimesOfDay] = useState<string[]>(["morning"]);
   const [notes, setNotes] = useState("");
   const [startedDate, setStartedDate] = useState<Date | undefined>(undefined);
+  const [productSize, setProductSize] = useState("");
+  const [servesPerProduct, setServesPerProduct] = useState("");
+  const [cost, setCost] = useState("");
+  const [servesPerDay, setServesPerDay] = useState("");
+  const [website, setWebsite] = useState("");
+  const [inStock, setInStock] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -100,6 +112,12 @@ const MySupplements = () => {
           isActive: d.is_active,
           startedDate: d.started_date || null,
           locked: d.locked ?? true,
+          productSize: d.product_size || "",
+          servesPerProduct: d.serves_per_product ?? null,
+          cost: d.cost ?? 0,
+          servesPerDay: d.serves_per_day ?? null,
+          website: d.website || "",
+          inStock: d.in_stock ?? 0,
         })));
       }
       setLoading(false);
@@ -111,6 +129,8 @@ const MySupplements = () => {
     setName(""); setBrand(""); setDose(""); setQuantity("");
     setFrequency("daily"); setTimesOfDay(["morning"]); setNotes("");
     setStartedDate(undefined); setEditingId(null); setShowForm(false);
+    setProductSize(""); setServesPerProduct(""); setCost("");
+    setServesPerDay(""); setWebsite(""); setInStock("");
   };
 
   const toggleTimeOfDay = (value: string) => {
@@ -140,6 +160,12 @@ const MySupplements = () => {
       notes: notes.trim(),
       started_date: startedDate ? format(startedDate, "yyyy-MM-dd") : null,
       updated_at: new Date().toISOString(),
+      product_size: productSize.trim(),
+      serves_per_product: servesPerProduct ? parseInt(servesPerProduct) : null,
+      cost: cost ? parseFloat(cost) : 0,
+      serves_per_day: servesPerDay ? parseInt(servesPerDay) : null,
+      website: website.trim(),
+      in_stock: inStock ? parseInt(inStock) : 0,
     };
 
     if (editingId) {
@@ -152,6 +178,9 @@ const MySupplements = () => {
         ...s, name: payload.name, brand: payload.brand, dose: payload.dose,
         quantity: payload.quantity, frequency, timesOfDay,
         notes: payload.notes, startedDate: payload.started_date,
+        productSize: payload.product_size, servesPerProduct: payload.serves_per_product,
+        cost: payload.cost, servesPerDay: payload.serves_per_day,
+        website: payload.website, inStock: payload.in_stock,
       } : s));
       toast.success("Supplement updated! 💊✅");
     } else {
@@ -166,6 +195,9 @@ const MySupplements = () => {
         dose: payload.dose, quantity: payload.quantity, frequency,
         timesOfDay, notes: payload.notes, isActive: true,
         startedDate: payload.started_date, locked: true,
+        productSize: payload.product_size, servesPerProduct: payload.serves_per_product,
+        cost: payload.cost, servesPerDay: payload.serves_per_day,
+        website: payload.website, inStock: payload.in_stock,
       }]);
       toast.success("Supplement added! 💊🎉");
     }
@@ -180,6 +212,9 @@ const MySupplements = () => {
     setName(s.name); setBrand(s.brand); setDose(s.dose); setQuantity(s.quantity);
     setFrequency(s.frequency); setTimesOfDay(s.timesOfDay); setNotes(s.notes);
     setStartedDate(s.startedDate ? new Date(s.startedDate + "T00:00:00") : undefined);
+    setProductSize(s.productSize); setServesPerProduct(s.servesPerProduct?.toString() || "");
+    setCost(s.cost ? s.cost.toString() : ""); setServesPerDay(s.servesPerDay?.toString() || "");
+    setWebsite(s.website); setInStock(s.inStock ? s.inStock.toString() : "");
     setEditingId(s.id); setShowForm(true);
   };
 
@@ -331,6 +366,43 @@ const MySupplements = () => {
                 className="bg-muted border-border min-h-[80px]"
               />
             </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">📦 Size of Product</label>
+                <Input placeholder="e.g. 120 tablets, 125 grams" value={productSize} onChange={e => setProductSize(e.target.value)} className="bg-muted border-border" />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">🔢 Serves Per Product</label>
+                <Input type="number" placeholder="e.g. 120" value={servesPerProduct} onChange={e => setServesPerProduct(e.target.value)} className="bg-muted border-border" />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">💰 Cost</label>
+                <Input type="number" step="0.01" placeholder="e.g. 29.99" value={cost} onChange={e => setCost(e.target.value)} className="bg-muted border-border" />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">📊 Serves Per Day</label>
+                <Input type="number" placeholder="e.g. 2" value={servesPerDay} onChange={e => setServesPerDay(e.target.value)} className="bg-muted border-border" />
+              </div>
+            </div>
+            {servesPerProduct && servesPerDay && parseInt(servesPerDay) > 0 && (
+              <div className="bg-muted/50 rounded-md px-3 py-2 text-sm text-foreground">
+                ⏳ <span className="font-medium">Lasts approximately {Math.floor(parseInt(servesPerProduct) / parseInt(servesPerDay))} days</span>
+                <span className="text-muted-foreground"> ({Math.floor(parseInt(servesPerProduct) / parseInt(servesPerDay) / 7)} weeks)</span>
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">🌐 Website</label>
+                <Input placeholder="e.g. https://example.com/product" value={website} onChange={e => setWebsite(e.target.value)} className="bg-muted border-border" />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">📦 In Stock (How Many)</label>
+                <Input type="number" placeholder="e.g. 3" value={inStock} onChange={e => setInStock(e.target.value)} className="bg-muted border-border" />
+              </div>
+            </div>
             <div className="flex gap-2 justify-end">
               <Button variant="ghost" onClick={resetForm}>Cancel</Button>
               <Button onClick={handleSave} disabled={!name.trim()}>
@@ -378,6 +450,22 @@ const MySupplements = () => {
                       <p className="text-xs text-muted-foreground mt-1 bg-muted/50 rounded px-2 py-1">
                         📝 {s.notes}
                       </p>
+                    )}
+                    <div className="flex flex-wrap gap-2 text-xs text-muted-foreground mt-1">
+                      {s.productSize && <span>📦 {s.productSize}</span>}
+                      {s.servesPerProduct != null && <span>🔢 {s.servesPerProduct} serves</span>}
+                      {s.cost > 0 && <span>💰 ${s.cost.toFixed(2)}</span>}
+                      {s.inStock > 0 && <span>📦 {s.inStock} in stock</span>}
+                    </div>
+                    {s.servesPerProduct && s.servesPerDay && s.servesPerDay > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        ⏳ Lasts ~{Math.floor(s.servesPerProduct / s.servesPerDay)} days ({Math.floor(s.servesPerProduct / s.servesPerDay / 7)} weeks)
+                      </p>
+                    )}
+                    {s.website && (
+                      <a href={s.website.startsWith("http") ? s.website : `https://${s.website}`} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">
+                        🌐 Purchase Link
+                      </a>
                     )}
                   </div>
                   <div className="flex gap-1 shrink-0">
