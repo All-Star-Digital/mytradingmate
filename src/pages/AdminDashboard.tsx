@@ -92,6 +92,7 @@ const AdminDashboard = () => {
   const [stats, setStats] = useState<StatsData>({ totalUsers: 0, totalTrades: 0, totalAccounts: 0, activeToday: 0, premiumCount: 0, freeCount: 0, genderCounts: {} });
   const [chartData, setChartData] = useState<ChartDataPoint[]>([]);
   const [sectionDefaults, setSectionDefaults] = useState<Record<string, { label: string; free: boolean }>>({});
+  const [ageBreakdown, setAgeBreakdown] = useState<AgeBreakdown | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
