@@ -112,7 +112,6 @@ Deno.serve(async (req) => {
 
     // Log the email send attempt
     try {
-      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
       const logClient = createClient(supabaseUrl, serviceRoleKey);
       await logClient.from("email_send_logs").insert({
         recipient_email: to,
