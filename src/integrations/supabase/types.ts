@@ -538,6 +538,7 @@ export type Database = {
       admin_manual_users: {
         Row: {
           added_by: string
+          assigned_tier: string | null
           created_at: string
           email: string
           first_name: string
@@ -546,9 +547,11 @@ export type Database = {
           last_name: string
           phone: string
           reason: string
+          trial_end_date: string | null
         }
         Insert: {
           added_by: string
+          assigned_tier?: string | null
           created_at?: string
           email: string
           first_name?: string
@@ -557,9 +560,11 @@ export type Database = {
           last_name?: string
           phone?: string
           reason?: string
+          trial_end_date?: string | null
         }
         Update: {
           added_by?: string
+          assigned_tier?: string | null
           created_at?: string
           email?: string
           first_name?: string
@@ -568,6 +573,7 @@ export type Database = {
           last_name?: string
           phone?: string
           reason?: string
+          trial_end_date?: string | null
         }
         Relationships: []
       }

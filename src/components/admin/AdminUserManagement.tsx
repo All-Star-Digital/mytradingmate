@@ -6,9 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
-import { Ban, CheckCircle, UserPlus, Megaphone, Plus, X, Trash2 } from "lucide-react";
+import { Ban, CheckCircle, UserPlus, Megaphone, Plus, X, Trash2, CalendarIcon } from "lucide-react";
 import { toast } from "sonner";
+import { format } from "date-fns";
+import { TIER_LABELS, type SubscriptionTier } from "@/lib/tierConfig";
 
 interface UserInfo {
   id: string;
@@ -241,6 +245,8 @@ export function AddUserDialog({ onAdded }: { onAdded?: () => void }) {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [reason, setReason] = useState("");
+  const [trialEndDate, setTrialEndDate] = useState<Date | undefined>(undefined);
+  const [assignedTier, setAssignedTier] = useState<string>("");
   const [savedReasons, setSavedReasons] = useState<SavedReason[]>([]);
   const [newReason, setNewReason] = useState("");
   const [showNewReason, setShowNewReason] = useState(false);
@@ -291,6 +297,8 @@ export function AddUserDialog({ onAdded }: { onAdded?: () => void }) {
         email: email.trim().toLowerCase(),
         phone: phone.trim(),
         reason: reason,
+        trial_end_date: trialEndDate ? format(trialEndDate, "yyyy-MM-dd") : null,
+        assigned_tier: assignedTier || null,
         added_by: user.id,
       });
     if (error?.code === "23505") {
@@ -299,12 +307,13 @@ export function AddUserDialog({ onAdded }: { onAdded?: () => void }) {
       toast.error("Failed to add user");
     } else {
       toast.success("User added successfully");
-      // TODO: Send invite email via edge function
       setFirstName("");
       setLastName("");
       setEmail("");
       setPhone("");
       setReason("");
+      setTrialEndDate(undefined);
+      setAssignedTier("");
       setOpen(false);
       onAdded?.();
     }
@@ -379,6 +388,35 @@ export function AddUserDialog({ onAdded }: { onAdded?: () => void }) {
                   <Button size="sm" onClick={addReason} className="h-8 text-xs px-3">Save</Button>
                 </div>
               )}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Trial End Date</label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className={cn("h-9 w-full justify-start text-left text-sm font-normal", !trialEndDate && "text-muted-foreground")}>
+                      <CalendarIcon className="mr-2 h-3.5 w-3.5" />
+                      {trialEndDate ? format(trialEndDate, "dd MMM yyyy") : "Pick date"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar mode="single" selected={trialEndDate} onSelect={setTrialEndDate} initialFocus />
+                  </PopoverContent>
+                </Popover>
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Access Level</label>
+                <Select value={assignedTier} onValueChange={setAssignedTier}>
+                  <SelectTrigger className="text-sm h-9">
+                    <SelectValue placeholder="Select tier..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(["bronze", "silver", "gold", "platinum"] as const).map((t) => (
+                      <SelectItem key={t} value={t}>{TIER_LABELS[t]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </div>
           <DialogFooter>
