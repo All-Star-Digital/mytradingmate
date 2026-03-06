@@ -7,8 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Calendar } from "@/components/ui/calendar";
+import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Plus, Pencil, Trash2, Pill, Check, X, CalendarIcon, Lock, Unlock } from "lucide-react";
+import { Plus, Pencil, Trash2, Pill, Check, X, CalendarIcon, Lock, Unlock, Bell, CheckCircle2 } from "lucide-react";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -16,12 +17,14 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import AffirmationCard from "@/components/budget/AffirmationCard";
+import { CURRENCIES, type Currency } from "@/types/budget";
 
 interface Supplement {
   id: string;
   name: string;
   brand: string;
   dose: string;
+  doseUnit: string;
   quantity: string;
   frequency: string;
   timesOfDay: string[];
@@ -32,9 +35,21 @@ interface Supplement {
   productSize: string;
   servesPerProduct: number | null;
   cost: number;
+  costCurrency: Currency;
   servesPerDay: number | null;
   website: string;
   inStock: number;
+  alarmEnabled: boolean;
+  alarmTime: string;
+  alarmDays: string[];
+  doseTrackingEnabled: boolean;
+}
+
+interface DoseLog {
+  id: string;
+  supplementId: string;
+  doseNumber: number;
+  date: string;
 }
 
 const FREQUENCY_OPTIONS = [
@@ -62,14 +77,47 @@ const TIME_OPTIONS = [
   { value: "anytime", label: "⏰ Anytime" },
 ];
 
+const DOSE_UNITS = [
+  { value: "mg", label: "mg (milligrams)" },
+  { value: "g", label: "g (grams)" },
+  { value: "mcg", label: "mcg (micrograms)" },
+  { value: "ml", label: "ml (millilitres)" },
+  { value: "IU", label: "IU (International Units)" },
+  { value: "drops", label: "Drops" },
+  { value: "capsules", label: "Capsules" },
+  { value: "tablets", label: "Tablets" },
+  { value: "tsp", label: "tsp (teaspoon)" },
+  { value: "tbsp", label: "tbsp (tablespoon)" },
+  { value: "scoop", label: "Scoop" },
+];
+
+const DAY_OPTIONS = [
+  { value: "mon", label: "Mon" },
+  { value: "tue", label: "Tue" },
+  { value: "wed", label: "Wed" },
+  { value: "thu", label: "Thu" },
+  { value: "fri", label: "Fri" },
+  { value: "sat", label: "Sat" },
+  { value: "sun", label: "Sun" },
+];
+
 const parseTimesOfDay = (raw: string): string[] => {
   if (!raw) return ["morning"];
   return raw.split(",").map(s => s.trim()).filter(Boolean);
 };
 
+const getDosesPerDay = (frequency: string): number => {
+  switch (frequency) {
+    case "twice_daily": return 2;
+    case "three_times_daily": return 3;
+    default: return 1;
+  }
+};
+
 const MySupplements = () => {
   const { user } = useAuth();
   const [supplements, setSupplements] = useState<Supplement[]>([]);
+  const [doseLogs, setDoseLogs] = useState<DoseLog[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -79,6 +127,7 @@ const MySupplements = () => {
   const [name, setName] = useState("");
   const [brand, setBrand] = useState("");
   const [dose, setDose] = useState("");
+  const [doseUnit, setDoseUnit] = useState("mg");
   const [quantity, setQuantity] = useState("");
   const [frequency, setFrequency] = useState("daily");
   const [timesOfDay, setTimesOfDay] = useState<string[]>(["morning"]);
@@ -87,24 +136,39 @@ const MySupplements = () => {
   const [productSize, setProductSize] = useState("");
   const [servesPerProduct, setServesPerProduct] = useState("");
   const [cost, setCost] = useState("");
+  const [costCurrency, setCostCurrency] = useState<Currency>("USD");
   const [servesPerDay, setServesPerDay] = useState("");
   const [website, setWebsite] = useState("");
   const [inStock, setInStock] = useState("");
+  const [alarmEnabled, setAlarmEnabled] = useState(false);
+  const [alarmTime, setAlarmTime] = useState("08:00");
+  const [alarmDays, setAlarmDays] = useState<string[]>(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
+  const [doseTrackingEnabled, setDoseTrackingEnabled] = useState(false);
+
+  const today = format(new Date(), "yyyy-MM-dd");
 
   useEffect(() => {
     if (!user) return;
     const load = async () => {
-      const { data } = await supabase
-        .from("health_supplements" as any)
-        .select("*")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: true });
+      const [{ data }, { data: logs }] = await Promise.all([
+        supabase
+          .from("health_supplements" as any)
+          .select("*")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: true }),
+        supabase
+          .from("supplement_dose_logs" as any)
+          .select("*")
+          .eq("user_id", user.id)
+          .eq("date", today),
+      ]);
       if (data) {
         setSupplements((data as any[]).map((d: any) => ({
           id: d.id,
           name: d.name,
           brand: d.brand,
           dose: d.dose,
+          doseUnit: d.dose_unit || "mg",
           quantity: d.quantity,
           frequency: d.frequency,
           timesOfDay: parseTimesOfDay(d.time_of_day),
@@ -115,9 +179,22 @@ const MySupplements = () => {
           productSize: d.product_size || "",
           servesPerProduct: d.serves_per_product ?? null,
           cost: d.cost ?? 0,
+          costCurrency: d.cost_currency || "USD",
           servesPerDay: d.serves_per_day ?? null,
           website: d.website || "",
           inStock: d.in_stock ?? 0,
+          alarmEnabled: d.alarm_enabled ?? false,
+          alarmTime: d.alarm_time || "08:00",
+          alarmDays: d.alarm_days || ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+          doseTrackingEnabled: d.dose_tracking_enabled ?? false,
+        })));
+      }
+      if (logs) {
+        setDoseLogs((logs as any[]).map((l: any) => ({
+          id: l.id,
+          supplementId: l.supplement_id,
+          doseNumber: l.dose_number,
+          date: l.date,
         })));
       }
       setLoading(false);
@@ -126,15 +203,24 @@ const MySupplements = () => {
   }, [user]);
 
   const resetForm = () => {
-    setName(""); setBrand(""); setDose(""); setQuantity("");
+    setName(""); setBrand(""); setDose(""); setDoseUnit("mg"); setQuantity("");
     setFrequency("daily"); setTimesOfDay(["morning"]); setNotes("");
     setStartedDate(undefined); setEditingId(null); setShowForm(false);
-    setProductSize(""); setServesPerProduct(""); setCost("");
+    setProductSize(""); setServesPerProduct(""); setCost(""); setCostCurrency("USD");
     setServesPerDay(""); setWebsite(""); setInStock("");
+    setAlarmEnabled(false); setAlarmTime("08:00");
+    setAlarmDays(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
+    setDoseTrackingEnabled(false);
   };
 
   const toggleTimeOfDay = (value: string) => {
     setTimesOfDay(prev =>
+      prev.includes(value) ? prev.filter(v => v !== value) : [...prev, value]
+    );
+  };
+
+  const toggleAlarmDay = (value: string) => {
+    setAlarmDays(prev =>
       prev.includes(value) ? prev.filter(v => v !== value) : [...prev, value]
     );
   };
@@ -154,6 +240,7 @@ const MySupplements = () => {
       name: name.trim(),
       brand: brand.trim(),
       dose: dose.trim(),
+      dose_unit: doseUnit,
       quantity: quantity.trim(),
       frequency,
       time_of_day: timesOfDay.join(","),
@@ -163,9 +250,14 @@ const MySupplements = () => {
       product_size: productSize.trim(),
       serves_per_product: servesPerProduct ? parseInt(servesPerProduct) : null,
       cost: cost ? parseFloat(cost) : 0,
+      cost_currency: costCurrency,
       serves_per_day: servesPerDay ? parseInt(servesPerDay) : null,
       website: website.trim(),
       in_stock: inStock ? parseInt(inStock) : 0,
+      alarm_enabled: alarmEnabled,
+      alarm_time: alarmTime,
+      alarm_days: alarmDays,
+      dose_tracking_enabled: doseTrackingEnabled,
     };
 
     if (editingId) {
@@ -176,11 +268,15 @@ const MySupplements = () => {
       if (error) { toast.error("Failed to update"); return; }
       setSupplements(prev => prev.map(s => s.id === editingId ? {
         ...s, name: payload.name, brand: payload.brand, dose: payload.dose,
+        doseUnit: payload.dose_unit,
         quantity: payload.quantity, frequency, timesOfDay,
         notes: payload.notes, startedDate: payload.started_date,
         productSize: payload.product_size, servesPerProduct: payload.serves_per_product,
-        cost: payload.cost, servesPerDay: payload.serves_per_day,
+        cost: payload.cost, costCurrency: payload.cost_currency as Currency,
+        servesPerDay: payload.serves_per_day,
         website: payload.website, inStock: payload.in_stock,
+        alarmEnabled: payload.alarm_enabled, alarmTime: payload.alarm_time,
+        alarmDays: payload.alarm_days, doseTrackingEnabled: payload.dose_tracking_enabled,
       } : s));
       toast.success("Supplement updated! 💊✅");
     } else {
@@ -192,12 +288,16 @@ const MySupplements = () => {
       if (error) { toast.error("Failed to add"); return; }
       setSupplements(prev => [...prev, {
         id: (data as any).id, name: payload.name, brand: payload.brand,
-        dose: payload.dose, quantity: payload.quantity, frequency,
+        dose: payload.dose, doseUnit: payload.dose_unit,
+        quantity: payload.quantity, frequency,
         timesOfDay, notes: payload.notes, isActive: true,
         startedDate: payload.started_date, locked: true,
         productSize: payload.product_size, servesPerProduct: payload.serves_per_product,
-        cost: payload.cost, servesPerDay: payload.serves_per_day,
+        cost: payload.cost, costCurrency: payload.cost_currency as Currency,
+        servesPerDay: payload.serves_per_day,
         website: payload.website, inStock: payload.in_stock,
+        alarmEnabled: payload.alarm_enabled, alarmTime: payload.alarm_time,
+        alarmDays: payload.alarm_days, doseTrackingEnabled: payload.dose_tracking_enabled,
       }]);
       toast.success("Supplement added! 💊🎉");
     }
@@ -209,12 +309,16 @@ const MySupplements = () => {
       toast.error("Unlock this supplement first 🔒");
       return;
     }
-    setName(s.name); setBrand(s.brand); setDose(s.dose); setQuantity(s.quantity);
+    setName(s.name); setBrand(s.brand); setDose(s.dose); setDoseUnit(s.doseUnit);
+    setQuantity(s.quantity);
     setFrequency(s.frequency); setTimesOfDay(s.timesOfDay); setNotes(s.notes);
     setStartedDate(s.startedDate ? new Date(s.startedDate + "T00:00:00") : undefined);
     setProductSize(s.productSize); setServesPerProduct(s.servesPerProduct?.toString() || "");
-    setCost(s.cost ? s.cost.toString() : ""); setServesPerDay(s.servesPerDay?.toString() || "");
+    setCost(s.cost ? s.cost.toString() : ""); setCostCurrency(s.costCurrency);
+    setServesPerDay(s.servesPerDay?.toString() || "");
     setWebsite(s.website); setInStock(s.inStock ? s.inStock.toString() : "");
+    setAlarmEnabled(s.alarmEnabled); setAlarmTime(s.alarmTime); setAlarmDays(s.alarmDays);
+    setDoseTrackingEnabled(s.doseTrackingEnabled);
     setEditingId(s.id); setShowForm(true);
   };
 
@@ -242,8 +346,39 @@ const MySupplements = () => {
     toast.success(newActive ? "Supplement reactivated 💊" : "Supplement paused ⏸️");
   };
 
+  const toggleDoseLog = async (supplementId: string, doseNumber: number) => {
+    if (!user) return;
+    const existing = doseLogs.find(l => l.supplementId === supplementId && l.doseNumber === doseNumber);
+    if (existing) {
+      await supabase.from("supplement_dose_logs" as any).delete().eq("id", existing.id);
+      setDoseLogs(prev => prev.filter(l => l.id !== existing.id));
+      toast.success("Dose unchecked");
+    } else {
+      const { data, error } = await supabase.from("supplement_dose_logs" as any).insert({
+        supplement_id: supplementId,
+        user_id: user.id,
+        dose_number: doseNumber,
+        date: today,
+      }).select("id").single();
+      if (error) { toast.error("Failed to log dose"); return; }
+      setDoseLogs(prev => [...prev, {
+        id: (data as any).id,
+        supplementId,
+        doseNumber,
+        date: today,
+      }]);
+      toast.success("Dose taken! ✅💊");
+    }
+  };
+
+  const isDoseLogged = (supplementId: string, doseNumber: number) => {
+    return doseLogs.some(l => l.supplementId === supplementId && l.doseNumber === doseNumber);
+  };
+
   const freqLabel = (v: string) => FREQUENCY_OPTIONS.find(f => f.value === v)?.label || v;
   const timeLabel = (v: string) => TIME_OPTIONS.find(t => t.value === v)?.label || v;
+  const unitLabel = (v: string) => DOSE_UNITS.find(u => u.value === v)?.value || v;
+  const currencySymbol = (c: string) => CURRENCIES.find(cur => cur.value === c)?.symbol || "$";
 
   const activeSupps = supplements.filter(s => s.isActive);
   const pausedSupps = supplements.filter(s => !s.isActive);
@@ -282,14 +417,23 @@ const MySupplements = () => {
                 <Input placeholder="e.g. Nature Made" value={brand} onChange={e => setBrand(e.target.value)} className="bg-muted border-border" />
               </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">💉 Dose</label>
-                <Input placeholder="e.g. 5000 IU" value={dose} onChange={e => setDose(e.target.value)} className="bg-muted border-border" />
+                <label className="text-sm font-medium text-foreground mb-1.5 block">💉 Dose Amount</label>
+                <Input placeholder="e.g. 5000" value={dose} onChange={e => setDose(e.target.value)} className="bg-muted border-border" />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">📏 Dose Unit</label>
+                <Select value={doseUnit} onValueChange={setDoseUnit}>
+                  <SelectTrigger className="bg-muted border-border"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {DOSE_UNITS.map(u => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <label className="text-sm font-medium text-foreground mb-1.5 block">🔢 How Many</label>
-                <Input placeholder="e.g. 1 capsule, 2 tablets" value={quantity} onChange={e => setQuantity(e.target.value)} className="bg-muted border-border" />
+                <Input placeholder="e.g. 1 capsule" value={quantity} onChange={e => setQuantity(e.target.value)} className="bg-muted border-border" />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -377,7 +521,16 @@ const MySupplements = () => {
                 <Input type="number" placeholder="e.g. 120" value={servesPerProduct} onChange={e => setServesPerProduct(e.target.value)} className="bg-muted border-border" />
               </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">💱 Currency</label>
+                <Select value={costCurrency} onValueChange={(v) => setCostCurrency(v as Currency)}>
+                  <SelectTrigger className="bg-muted border-border"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
               <div>
                 <label className="text-sm font-medium text-foreground mb-1.5 block">💰 Cost</label>
                 <Input type="number" step="0.01" placeholder="e.g. 29.99" value={cost} onChange={e => setCost(e.target.value)} className="bg-muted border-border" />
@@ -403,6 +556,58 @@ const MySupplements = () => {
                 <Input type="number" placeholder="e.g. 3" value={inStock} onChange={e => setInStock(e.target.value)} className="bg-muted border-border" />
               </div>
             </div>
+
+            {/* Alarm / Reminder Section */}
+            <div className="border border-border rounded-lg p-4 space-y-3 bg-muted/30">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-foreground flex items-center gap-2">
+                  <Bell className="w-4 h-4" /> 🔔 Set Reminder Alarm
+                </label>
+                <Switch checked={alarmEnabled} onCheckedChange={setAlarmEnabled} />
+              </div>
+              {alarmEnabled && (
+                <>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">⏰ Reminder Time</label>
+                    <Input type="time" value={alarmTime} onChange={e => setAlarmTime(e.target.value)} className="bg-muted border-border w-40" />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1.5 block">📅 Reminder Days</label>
+                    <div className="flex flex-wrap gap-2">
+                      {DAY_OPTIONS.map(d => (
+                        <button
+                          key={d.value}
+                          type="button"
+                          onClick={() => toggleAlarmDay(d.value)}
+                          className={cn(
+                            "px-3 py-1.5 rounded-md text-xs font-medium transition-colors border",
+                            alarmDays.includes(d.value)
+                              ? "bg-primary text-primary-foreground border-primary"
+                              : "bg-muted text-muted-foreground border-border hover:border-primary/40"
+                          )}
+                        >
+                          {d.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Dose Tracking Toggle */}
+            <div className="border border-border rounded-lg p-4 bg-muted/30">
+              <div className="flex items-center justify-between">
+                <div>
+                  <label className="text-sm font-medium text-foreground flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4" /> ✅ Enable Dose Tracking
+                  </label>
+                  <p className="text-xs text-muted-foreground mt-0.5">Check off each dose daily to track your routine</p>
+                </div>
+                <Switch checked={doseTrackingEnabled} onCheckedChange={setDoseTrackingEnabled} />
+              </div>
+            </div>
+
             <div className="flex gap-2 justify-end">
               <Button variant="ghost" onClick={resetForm}>Cancel</Button>
               <Button onClick={handleSave} disabled={!name.trim()}>
@@ -420,76 +625,118 @@ const MySupplements = () => {
           <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
             ✅ Active Supplements ({activeSupps.length})
           </h2>
-          {activeSupps.map(s => (
-            <Card key={s.id} className="border-border hover:border-primary/30 transition-colors">
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 space-y-1.5">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-foreground">{s.name}</span>
-                      {s.brand && <Badge variant="secondary" className="text-[10px]">{s.brand}</Badge>}
+          {activeSupps.map(s => {
+            const totalDoses = getDosesPerDay(s.frequency);
+            const loggedCount = doseLogs.filter(l => l.supplementId === s.id).length;
+            return (
+              <Card key={s.id} className="border-border hover:border-primary/30 transition-colors">
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1 space-y-1.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-semibold text-foreground">{s.name}</span>
+                        {s.brand && <Badge variant="secondary" className="text-[10px]">{s.brand}</Badge>}
+                      </div>
+                      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                        {s.dose && <span>💉 {s.dose} {unitLabel(s.doseUnit)}</span>}
+                        {s.quantity && <span>🔢 {s.quantity}</span>}
+                        <span>🔁 {freqLabel(s.frequency)}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {s.timesOfDay.map(t => (
+                          <Badge key={t} variant="outline" className="text-[10px] font-normal">
+                            {timeLabel(t)}
+                          </Badge>
+                        ))}
+                      </div>
+                      {s.startedDate && (
+                        <p className="text-xs text-muted-foreground">
+                          📅 Started: {format(new Date(s.startedDate + "T00:00:00"), "PPP")}
+                        </p>
+                      )}
+                      {s.notes && (
+                        <p className="text-xs text-muted-foreground mt-1 bg-muted/50 rounded px-2 py-1">
+                          📝 {s.notes}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground mt-1">
+                        {s.productSize && <span>📦 {s.productSize}</span>}
+                        {s.servesPerProduct != null && <span>🔢 {s.servesPerProduct} serves</span>}
+                        {s.cost > 0 && <span>💰 {currencySymbol(s.costCurrency)}{s.cost.toFixed(2)}</span>}
+                        {s.inStock > 0 && <span>📦 {s.inStock} in stock</span>}
+                      </div>
+                      {s.servesPerProduct && s.servesPerDay && s.servesPerDay > 0 && (
+                        <p className="text-xs text-muted-foreground">
+                          ⏳ Lasts ~{Math.floor(s.servesPerProduct / s.servesPerDay)} days ({Math.floor(s.servesPerProduct / s.servesPerDay / 7)} weeks)
+                        </p>
+                      )}
+                      {s.website && (
+                        <a href={s.website.startsWith("http") ? s.website : `https://${s.website}`} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">
+                          🌐 Purchase Link
+                        </a>
+                      )}
+                      {s.alarmEnabled && (
+                        <p className="text-xs text-muted-foreground flex items-center gap-1">
+                          🔔 Reminder at <span className="font-medium text-foreground">{s.alarmTime}</span>
+                          <span className="ml-1">({s.alarmDays.map(d => d.charAt(0).toUpperCase() + d.slice(1)).join(", ")})</span>
+                        </p>
+                      )}
+
+                      {/* Dose Tracking Checkboxes */}
+                      {s.doseTrackingEnabled && (
+                        <div className="mt-2 p-2.5 rounded-md bg-muted/50 border border-border space-y-1.5">
+                          <p className="text-xs font-medium text-foreground">
+                            Today's Doses ({loggedCount}/{totalDoses})
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {Array.from({ length: totalDoses }, (_, i) => i + 1).map(doseNum => {
+                              const checked = isDoseLogged(s.id, doseNum);
+                              return (
+                                <button
+                                  key={doseNum}
+                                  onClick={() => toggleDoseLog(s.id, doseNum)}
+                                  className={cn(
+                                    "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-all",
+                                    checked
+                                      ? "bg-primary/15 border-primary text-primary"
+                                      : "bg-muted border-border text-muted-foreground hover:border-primary/40"
+                                  )}
+                                >
+                                  {checked ? <CheckCircle2 className="w-3.5 h-3.5" /> : <div className="w-3.5 h-3.5 rounded-full border border-current" />}
+                                  Dose {doseNum}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          {loggedCount === totalDoses && totalDoses > 0 && (
+                            <p className="text-xs text-primary font-medium">🎉 All doses taken today!</p>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                      {s.dose && <span>💉 {s.dose}</span>}
-                      {s.quantity && <span>🔢 {s.quantity}</span>}
-                      <span>🔁 {freqLabel(s.frequency)}</span>
+                    <div className="flex gap-1 shrink-0">
+                      <button onClick={() => toggleLock(s.id)} className={cn("p-1.5 rounded-md transition-colors", s.locked ? "text-primary hover:text-primary/80" : "text-muted-foreground hover:text-foreground")} title={s.locked ? "Unlock" : "Lock"}>
+                        {s.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                      </button>
+                      {!s.locked && (
+                        <>
+                          <button onClick={() => toggleActive(s.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-accent-foreground transition-colors" title="Pause">
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                          <button onClick={() => handleEdit(s)} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground transition-colors" title="Edit">
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button onClick={() => requestDelete(s.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-destructive transition-colors" title="Delete">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {s.timesOfDay.map(t => (
-                        <Badge key={t} variant="outline" className="text-[10px] font-normal">
-                          {timeLabel(t)}
-                        </Badge>
-                      ))}
-                    </div>
-                    {s.startedDate && (
-                      <p className="text-xs text-muted-foreground">
-                        📅 Started: {format(new Date(s.startedDate + "T00:00:00"), "PPP")}
-                      </p>
-                    )}
-                    {s.notes && (
-                      <p className="text-xs text-muted-foreground mt-1 bg-muted/50 rounded px-2 py-1">
-                        📝 {s.notes}
-                      </p>
-                    )}
-                    <div className="flex flex-wrap gap-2 text-xs text-muted-foreground mt-1">
-                      {s.productSize && <span>📦 {s.productSize}</span>}
-                      {s.servesPerProduct != null && <span>🔢 {s.servesPerProduct} serves</span>}
-                      {s.cost > 0 && <span>💰 ${s.cost.toFixed(2)}</span>}
-                      {s.inStock > 0 && <span>📦 {s.inStock} in stock</span>}
-                    </div>
-                    {s.servesPerProduct && s.servesPerDay && s.servesPerDay > 0 && (
-                      <p className="text-xs text-muted-foreground">
-                        ⏳ Lasts ~{Math.floor(s.servesPerProduct / s.servesPerDay)} days ({Math.floor(s.servesPerProduct / s.servesPerDay / 7)} weeks)
-                      </p>
-                    )}
-                    {s.website && (
-                      <a href={s.website.startsWith("http") ? s.website : `https://${s.website}`} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">
-                        🌐 Purchase Link
-                      </a>
-                    )}
                   </div>
-                  <div className="flex gap-1 shrink-0">
-                    <button onClick={() => toggleLock(s.id)} className={cn("p-1.5 rounded-md transition-colors", s.locked ? "text-primary hover:text-primary/80" : "text-muted-foreground hover:text-foreground")} title={s.locked ? "Unlock" : "Lock"}>
-                      {s.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-                    </button>
-                    {!s.locked && (
-                      <>
-                        <button onClick={() => toggleActive(s.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-accent-foreground transition-colors" title="Pause">
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                        <button onClick={() => handleEdit(s)} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground transition-colors" title="Edit">
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button onClick={() => requestDelete(s.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-destructive transition-colors" title="Delete">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
 
