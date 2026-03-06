@@ -366,6 +366,43 @@ const MySupplements = () => {
                 className="bg-muted border-border min-h-[80px]"
               />
             </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">📦 Size of Product</label>
+                <Input placeholder="e.g. 120 tablets, 125 grams" value={productSize} onChange={e => setProductSize(e.target.value)} className="bg-muted border-border" />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">🔢 Serves Per Product</label>
+                <Input type="number" placeholder="e.g. 120" value={servesPerProduct} onChange={e => setServesPerProduct(e.target.value)} className="bg-muted border-border" />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">💰 Cost</label>
+                <Input type="number" step="0.01" placeholder="e.g. 29.99" value={cost} onChange={e => setCost(e.target.value)} className="bg-muted border-border" />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">📊 Serves Per Day</label>
+                <Input type="number" placeholder="e.g. 2" value={servesPerDay} onChange={e => setServesPerDay(e.target.value)} className="bg-muted border-border" />
+              </div>
+            </div>
+            {servesPerProduct && servesPerDay && parseInt(servesPerDay) > 0 && (
+              <div className="bg-muted/50 rounded-md px-3 py-2 text-sm text-foreground">
+                ⏳ <span className="font-medium">Lasts approximately {Math.floor(parseInt(servesPerProduct) / parseInt(servesPerDay))} days</span>
+                <span className="text-muted-foreground"> ({Math.floor(parseInt(servesPerProduct) / parseInt(servesPerDay) / 7)} weeks)</span>
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">🌐 Website</label>
+                <Input placeholder="e.g. https://example.com/product" value={website} onChange={e => setWebsite(e.target.value)} className="bg-muted border-border" />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">📦 In Stock (How Many)</label>
+                <Input type="number" placeholder="e.g. 3" value={inStock} onChange={e => setInStock(e.target.value)} className="bg-muted border-border" />
+              </div>
+            </div>
             <div className="flex gap-2 justify-end">
               <Button variant="ghost" onClick={resetForm}>Cancel</Button>
               <Button onClick={handleSave} disabled={!name.trim()}>
