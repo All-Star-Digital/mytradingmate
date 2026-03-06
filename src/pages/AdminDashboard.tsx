@@ -65,6 +65,19 @@ interface StatsData {
   genderCounts: Record<string, number>;
 }
 
+interface AgeBreakdown {
+  total: number;
+  averageAge: number | null;
+  youngest: number | null;
+  oldest: number | null;
+  averageAgeMale: number | null;
+  averageAgeFemale: number | null;
+  averageAgeOther: number | null;
+  maleCount: number;
+  femaleCount: number;
+  otherCount: number;
+}
+
 interface ChartDataPoint {
   month: string;
   signups: number;
