@@ -165,6 +165,7 @@ const AdminDashboard = () => {
       setUsers(statsData.users || []);
       setChartData(statsData.chartData || []);
       if (statsData.sectionDefaults) setSectionDefaults(statsData.sectionDefaults);
+      if (statsData.ageBreakdown) setAgeBreakdown(statsData.ageBreakdown);
     }
     setLoading(false);
   };
