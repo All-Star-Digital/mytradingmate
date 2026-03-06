@@ -27,3 +27,5 @@ project_id = "jddbkumapnorbxahqrch"
     verify_jwt = false
   [functions.edit-funnel-page]
     verify_jwt = false
+  [functions.check-email-health]
+    verify_jwt = false
