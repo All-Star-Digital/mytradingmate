@@ -112,6 +112,12 @@ const MySupplements = () => {
           isActive: d.is_active,
           startedDate: d.started_date || null,
           locked: d.locked ?? true,
+          productSize: d.product_size || "",
+          servesPerProduct: d.serves_per_product ?? null,
+          cost: d.cost ?? 0,
+          servesPerDay: d.serves_per_day ?? null,
+          website: d.website || "",
+          inStock: d.in_stock ?? 0,
         })));
       }
       setLoading(false);
