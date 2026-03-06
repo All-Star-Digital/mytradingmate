@@ -178,6 +178,9 @@ const MySupplements = () => {
         ...s, name: payload.name, brand: payload.brand, dose: payload.dose,
         quantity: payload.quantity, frequency, timesOfDay,
         notes: payload.notes, startedDate: payload.started_date,
+        productSize: payload.product_size, servesPerProduct: payload.serves_per_product,
+        cost: payload.cost, servesPerDay: payload.serves_per_day,
+        website: payload.website, inStock: payload.in_stock,
       } : s));
       toast.success("Supplement updated! 💊✅");
     } else {
