@@ -6,9 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
-import { Ban, CheckCircle, UserPlus, Megaphone, Plus, X, Trash2 } from "lucide-react";
+import { Ban, CheckCircle, UserPlus, Megaphone, Plus, X, Trash2, CalendarIcon } from "lucide-react";
 import { toast } from "sonner";
+import { format } from "date-fns";
+import { TIER_LABELS, type SubscriptionTier } from "@/lib/tierConfig";
 
 interface UserInfo {
   id: string;
