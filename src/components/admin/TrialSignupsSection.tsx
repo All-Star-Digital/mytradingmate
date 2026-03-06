@@ -39,6 +39,7 @@ const TrialSignupsSection = () => {
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [userEmails, setUserEmails] = useState<EmailLog[]>([]);
   const [loadingEmails, setLoadingEmails] = useState(false);
+  const [resendingId, setResendingId] = useState<string | null>(null);
 
   // Follow-up email state
   const [emailTarget, setEmailTarget] = useState<TrialSignup | null>(null);
