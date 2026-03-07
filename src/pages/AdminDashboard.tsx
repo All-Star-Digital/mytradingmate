@@ -232,6 +232,7 @@ const AdminDashboard = () => {
     'budget-goals': [
       { label: 'Budget', icon: Receipt },
       { label: 'Business Goals', icon: Target },
+      { label: 'Receipts & Invoices', icon: FileText },
     ],
     'revenue-access': [
       { label: 'Revenue & Tiers', icon: DollarSign },
