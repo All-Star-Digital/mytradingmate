@@ -100,6 +100,9 @@ const FunnelAnalytics = () => {
     return visitors.size;
   };
 
+  // Count total events per type (not deduplicated)
+  const totalByType = (type: string) => filtered.filter(e => e.event_type === type).length;
+
   // Funnel data
   const funnelData = FUNNEL_ORDER.map((type, i) => {
     const count = countByType(type);
