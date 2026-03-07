@@ -179,9 +179,14 @@ const MarketingExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync })
 
       if (editing) {
         const filesToUpload = [receiptFile, receiptNumFile, invoiceNumFile, notesDocFile].filter(Boolean) as File[];
+        let lastUploadedPath = "";
         for (const file of filesToUpload) {
           const path = await uploadFile(file, editing.id);
+          lastUploadedPath = path;
           if (file === receiptFile) data.receipt_url = path;
+        }
+        if (lastUploadedPath && !receiptFile) {
+          data.receipt_url = lastUploadedPath;
         }
         await supabase.from("admin_marketing_expenses" as any).update(data).eq("id", editing.id);
         // Sync recurring on edit too
