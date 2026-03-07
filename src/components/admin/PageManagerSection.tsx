@@ -1,0 +1,282 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
+import { Copy, Edit2, Eye, EyeOff, ExternalLink, Loader2, Plus, Save, Trash2, ArrowLeft, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+
+interface StaticPage {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  is_active: boolean;
+  page_content: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+}
+
+const CONTENT_FIELDS: { key: string; label: string; type: "text" | "textarea" | "boolean" }[] = [
+  { key: "hero_badge", label: "Hero Badge Text", type: "text" },
+  { key: "hero_headline", label: "Hero Headline", type: "text" },
+  { key: "hero_headline_highlight", label: "Hero Highlight Word(s)", type: "text" },
+  { key: "hero_subtitle", label: "Hero Subtitle", type: "textarea" },
+  { key: "primary_cta_text", label: "Primary CTA Button Text", type: "text" },
+  { key: "primary_cta_link", label: "Primary CTA Link", type: "text" },
+  { key: "secondary_cta_text", label: "Secondary CTA Button Text", type: "text" },
+  { key: "secondary_cta_link", label: "Secondary CTA Link", type: "text" },
+  { key: "features_title", label: "Features Section Title", type: "text" },
+  { key: "features_title_highlight", label: "Features Title Highlight", type: "text" },
+  { key: "features_subtitle", label: "Features Subtitle", type: "text" },
+  { key: "show_trial_form", label: "Show Trial Signup Form", type: "boolean" },
+  { key: "show_trial_banner", label: "Show Trial Countdown Banner", type: "boolean" },
+  { key: "show_pricing", label: "Show Pricing Section", type: "boolean" },
+  { key: "show_contact_form", label: "Show Contact Form", type: "boolean" },
+  { key: "bottom_cta_title", label: "Bottom CTA Title", type: "text" },
+  { key: "bottom_cta_subtitle", label: "Bottom CTA Subtitle", type: "text" },
+  { key: "bottom_cta_button", label: "Bottom CTA Button Text", type: "text" },
+  { key: "bottom_cta_link", label: "Bottom CTA Link", type: "text" },
+  { key: "contact_email", label: "Contact Email (for enquiries)", type: "text" },
+  { key: "social_proof_text", label: "Social Proof Quote", type: "textarea" },
+  { key: "social_proof_author", label: "Social Proof Author", type: "text" },
+];
+
+const PageManagerSection = () => {
+  const [pages, setPages] = useState<StaticPage[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editingPage, setEditingPage] = useState<StaticPage | null>(null);
+  const [editContent, setEditContent] = useState<Record<string, any>>({});
+  const [editTitle, setEditTitle] = useState("");
+  const [editDesc, setEditDesc] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [copySlug, setCopySlug] = useState("");
+  const [copyTitle, setCopyTitle] = useState("");
+  const [showCopyDialog, setShowCopyDialog] = useState<string | null>(null);
+
+  useEffect(() => { fetchPages(); }, []);
+
+  const fetchPages = async () => {
+    setLoading(true);
+    const { data } = await supabase.from("static_pages").select("*").order("created_at");
+    setPages((data as any[]) || []);
+    setLoading(false);
+  };
+
+  const startEditing = (page: StaticPage) => {
+    setEditingPage(page);
+    setEditContent(page.page_content || {});
+    setEditTitle(page.title);
+    setEditDesc(page.description);
+  };
+
+  const handleSave = async () => {
+    if (!editingPage) return;
+    setSaving(true);
+    const { error } = await supabase
+      .from("static_pages")
+      .update({
+        title: editTitle,
+        description: editDesc,
+        page_content: editContent,
+        updated_at: new Date().toISOString(),
+      } as any)
+      .eq("id", editingPage.id);
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Page saved" });
+      setEditingPage(null);
+      fetchPages();
+    }
+    setSaving(false);
+  };
+
+  const toggleActive = async (page: StaticPage) => {
+    await supabase.from("static_pages").update({ is_active: !page.is_active } as any).eq("id", page.id);
+    toast({ title: page.is_active ? "Page deactivated" : "Page activated" });
+    fetchPages();
+  };
+
+  const copyPage = async () => {
+    if (!copySlug.trim() || !copyTitle.trim() || !showCopyDialog) return;
+    const source = pages.find(p => p.id === showCopyDialog);
+    if (!source) return;
+    const slug = copySlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
+    const { error } = await supabase.from("static_pages").insert({
+      slug,
+      title: copyTitle.trim(),
+      description: source.description,
+      page_content: source.page_content,
+    } as any);
+    if (error) {
+      toast({ title: "Error", description: error.message.includes("unique") ? "Slug already exists" : error.message, variant: "destructive" });
+      return;
+    }
+    toast({ title: "Page copied" });
+    setShowCopyDialog(null);
+    setCopySlug("");
+    setCopyTitle("");
+    fetchPages();
+  };
+
+  const deletePage = async (page: StaticPage) => {
+    if (["sales", "checkitout"].includes(page.slug)) {
+      toast({ title: "Cannot delete", description: "Core pages cannot be deleted.", variant: "destructive" });
+      return;
+    }
+    if (!confirm(`Delete page "${page.title}"?`)) return;
+    await supabase.from("static_pages").delete().eq("id", page.id);
+    toast({ title: "Page deleted" });
+    fetchPages();
+  };
+
+  if (loading) {
+    return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
+  }
+
+  if (editingPage) {
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <div className="flex items-center justify-between">
+          <button onClick={() => setEditingPage(null)} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+            <ArrowLeft className="w-4 h-4" /> Back to Pages
+          </button>
+          <button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
+            <Save className="w-4 h-4" /> {saving ? "Saving..." : "Save Changes"}
+          </button>
+        </div>
+
+        <div className="bg-card border border-border rounded-xl p-5 space-y-4">
+          <h3 className="font-bold text-foreground">Page Settings</h3>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Page Title</label>
+              <Input value={editTitle} onChange={e => setEditTitle(e.target.value)} className="h-9 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Slug (URL path)</label>
+              <Input value={editingPage.slug} disabled className="h-9 text-sm font-mono opacity-60" />
+            </div>
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">Description</label>
+            <Input value={editDesc} onChange={e => setEditDesc(e.target.value)} className="h-9 text-sm" />
+          </div>
+        </div>
+
+        <div className="bg-card border border-border rounded-xl p-5 space-y-4">
+          <h3 className="font-bold text-foreground">Page Content</h3>
+          <div className="space-y-4">
+            {CONTENT_FIELDS.map(field => {
+              const value = editContent[field.key];
+              if (field.type === "boolean") {
+                return (
+                  <div key={field.key} className="flex items-center justify-between py-1">
+                    <label className="text-sm text-foreground">{field.label}</label>
+                    <Switch
+                      checked={!!value}
+                      onCheckedChange={v => setEditContent(prev => ({ ...prev, [field.key]: v }))}
+                    />
+                  </div>
+                );
+              }
+              return (
+                <div key={field.key}>
+                  <label className="text-xs text-muted-foreground mb-1 block">{field.label}</label>
+                  {field.type === "textarea" ? (
+                    <Textarea
+                      value={value || ""}
+                      onChange={e => setEditContent(prev => ({ ...prev, [field.key]: e.target.value }))}
+                      className="text-sm min-h-[80px] resize-none"
+                    />
+                  ) : (
+                    <Input
+                      value={value || ""}
+                      onChange={e => setEditContent(prev => ({ ...prev, [field.key]: e.target.value }))}
+                      className="h-9 text-sm"
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-bold text-foreground flex items-center gap-2">📄 Page Manager</h2>
+        <p className="text-xs text-muted-foreground">Edit, copy, and manage all static pages</p>
+      </div>
+
+      <div className="space-y-3">
+        {pages.map(page => (
+          <div key={page.id} className="bg-card border border-border rounded-xl px-4 py-3 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <span className={cn("w-2 h-2 rounded-full", page.is_active ? "bg-emerald-500" : "bg-muted-foreground/40")} />
+              <div>
+                <h3 className="font-semibold text-foreground text-sm">{page.title}</h3>
+                <p className="text-xs text-muted-foreground font-mono">/{page.slug}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <a href={`/${page.slug}`} target="_blank" rel="noopener noreferrer" title="Preview" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <button onClick={() => toggleActive(page)} title={page.is_active ? "Deactivate" : "Activate"} className={cn("p-1.5 transition-colors", page.is_active ? "text-emerald-400 hover:text-emerald-300" : "text-muted-foreground hover:text-foreground")}>
+                {page.is_active ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+              </button>
+              <button onClick={() => { setShowCopyDialog(page.id); setCopyTitle(`${page.title} (Copy)`); setCopySlug(""); }} title="Duplicate page" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                <Copy className="w-3.5 h-3.5" />
+              </button>
+              <button onClick={() => startEditing(page)} title="Edit page" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                <Edit2 className="w-3.5 h-3.5" />
+              </button>
+              {!["sales", "checkitout"].includes(page.slug) && (
+                <button onClick={() => deletePage(page)} title="Delete page" className="p-1.5 text-muted-foreground hover:text-destructive transition-colors">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Copy dialog */}
+      {showCopyDialog && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowCopyDialog(null)}>
+          <div className="bg-card border border-border rounded-xl p-5 w-full max-w-sm space-y-4" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-foreground text-sm">Duplicate Page</h3>
+              <button onClick={() => setShowCopyDialog(null)} className="text-muted-foreground hover:text-foreground"><X className="w-4 h-4" /></button>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Page Title</label>
+              <Input value={copyTitle} onChange={e => setCopyTitle(e.target.value)} className="h-9 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">URL Slug</label>
+              <Input
+                value={copySlug}
+                onChange={e => setCopySlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
+                placeholder="new-page-slug"
+                className="h-9 text-sm font-mono"
+              />
+            </div>
+            <div className="flex gap-2 justify-end">
+              <button onClick={() => setShowCopyDialog(null)} className="px-3 py-1.5 bg-muted text-muted-foreground rounded-lg text-xs hover:bg-muted/80">Cancel</button>
+              <button onClick={copyPage} disabled={!copySlug.trim() || !copyTitle.trim()} className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 disabled:opacity-50">Create Copy</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default PageManagerSection;
