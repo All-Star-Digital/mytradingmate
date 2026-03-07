@@ -191,7 +191,7 @@ const FunnelAnalytics = () => {
           { label: "Unique Visitors", value: totalVisitors, color: "text-primary" },
           { label: "Trial Signups", value: totalSignups, color: "text-accent" },
           { label: "Subscriptions", value: totalSubs, color: "text-emerald-500" },
-          { label: "Visitor → Signup", value: `${overallConversion}%`, color: "text-yellow-500" },
+          { label: "Signup Rate", value: `${overallConversion}%`, color: "text-yellow-500" },
         ].map(s => (
           <div key={s.label} className="bg-muted/50 rounded-lg p-3 text-center">
             <p className={cn("text-xl font-bold", s.color)}>{s.value}</p>
