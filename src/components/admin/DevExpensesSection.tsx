@@ -181,9 +181,15 @@ const DevExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync }) => {
 
       if (editing) {
         const filesToUpload = [receiptFile, receiptNumFile, invoiceNumFile, notesDocFile].filter(Boolean) as File[];
+        let lastUploadedPath = "";
         for (const file of filesToUpload) {
           const path = await uploadReceipt(file, editing.id);
+          lastUploadedPath = path;
           if (file === receiptFile) data.receipt_url = path;
+        }
+        // If files were uploaded but no main receiptFile, still save the path
+        if (lastUploadedPath && !receiptFile) {
+          data.receipt_url = lastUploadedPath;
         }
         await supabase.from("admin_dev_expenses").update(data).eq("id", editing.id);
         // Sync recurring on edit too
@@ -194,11 +200,17 @@ const DevExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync }) => {
         if (error) throw error;
         if (inserted) {
           const filesToUpload = [receiptFile, receiptNumFile, invoiceNumFile, notesDocFile].filter(Boolean) as File[];
+          let lastUploadedPath = "";
           for (const file of filesToUpload) {
             const path = await uploadReceipt(file, inserted.id);
+            lastUploadedPath = path;
             if (file === receiptFile) {
               await supabase.from("admin_dev_expenses").update({ receipt_url: path }).eq("id", inserted.id);
             }
+          }
+          // If files were uploaded but no main receiptFile, still save the path
+          if (lastUploadedPath && !receiptFile) {
+            await supabase.from("admin_dev_expenses").update({ receipt_url: lastUploadedPath }).eq("id", inserted.id);
           }
           // Auto-sync recurring to admin_expenses
           await syncToRecurringPayments({ ...data, expense_date: format(expenseDate, "yyyy-MM-dd") }, inserted.id);

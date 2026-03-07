@@ -59,7 +59,7 @@ const AdminReceiptsSection: React.FC = () => {
         });
       });
 
-      // Dev expenses (receipt_url is a single string)
+      // Dev expenses (receipt_url is a single string — may also have additional files in storage)
       (devRes.data || []).forEach(exp => {
         if (exp.receipt_url) {
           const fileName = exp.receipt_url.split("/").pop() || "Receipt";
@@ -74,6 +74,33 @@ const AdminReceiptsSection: React.FC = () => {
           });
         }
       });
+
+      // Also scan Dev expense storage folders for files not tracked in receipt_url
+      const devExpenseIds = (devRes.data || []).map(e => e.id);
+      for (const expId of devExpenseIds) {
+        const { data: folderFiles } = await supabase.storage
+          .from("admin-receipts")
+          .list(expId, { limit: 50, sortBy: { column: "created_at", order: "desc" } });
+        if (folderFiles) {
+          const devExp = (devRes.data || []).find(e => e.id === expId);
+          const trackedPath = devExp?.receipt_url || "";
+          folderFiles.forEach(f => {
+            if (!f.id) return;
+            const path = `${expId}/${f.name}`;
+            // Skip if already tracked via receipt_url
+            if (path === trackedPath) return;
+            allFiles.push({
+              name: f.name,
+              path,
+              expenseName: devExp?.name || "Dev Expense",
+              expenseId: expId,
+              category: devExp?.category || "Dev",
+              source: "Dev",
+              createdAt: f.created_at || devExp?.created_at || "",
+            });
+          });
+        }
+      }
 
       // Marketing expenses (receipt_url is a single string)
       (mktRes.data || []).forEach(exp => {
