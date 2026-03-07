@@ -130,6 +130,7 @@ const PageManagerSection = () => {
   };
 
   const deletePage = async (page: StaticPage) => {
+    if (page.locked) { toast({ title: "Page is locked", variant: "destructive" }); return; }
     if (["sales", "checkitout"].includes(page.slug)) {
       toast({ title: "Cannot delete", description: "Core pages cannot be deleted.", variant: "destructive" });
       return;
