@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { Search, Upload, FileText, Eye, Trash2, X, Download, Filter } from "lucide-react";
+import { Search, Upload, FileText, Eye, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -10,11 +10,11 @@ import { format } from "date-fns";
 interface ReceiptFile {
   name: string;
   path: string;
-  created_at: string;
-  size: number;
-  expenseName?: string;
-  expenseId?: string;
-  category?: string;
+  expenseName: string;
+  expenseId: string;
+  category: string;
+  source: "Budget" | "Dev" | "Marketing" | "Standalone";
+  createdAt: string;
 }
 
 const AdminReceiptsSection: React.FC = () => {
@@ -23,6 +23,7 @@ const AdminReceiptsSection: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
+  const [filterSource, setFilterSource] = useState("all");
   const [uploading, setUploading] = useState(false);
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -32,48 +33,63 @@ const AdminReceiptsSection: React.FC = () => {
   const fetchFiles = async () => {
     setLoading(true);
     try {
-      // Get all files from admin-receipts bucket
-      const { data: storageFiles, error } = await supabase.storage
-        .from("admin-receipts")
-        .list("budget", { limit: 500, sortBy: { column: "created_at", order: "desc" } });
+      // Fetch all three expense tables in parallel
+      const [expRes, devRes, mktRes] = await Promise.all([
+        supabase.from("admin_expenses").select("id, name, category, document_urls, created_at"),
+        supabase.from("admin_dev_expenses").select("id, name, category, receipt_url, created_at"),
+        supabase.from("admin_marketing_expenses").select("id, name, category, receipt_url, created_at"),
+      ]);
 
-      // Get expense data for mapping
-      const { data: expenses } = await supabase.from("admin_expenses").select("id, name, category, document_urls");
+      const allFiles: ReceiptFile[] = [];
 
-      const expenseMap = new Map<string, { name: string; category: string; id: string }>();
-      (expenses || []).forEach(exp => {
+      // Budget expenses (document_urls is an array)
+      (expRes.data || []).forEach(exp => {
         const urls = Array.isArray(exp.document_urls) ? exp.document_urls : [];
-        (urls as string[]).forEach(url => {
-          expenseMap.set(url, { name: exp.name, category: exp.category, id: exp.id });
+        (urls as string[]).forEach((url, i) => {
+          const fileName = url.split("/").pop() || `Document ${i + 1}`;
+          allFiles.push({
+            name: fileName,
+            path: url,
+            expenseName: exp.name,
+            expenseId: exp.id,
+            category: exp.category,
+            source: "Budget",
+            createdAt: exp.created_at,
+          });
         });
       });
 
-      // List files recursively from sub-folders
-      const allFiles: ReceiptFile[] = [];
-      if (storageFiles) {
-        for (const folder of storageFiles) {
-          if (folder.id) continue; // skip files at root level
-          const { data: subFiles } = await supabase.storage
-            .from("admin-receipts")
-            .list(`budget/${folder.name}`, { limit: 100, sortBy: { column: "created_at", order: "desc" } });
-          if (subFiles) {
-            subFiles.forEach(f => {
-              if (!f.id) return;
-              const fullPath = `budget/${folder.name}/${f.name}`;
-              const mapped = expenseMap.get(fullPath);
-              allFiles.push({
-                name: f.name,
-                path: fullPath,
-                created_at: f.created_at || "",
-                size: (f.metadata as any)?.size || 0,
-                expenseName: mapped?.name,
-                expenseId: mapped?.id,
-                category: mapped?.category,
-              });
-            });
-          }
+      // Dev expenses (receipt_url is a single string)
+      (devRes.data || []).forEach(exp => {
+        if (exp.receipt_url) {
+          const fileName = exp.receipt_url.split("/").pop() || "Receipt";
+          allFiles.push({
+            name: fileName,
+            path: exp.receipt_url,
+            expenseName: exp.name,
+            expenseId: exp.id,
+            category: exp.category,
+            source: "Dev",
+            createdAt: exp.created_at,
+          });
         }
-      }
+      });
+
+      // Marketing expenses (receipt_url is a single string)
+      (mktRes.data || []).forEach(exp => {
+        if (exp.receipt_url) {
+          const fileName = exp.receipt_url.split("/").pop() || "Receipt";
+          allFiles.push({
+            name: fileName,
+            path: exp.receipt_url,
+            expenseName: exp.name,
+            expenseId: exp.id,
+            category: exp.category,
+            source: "Marketing",
+            createdAt: exp.created_at,
+          });
+        }
+      });
 
       // Also list standalone uploads
       const { data: standaloneFiles } = await supabase.storage
@@ -85,13 +101,17 @@ const AdminReceiptsSection: React.FC = () => {
           allFiles.push({
             name: f.name,
             path: `standalone/${f.name}`,
-            created_at: f.created_at || "",
-            size: (f.metadata as any)?.size || 0,
+            expenseName: "Standalone Upload",
+            expenseId: "",
             category: "Standalone",
+            source: "Standalone",
+            createdAt: f.created_at || "",
           });
         });
       }
 
+      // Sort by date descending
+      allFiles.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       setFiles(allFiles);
     } catch (err) {
       console.error("Error fetching receipts:", err);
@@ -130,12 +150,17 @@ const AdminReceiptsSection: React.FC = () => {
     fetchFiles();
   };
 
-  const categories = ["all", ...new Set(files.map(f => f.category || "Uncategorized").filter(Boolean))];
+  const categories = ["all", ...new Set(files.map(f => f.category).filter(Boolean))];
+  const sources = ["all", ...new Set(files.map(f => f.source))];
 
   const filtered = files.filter(f => {
-    const matchesSearch = !search || f.name.toLowerCase().includes(search.toLowerCase()) || f.expenseName?.toLowerCase().includes(search.toLowerCase());
-    const matchesCategory = filterCategory === "all" || (f.category || "Uncategorized") === filterCategory;
-    return matchesSearch && matchesCategory;
+    const matchesSearch = !search ||
+      f.name.toLowerCase().includes(search.toLowerCase()) ||
+      f.expenseName.toLowerCase().includes(search.toLowerCase()) ||
+      f.category.toLowerCase().includes(search.toLowerCase());
+    const matchesCat = filterCategory === "all" || f.category === filterCategory;
+    const matchesSource = filterSource === "all" || f.source === filterSource;
+    return matchesSearch && matchesCat && matchesSource;
   });
 
   if (loading) return <div className="text-center py-8 text-muted-foreground">Loading receipts…</div>;
@@ -172,7 +197,7 @@ const AdminReceiptsSection: React.FC = () => {
         </div>
       </div>
 
-      {/* Search & filter */}
+      {/* Search & filters */}
       <div className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -182,6 +207,10 @@ const AdminReceiptsSection: React.FC = () => {
         <select value={filterCategory} onChange={e => setFilterCategory(e.target.value)}
           className="px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
           {categories.map(c => <option key={c} value={c}>{c === "all" ? "All Categories" : c}</option>)}
+        </select>
+        <select value={filterSource} onChange={e => setFilterSource(e.target.value)}
+          className="px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
+          {sources.map(s => <option key={s} value={s}>{s === "all" ? "All Sources" : s}</option>)}
         </select>
       </div>
 
@@ -195,16 +224,23 @@ const AdminReceiptsSection: React.FC = () => {
         ) : (
           <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
             {filtered.map((f, i) => (
-              <div key={i} className="flex items-center gap-3 p-3 rounded-lg border border-border hover:border-primary/30 transition-colors">
+              <div key={`${f.path}-${i}`} className="flex items-center gap-3 p-3 rounded-lg border border-border hover:border-primary/30 transition-colors">
                 <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                   <FileText className="w-4 h-4 text-primary" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-foreground truncate">{f.name}</p>
                   <p className="text-[11px] text-muted-foreground">
-                    {f.expenseName && <span className="text-primary">{f.expenseName} · </span>}
-                    {f.category || "Uncategorized"}
-                    {f.created_at && <> · {format(new Date(f.created_at), "dd MMM yyyy")}</>}
+                    <span className="text-primary">{f.expenseName}</span>
+                    {" · "}{f.category}
+                    {" · "}<span className={cn(
+                      "px-1.5 py-0.5 rounded-full text-[10px] border",
+                      f.source === "Budget" ? "border-green-500/30 text-green-400" :
+                      f.source === "Dev" ? "border-blue-500/30 text-blue-400" :
+                      f.source === "Marketing" ? "border-purple-500/30 text-purple-400" :
+                      "border-border text-muted-foreground"
+                    )}>{f.source}</span>
+                    {f.createdAt && <> · {format(new Date(f.createdAt), "dd MMM yyyy")}</>}
                   </p>
                 </div>
                 <div className="flex items-center gap-1">
@@ -212,10 +248,12 @@ const AdminReceiptsSection: React.FC = () => {
                     className="p-1.5 rounded-lg hover:bg-primary/20 text-primary transition-colors">
                     <Eye className="w-3.5 h-3.5" />
                   </button>
-                  <button onClick={() => deleteFile(f.path)} title="Delete"
-                    className="p-1.5 rounded-lg hover:bg-destructive/20 text-muted-foreground hover:text-destructive transition-colors">
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  {f.source === "Standalone" && (
+                    <button onClick={() => deleteFile(f.path)} title="Delete"
+                      className="p-1.5 rounded-lg hover:bg-destructive/20 text-muted-foreground hover:text-destructive transition-colors">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
