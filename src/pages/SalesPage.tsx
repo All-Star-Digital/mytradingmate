@@ -382,21 +382,23 @@ const SalesPage = () => {
         <div className="absolute top-20 left-10 w-72 h-72 bg-primary/20 rounded-full blur-[100px] animate-pulse" />
         <div className="absolute bottom-20 right-10 w-72 h-72 bg-accent/20 rounded-full blur-[100px] animate-pulse" style={{ animationDelay: "1s" }} />
         <div className="max-w-5xl mx-auto text-center relative z-10">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-6 animate-fade-in">
-            <Rocket className="w-4 h-4" /> 7-Day Free Trial — No Credit Card Required
-          </div>
+          {pc.hero_badge && (
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-6 animate-fade-in">
+              <Rocket className="w-4 h-4" /> {pc.hero_badge}
+            </div>
+          )}
           <h1 className="text-4xl sm:text-6xl font-extrabold text-foreground mb-6 animate-fade-in leading-tight">
-            Your Complete <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Trading Toolkit</span>
+            {pc.hero_headline?.replace(pc.hero_headline_highlight || '', '')}<span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">{pc.hero_headline_highlight}</span>
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-10 animate-fade-in" style={{ animationDelay: "0.1s" }}>
-            Track trades, manage risk, plan goals, and grow your portfolio — all in one powerful, beautifully designed app.
+            {pc.hero_subtitle}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in" style={{ animationDelay: "0.2s" }}>
-            <a href="#trial-signup" onClick={() => trackFunnelEvent("hero_cta_click")} className="px-8 py-3.5 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-xl text-lg font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2">
-              Start Free Trial <ArrowRight className="w-5 h-5" />
+            <a href={pc.primary_cta_link} onClick={() => trackFunnelEvent("hero_cta_click")} className="px-8 py-3.5 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-xl text-lg font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2">
+              {pc.primary_cta_text} <ArrowRight className="w-5 h-5" />
             </a>
-            <a href="#pricing" className="px-8 py-3.5 border border-border bg-card text-foreground rounded-xl text-lg font-medium hover:bg-muted transition-colors flex items-center gap-2">
-              View Pricing <ChevronDown className="w-5 h-5" />
+            <a href={pc.secondary_cta_link} className="px-8 py-3.5 border border-border bg-card text-foreground rounded-xl text-lg font-medium hover:bg-muted transition-colors flex items-center gap-2">
+              {pc.secondary_cta_text} <ChevronDown className="w-5 h-5" />
             </a>
           </div>
         </div>
