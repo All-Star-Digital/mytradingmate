@@ -197,11 +197,16 @@ const MarketingExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync })
         if (error) throw error;
         if (inserted) {
           const filesToUpload = [receiptFile, receiptNumFile, invoiceNumFile, notesDocFile].filter(Boolean) as File[];
+          let lastUploadedPath = "";
           for (const file of filesToUpload) {
             const path = await uploadFile(file, (inserted as any).id);
+            lastUploadedPath = path;
             if (file === receiptFile) {
               await supabase.from("admin_marketing_expenses" as any).update({ receipt_url: path }).eq("id", (inserted as any).id);
             }
+          }
+          if (lastUploadedPath && !receiptFile) {
+            await supabase.from("admin_marketing_expenses" as any).update({ receipt_url: lastUploadedPath }).eq("id", (inserted as any).id);
           }
           // Auto-sync recurring to admin_expenses
           await syncToRecurringPayments({ ...data, expense_date: format(expenseDate, "yyyy-MM-dd") }, (inserted as any).id);
