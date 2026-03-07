@@ -141,8 +141,9 @@ const FunnelAnalytics = () => {
 
   // Top-level stats
   const totalVisitors = new Set(filtered.map(e => e.visitor_id)).size;
-  const totalSignups = countByType("trial_signup_complete");
-  const totalSubs = countByType("subscription_started");
+  const totalSignups = totalByType("trial_signup_complete");
+  const totalSubs = totalByType("subscription_started");
+  const uniqueSignupVisitors = countByType("trial_signup_complete");
   const overallConversion = totalVisitors > 0 ? ((totalSignups / totalVisitors) * 100).toFixed(1) : "0";
 
   if (loading) {
