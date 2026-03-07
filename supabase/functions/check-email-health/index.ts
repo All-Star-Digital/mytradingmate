@@ -110,7 +110,7 @@ Deno.serve(async (req) => {
 
     // 2. Send email alert to admin
     if ((hasIssues || noEmailsSent) && resendApiKey) {
-      const adminEmail = "nikkiip@protonmail.com";
+      const adminEmail = Deno.env.get("ADMIN_ALERT_EMAIL") || "";
       const htmlSummary = summary
         .replace(/\n/g, "<br/>")
         .replace(/•/g, "&#8226;");
