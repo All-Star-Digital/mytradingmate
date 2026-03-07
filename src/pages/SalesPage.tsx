@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { initFunnelTracking, trackFunnelEvent } from "@/lib/funnelTracking";
+import { usePageContent } from "@/hooks/usePageContent";
 import {
   TrendingUp, CheckCircle, Star, Zap, Shield, Clock, ArrowRight,
   Rocket, BarChart3, Calculator, Target, Wallet, Crown, ChevronDown,
@@ -249,6 +250,28 @@ const FEATURE_SHOWCASES = [
 const SalesPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const pc = usePageContent("sales", {
+    hero_badge: "7-Day Free Trial — No Credit Card Required",
+    hero_headline: "Your Complete ",
+    hero_headline_highlight: "Trading Toolkit",
+    hero_subtitle: "Track trades, manage risk, plan goals, and grow your portfolio — all in one powerful, beautifully designed app.",
+    primary_cta_text: "Start Free Trial",
+    primary_cta_link: "#trial-signup",
+    secondary_cta_text: "View Pricing",
+    secondary_cta_link: "#pricing",
+    features_title: "Everything You Need to ",
+    features_title_highlight: "Trade Smarter",
+    features_subtitle: "Click any feature to see a preview 👇",
+    show_trial_form: true,
+    show_trial_banner: true,
+    show_pricing: true,
+    bottom_cta_title: "Start Your Trading Journey Today",
+    bottom_cta_subtitle: "Join traders who are already using My Trading Mate to track, plan, and grow.",
+    bottom_cta_button: "Start Your Free Trial",
+    bottom_cta_link: "#trial-signup",
+    social_proof_text: "\"The most comprehensive trading tool I have ever used. No more spreadsheets for me. The trade journal and the risk calculators are worth the price alone.\"",
+    social_proof_author: "— Active Trader",
+  });
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -335,7 +358,7 @@ const SalesPage = () => {
   return (
     <div className="min-h-screen bg-background overflow-x-hidden">
       {/* Trial Countdown Banner */}
-      {user && trialEnd && (
+      {pc.show_trial_banner !== false && user && trialEnd && (
         <div className="bg-gradient-to-r from-primary to-accent text-primary-foreground py-3 px-4 text-center">
           <div className="flex items-center justify-center gap-4 flex-wrap">
             <Clock className="w-5 h-5" />
@@ -359,21 +382,23 @@ const SalesPage = () => {
         <div className="absolute top-20 left-10 w-72 h-72 bg-primary/20 rounded-full blur-[100px] animate-pulse" />
         <div className="absolute bottom-20 right-10 w-72 h-72 bg-accent/20 rounded-full blur-[100px] animate-pulse" style={{ animationDelay: "1s" }} />
         <div className="max-w-5xl mx-auto text-center relative z-10">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-6 animate-fade-in">
-            <Rocket className="w-4 h-4" /> 7-Day Free Trial — No Credit Card Required
-          </div>
+          {pc.hero_badge && (
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-6 animate-fade-in">
+              <Rocket className="w-4 h-4" /> {pc.hero_badge}
+            </div>
+          )}
           <h1 className="text-4xl sm:text-6xl font-extrabold text-foreground mb-6 animate-fade-in leading-tight">
-            Your Complete <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Trading Toolkit</span>
+            {pc.hero_headline?.replace(pc.hero_headline_highlight || '', '')}<span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">{pc.hero_headline_highlight}</span>
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-10 animate-fade-in" style={{ animationDelay: "0.1s" }}>
-            Track trades, manage risk, plan goals, and grow your portfolio — all in one powerful, beautifully designed app.
+            {pc.hero_subtitle}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in" style={{ animationDelay: "0.2s" }}>
-            <a href="#trial-signup" onClick={() => trackFunnelEvent("hero_cta_click")} className="px-8 py-3.5 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-xl text-lg font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2">
-              Start Free Trial <ArrowRight className="w-5 h-5" />
+            <a href={pc.primary_cta_link} onClick={() => trackFunnelEvent("hero_cta_click")} className="px-8 py-3.5 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-xl text-lg font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2">
+              {pc.primary_cta_text} <ArrowRight className="w-5 h-5" />
             </a>
-            <a href="#pricing" className="px-8 py-3.5 border border-border bg-card text-foreground rounded-xl text-lg font-medium hover:bg-muted transition-colors flex items-center gap-2">
-              View Pricing <ChevronDown className="w-5 h-5" />
+            <a href={pc.secondary_cta_link} className="px-8 py-3.5 border border-border bg-card text-foreground rounded-xl text-lg font-medium hover:bg-muted transition-colors flex items-center gap-2">
+              {pc.secondary_cta_text} <ChevronDown className="w-5 h-5" />
             </a>
           </div>
         </div>
@@ -383,9 +408,9 @@ const SalesPage = () => {
       <section className="py-16 px-4 bg-card/50">
         <div className="max-w-6xl mx-auto">
           <h2 className="text-3xl font-bold text-foreground text-center mb-4">
-            Everything You Need to <span className="text-primary">Trade Smarter</span>
+            {pc.features_title?.replace(pc.features_title_highlight || '', '')} <span className="text-primary">{pc.features_title_highlight}</span>
           </h2>
-          <p className="text-center text-lg sm:text-xl font-semibold text-primary mb-12 animate-pulse">Click any feature to see a preview 👇</p>
+          <p className="text-center text-lg sm:text-xl font-semibold text-primary mb-12 animate-pulse">{pc.features_subtitle}</p>
 
           <div className="space-y-4">
             {FEATURE_SHOWCASES.map((f, i) => {
@@ -491,12 +516,13 @@ const SalesPage = () => {
           <div className="flex items-center justify-center gap-1 mb-4">
             {[...Array(5)].map((_, i) => <Star key={i} className="w-6 h-6 text-yellow-500 fill-yellow-500" />)}
           </div>
-          <p className="text-lg text-foreground font-medium italic">"The most comprehensive trading tool I have ever used. No more spreadsheets for me. The trade journal and the risk calculators are worth the price alone."</p>
-          <p className="text-sm text-muted-foreground mt-2">— Active Trader</p>
+          <p className="text-lg text-foreground font-medium italic">{pc.social_proof_text || "\"The most comprehensive trading tool I have ever used. No more spreadsheets for me. The trade journal and the risk calculators are worth the price alone.\""}</p>
+          <p className="text-sm text-muted-foreground mt-2">{pc.social_proof_author || "— Active Trader"}</p>
         </div>
       </section>
 
       {/* Trial Signup Form */}
+      {pc.show_trial_form !== false && (
       <section id="trial-signup" className="py-20 px-4 relative">
         <div className="absolute inset-0 bg-gradient-to-t from-primary/5 via-transparent to-transparent" />
         <div className="max-w-lg mx-auto relative z-10">
@@ -574,6 +600,7 @@ const SalesPage = () => {
           )}
         </div>
       </section>
+      )}
 
 
       {/* Footer */}
