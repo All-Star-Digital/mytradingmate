@@ -106,6 +106,26 @@ ${currentMessage || "(none)"}
 Instruction from admin: ${instruction || "Improve this email"}
 
 Rewrite the email following the instruction. Return a new subject line and body.`;
+    } else if (action === "generate_process") {
+      const { instruction, currentTitle, currentContent } = context || {};
+      systemPrompt = `You are a technical writer for a SaaS trading app admin team. You create clear, detailed step-by-step process documents (SOPs) with numbered steps, sub-steps, and markdown formatting (## headings, **bold**, numbered lists). Be thorough and practical. Include tips and common pitfalls where relevant.`;
+      if (currentContent) {
+        userPrompt = `Here is an existing process document:
+
+Title: ${currentTitle || "(none)"}
+Content:
+${currentContent || "(none)"}
+
+Instruction from admin: ${instruction || "Improve this process"}
+
+Rewrite/enhance the process following the instruction. Return a new title and full content.`;
+      } else {
+        userPrompt = `Create a detailed step-by-step process document for the following topic:
+
+${instruction || "General admin workflow"}
+
+Return a clear title and comprehensive content with numbered steps, sub-steps, and markdown formatting.`;
+      }
     } else {
       return new Response(JSON.stringify({ error: "Invalid action" }), {
         status: 400,
