@@ -3071,6 +3071,39 @@ export type Database = {
         }
         Relationships: []
       }
+      static_pages: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          is_active: boolean
+          page_content: Json
+          slug: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          is_active?: boolean
+          page_content?: Json
+          slug: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          is_active?: boolean
+          page_content?: Json
+          slug?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       strategies: {
         Row: {
           account_id: string | null
