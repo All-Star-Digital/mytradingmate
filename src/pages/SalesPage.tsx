@@ -522,6 +522,7 @@ const SalesPage = () => {
       </section>
 
       {/* Trial Signup Form */}
+      {pc.show_trial_form !== false && (
       <section id="trial-signup" className="py-20 px-4 relative">
         <div className="absolute inset-0 bg-gradient-to-t from-primary/5 via-transparent to-transparent" />
         <div className="max-w-lg mx-auto relative z-10">
