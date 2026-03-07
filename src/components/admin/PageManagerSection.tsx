@@ -13,6 +13,7 @@ interface StaticPage {
   title: string;
   description: string;
   is_active: boolean;
+  locked: boolean;
   page_content: Record<string, any>;
   created_at: string;
   updated_at: string;
