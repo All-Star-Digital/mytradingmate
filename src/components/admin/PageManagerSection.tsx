@@ -66,6 +66,7 @@ const PageManagerSection = () => {
   };
 
   const startEditing = (page: StaticPage) => {
+    if (page.locked) { toast({ title: "Page is locked", variant: "destructive" }); return; }
     setEditingPage(page);
     setEditContent(page.page_content || {});
     setEditTitle(page.title);
