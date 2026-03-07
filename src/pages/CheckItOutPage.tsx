@@ -274,7 +274,7 @@ const CheckItOutPage = () => {
       // Send email via edge function
       await supabase.functions.invoke("send-resend-email", {
         body: {
-          to: "nikkii@mytradingmate.app",
+          to: pc.contact_email || "nikkii@mytradingmate.app",
           subject: `Check It Out Enquiry from ${formName.trim()}`,
           html: `
             <h2>New Enquiry from Check It Out Page</h2>
