@@ -2316,6 +2316,93 @@ export type Database = {
         }
         Relationships: []
       }
+      health_medications: {
+        Row: {
+          alarm_days: Json
+          alarm_enabled: boolean
+          alarm_time: string
+          brand: string
+          cost: number
+          cost_currency: string
+          created_at: string
+          dose: string
+          dose_tracking_enabled: boolean
+          dose_unit: string
+          frequency: string
+          id: string
+          in_stock: number
+          is_active: boolean
+          locked: boolean
+          name: string
+          notes: string
+          product_size: string
+          quantity: string
+          serves_per_day: number | null
+          serves_per_product: number | null
+          started_date: string | null
+          time_of_day: string
+          updated_at: string
+          user_id: string
+          website: string
+        }
+        Insert: {
+          alarm_days?: Json
+          alarm_enabled?: boolean
+          alarm_time?: string
+          brand?: string
+          cost?: number
+          cost_currency?: string
+          created_at?: string
+          dose?: string
+          dose_tracking_enabled?: boolean
+          dose_unit?: string
+          frequency?: string
+          id?: string
+          in_stock?: number
+          is_active?: boolean
+          locked?: boolean
+          name?: string
+          notes?: string
+          product_size?: string
+          quantity?: string
+          serves_per_day?: number | null
+          serves_per_product?: number | null
+          started_date?: string | null
+          time_of_day?: string
+          updated_at?: string
+          user_id: string
+          website?: string
+        }
+        Update: {
+          alarm_days?: Json
+          alarm_enabled?: boolean
+          alarm_time?: string
+          brand?: string
+          cost?: number
+          cost_currency?: string
+          created_at?: string
+          dose?: string
+          dose_tracking_enabled?: boolean
+          dose_unit?: string
+          frequency?: string
+          id?: string
+          in_stock?: number
+          is_active?: boolean
+          locked?: boolean
+          name?: string
+          notes?: string
+          product_size?: string
+          quantity?: string
+          serves_per_day?: number | null
+          serves_per_product?: number | null
+          started_date?: string | null
+          time_of_day?: string
+          updated_at?: string
+          user_id?: string
+          website?: string
+        }
+        Relationships: []
+      }
       health_supplements: {
         Row: {
           alarm_days: Json
@@ -2592,6 +2679,41 @@ export type Database = {
           website?: string
         }
         Relationships: []
+      }
+      medication_dose_logs: {
+        Row: {
+          created_at: string
+          date: string
+          dose_number: number
+          id: string
+          medication_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          date?: string
+          dose_number?: number
+          id?: string
+          medication_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          dose_number?: number
+          id?: string
+          medication_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "medication_dose_logs_medication_id_fkey"
+            columns: ["medication_id"]
+            isOneToOne: false
+            referencedRelation: "health_medications"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       newsletter_rate_limits: {
         Row: {
