@@ -477,6 +477,35 @@ const CampaignsRetentionSection = () => {
               )}
             </div>
 
+            {/* Dropped Leads Card */}
+            <div
+              className={cn(
+                "rounded-xl border border-border bg-card cursor-pointer transition-all hover:border-primary/30 hover:shadow-md",
+                openCampaignId === "__dropped_leads__" && "col-span-full ring-2 ring-primary/30"
+              )}
+            >
+              <div
+                className="p-4 flex items-center justify-between gap-3"
+                onClick={() => setOpenCampaignId(openCampaignId === "__dropped_leads__" ? null : "__dropped_leads__")}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-destructive/10 text-lg shrink-0">
+                    <UserX className="w-5 h-5 text-destructive" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-foreground">Dropped Leads</p>
+                    <p className="text-[10px] text-muted-foreground">Emails captured but never signed up for trial</p>
+                  </div>
+                </div>
+                <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform shrink-0", openCampaignId === "__dropped_leads__" && "rotate-180")} />
+              </div>
+              {openCampaignId === "__dropped_leads__" && (
+                <div className="border-t border-border animate-fade-in">
+                  <DroppedLeadsSection />
+                </div>
+              )}
+            </div>
+
             {/* Campaign Cards */}
             {filteredCampaigns.map(camp => (
               <div
