@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { Copy, Edit2, Eye, EyeOff, ExternalLink, Loader2, Plus, Save, Trash2, ArrowLeft, X } from "lucide-react";
+import { Copy, Edit2, Eye, EyeOff, ExternalLink, Loader2, Lock, Plus, Save, Trash2, ArrowLeft, Unlock, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,7 @@ interface StaticPage {
   title: string;
   description: string;
   is_active: boolean;
+  locked: boolean;
   page_content: Record<string, any>;
   created_at: string;
   updated_at: string;
@@ -65,6 +66,7 @@ const PageManagerSection = () => {
   };
 
   const startEditing = (page: StaticPage) => {
+    if (page.locked) { toast({ title: "Page is locked", variant: "destructive" }); return; }
     setEditingPage(page);
     setEditContent(page.page_content || {});
     setEditTitle(page.title);
@@ -94,8 +96,15 @@ const PageManagerSection = () => {
   };
 
   const toggleActive = async (page: StaticPage) => {
+    if (page.locked) { toast({ title: "Page is locked", variant: "destructive" }); return; }
     await supabase.from("static_pages").update({ is_active: !page.is_active } as any).eq("id", page.id);
     toast({ title: page.is_active ? "Page deactivated" : "Page activated" });
+    fetchPages();
+  };
+
+  const toggleLock = async (page: StaticPage) => {
+    await supabase.from("static_pages").update({ locked: !page.locked } as any).eq("id", page.id);
+    toast({ title: page.locked ? "Page unlocked" : "Page locked" });
     fetchPages();
   };
 
@@ -122,6 +131,7 @@ const PageManagerSection = () => {
   };
 
   const deletePage = async (page: StaticPage) => {
+    if (page.locked) { toast({ title: "Page is locked", variant: "destructive" }); return; }
     if (["sales", "checkitout"].includes(page.slug)) {
       toast({ title: "Cannot delete", description: "Core pages cannot be deleted.", variant: "destructive" });
       return;
@@ -143,7 +153,7 @@ const PageManagerSection = () => {
           <button onClick={() => setEditingPage(null)} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
             <ArrowLeft className="w-4 h-4" /> Back to Pages
           </button>
-          <button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
+          <button onClick={handleSave} disabled={saving || editingPage.locked} className="flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
             <Save className="w-4 h-4" /> {saving ? "Saving..." : "Save Changes"}
           </button>
         </div>
@@ -225,20 +235,23 @@ const PageManagerSection = () => {
               </div>
             </div>
             <div className="flex items-center gap-1.5">
+              <button onClick={() => toggleLock(page)} title={page.locked ? "Unlock" : "Lock"} className={cn("p-1.5 transition-colors", page.locked ? "text-amber-400 hover:text-amber-300" : "text-muted-foreground hover:text-foreground")}>
+                {page.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+              </button>
               <a href={`/${page.slug}`} target="_blank" rel="noopener noreferrer" title="Preview" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
-              <button onClick={() => toggleActive(page)} title={page.is_active ? "Deactivate" : "Activate"} className={cn("p-1.5 transition-colors", page.is_active ? "text-emerald-400 hover:text-emerald-300" : "text-muted-foreground hover:text-foreground")}>
+              <button onClick={() => toggleActive(page)} title={page.is_active ? "Deactivate" : "Activate"} className={cn("p-1.5 transition-colors", page.locked ? "opacity-40 cursor-not-allowed" : "", page.is_active ? "text-emerald-400 hover:text-emerald-300" : "text-muted-foreground hover:text-foreground")}>
                 {page.is_active ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
               </button>
               <button onClick={() => { setShowCopyDialog(page.id); setCopyTitle(`${page.title} (Copy)`); setCopySlug(""); }} title="Duplicate page" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
                 <Copy className="w-3.5 h-3.5" />
               </button>
-              <button onClick={() => startEditing(page)} title="Edit page" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+              <button onClick={() => startEditing(page)} title="Edit page" className={cn("p-1.5 text-muted-foreground hover:text-primary transition-colors", page.locked && "opacity-40 cursor-not-allowed")}>
                 <Edit2 className="w-3.5 h-3.5" />
               </button>
               {!["sales", "checkitout"].includes(page.slug) && (
-                <button onClick={() => deletePage(page)} title="Delete page" className="p-1.5 text-muted-foreground hover:text-destructive transition-colors">
+                <button onClick={() => deletePage(page)} title="Delete page" className={cn("p-1.5 text-muted-foreground hover:text-destructive transition-colors", page.locked && "opacity-40 cursor-not-allowed")}>
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               )}
