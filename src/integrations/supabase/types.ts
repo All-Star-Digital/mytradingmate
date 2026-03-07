@@ -1033,6 +1033,45 @@ export type Database = {
           },
         ]
       }
+      admin_written_processes: {
+        Row: {
+          category: string
+          content: string
+          created_at: string
+          created_by: string
+          icon: string
+          id: string
+          locked: boolean
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          content?: string
+          created_at?: string
+          created_by: string
+          icon?: string
+          id?: string
+          locked?: boolean
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          content?: string
+          created_at?: string
+          created_by?: string
+          icon?: string
+          id?: string
+          locked?: boolean
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       app_settings: {
         Row: {
           created_at: string
