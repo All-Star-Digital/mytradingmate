@@ -358,7 +358,7 @@ const SalesPage = () => {
   return (
     <div className="min-h-screen bg-background overflow-x-hidden">
       {/* Trial Countdown Banner */}
-      {user && trialEnd && (
+      {pc.show_trial_banner !== false && user && trialEnd && (
         <div className="bg-gradient-to-r from-primary to-accent text-primary-foreground py-3 px-4 text-center">
           <div className="flex items-center justify-center gap-4 flex-wrap">
             <Clock className="w-5 h-5" />
