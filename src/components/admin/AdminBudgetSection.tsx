@@ -789,11 +789,17 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                   </button>
                 ))}
               </div>
-              {expenses.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-8">No expenses added</p>
-              ) : (
+              {(() => {
+                const filteredExpenses = expenses.filter(e => {
+                  const matchesSearch = !expenseSearch || e.name.toLowerCase().includes(expenseSearch.toLowerCase()) || e.category.toLowerCase().includes(expenseSearch.toLowerCase()) || e.notes?.toLowerCase().includes(expenseSearch.toLowerCase());
+                  const matchesCat = expenseCategoryFilter === "all" || e.category === expenseCategoryFilter;
+                  return matchesSearch && matchesCat;
+                });
+                return filteredExpenses.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-8">{expenses.length === 0 ? "No expenses added" : "No matching expenses"}</p>
+                ) : (
                 <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
-                  {expenses.map(e => {
+                  {filteredExpenses.map(e => {
                     const daysUntil = differenceInDays(new Date(e.next_payment_date), new Date());
                     const overdue = daysUntil < 0;
                     return (
