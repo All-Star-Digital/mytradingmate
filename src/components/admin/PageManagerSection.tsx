@@ -95,8 +95,15 @@ const PageManagerSection = () => {
   };
 
   const toggleActive = async (page: StaticPage) => {
+    if (page.locked) { toast({ title: "Page is locked", variant: "destructive" }); return; }
     await supabase.from("static_pages").update({ is_active: !page.is_active } as any).eq("id", page.id);
     toast({ title: page.is_active ? "Page deactivated" : "Page activated" });
+    fetchPages();
+  };
+
+  const toggleLock = async (page: StaticPage) => {
+    await supabase.from("static_pages").update({ locked: !page.locked } as any).eq("id", page.id);
+    toast({ title: page.locked ? "Page unlocked" : "Page locked" });
     fetchPages();
   };
 
