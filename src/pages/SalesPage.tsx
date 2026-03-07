@@ -250,6 +250,28 @@ const FEATURE_SHOWCASES = [
 const SalesPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const pc = usePageContent("sales", {
+    hero_badge: "7-Day Free Trial — No Credit Card Required",
+    hero_headline: "Your Complete ",
+    hero_headline_highlight: "Trading Toolkit",
+    hero_subtitle: "Track trades, manage risk, plan goals, and grow your portfolio — all in one powerful, beautifully designed app.",
+    primary_cta_text: "Start Free Trial",
+    primary_cta_link: "#trial-signup",
+    secondary_cta_text: "View Pricing",
+    secondary_cta_link: "#pricing",
+    features_title: "Everything You Need to ",
+    features_title_highlight: "Trade Smarter",
+    features_subtitle: "Click any feature to see a preview 👇",
+    show_trial_form: true,
+    show_trial_banner: true,
+    show_pricing: true,
+    bottom_cta_title: "Start Your Trading Journey Today",
+    bottom_cta_subtitle: "Join traders who are already using My Trading Mate to track, plan, and grow.",
+    bottom_cta_button: "Start Your Free Trial",
+    bottom_cta_link: "#trial-signup",
+    social_proof_text: "\"The most comprehensive trading tool I have ever used. No more spreadsheets for me. The trade journal and the risk calculators are worth the price alone.\"",
+    social_proof_author: "— Active Trader",
+  });
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
