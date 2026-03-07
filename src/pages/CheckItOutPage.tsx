@@ -223,6 +223,27 @@ const FEATURE_SHOWCASES = [
 ];
 
 const CheckItOutPage = () => {
+  const pc = usePageContent("checkitout", {
+    hero_headline: "Your Complete ",
+    hero_headline_highlight: "Trading Toolkit",
+    hero_subtitle: "Track trades, manage risk, plan goals, and grow your portfolio — all in one powerful, beautifully designed app.",
+    primary_cta_text: "Want To Know More",
+    primary_cta_link: "#contact",
+    secondary_cta_text: "View Pricing",
+    secondary_cta_link: "#pricing",
+    features_title: "Everything You Need to ",
+    features_title_highlight: "Trade Smarter",
+    features_subtitle: "Click any feature to see a preview 👇",
+    show_pricing: true,
+    show_contact_form: true,
+    bottom_cta_title: "Ready to Take Your Trading to the Next Level?",
+    bottom_cta_subtitle: "Get in touch and discover how My Trading Mate can transform your trading workflow.",
+    bottom_cta_button: "Want To Know More",
+    bottom_cta_link: "#contact",
+    contact_email: "nikkii@mytradingmate.app",
+    social_proof_text: "\"The most comprehensive trading tool I have ever used. No more spreadsheets for me. The trade journal and the risk calculators are worth the price alone.\"",
+    social_proof_author: "— Active Trader",
+  });
   const [expandedFeature, setExpandedFeature] = useState<string | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
   const [formName, setFormName] = useState("");
