@@ -408,9 +408,9 @@ const SalesPage = () => {
       <section className="py-16 px-4 bg-card/50">
         <div className="max-w-6xl mx-auto">
           <h2 className="text-3xl font-bold text-foreground text-center mb-4">
-            Everything You Need to <span className="text-primary">Trade Smarter</span>
+            {pc.features_title?.replace(pc.features_title_highlight || '', '')} <span className="text-primary">{pc.features_title_highlight}</span>
           </h2>
-          <p className="text-center text-lg sm:text-xl font-semibold text-primary mb-12 animate-pulse">Click any feature to see a preview 👇</p>
+          <p className="text-center text-lg sm:text-xl font-semibold text-primary mb-12 animate-pulse">{pc.features_subtitle}</p>
 
           <div className="space-y-4">
             {FEATURE_SHOWCASES.map((f, i) => {
