@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { Copy, Edit2, Eye, EyeOff, ExternalLink, Loader2, Plus, Save, Trash2, ArrowLeft, X } from "lucide-react";
+import { Copy, Edit2, Eye, EyeOff, ExternalLink, Loader2, Lock, Plus, Save, Trash2, ArrowLeft, Unlock, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
