@@ -275,6 +275,17 @@ Return a clear title and comprehensive content with numbered steps, sub-steps, a
       });
     }
 
+    if (isProcessAction) {
+      let process = { title: "", content: "", category: "General", icon: "📋" };
+      if (toolCall?.function?.arguments) {
+        try { process = { ...process, ...JSON.parse(toolCall.function.arguments) }; } catch { console.error("Failed to parse AI process response"); }
+      }
+      return new Response(JSON.stringify({ process }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     let items: any[] = [];
     if (toolCall?.function?.arguments) {
       try {
