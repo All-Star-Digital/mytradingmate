@@ -854,7 +854,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     );
                   })}
                 </div>
-              )}
+                );
+              })()}
             </div>
           </div>
         );
