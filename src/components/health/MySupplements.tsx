@@ -412,9 +412,14 @@ const MySupplements = () => {
                 <label className="text-sm font-medium text-foreground mb-1.5 block">💊 Supplement Name *</label>
                 <Input placeholder="e.g. Vitamin D3" value={name} onChange={e => setName(e.target.value)} className="bg-muted border-border" />
               </div>
-              <div>
+              <div className="relative">
                 <label className="text-sm font-medium text-foreground mb-1.5 block">🏷️ Brand</label>
-                <Input placeholder="e.g. Nature Made" value={brand} onChange={e => setBrand(e.target.value)} className="bg-muted border-border" />
+                <Input placeholder="e.g. Nature Made" value={brand} onChange={e => setBrand(e.target.value)} className="bg-muted border-border" list="brand-suggestions" autoComplete="off" />
+                <datalist id="brand-suggestions">
+                  {[...new Set(supplements.map(s => s.brand).filter(Boolean))].map(b => (
+                    <option key={b} value={b} />
+                  ))}
+                </datalist>
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -533,7 +538,10 @@ const MySupplements = () => {
               </div>
               <div>
                 <label className="text-sm font-medium text-foreground mb-1.5 block">💰 Cost</label>
-                <Input type="number" step="0.01" placeholder="e.g. 29.99" value={cost} onChange={e => setCost(e.target.value)} className="bg-muted border-border" />
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none">{currencySymbol(costCurrency)}</span>
+                  <Input type="number" step="0.01" placeholder="e.g. 29.99" value={cost} onChange={e => setCost(e.target.value)} className="bg-muted border-border pl-7" />
+                </div>
               </div>
               <div>
                 <label className="text-sm font-medium text-foreground mb-1.5 block">📊 Serves Per Day</label>
@@ -549,7 +557,12 @@ const MySupplements = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium text-foreground mb-1.5 block">🌐 Website</label>
-                <Input placeholder="e.g. https://example.com/product" value={website} onChange={e => setWebsite(e.target.value)} className="bg-muted border-border" />
+                <Input placeholder="e.g. https://example.com/product" value={website} onChange={e => setWebsite(e.target.value)} className="bg-muted border-border" list="website-suggestions" autoComplete="off" />
+                <datalist id="website-suggestions">
+                  {[...new Set(supplements.map(s => s.website).filter(Boolean))].map(w => (
+                    <option key={w} value={w} />
+                  ))}
+                </datalist>
               </div>
               <div>
                 <label className="text-sm font-medium text-foreground mb-1.5 block">📦 In Stock (How Many)</label>
