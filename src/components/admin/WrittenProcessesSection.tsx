@@ -133,7 +133,7 @@ const WrittenProcessesSection: React.FC = () => {
 
   const resetForm = () => {
     setTitle(""); setContent(""); setCategory("General"); setIcon("📋");
-    setEditingProcess(null); setShowForm(false);
+    setEditingProcess(null); setShowForm(false); setAiPrompt("");
   };
 
   const handleSave = async () => {
