@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
   Plus, Trash2, Edit2, X, ChevronDown, ChevronRight,
-  Lock, Unlock, Save, FileText, Search
+  Lock, Unlock, Save, FileText, Search, Sparkles, Loader2, Wand2
 } from "lucide-react";
 
 interface Process {
