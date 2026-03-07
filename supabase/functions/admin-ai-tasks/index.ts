@@ -135,6 +135,7 @@ Return a clear title and comprehensive content with numbered steps, sub-steps, a
 
     // Build tools and tool_choice based on action
     const isEmailAction = action === "customize_email";
+    const isProcessAction = action === "generate_process";
     const tools = isEmailAction ? [
       {
         type: "function",
