@@ -765,7 +765,28 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
 
             {/* Expenses List */}
             <div className="bg-card border border-border rounded-xl p-4 space-y-2">
-              <h3 className="text-sm font-bold text-foreground mb-3">All Expenses</h3>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-bold text-foreground">All Expenses</h3>
+              </div>
+              <div className="relative mb-2">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <input value={expenseSearch} onChange={e => setExpenseSearch(e.target.value)} placeholder="Search expenses…"
+                  className="w-full pl-9 pr-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground placeholder:text-muted-foreground" />
+              </div>
+              <div className="flex flex-wrap gap-1 mb-2">
+                <button onClick={() => setExpenseCategoryFilter("all")}
+                  className={cn("px-2 py-1 rounded-full text-[11px] border transition-colors",
+                    expenseCategoryFilter === "all" ? "border-primary bg-primary/10 text-primary" : "border-border bg-muted text-muted-foreground hover:text-foreground")}>
+                  All
+                </button>
+                {CATEGORIES.map(c => (
+                  <button key={c} onClick={() => setExpenseCategoryFilter(c)}
+                    className={cn("px-2 py-1 rounded-full text-[11px] border transition-colors",
+                      expenseCategoryFilter === c ? "border-primary bg-primary/10 text-primary" : "border-border bg-muted text-muted-foreground hover:text-foreground")}>
+                    {c}
+                  </button>
+                ))}
+              </div>
               {expenses.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-8">No expenses added</p>
               ) : (
