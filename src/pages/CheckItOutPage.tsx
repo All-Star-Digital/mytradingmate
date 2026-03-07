@@ -472,9 +472,9 @@ const CheckItOutPage = () => {
             <MessageSquare className="w-4 h-4" /> We'd Love To Hear From You
           </div>
           <h2 className="text-3xl font-bold text-foreground mb-2">
-            Want To <span className="text-primary">Know More?</span>
+            {pc.bottom_cta_title}
           </h2>
-          <p className="text-muted-foreground mb-8">Get in touch and we'll answer all your questions.</p>
+          <p className="text-muted-foreground mb-8">{pc.bottom_cta_subtitle}</p>
           <button
             onClick={() => setContactOpen(true)}
             className="px-8 py-3.5 bg-gradient-to-r from-primary to-accent text-primary-foreground rounded-xl text-lg font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2 mx-auto"
