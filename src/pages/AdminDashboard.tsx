@@ -311,9 +311,10 @@ const AdminDashboard = () => {
         return (
           <div className="animate-fade-in">
             {budgetSubView === 'menu' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
                 <SubCard cardKey="sub-budget" icon={Receipt} label="Budget" desc="Expenses, income, PayPal balance & payments" fallbackColor="from-green-500/20 to-green-500/5" fallbackIconColor="text-green-400" onClick={() => setBudgetSubView('budget')} />
                 <SubCard cardKey="sub-goals" icon={Target} label="Business Goals" desc="Track business objectives, milestones & KPIs" fallbackColor="from-teal-500/20 to-teal-500/5" fallbackIconColor="text-teal-400" onClick={() => setBudgetSubView('goals')} />
+                <SubCard cardKey="sub-receipts" icon={FileText} label="Receipts & Invoices" desc="View & manage all uploaded documents" fallbackColor="from-amber-500/20 to-amber-500/5" fallbackIconColor="text-amber-400" onClick={() => setBudgetSubView('receipts')} />
               </div>
             ) : (
               <div>
@@ -322,6 +323,8 @@ const AdminDashboard = () => {
                 </button>
                 {budgetSubView === 'budget' ? (
                   loading ? null : <AdminBudgetSection users={users} />
+                ) : budgetSubView === 'receipts' ? (
+                  <AdminReceiptsSection />
                 ) : (
                   <AdminBusinessGoalsSection />
                 )}
