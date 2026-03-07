@@ -152,7 +152,7 @@ const PageManagerSection = () => {
           <button onClick={() => setEditingPage(null)} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
             <ArrowLeft className="w-4 h-4" /> Back to Pages
           </button>
-          <button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
+          <button onClick={handleSave} disabled={saving || editingPage.locked} className="flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
             <Save className="w-4 h-4" /> {saving ? "Saving..." : "Save Changes"}
           </button>
         </div>
