@@ -343,6 +343,8 @@ const SalesPage = () => {
       await supabase.from("profiles").update({ display_name: fullName }).eq("user_id", authData.user.id);
       await supabase.from("trial_signups").insert({ user_id: authData.user.id, full_name: fullName, email: email.trim(), phone: phone.trim(), country_code: countryCode } as any);
       trackFunnelEvent("trial_signup_complete", { user_id: authData.user.id });
+      // Trigger Day 1 drip email immediately
+      supabase.functions.invoke("send-trial-drip", { body: { immediate_user_id: authData.user.id } }).catch(console.error);
     }
     setSuccess("🎉 Check your email to verify your account and start your 7-day free trial!");
     setLoading(false);

@@ -22,6 +22,65 @@ async function sendEmail(supabaseUrl: string, serviceRoleKey: string, to: string
   }
 }
 
+async function sendDripToTrial(
+  supabase: any,
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  trial: any,
+  dayNumber: number,
+  drip: { title: string; message: string }
+) {
+  const firstName = (trial.full_name || "").split(" ")[0] || "there";
+  const personalizedTitle = drip.title.replace(/\{\{first_name\}\}/gi, firstName);
+  const personalizedMessage = drip.message.replace(/\{\{first_name\}\}/gi, firstName);
+
+  // Send in-app notification
+  const { error: notifErr } = await supabase
+    .from("notifications")
+    .insert({
+      user_id: trial.user_id,
+      title: personalizedTitle,
+      message: personalizedMessage,
+    });
+
+  if (notifErr) {
+    console.error(`Failed to send drip day ${dayNumber} to ${trial.user_id}:`, notifErr);
+    return false;
+  }
+
+  // Send email
+  let emailSent = false;
+  const recipientEmail = trial.email;
+  if (recipientEmail && trial.user_id) {
+    const { data: profile } = await supabase.from("profiles").select("email_drip_campaign").eq("user_id", trial.user_id).single();
+    if (profile?.email_drip_campaign !== false) {
+      const html = `
+        <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
+          <h2 style="color:#1a1a1a;margin-bottom:16px;">${personalizedTitle}</h2>
+          <p style="color:#555;font-size:16px;line-height:1.6;">${personalizedMessage}</p>
+          <div style="margin-top:24px;">
+            <a href="https://mytradingmate.lovable.app" 
+               style="display:inline-block;background:#0066ff;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">
+              Open My Trading Mate
+            </a>
+          </div>
+          <p style="color:#888;font-size:14px;margin-top:24px;">— My Trading Mate</p>
+        </div>`;
+      await sendEmail(supabaseUrl, serviceRoleKey, recipientEmail, personalizedTitle, html, "hello");
+      emailSent = true;
+    }
+  }
+
+  // Update last_drip_day
+  await supabase
+    .from("trial_signups")
+    .update({ last_drip_day: dayNumber })
+    .eq("id", trial.id);
+
+  console.log(`Sent day ${dayNumber} drip to user ${trial.user_id}`);
+  return emailSent;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -37,13 +96,14 @@ Deno.serve(async (req) => {
     const isServiceRole = token === serviceRoleKey;
 
     let isAdmin = false;
+    let callerUserId: string | null = null;
     if (!isServiceRole && token) {
-      // Check if the caller is an admin user
       const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY") || serviceRoleKey, {
         global: { headers: { Authorization: `Bearer ${token}` } },
       });
       const { data: { user } } = await userClient.auth.getUser(token);
       if (user) {
+        callerUserId = user.id;
         const adminClient = createClient(supabaseUrl, serviceRoleKey);
         const { data: roles } = await adminClient
           .from("user_roles")
@@ -54,7 +114,17 @@ Deno.serve(async (req) => {
       }
     }
 
-    if (!isServiceRole && !isAdmin) {
+    // Parse body for immediate_user_id (sent right after signup)
+    let immediateUserId: string | null = null;
+    try {
+      const body = await req.json();
+      immediateUserId = body?.immediate_user_id || null;
+    } catch { /* no body */ }
+
+    // For immediate drip on signup, allow the calling user to trigger their own Day 1
+    const isSelfTrigger = immediateUserId && callerUserId && immediateUserId === callerUserId;
+
+    if (!isServiceRole && !isAdmin && !isSelfTrigger) {
       return new Response(
         JSON.stringify({ error: "Forbidden" }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -77,7 +147,41 @@ Deno.serve(async (req) => {
       dripMessages[row.day_number] = { title: row.title, message: row.message };
     }
 
-    // Get all active trial signups
+    const maxDay = Math.max(...Object.keys(dripMessages).map(Number), 0);
+
+    // --- Immediate mode: send Day 1 to a specific newly signed-up user ---
+    if (immediateUserId) {
+      const { data: trial } = await supabase
+        .from("trial_signups")
+        .select("id, user_id, full_name, email, trial_start, trial_end, last_drip_day")
+        .eq("user_id", immediateUserId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .single();
+
+      if (!trial || trial.last_drip_day >= 1) {
+        return new Response(
+          JSON.stringify({ success: true, notificationsSent: 0, emailsSent: 0, reason: "already_sent_or_not_found" }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const drip = dripMessages[1];
+      if (!drip) {
+        return new Response(
+          JSON.stringify({ success: true, notificationsSent: 0, emailsSent: 0, reason: "no_day1_drip" }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const emailSent = await sendDripToTrial(supabase, supabaseUrl, serviceRoleKey, trial, 1, drip);
+      return new Response(
+        JSON.stringify({ success: true, notificationsSent: 1, emailsSent: emailSent ? 1 : 0 }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // --- Batch mode: process all active trials, catching up any missed days ---
     const now = new Date();
     const { data: trials, error: trialErr } = await supabase
       .from("trial_signups")
@@ -89,7 +193,6 @@ Deno.serve(async (req) => {
 
     let sent = 0;
     let emailsSent = 0;
-    const maxDay = Math.max(...Object.keys(dripMessages).map(Number), 0);
 
     for (const trial of trials || []) {
       const startDate = new Date(trial.trial_start);
@@ -98,57 +201,15 @@ Deno.serve(async (req) => {
       );
       const currentDay = Math.min(Math.max(daysSinceStart + 1, 1), maxDay || 7);
 
-      if (trial.last_drip_day >= currentDay) continue;
+      // Send ALL missed days (catch-up), not just the current one
+      for (let day = (trial.last_drip_day || 0) + 1; day <= currentDay; day++) {
+        const drip = dripMessages[day];
+        if (!drip) continue;
 
-      const drip = dripMessages[currentDay];
-      if (!drip) continue;
-
-      const firstName = (trial.full_name || "").split(" ")[0] || "there";
-      const personalizedTitle = drip.title.replace(/\{\{first_name\}\}/gi, firstName);
-      const personalizedMessage = drip.message.replace(/\{\{first_name\}\}/gi, firstName);
-
-      const { error: notifErr } = await supabase
-        .from("notifications")
-        .insert({
-          user_id: trial.user_id,
-          title: personalizedTitle,
-          message: personalizedMessage,
-        });
-
-      if (notifErr) {
-        console.error(`Failed to send drip day ${currentDay} to ${trial.user_id}:`, notifErr);
-        continue;
+        const emailSent = await sendDripToTrial(supabase, supabaseUrl, serviceRoleKey, trial, day, drip);
+        sent++;
+        if (emailSent) emailsSent++;
       }
-
-      // Send email (if user opted in)
-      const recipientEmail = trial.email;
-      if (recipientEmail && trial.user_id) {
-        const { data: profile } = await supabase.from("profiles").select("email_drip_campaign").eq("user_id", trial.user_id).single();
-        if (profile?.email_drip_campaign !== false) {
-          const html = `
-            <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
-              <h2 style="color:#1a1a1a;margin-bottom:16px;">${personalizedTitle}</h2>
-              <p style="color:#555;font-size:16px;line-height:1.6;">${personalizedMessage}</p>
-              <div style="margin-top:24px;">
-                <a href="https://mytradingmate.lovable.app" 
-                   style="display:inline-block;background:#0066ff;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">
-                  Open My Trading Mate
-                </a>
-              </div>
-              <p style="color:#888;font-size:14px;margin-top:24px;">— My Trading Mate</p>
-            </div>`;
-          await sendEmail(supabaseUrl, serviceRoleKey, recipientEmail, personalizedTitle, html, "hello");
-          emailsSent++;
-        }
-      }
-
-      await supabase
-        .from("trial_signups")
-        .update({ last_drip_day: currentDay })
-        .eq("id", trial.id);
-
-      sent++;
-      console.log(`Sent day ${currentDay} drip to user ${trial.user_id}`);
     }
 
     return new Response(
