@@ -600,6 +600,7 @@ const SalesPage = () => {
           )}
         </div>
       </section>
+      )}
 
 
       {/* Footer */}
