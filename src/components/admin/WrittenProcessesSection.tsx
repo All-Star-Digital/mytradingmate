@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
   Plus, Trash2, Edit2, X, ChevronDown, ChevronRight,
-  Lock, Unlock, Save, FileText, Search
+  Lock, Unlock, Save, FileText, Search, Sparkles, Loader2, Wand2
 } from "lucide-react";
 
 interface Process {
@@ -89,6 +89,10 @@ const WrittenProcessesSection: React.FC = () => {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
 
+  // AI state
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+
   // Form state
   const [showForm, setShowForm] = useState(false);
   const [editingProcess, setEditingProcess] = useState<Process | null>(null);
@@ -129,7 +133,36 @@ const WrittenProcessesSection: React.FC = () => {
 
   const resetForm = () => {
     setTitle(""); setContent(""); setCategory("General"); setIcon("📋");
-    setEditingProcess(null); setShowForm(false);
+    setEditingProcess(null); setShowForm(false); setAiPrompt("");
+  };
+
+  const handleAiGenerate = async () => {
+    if (!aiPrompt) return;
+    setAiLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-ai-tasks", {
+        body: {
+          action: "generate_process",
+          context: {
+            instruction: aiPrompt,
+            currentTitle: title || undefined,
+            currentContent: content || undefined,
+          },
+        },
+      });
+      if (error) throw error;
+      const p = data?.process;
+      if (p) {
+        if (p.title) setTitle(p.title);
+        if (p.content) setContent(p.content);
+        if (p.category) setCategory(p.category);
+        if (p.icon) setIcon(p.icon);
+        toast.success("AI content generated — review and save when ready");
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to generate process");
+    }
+    setAiLoading(false);
   };
 
   const handleSave = async () => {
@@ -226,6 +259,28 @@ const WrittenProcessesSection: React.FC = () => {
             className="px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground w-full">
             {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
+
+          {/* AI Assistant */}
+          <div className="bg-violet-500/5 border border-violet-500/20 rounded-lg p-3 space-y-2">
+            <h4 className="text-xs font-semibold text-violet-400 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" /> AI Process Writer
+            </h4>
+            <div className="flex gap-2">
+              <input value={aiPrompt} onChange={e => setAiPrompt(e.target.value)}
+                placeholder={content ? "Describe how to improve this process…" : "Describe the process you want to create…"}
+                className="flex-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground placeholder:text-muted-foreground"
+                onKeyDown={e => { if (e.key === "Enter" && aiPrompt && !aiLoading) handleAiGenerate(); }} />
+              <button onClick={handleAiGenerate} disabled={aiLoading || !aiPrompt}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm bg-violet-500/10 text-violet-400 hover:bg-violet-500/20 transition-colors disabled:opacity-50 shrink-0">
+                {aiLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
+                {aiLoading ? "Generating…" : content ? "Enhance" : "Generate"}
+              </button>
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              {content ? "AI will rewrite/enhance your existing content based on your instruction." : "AI will generate a full step-by-step process document from your description."}
+            </p>
+          </div>
+
           <textarea value={content} onChange={e => setContent(e.target.value)} placeholder="Write the process steps here (supports markdown formatting)…"
             rows={12}
             className="w-full px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground placeholder:text-muted-foreground font-mono" />

@@ -106,6 +106,26 @@ ${currentMessage || "(none)"}
 Instruction from admin: ${instruction || "Improve this email"}
 
 Rewrite the email following the instruction. Return a new subject line and body.`;
+    } else if (action === "generate_process") {
+      const { instruction, currentTitle, currentContent } = context || {};
+      systemPrompt = `You are a technical writer for a SaaS trading app admin team. You create clear, detailed step-by-step process documents (SOPs) with numbered steps, sub-steps, and markdown formatting (## headings, **bold**, numbered lists). Be thorough and practical. Include tips and common pitfalls where relevant.`;
+      if (currentContent) {
+        userPrompt = `Here is an existing process document:
+
+Title: ${currentTitle || "(none)"}
+Content:
+${currentContent || "(none)"}
+
+Instruction from admin: ${instruction || "Improve this process"}
+
+Rewrite/enhance the process following the instruction. Return a new title and full content.`;
+      } else {
+        userPrompt = `Create a detailed step-by-step process document for the following topic:
+
+${instruction || "General admin workflow"}
+
+Return a clear title and comprehensive content with numbered steps, sub-steps, and markdown formatting.`;
+      }
     } else {
       return new Response(JSON.stringify({ error: "Invalid action" }), {
         status: 400,
@@ -115,6 +135,7 @@ Rewrite the email following the instruction. Return a new subject line and body.
 
     // Build tools and tool_choice based on action
     const isEmailAction = action === "customize_email";
+    const isProcessAction = action === "generate_process";
     const tools = isEmailAction ? [
       {
         type: "function",
@@ -128,6 +149,25 @@ Rewrite the email following the instruction. Return a new subject line and body.
               message: { type: "string", description: "New email body text" },
             },
             required: ["title", "message"],
+            additionalProperties: false,
+          },
+        },
+      },
+    ] : isProcessAction ? [
+      {
+        type: "function",
+        function: {
+          name: "return_process",
+          description: "Return the generated/rewritten process document",
+          parameters: {
+            type: "object",
+            properties: {
+              title: { type: "string", description: "Process document title" },
+              content: { type: "string", description: "Full process content with markdown formatting" },
+              category: { type: "string", description: "Suggested category" },
+              icon: { type: "string", description: "Suggested emoji icon" },
+            },
+            required: ["title", "content"],
             additionalProperties: false,
           },
         },
@@ -179,6 +219,8 @@ Rewrite the email following the instruction. Return a new subject line and body.
     ];
     const tool_choice = isEmailAction
       ? { type: "function", function: { name: "return_email" } }
+      : isProcessAction
+      ? { type: "function", function: { name: "return_process" } }
       : { type: "function", function: { name: "return_tasks" } };
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -228,6 +270,17 @@ Rewrite the email following the instruction. Return a new subject line and body.
         try { email = JSON.parse(toolCall.function.arguments); } catch { console.error("Failed to parse AI email response"); }
       }
       return new Response(JSON.stringify({ email }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (isProcessAction) {
+      let process = { title: "", content: "", category: "General", icon: "📋" };
+      if (toolCall?.function?.arguments) {
+        try { process = { ...process, ...JSON.parse(toolCall.function.arguments) }; } catch { console.error("Failed to parse AI process response"); }
+      }
+      return new Response(JSON.stringify({ process }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
