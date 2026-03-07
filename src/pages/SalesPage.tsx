@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { initFunnelTracking, trackFunnelEvent } from "@/lib/funnelTracking";
-import {
+import { usePageContent } from "@/hooks/usePageContent";
   TrendingUp, CheckCircle, Star, Zap, Shield, Clock, ArrowRight,
   Rocket, BarChart3, Calculator, Target, Wallet, Crown, ChevronDown,
   Phone, Mail, User, Globe, BookOpen, X
