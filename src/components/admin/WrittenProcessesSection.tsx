@@ -136,6 +136,35 @@ const WrittenProcessesSection: React.FC = () => {
     setEditingProcess(null); setShowForm(false); setAiPrompt("");
   };
 
+  const handleAiGenerate = async () => {
+    if (!aiPrompt) return;
+    setAiLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-ai-tasks", {
+        body: {
+          action: "generate_process",
+          context: {
+            instruction: aiPrompt,
+            currentTitle: title || undefined,
+            currentContent: content || undefined,
+          },
+        },
+      });
+      if (error) throw error;
+      const p = data?.process;
+      if (p) {
+        if (p.title) setTitle(p.title);
+        if (p.content) setContent(p.content);
+        if (p.category) setCategory(p.category);
+        if (p.icon) setIcon(p.icon);
+        toast.success("AI content generated — review and save when ready");
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to generate process");
+    }
+    setAiLoading(false);
+  };
+
   const handleSave = async () => {
     if (!title || !content || !user) return;
     const payload = { title, content, category, icon, created_by: user.id, updated_at: new Date().toISOString() };
