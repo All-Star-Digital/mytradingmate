@@ -33,6 +33,7 @@ import AdminMessaging from "@/components/admin/AdminMessaging";
 import UserActivityAnalytics from "@/components/admin/UserActivityAnalytics";
 import PageManagerSection from "@/components/admin/PageManagerSection";
 import WrittenProcessesSection from "@/components/admin/WrittenProcessesSection";
+import AdminReceiptsSection from "@/components/admin/AdminReceiptsSection";
 
 interface UserRow {
   id: string;
