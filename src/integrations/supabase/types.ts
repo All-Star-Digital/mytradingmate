@@ -3077,6 +3077,7 @@ export type Database = {
           description: string
           id: string
           is_active: boolean
+          locked: boolean
           page_content: Json
           slug: string
           title: string
@@ -3087,6 +3088,7 @@ export type Database = {
           description?: string
           id?: string
           is_active?: boolean
+          locked?: boolean
           page_content?: Json
           slug: string
           title?: string
@@ -3097,6 +3099,7 @@ export type Database = {
           description?: string
           id?: string
           is_active?: boolean
+          locked?: boolean
           page_content?: Json
           slug?: string
           title?: string

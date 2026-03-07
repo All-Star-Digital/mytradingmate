@@ -1,0 +1,1 @@
+ALTER TABLE public.static_pages ADD COLUMN locked boolean NOT NULL DEFAULT false;
