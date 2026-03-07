@@ -222,7 +222,7 @@ const WebsitePage = () => {
 
     const { error } = await supabase
       .from("newsletter_subscribers" as any)
-      .insert({ first_name: name, email } as any);
+      .insert({ full_name: name, email } as any);
 
     if (error) {
       if (error.code === "23505") {
