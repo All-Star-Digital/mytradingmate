@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import {
   Plus, Trash2, DollarSign, Calendar, Check, CreditCard, TrendingUp, TrendingDown,
-  Wallet, RefreshCw, Edit2, X, Bell, AlertTriangle, Lock, Unlock, Upload, FileText, Eye
+  Wallet, RefreshCw, Edit2, X, Bell, AlertTriangle, Lock, Unlock, Upload, FileText, Eye, Search
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -147,6 +147,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [editingBalance, setEditingBalance] = useState(false);
   const [balanceInput, setBalanceInput] = useState("");
+  const [expenseSearch, setExpenseSearch] = useState("");
+  const [expenseCategoryFilter, setExpenseCategoryFilter] = useState("all");
 
   // Expense form
   const [expName, setExpName] = useState("");
@@ -765,12 +767,39 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
 
             {/* Expenses List */}
             <div className="bg-card border border-border rounded-xl p-4 space-y-2">
-              <h3 className="text-sm font-bold text-foreground mb-3">All Expenses</h3>
-              {expenses.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-8">No expenses added</p>
-              ) : (
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-bold text-foreground">All Expenses</h3>
+              </div>
+              <div className="relative mb-2">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <input value={expenseSearch} onChange={e => setExpenseSearch(e.target.value)} placeholder="Search expenses…"
+                  className="w-full pl-9 pr-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground placeholder:text-muted-foreground" />
+              </div>
+              <div className="flex flex-wrap gap-1 mb-2">
+                <button onClick={() => setExpenseCategoryFilter("all")}
+                  className={cn("px-2 py-1 rounded-full text-[11px] border transition-colors",
+                    expenseCategoryFilter === "all" ? "border-primary bg-primary/10 text-primary" : "border-border bg-muted text-muted-foreground hover:text-foreground")}>
+                  All
+                </button>
+                {CATEGORIES.map(c => (
+                  <button key={c} onClick={() => setExpenseCategoryFilter(c)}
+                    className={cn("px-2 py-1 rounded-full text-[11px] border transition-colors",
+                      expenseCategoryFilter === c ? "border-primary bg-primary/10 text-primary" : "border-border bg-muted text-muted-foreground hover:text-foreground")}>
+                    {c}
+                  </button>
+                ))}
+              </div>
+              {(() => {
+                const filteredExpenses = expenses.filter(e => {
+                  const matchesSearch = !expenseSearch || e.name.toLowerCase().includes(expenseSearch.toLowerCase()) || e.category.toLowerCase().includes(expenseSearch.toLowerCase()) || e.notes?.toLowerCase().includes(expenseSearch.toLowerCase());
+                  const matchesCat = expenseCategoryFilter === "all" || e.category === expenseCategoryFilter;
+                  return matchesSearch && matchesCat;
+                });
+                return filteredExpenses.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-8">{expenses.length === 0 ? "No expenses added" : "No matching expenses"}</p>
+                ) : (
                 <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
-                  {expenses.map(e => {
+                  {filteredExpenses.map(e => {
                     const daysUntil = differenceInDays(new Date(e.next_payment_date), new Date());
                     const overdue = daysUntil < 0;
                     return (
@@ -825,7 +854,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     );
                   })}
                 </div>
-              )}
+                );
+              })()}
             </div>
           </div>
         );
