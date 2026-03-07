@@ -153,6 +153,25 @@ Return a clear title and comprehensive content with numbered steps, sub-steps, a
           },
         },
       },
+    ] : isProcessAction ? [
+      {
+        type: "function",
+        function: {
+          name: "return_process",
+          description: "Return the generated/rewritten process document",
+          parameters: {
+            type: "object",
+            properties: {
+              title: { type: "string", description: "Process document title" },
+              content: { type: "string", description: "Full process content with markdown formatting" },
+              category: { type: "string", description: "Suggested category" },
+              icon: { type: "string", description: "Suggested emoji icon" },
+            },
+            required: ["title", "content"],
+            additionalProperties: false,
+          },
+        },
+      },
     ] : [
       {
         type: "function",
@@ -200,6 +219,8 @@ Return a clear title and comprehensive content with numbered steps, sub-steps, a
     ];
     const tool_choice = isEmailAction
       ? { type: "function", function: { name: "return_email" } }
+      : isProcessAction
+      ? { type: "function", function: { name: "return_process" } }
       : { type: "function", function: { name: "return_tasks" } };
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
