@@ -89,6 +89,10 @@ const WrittenProcessesSection: React.FC = () => {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
 
+  // AI state
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+
   // Form state
   const [showForm, setShowForm] = useState(false);
   const [editingProcess, setEditingProcess] = useState<Process | null>(null);
