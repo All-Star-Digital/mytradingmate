@@ -26,6 +26,7 @@ import ComingSoonPage from "@/components/ComingSoonPage";
 import QuickAddTransaction from "@/components/QuickAddTransaction";
 import WelcomePage from "@/components/WelcomePage";
 import MySupplements from "@/components/health/MySupplements";
+import MyMedications from "@/components/health/MyMedications";
 import { BalanceVisibilityProvider } from "@/context/BalanceVisibilityContext";
 import { AvatarContext, useAvatarProvider } from "@/hooks/useAvatar";
 import { useSectionAccess } from "@/hooks/useSectionAccess";
@@ -269,6 +270,7 @@ const Index = () => {
       case "firemeup": return gated("firemeup", "Fire Me Up Goals", <div className="p-6"><h2 className="text-xl font-bold text-foreground">Fire Me Up Goals</h2><p className="text-muted-foreground mt-2">Coming soon...</p></div>);
       case "healthgoals": return gated("healthgoals", "My Health Goals", <MyGoals defaultCurrency={activeAccount?.currency || profileDefaultCurrency} context="health" />);
       case "health-supplements": return gated("healthgoals", "My Supplements", <MySupplements />);
+      case "health-medications": return gated("healthgoals", "My Medications", <MyMedications />);
       case "contact-bug": return <SomethingNotWorking />;
       case "contact-suggestions": return gated("contact-suggestions", "Feature Suggestions", <FeatureSuggestions />);
       case "contact-referrer": return gated("contact-referrer", "Become a Referrer", <BecomeReferrer />);
