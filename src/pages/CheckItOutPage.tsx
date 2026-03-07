@@ -479,7 +479,7 @@ const CheckItOutPage = () => {
             onClick={() => setContactOpen(true)}
             className="px-8 py-3.5 bg-gradient-to-r from-primary to-accent text-primary-foreground rounded-xl text-lg font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2 mx-auto"
           >
-            <MessageSquare className="w-5 h-5" /> Want To Know More <ArrowRight className="w-5 h-5" />
+            <MessageSquare className="w-5 h-5" /> {pc.bottom_cta_button} <ArrowRight className="w-5 h-5" />
           </button>
         </div>
       </section>
