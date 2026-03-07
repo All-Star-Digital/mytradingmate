@@ -51,10 +51,21 @@ const FunnelAnalytics = () => {
   const [loading, setLoading] = useState(true);
   const [dateRange, setDateRange] = useState<DateRange>("30d");
   const [selectedCampaign, setSelectedCampaign] = useState<string>("all");
+  const [adminCampaigns, setAdminCampaigns] = useState<string[]>([]);
 
   useEffect(() => {
     fetchEvents();
+    fetchAdminCampaigns();
   }, [dateRange]);
+
+  const fetchAdminCampaigns = async () => {
+    const { data } = await supabase
+      .from("admin_campaigns")
+      .select("name")
+      .eq("is_active", true)
+      .order("name");
+    setAdminCampaigns((data || []).map((c: any) => c.name));
+  };
 
   const fetchEvents = async () => {
     setLoading(true);
@@ -70,8 +81,9 @@ const FunnelAnalytics = () => {
     setLoading(false);
   };
 
-  // Get unique campaigns
-  const campaigns = [...new Set(events.filter(e => e.utm_campaign).map(e => e.utm_campaign))].sort();
+  // Merge campaigns from UTM data + active admin campaigns
+  const utmCampaigns = events.filter(e => e.utm_campaign).map(e => e.utm_campaign);
+  const campaigns = [...new Set([...utmCampaigns, ...adminCampaigns])].sort();
 
   // Filter by campaign
   const filtered = selectedCampaign === "all"
