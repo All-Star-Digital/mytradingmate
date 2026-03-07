@@ -62,7 +62,6 @@ const FunnelAnalytics = () => {
     const { data } = await supabase
       .from("admin_campaigns")
       .select("name")
-      .eq("is_active", true)
       .order("name");
     setAdminCampaigns((data || []).map((c: any) => c.name));
   };
