@@ -108,7 +108,7 @@ const AdminDashboard = () => {
   const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder' | 'campaigns' | 'pages'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
   const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts' | 'messaging'>('menu');
-  const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals'>('menu');
+  const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals' | 'receipts'>('menu');
   const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access' | 'referrals'>('menu');
 
   // Card color customization
