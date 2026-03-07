@@ -1,0 +1,1 @@
+DELETE FROM public.funnel_events WHERE utm_campaign = 'launch_2024';

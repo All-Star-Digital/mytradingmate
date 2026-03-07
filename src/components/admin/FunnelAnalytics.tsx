@@ -100,6 +100,9 @@ const FunnelAnalytics = () => {
     return visitors.size;
   };
 
+  // Count total events per type (not deduplicated)
+  const totalByType = (type: string) => filtered.filter(e => e.event_type === type).length;
+
   // Funnel data
   const funnelData = FUNNEL_ORDER.map((type, i) => {
     const count = countByType(type);
@@ -138,8 +141,9 @@ const FunnelAnalytics = () => {
 
   // Top-level stats
   const totalVisitors = new Set(filtered.map(e => e.visitor_id)).size;
-  const totalSignups = countByType("trial_signup_complete");
-  const totalSubs = countByType("subscription_started");
+  const totalSignups = totalByType("trial_signup_complete");
+  const totalSubs = totalByType("subscription_started");
+  const uniqueSignupVisitors = countByType("trial_signup_complete");
   const overallConversion = totalVisitors > 0 ? ((totalSignups / totalVisitors) * 100).toFixed(1) : "0";
 
   if (loading) {
@@ -187,7 +191,7 @@ const FunnelAnalytics = () => {
           { label: "Unique Visitors", value: totalVisitors, color: "text-primary" },
           { label: "Trial Signups", value: totalSignups, color: "text-accent" },
           { label: "Subscriptions", value: totalSubs, color: "text-emerald-500" },
-          { label: "Visitor → Signup", value: `${overallConversion}%`, color: "text-yellow-500" },
+          { label: "Signup Rate", value: `${overallConversion}%`, color: "text-yellow-500" },
         ].map(s => (
           <div key={s.label} className="bg-muted/50 rounded-lg p-3 text-center">
             <p className={cn("text-xl font-bold", s.color)}>{s.value}</p>
