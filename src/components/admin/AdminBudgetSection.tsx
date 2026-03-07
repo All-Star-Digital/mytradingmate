@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import {
   Plus, Trash2, DollarSign, Calendar, Check, CreditCard, TrendingUp, TrendingDown,
-  Wallet, RefreshCw, Edit2, X, Bell, AlertTriangle, Lock, Unlock, Upload, FileText, Eye
+  Wallet, RefreshCw, Edit2, X, Bell, AlertTriangle, Lock, Unlock, Upload, FileText, Eye, Search
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
