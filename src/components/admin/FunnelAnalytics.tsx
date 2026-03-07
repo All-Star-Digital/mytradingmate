@@ -103,10 +103,14 @@ const FunnelAnalytics = () => {
   // Count total events per type (not deduplicated)
   const totalByType = (type: string) => filtered.filter(e => e.event_type === type).length;
 
-  // Funnel data
+  // Funnel data — use total events for signup/subscription steps, unique visitors for top-of-funnel
+  const TOTAL_COUNT_TYPES = ["trial_form_start", "trial_signup_complete", "subscription_started"];
+  const funnelCount = (type: string) =>
+    TOTAL_COUNT_TYPES.includes(type) ? totalByType(type) : countByType(type);
+
   const funnelData = FUNNEL_ORDER.map((type, i) => {
-    const count = countByType(type);
-    const prevCount = i > 0 ? countByType(FUNNEL_ORDER[i - 1]) : count;
+    const count = funnelCount(type);
+    const prevCount = i > 0 ? funnelCount(FUNNEL_ORDER[i - 1]) : count;
     const rate = prevCount > 0 ? Math.round((count / prevCount) * 100) : 0;
     return {
       name: EVENT_LABELS[type] || type,
