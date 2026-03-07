@@ -538,7 +538,10 @@ const MySupplements = () => {
               </div>
               <div>
                 <label className="text-sm font-medium text-foreground mb-1.5 block">💰 Cost</label>
-                <Input type="number" step="0.01" placeholder="e.g. 29.99" value={cost} onChange={e => setCost(e.target.value)} className="bg-muted border-border" />
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none">{currencySymbol(costCurrency)}</span>
+                  <Input type="number" step="0.01" placeholder="e.g. 29.99" value={cost} onChange={e => setCost(e.target.value)} className="bg-muted border-border pl-7" />
+                </div>
               </div>
               <div>
                 <label className="text-sm font-medium text-foreground mb-1.5 block">📊 Serves Per Day</label>
