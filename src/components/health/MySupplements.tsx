@@ -554,7 +554,12 @@ const MySupplements = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium text-foreground mb-1.5 block">🌐 Website</label>
-                <Input placeholder="e.g. https://example.com/product" value={website} onChange={e => setWebsite(e.target.value)} className="bg-muted border-border" />
+                <Input placeholder="e.g. https://example.com/product" value={website} onChange={e => setWebsite(e.target.value)} className="bg-muted border-border" list="website-suggestions" autoComplete="off" />
+                <datalist id="website-suggestions">
+                  {[...new Set(supplements.map(s => s.website).filter(Boolean))].map(w => (
+                    <option key={w} value={w} />
+                  ))}
+                </datalist>
               </div>
               <div>
                 <label className="text-sm font-medium text-foreground mb-1.5 block">📦 In Stock (How Many)</label>
