@@ -412,9 +412,14 @@ const MySupplements = () => {
                 <label className="text-sm font-medium text-foreground mb-1.5 block">💊 Supplement Name *</label>
                 <Input placeholder="e.g. Vitamin D3" value={name} onChange={e => setName(e.target.value)} className="bg-muted border-border" />
               </div>
-              <div>
+              <div className="relative">
                 <label className="text-sm font-medium text-foreground mb-1.5 block">🏷️ Brand</label>
-                <Input placeholder="e.g. Nature Made" value={brand} onChange={e => setBrand(e.target.value)} className="bg-muted border-border" />
+                <Input placeholder="e.g. Nature Made" value={brand} onChange={e => setBrand(e.target.value)} className="bg-muted border-border" list="brand-suggestions" autoComplete="off" />
+                <datalist id="brand-suggestions">
+                  {[...new Set(supplements.map(s => s.brand).filter(Boolean))].map(b => (
+                    <option key={b} value={b} />
+                  ))}
+                </datalist>
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
