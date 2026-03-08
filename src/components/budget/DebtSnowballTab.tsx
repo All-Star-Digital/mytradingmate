@@ -909,6 +909,7 @@ export default function DebtSnowballTab() {
               </CardContent>
             </Card>
           );
+      }
       default:
         return null;
     }
