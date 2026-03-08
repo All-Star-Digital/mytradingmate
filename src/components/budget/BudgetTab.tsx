@@ -27,7 +27,7 @@ import PersonPicker from '@/components/budget/PersonPicker';
 const formatCurrency = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
 
-export default function BudgetTab({ autoAddTransaction = false }: { autoAddTransaction?: boolean }) {
+export default function BudgetTab({ autoAddTransaction = false, onNavigateToAccount }: { autoAddTransaction?: boolean; onNavigateToAccount?: (accountId: string) => void }) {
   const { budgetCategories, transactions, addBudgetCategory, updateBudgetCategory, deleteBudgetCategory, accounts, addAccount, updateAccount, deleteAccount, transferFunds, accountTypes, addAccountType, updateAccountType, deleteAccountType, addTransaction, incomeCategories, addIncomeCategory, recurringIncomes, addRecurringIncome, updateRecurringIncome, deleteRecurringIncome, people, subscriptionCategories } = useBudget();
   const displayName = useDisplayName();
   const { toast } = useToast();
