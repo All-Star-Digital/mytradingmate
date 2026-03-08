@@ -94,6 +94,14 @@ interface ReferralNote {
   created_at: string;
 }
 
+interface ReferrerNote {
+  id: string;
+  referrer_id: string;
+  note: string;
+  created_by: string | null;
+  created_at: string;
+}
+
 // ── Component ──────────────────────────────────────────────────────────────
 
 export default function ReferralSection() {
