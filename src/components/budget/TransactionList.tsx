@@ -666,7 +666,10 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
                       title="Confirm transaction"
                     />
                     <div className="flex-1 min-w-0">
-                      <p className={`text-sm font-medium truncate ${t.confirmed ? 'line-through text-muted-foreground' : ''} ${txIsTransfer ? 'text-[hsl(270,60%,65%)]' : ''}`}>{t.description || t.category}</p>
+                      <div className="flex items-center gap-1.5">
+                        <p className={`text-sm font-medium truncate ${t.confirmed ? 'line-through text-muted-foreground' : ''} ${txIsTransfer ? 'text-[hsl(270,60%,65%)]' : ''}`}>{t.description || t.category}</p>
+                        {t.confirmed && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" title="Reconciled" />}
+                      </div>
                       <p className="text-xs text-muted-foreground truncate">{t.category} · {t.date}</p>
                     </div>
                     <span className={`font-mono text-sm font-semibold whitespace-nowrap shrink-0 ${txIsTransfer ? 'text-[hsl(270,60%,65%)]' : t.type === 'income' ? 'text-profit' : 'text-loss'} ${!txIsTransfer ? (CURRENCY_COLORS[t.currency || 'USD'] || '') : ''}`}>
