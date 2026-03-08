@@ -26,7 +26,7 @@ interface DebtInlineEditProps {
     nextPaymentDate?: string;
     priority?: string;
     accountId?: string;
-    locked: boolean;
+    locked?: boolean;
   };
   startingBalance: number;
   accounts: { id: string; name: string; icon: string }[];
