@@ -333,16 +333,38 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
                   <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
                 </div>
               </CardHeader>
-              <CardContent className="flex items-center justify-center">
+              <CardContent>
                 {categorySpending.length > 0 ? (
-                  <ResponsiveContainer width="100%" height={280}>
-                    <PieChart>
-                      <Pie data={categorySpending} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={3} dataKey="value">
-                        {categorySpending.map((d) => <Cell key={d.name} fill={getCategoryColor(d.name)} />)}
-                      </Pie>
-                      <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                    </PieChart>
-                  </ResponsiveContainer>
+                  <div className="w-full">
+                    <div className="flex items-center justify-center">
+                      <ResponsiveContainer width="100%" height={220}>
+                        <PieChart>
+                          <Pie data={categorySpending} cx="50%" cy="50%" innerRadius={50} outerRadius={85} paddingAngle={3} dataKey="value">
+                            {categorySpending.map((d) => <Cell key={d.name} fill={getCategoryColor(d.name)} />)}
+                          </Pie>
+                          <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <div className="space-y-1.5 mt-2">
+                      {categorySpending.map((item) => {
+                        const total = categorySpending.reduce((s, d) => s + d.value, 0);
+                        const pct = total > 0 ? ((item.value / total) * 100).toFixed(1) : '0';
+                        return (
+                          <div key={item.name} className="flex items-center gap-2 text-sm">
+                            <CategoryColorPicker
+                              categoryName={item.name}
+                              currentColor={getCategoryColor(item.name)}
+                              onColorChange={() => {}}
+                            />
+                            <span className="flex-1 truncate text-muted-foreground text-xs">{item.name}</span>
+                            <span className="text-[10px] text-muted-foreground tabular-nums">{pct}%</span>
+                            <span className="font-mono text-xs font-semibold tabular-nums w-20 text-right">{formatCurrency(item.value)}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 ) : <p className="text-muted-foreground py-20">No expenses yet</p>}
               </CardContent>
             </Card>
