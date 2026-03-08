@@ -15,10 +15,11 @@ import { cn } from '@/lib/utils';
 type TxMode = TransactionType | 'transfer';
 
 function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: boolean; onOpenChange: (v: boolean) => void; initialType?: TransactionType }) {
-  const { accounts, addTransaction, budgetCategories, addBudgetCategory, incomeCategories, addIncomeCategory } = useBudget();
+  const { accounts, addTransaction, budgetCategories, addBudgetCategory, incomeCategories, addIncomeCategory, transferFunds } = useBudget();
   const { toast } = useToast();
 
-  const [type, setType] = useState<TransactionType>(initialType);
+  const [txMode, setTxMode] = useState<TxMode>(initialType);
+  const type: TransactionType = txMode === 'transfer' ? 'expense' : txMode;
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
@@ -31,6 +32,7 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [newCat, setNewCat] = useState('');
   const [showNewCat, setShowNewCat] = useState(false);
+  const [transferToAccountId, setTransferToAccountId] = useState('');
 
   const defaultCategories = type === 'income' ? [...INCOME_CATEGORIES, ...incomeCategories] : [...EXPENSE_CATEGORIES];
   const budgetCatNames = budgetCategories.map(c => c.name);
