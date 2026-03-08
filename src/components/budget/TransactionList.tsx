@@ -30,7 +30,7 @@ interface TransactionListProps {
 type SortOption = 'date-desc' | 'date-asc' | 'amount-desc' | 'amount-asc' | 'category';
 
 export default function TransactionList({ preselectedAccountId, autoOpen = false }: TransactionListProps) {
-  const { transactions, addTransaction, updateTransaction, deleteTransaction, accounts, budgetCategories, addBudgetCategory, incomeCategories, addIncomeCategory } = useBudget();
+  const { transactions, addTransaction, updateTransaction, deleteTransaction, accounts, budgetCategories, addBudgetCategory, incomeCategories, addIncomeCategory, transferFunds } = useBudget();
   const { toast } = useToast();
   const txAutoLock = useAutoLock((id) => {
     const tx = transactions.find(t => t.id === id);
