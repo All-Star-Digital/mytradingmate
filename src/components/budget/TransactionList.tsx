@@ -39,7 +39,8 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const deleteConfirm = useDeleteConfirm();
 
   const [open, setOpen] = useState(autoOpen);
-  const [type, setType] = useState<TransactionType>('expense');
+  const [txMode, setTxMode] = useState<TxMode>('expense');
+  const type: TransactionType = txMode === 'transfer' ? 'expense' : txMode;
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
@@ -57,6 +58,8 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const [sortBy, setSortBy] = useState<SortOption>('date-desc');
   const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
+  // Transfer-specific state
+  const [transferToAccountId, setTransferToAccountId] = useState('');
 
   // Edit state
   const [editId, setEditId] = useState<string | null>(null);
