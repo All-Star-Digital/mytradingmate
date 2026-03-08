@@ -21,7 +21,7 @@ interface DebtInlineEditProps {
     balance: number;
     minimumPayment: number;
     interestRate: number;
-    currency: string;
+    currency?: string;
     paymentFrequency?: string;
     nextPaymentDate?: string;
     priority?: string;
