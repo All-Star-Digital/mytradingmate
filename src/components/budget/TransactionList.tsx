@@ -90,16 +90,24 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!amount || !category) return;
+    if (txMode === 'transfer') {
+      if (!amount || !accountId || !transferToAccountId || accountId === transferToAccountId) return;
+    } else {
+      if (!amount || !category) return;
+    }
     setConfirmOpen(true);
   };
 
   const confirmTransaction = () => {
-    addTransaction({ type, amount: parseFloat(amount), category, description, date, accountId: accountId || undefined, currency, personId: personId && personId !== 'none' ? personId : undefined });
-    if (isRecurring && type === 'expense') {
-      const existingCat = budgetCategories.find(c => c.name === category);
-      if (!existingCat) {
-        addBudgetCategory({ name: category, budgeted: parseFloat(amount), icon: '🔄', currency, accountId: accountId || undefined, isRecurring: true, paymentFrequency: recurringFrequency, nextPaymentDate: date, personId: personId && personId !== 'none' ? personId : undefined });
+    if (txMode === 'transfer') {
+      transferFunds(accountId, transferToAccountId, parseFloat(amount), description || undefined);
+    } else {
+      addTransaction({ type, amount: parseFloat(amount), category, description, date, accountId: accountId || undefined, currency, personId: personId && personId !== 'none' ? personId : undefined });
+      if (isRecurring && type === 'expense') {
+        const existingCat = budgetCategories.find(c => c.name === category);
+        if (!existingCat) {
+          addBudgetCategory({ name: category, budgeted: parseFloat(amount), icon: '🔄', currency, accountId: accountId || undefined, isRecurring: true, paymentFrequency: recurringFrequency, nextPaymentDate: date, personId: personId && personId !== 'none' ? personId : undefined });
+        }
       }
     }
     setAmount(''); setCategory(''); setDescription('');
@@ -109,6 +117,8 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
     setRecurringFrequency('monthly');
     setPersonId('');
     setNewCat(''); setShowNewCat(false);
+    setTransferToAccountId('');
+    setTxMode('expense');
     if (!preselectedAccountId) setAccountId('');
     setConfirmOpen(false);
     setOpen(false);
