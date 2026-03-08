@@ -115,6 +115,7 @@ export default function BudgetTab({ autoAddTransaction = false, onNavigateToAcco
   const [transferCategory, setTransferCategory] = useState('Transfer');
   const [convertedAmount, setConvertedAmount] = useState<number | null>(null);
   const [isConverting, setIsConverting] = useState(false);
+  const [transferDate, setTransferDate] = useState(new Date().toISOString().slice(0, 10));
 
   const [typeOpen, setTypeOpen] = useState(false);
   const [newTypeLabel, setNewTypeLabel] = useState('');
@@ -289,7 +290,7 @@ export default function BudgetTab({ autoAddTransaction = false, onNavigateToAcco
     const amt = parseFloat(transferAmount);
     const finalConverted = (fromAcc.currency || 'USD') !== (toAcc.currency || 'USD') && convertedAmount ? convertedAmount : undefined;
     transferFunds(transferFrom, transferTo, amt, transferDesc || undefined, transferCategory, finalConverted);
-    setTransferFrom(''); setTransferTo(''); setTransferAmount(''); setTransferDesc(''); setTransferCategory('Transfer'); setConvertedAmount(null); setTransferOpen(false);
+    setTransferFrom(''); setTransferTo(''); setTransferAmount(''); setTransferDesc(''); setTransferCategory('Transfer'); setConvertedAmount(null); setTransferDate(new Date().toISOString().slice(0, 10)); setTransferOpen(false);
   };
 
   return (
@@ -654,6 +655,7 @@ export default function BudgetTab({ autoAddTransaction = false, onNavigateToAcco
                     })()}
                     <div className="space-y-2"><Label>Category</Label><Select value={transferCategory} onValueChange={setTransferCategory}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Transfer">Transfer</SelectItem>{budgetCategories.map(c => <SelectItem key={c.id} value={c.name}>{c.icon} {c.name}</SelectItem>)}</SelectContent></Select></div>
                     <div className="space-y-2"><Label>Note (optional)</Label><Input placeholder="e.g., Rent money" value={transferDesc} onChange={e => setTransferDesc(e.target.value)} /></div>
+                    <div className="space-y-2"><Label>Date</Label><Input type="date" value={transferDate} onChange={e => setTransferDate(e.target.value)} /></div>
                     {(() => {
                       const fromAcc = accounts.find(a => a.id === transferFrom);
                       const toAcc = accounts.find(a => a.id === transferTo);
