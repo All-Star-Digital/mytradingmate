@@ -219,12 +219,22 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
   );
 }
 
-export default function QuickAddTransaction({ hidden = false }: { hidden?: boolean }) {
+export default function QuickAddTransaction({ hidden = false, onNavigateToTradeLog }: { hidden?: boolean; onNavigateToTradeLog?: () => void }) {
   const [open, setOpen] = useState(false);
   const [initialType, setInitialType] = useState<TransactionType>('expense');
   const [tapped, setTapped] = useState(() => localStorage.getItem('fab-tapped') === '1');
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const didLongPress = useRef(false);
+
+  // Read FAB action preference
+  const getFabAction = useCallback(() => {
+    try {
+      const keys = Object.keys(localStorage);
+      const fabKey = keys.find(k => k.startsWith('fab-action-'));
+      if (fabKey) return localStorage.getItem(fabKey) as 'budget' | 'trade-log' | null;
+    } catch {}
+    return null;
+  }, []);
 
   const markTapped = useCallback(() => {
     if (!tapped) {
@@ -238,8 +248,13 @@ export default function QuickAddTransaction({ hidden = false }: { hidden?: boole
     longPressTimer.current = setTimeout(() => {
       didLongPress.current = true;
       markTapped();
-      setInitialType('income');
-      setOpen(true);
+      const action = getFabAction();
+      if (action === 'trade-log' && onNavigateToTradeLog) {
+        onNavigateToTradeLog();
+      } else {
+        setInitialType('income');
+        setOpen(true);
+      }
     }, 500);
   };
 
@@ -253,8 +268,13 @@ export default function QuickAddTransaction({ hidden = false }: { hidden?: boole
   const handleClick = () => {
     if (didLongPress.current) return;
     markTapped();
-    setInitialType('expense');
-    setOpen(true);
+    const action = getFabAction();
+    if (action === 'trade-log' && onNavigateToTradeLog) {
+      onNavigateToTradeLog();
+    } else {
+      setInitialType('expense');
+      setOpen(true);
+    }
   };
 
   if (hidden) return null;
@@ -267,7 +287,7 @@ export default function QuickAddTransaction({ hidden = false }: { hidden?: boole
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
         className={`fixed bottom-6 right-6 z-50 h-16 w-16 rounded-full bg-primary text-primary-foreground shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 flex items-center justify-center lg:bottom-8 lg:right-8 select-none ${tapped ? '' : 'animate-pulse-glow ring-4 ring-primary/20'}`}
-        aria-label="Quick add transaction — long press for income"
+        aria-label="Quick add — long press for alternative action"
       >
         <Plus className="h-8 w-8" strokeWidth={2.5} />
       </button>
