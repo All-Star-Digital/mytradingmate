@@ -60,7 +60,6 @@ export default function AccountFullView({ accountId, onBack }: AccountFullViewPr
     setEditType(account.type);
     setEditCurrency((account.currency || 'USD') as Currency);
     setEditBalance(String(account.balance));
-    setEditPersonId(account.personId || '');
     setEditing(true);
   };
 
