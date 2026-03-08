@@ -244,6 +244,7 @@ const AdminDashboard = () => {
       { label: 'Funnel Builder', icon: Globe },
       { label: 'Funnel Analytics', icon: BarChart3 },
       { label: 'Campaigns & Retention', icon: Megaphone },
+      { label: 'Video Library', icon: Film },
     ],
     'content': [
       { label: 'FAQs', icon: HelpCircle },
