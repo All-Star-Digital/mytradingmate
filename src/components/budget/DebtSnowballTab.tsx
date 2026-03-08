@@ -787,8 +787,7 @@ export default function DebtSnowballTab() {
           .filter(t => t.category === 'Debt Payment')
           .reduce((s, t) => s + t.amount, 0);
         const totalDebtPaidOverall = totalPaidOffFull + totalActiveDebtPayments;
-        return (
-          <CollapsibleSection key={sectionId} id={sectionId}>
+        return wrapCollapsible(sectionId,
             <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
               <CardContent className="pt-5 pb-4">
                 <button onClick={() => setShowPaidHistory(!showPaidHistory)} className="w-full flex items-center justify-between">
