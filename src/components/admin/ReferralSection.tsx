@@ -920,6 +920,7 @@ interface ReferrerCardProps {
   codes: ReferralCode[];
   signups: ReferralSignup[];
   allNotes: ReferralNote[];
+  referrerNotes: ReferrerNote[];
   isExpanded: boolean;
   onToggleExpand: () => void;
   onEdit: () => void;
@@ -932,15 +933,20 @@ interface ReferrerCardProps {
   onDragStart: (e: React.DragEvent) => void;
   onMoveStage: (stage: PipelineStage) => void;
   onToggleLock: () => void;
+  onAddReferrerNote: (note: string) => void;
+  onDeleteReferrerNote: (noteId: string) => void;
   stages: typeof STAGES;
   currentStage: typeof STAGES[0];
 }
 
 function ReferrerCard({
-  referrer: r, codes, signups, allNotes, isExpanded, onToggleExpand,
+  referrer: r, codes, signups, allNotes, referrerNotes, isExpanded, onToggleExpand,
   onEdit, onDelete, onGenerateCode, onToggleCodeActive, onDeleteCode,
-  onCopyCode, onOpenNotes, onDragStart, onMoveStage, onToggleLock, stages, currentStage
+  onCopyCode, onOpenNotes, onDragStart, onMoveStage, onToggleLock,
+  onAddReferrerNote, onDeleteReferrerNote, stages, currentStage
 }: ReferrerCardProps) {
+  const [noteInput, setNoteInput] = useState('');
+
   const totalEarnings = codes.reduce((sum, c) => {
     return sum + signups.filter(s => s.referral_code_id === c.id).reduce((s, r) => s + Number(r.referrer_earnings), 0);
   }, 0);
