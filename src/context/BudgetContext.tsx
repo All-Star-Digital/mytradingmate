@@ -158,7 +158,7 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
       currency: t.currency || 'USD', person_id: t.personId || null, locked: true,
     } as any).select().single();
     if (data) {
-      setTransactions(prev => [{ id: data.id, type: data.type as any, amount: Number(data.amount), category: data.category, description: data.description, date: data.date, accountId: data.budget_account_id || undefined, currency: (data as any).currency || 'USD', personId: (data as any).person_id || undefined, locked: true }, ...prev]);
+      setTransactions(prev => [{ id: data.id, type: data.type as any, amount: Number(data.amount), category: data.category, description: data.description, date: data.date, accountId: data.budget_account_id || undefined, currency: (data as any).currency || 'USD', personId: (data as any).person_id || undefined, locked: true, confirmed: false }, ...prev]);
       // Auto-update linked bank account balance
       if (t.accountId) {
         const acct = accounts.find(a => a.id === t.accountId);
