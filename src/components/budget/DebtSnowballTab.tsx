@@ -710,7 +710,7 @@ export default function DebtSnowballTab() {
               <CardContent className="pt-4 pb-4">
                 <div
                   className="flex items-center justify-between cursor-pointer"
-                  onClick={() => setExpandedDebtId(expandedDebtId === d.id ? null : d.id)}
+                  onClick={() => { if (inlineEditDebtId === d.id) return; setExpandedDebtId(expandedDebtId === d.id ? null : d.id); }}
                 >
                   <div className="flex items-center gap-4">
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm">{i + 1}</div>
