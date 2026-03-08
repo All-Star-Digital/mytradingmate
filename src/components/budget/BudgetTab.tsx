@@ -707,6 +707,11 @@ export default function BudgetTab({ autoAddTransaction = false, onNavigateToAcco
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); updateAccount({ ...a, locked: !a.locked }); }}>{a.locked ? <Unlock className="h-3 w-3" /> : <Lock className="h-3 w-3" />}</Button>
                     {!a.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); startAcctEdit(a); }}><Pencil className="h-3 w-3" /></Button>}
                     {!a.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={(e) => { e.stopPropagation(); budgetDeleteConfirm.requestDelete(`acct:${a.id}`); }}><Trash2 className="h-3 w-3" /></Button>}
+                    {onNavigateToAccount && (
+                      <Button variant="ghost" size="icon" className="h-7 w-7" title="Full page view" onClick={(e) => { e.stopPropagation(); onNavigateToAccount(a.id); }}>
+                        <Maximize2 className="h-3 w-3" />
+                      </Button>
+                    )}
                   </div>
                   <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
                 </div>
