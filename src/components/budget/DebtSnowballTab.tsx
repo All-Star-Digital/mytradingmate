@@ -923,7 +923,12 @@ export default function DebtSnowballTab() {
             </Card>
           </CollapsibleSection>
         );
-      case 'paid-history':
+      case 'paid-history': {
+        const totalPaidOffFull = paidDebts.reduce((s, d) => s + Number(d.total_paid), 0);
+        const totalActiveDebtPayments = transactions
+          .filter(t => t.category === 'Debt Payment')
+          .reduce((s, t) => s + t.amount, 0);
+        const totalDebtPaidOverall = totalPaidOffFull + totalActiveDebtPayments;
         return (
           <CollapsibleSection key={sectionId} id={sectionId}>
             <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
@@ -936,14 +941,17 @@ export default function DebtSnowballTab() {
                   </div>
                   <span className="text-xs text-muted-foreground">{showPaidHistory ? 'Hide' : 'Show'}</span>
                 </button>
-                {paidDebts.length > 0 && (
-                  <div className="mt-3 flex items-center gap-4 p-3 rounded-lg bg-muted/30 border border-border/30">
-                    <div className="flex-1">
-                      <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Total Debt Cleared</p>
-                      <p className="text-xl font-bold font-mono text-profit">${paidDebts.reduce((s, d) => s + Number(d.total_paid), 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                {(paidDebts.length > 0 || totalActiveDebtPayments > 0) && (
+                  <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="p-3 rounded-lg bg-profit/5 border border-profit/20">
+                      <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-0.5">Debts Paid Off In Full</p>
+                      <p className="text-xl font-bold font-mono text-profit">${totalPaidOffFull.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{paidDebts.length} debt{paidDebts.length !== 1 ? 's' : ''} cleared</p>
                     </div>
-                    <div className="text-right">
-                      <p className="text-xs text-muted-foreground">{paidDebts.length} debt{paidDebts.length !== 1 ? 's' : ''} paid off</p>
+                    <div className="p-3 rounded-lg bg-primary/5 border border-primary/20">
+                      <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-0.5">Total Debt Paid Overall</p>
+                      <p className="text-xl font-bold font-mono text-primary">${totalDebtPaidOverall.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">Including active debt payments</p>
                     </div>
                   </div>
                 )}
