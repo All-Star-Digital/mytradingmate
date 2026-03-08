@@ -176,6 +176,8 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
   const [tradingDefaultsLocked, setTradingDefaultsLocked] = useState(false);
   const [sectionOrder, setSectionOrder] = useState<string[]>(DEFAULT_SECTION_ORDER);
   const [isReordering, setIsReordering] = useState(false);
+  const [fabAction, setFabAction] = useState<'budget' | 'trade-log'>('budget');
+  const [fabLocked, setFabLocked] = useState(false);
 
   // My Quote state
   const [quoteCatalogue, setQuoteCatalogue] = useState<CatalogueQuote[]>([]);
