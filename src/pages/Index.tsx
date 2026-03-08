@@ -326,7 +326,7 @@ const Index = () => {
           )}
         </main>
       </div>
-      <QuickAddTransaction hidden={activeTab.startsWith('budget')} />
+      <QuickAddTransaction hidden={activeTab.startsWith('budget')} onNavigateToTradeLog={() => setActiveTab("journal")} />
     </BalanceVisibilityProvider>
     </AvatarContext.Provider>
   );
