@@ -630,7 +630,7 @@ export default function DebtSnowballTab() {
                           return null;
                         })()}
                       </p>
-                      <p className="text-xs text-muted-foreground">{d.interestRate}% APR · Next payment: {formatCurrencyAmount(Math.min(d.minimumPayment, d.balance), d.currency || 'USD')}{freqSuffix((d.paymentFrequency || 'monthly') as BillingCycle)}</p>
+                      <p className="text-xs text-muted-foreground">{d.interestRate}% APR · Started: {formatCurrencyAmount(startingBalance, d.currency || 'USD')} · Next payment: {formatCurrencyAmount(Math.min(d.minimumPayment, d.balance), d.currency || 'USD')}{freqSuffix((d.paymentFrequency || 'monthly') as BillingCycle)}</p>
                     </div>
                   </div>
                     <div className="flex items-center gap-3">
