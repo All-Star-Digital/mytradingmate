@@ -167,6 +167,10 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
                   <Label>Description (optional)</Label>
                   <Input placeholder="e.g. Savings top-up" value={description} onChange={e => setDescription(e.target.value)} />
                 </div>
+                <div className="space-y-2">
+                  <Label>Date</Label>
+                  <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
+                </div>
                 <Button type="submit" className="w-full gap-2" disabled={!amount || !accountId || !transferToAccountId || accountId === transferToAccountId}>
                   <ArrowRightLeft className="h-4 w-4" /> Review Transfer
                 </Button>
