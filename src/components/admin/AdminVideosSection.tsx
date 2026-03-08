@@ -1,0 +1,271 @@
+import { useState, useEffect, useRef } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { Trash2, Upload, Play, Loader2, Film, Copy, Lock, Unlock, Download } from "lucide-react";
+import { toast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+
+interface AdminVideo {
+  id: string;
+  title: string;
+  description: string;
+  file_name: string;
+  file_path: string;
+  file_size: number;
+  mime_type: string;
+  category: string;
+  locked: boolean;
+  created_at: string;
+}
+
+const CATEGORIES = [
+  { value: "promo", label: "Promo" },
+  { value: "feature", label: "Feature Demo" },
+  { value: "tutorial", label: "Tutorial" },
+  { value: "social", label: "Social Media" },
+  { value: "other", label: "Other" },
+];
+
+const AdminVideosSection = () => {
+  const { user } = useAuth();
+  const [videos, setVideos] = useState<AdminVideo[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const [newTitle, setNewTitle] = useState("");
+  const [newCategory, setNewCategory] = useState("promo");
+  const [newDescription, setNewDescription] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    fetchVideos();
+  }, []);
+
+  const fetchVideos = async () => {
+    setLoading(true);
+    const { data } = await supabase
+      .from("admin_videos")
+      .select("*")
+      .order("created_at", { ascending: false });
+    setVideos((data as AdminVideo[]) || []);
+    setLoading(false);
+  };
+
+  const getPublicUrl = (filePath: string) => {
+    const { data } = supabase.storage.from("admin-videos").getPublicUrl(filePath);
+    return data.publicUrl;
+  };
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    if (!file.type.startsWith("video/")) {
+      toast({ title: "Only video files allowed", variant: "destructive" });
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      toast({ title: "Max 50MB", variant: "destructive" });
+      return;
+    }
+
+    setUploading(true);
+    const ext = file.name.split(".").pop() || "mp4";
+    const path = `${crypto.randomUUID()}.${ext}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("admin-videos")
+      .upload(path, file, { contentType: file.type });
+
+    if (uploadError) {
+      toast({ title: "Upload failed", description: uploadError.message, variant: "destructive" });
+      setUploading(false);
+      return;
+    }
+
+    const { error: dbError } = await supabase.from("admin_videos").insert({
+      created_by: user.id,
+      title: newTitle.trim() || file.name.replace(/\.[^.]+$/, ""),
+      description: newDescription.trim(),
+      file_name: file.name,
+      file_path: path,
+      file_size: file.size,
+      mime_type: file.type,
+      category: newCategory,
+    } as any);
+
+    if (dbError) {
+      toast({ title: "Error saving", description: dbError.message, variant: "destructive" });
+    } else {
+      toast({ title: "Video uploaded!" });
+      setNewTitle("");
+      setNewDescription("");
+      setNewCategory("promo");
+    }
+    setUploading(false);
+    if (fileRef.current) fileRef.current.value = "";
+    fetchVideos();
+  };
+
+  const deleteVideo = async (video: AdminVideo) => {
+    if (video.locked) { toast({ title: "Unlock before deleting" }); return; }
+    if (!confirm("Delete this video?")) return;
+    await supabase.storage.from("admin-videos").remove([video.file_path]);
+    await supabase.from("admin_videos").delete().eq("id", video.id);
+    toast({ title: "Video deleted" });
+    fetchVideos();
+  };
+
+  const toggleLock = async (video: AdminVideo) => {
+    await supabase.from("admin_videos").update({ locked: !video.locked } as any).eq("id", video.id);
+    fetchVideos();
+  };
+
+  const copyUrl = (filePath: string) => {
+    navigator.clipboard.writeText(getPublicUrl(filePath));
+    toast({ title: "Public URL copied" });
+  };
+
+  const formatSize = (bytes: number) => {
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  if (loading) {
+    return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-bold text-foreground flex items-center gap-2">🎬 Video Library</h2>
+        <p className="text-xs text-muted-foreground">Upload & manage promo videos for sales, marketing & social media</p>
+      </div>
+
+      {/* Upload form */}
+      <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+        <h3 className="text-sm font-semibold text-foreground">Upload New Video</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input
+            value={newTitle}
+            onChange={e => setNewTitle(e.target.value)}
+            placeholder="Video title (optional)"
+            className="bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+          />
+          <select
+            value={newCategory}
+            onChange={e => setNewCategory(e.target.value)}
+            className="bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+          >
+            {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </select>
+        </div>
+        <input
+          value={newDescription}
+          onChange={e => setNewDescription(e.target.value)}
+          placeholder="Description (optional)"
+          className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+        />
+        <div className="flex items-center gap-3">
+          <input
+            ref={fileRef}
+            type="file"
+            accept="video/*"
+            onChange={handleUpload}
+            className="hidden"
+          />
+          <button
+            onClick={() => fileRef.current?.click()}
+            disabled={uploading}
+            className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors"
+          >
+            {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+            {uploading ? "Uploading..." : "Choose & Upload Video"}
+          </button>
+          <span className="text-xs text-muted-foreground">Max 50 MB · MP4, WebM, MOV</span>
+        </div>
+      </div>
+
+      {/* Videos grid */}
+      {videos.length === 0 ? (
+        <div className="text-center py-12 text-muted-foreground text-sm flex flex-col items-center gap-2">
+          <Film className="w-8 h-8 opacity-40" />
+          No videos yet. Upload one above.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {videos.map(video => (
+            <div key={video.id} className="bg-card border border-border rounded-xl overflow-hidden">
+              {/* Video player / thumbnail */}
+              <div className="relative aspect-video bg-black/80">
+                {playingId === video.id ? (
+                  <video
+                    src={getPublicUrl(video.file_path)}
+                    controls
+                    autoPlay
+                    className="w-full h-full object-contain"
+                    onEnded={() => setPlayingId(null)}
+                  />
+                ) : (
+                  <button
+                    onClick={() => setPlayingId(video.id)}
+                    className="w-full h-full flex items-center justify-center group"
+                  >
+                    <video
+                      src={getPublicUrl(video.file_path)}
+                      className="w-full h-full object-contain pointer-events-none"
+                      muted
+                      preload="metadata"
+                    />
+                    <div className="absolute inset-0 bg-black/30 flex items-center justify-center group-hover:bg-black/20 transition-colors">
+                      <div className="w-14 h-14 rounded-full bg-primary/90 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <Play className="w-6 h-6 text-primary-foreground ml-0.5" />
+                      </div>
+                    </div>
+                  </button>
+                )}
+              </div>
+
+              {/* Info */}
+              <div className="p-3 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h4 className="font-semibold text-sm text-foreground truncate">{video.title || video.file_name}</h4>
+                    {video.description && <p className="text-xs text-muted-foreground line-clamp-2">{video.description}</p>}
+                  </div>
+                  <span className={cn(
+                    "shrink-0 px-2 py-0.5 rounded-md text-[10px] font-medium",
+                    video.category === "promo" ? "bg-primary/20 text-primary" :
+                    video.category === "feature" ? "bg-blue-500/20 text-blue-400" :
+                    video.category === "social" ? "bg-pink-500/20 text-pink-400" :
+                    "bg-muted text-muted-foreground"
+                  )}>
+                    {CATEGORIES.find(c => c.value === video.category)?.label || video.category}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                  <span>{formatSize(video.file_size)} · {new Date(video.created_at).toLocaleDateString()}</span>
+                </div>
+                <div className="flex items-center gap-1 pt-1 border-t border-border">
+                  <button onClick={() => copyUrl(video.file_path)} title="Copy public URL" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors">
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
+                  <a href={getPublicUrl(video.file_path)} download={video.file_name} title="Download" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors">
+                    <Download className="w-3.5 h-3.5" />
+                  </a>
+                  <button onClick={() => toggleLock(video)} title={video.locked ? "Unlock" : "Lock"} className={cn("p-1.5 transition-colors", video.locked ? "text-yellow-400 hover:text-yellow-300" : "text-muted-foreground hover:text-foreground")}>
+                    {video.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                  </button>
+                  <button onClick={() => deleteVideo(video)} title="Delete" className="p-1.5 text-muted-foreground hover:text-destructive transition-colors ml-auto">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default AdminVideosSection;
