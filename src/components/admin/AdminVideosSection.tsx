@@ -36,6 +36,12 @@ const AdminVideosSection = () => {
   const [newCategory, setNewCategory] = useState("promo");
   const [newDescription, setNewDescription] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [musicPrompt, setMusicPrompt] = useState("Upbeat modern electronic cinematic corporate music, energetic and motivational, perfect for tech product promo video");
+  const [musicDuration, setMusicDuration] = useState(30);
+  const [generatingMusic, setGeneratingMusic] = useState(false);
+  const [musicUrl, setMusicUrl] = useState<string | null>(null);
+  const musicAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [musicPlaying, setMusicPlaying] = useState(false);
 
   useEffect(() => {
     fetchVideos();
