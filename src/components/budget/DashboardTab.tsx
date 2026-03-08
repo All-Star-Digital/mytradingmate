@@ -595,7 +595,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">{displayName ? `${displayName}'s Dashboard` : "My Budget Dashboard"}</h1>
+          <h1 className="text-3xl font-bold">{displayName ? `${displayName}'s Budget Dashboard` : "My Budget Dashboard"}</h1>
           <p className="text-muted-foreground">Your financial overview at a glance</p>
         </div>
         <ReorderToggle isReordering={isReordering} onToggle={() => setIsReordering(!isReordering)} onReset={resetOrder} />
