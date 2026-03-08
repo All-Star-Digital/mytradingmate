@@ -1,6 +1,6 @@
 import { useBudget } from '@/context/BudgetContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TrendingUp, TrendingDown, Wallet, PiggyBank, Target, CreditCard, CalendarClock, Snowflake, ArrowRight, BarChart3, ArrowLeftRight } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, PiggyBank, Target, CreditCard, CalendarClock, Snowflake, ArrowRight, BarChart3, ArrowLeftRight, ChevronDown } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import AffirmationCard from '@/components/budget/AffirmationCard';
 import {
@@ -8,7 +8,7 @@ import {
   PieChart, Pie, Cell, LineChart, Line, CartesianGrid, Legend,
   RadialBarChart, RadialBar,
 } from 'recharts';
-import { useMemo } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { CURRENCIES, BILLING_CYCLES } from '@/types/budget';
 import { useDisplayName } from '@/hooks/useDisplayName';
@@ -16,6 +16,7 @@ import { useWidgetOrder } from '@/hooks/useWidgetOrder';
 import { WidgetReorderControls, ReorderToggle } from '@/components/WidgetReorderControls';
 import { BUDGET_CHART_COLORS, getCategoryColor, buildColorMap } from '@/lib/chartColors';
 import CategoryColorPicker from '@/components/budget/CategoryColorPicker';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 const formatCurrency = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
