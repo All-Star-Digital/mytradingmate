@@ -70,7 +70,7 @@ function calcSnowball(debts: { name: string; balance: number; minimumPayment: nu
 }
 
 export default function DebtSnowballTab() {
-  const { debts, addDebt, updateDebt, deleteDebt, extraPayment, setExtraPayment, people, accounts, addTransaction, updateAccount, transactions } = useBudget();
+  const { debts, addDebt, updateDebt, deleteDebt, extraPayment, setExtraPayment, people, accounts, addTransaction, updateTransaction, deleteTransaction, updateAccount, transactions } = useBudget();
   const { user } = useAuth();
   const debtAutoLock = useAutoLock((id) => { const debt = debts.find(d => d.id === id); if (debt && !debt.locked) updateDebt({ ...debt, locked: true }); });
   const debtDeleteConfirm = useDeleteConfirm();
@@ -129,6 +129,61 @@ export default function DebtSnowballTab() {
   const [editPaidCurrency, setEditPaidCurrency] = useState<Currency>('USD');
   const [editPaidDate, setEditPaidDate] = useState('');
 
+  // Edit debt transaction state
+  const [editTxId, setEditTxId] = useState<string | null>(null);
+  const [editTxAmount, setEditTxAmount] = useState('');
+  const [editTxDate, setEditTxDate] = useState('');
+  const [editTxDescription, setEditTxDescription] = useState('');
+  const [editTxDebtName, setEditTxDebtName] = useState('');
+
+  const startEditTx = (t: { id: string; amount: number; date: string; description: string }, debtName: string) => {
+    setEditTxId(t.id);
+    setEditTxAmount(String(t.amount));
+    setEditTxDate(t.date);
+    setEditTxDescription(t.description);
+    setEditTxDebtName(debtName);
+  };
+
+  const saveEditTx = () => {
+    if (!editTxId || !editTxAmount) return;
+    const amount = parseFloat(editTxAmount);
+    if (isNaN(amount) || amount <= 0) return;
+    const tx = transactions.find(t => t.id === editTxId);
+    if (!tx) return;
+    const oldAmount = tx.amount;
+    const diff = amount - oldAmount;
+
+    updateTransaction({ ...tx, amount, date: editTxDate, description: editTxDescription });
+
+    // Adjust debt balance if the amount changed
+    if (diff !== 0) {
+      const debt = debts.find(d => editTxDebtName && tx.description?.includes(d.name));
+      if (debt) {
+        const newBalance = Math.max(0, debt.balance - diff);
+        updateDebt({ ...debt, balance: newBalance });
+        toast({ title: '✅ Transaction updated', description: `Amount changed by ${diff > 0 ? '+' : ''}${formatCurrencyAmount(diff, debt.currency)}. Debt balance adjusted to ${formatCurrencyAmount(newBalance, debt.currency)}.` });
+      } else {
+        toast({ title: '✅ Transaction updated', description: 'Payment record updated.' });
+      }
+    } else {
+      toast({ title: '✅ Transaction updated', description: 'Payment record updated.' });
+    }
+    setEditTxId(null);
+  };
+
+  const handleDeleteTx = (txId: string, debtName: string) => {
+    const tx = transactions.find(t => t.id === txId);
+    if (!tx) return;
+    const debt = debts.find(d => tx.description?.includes(d.name));
+    deleteTransaction(txId);
+    if (debt) {
+      const newBalance = debt.balance + tx.amount;
+      updateDebt({ ...debt, balance: newBalance });
+      toast({ title: '🗑️ Payment deleted', description: `${formatCurrencyAmount(tx.amount, debt.currency)} reversed. Debt balance adjusted to ${formatCurrencyAmount(newBalance, debt.currency)}.` });
+    } else {
+      toast({ title: '🗑️ Payment deleted', description: 'Transaction removed.' });
+    }
+  };
   const fetchPaidDebts = useCallback(async () => {
     if (!user?.id) return;
     const { data } = await supabase.from('budget_paid_debts').select('*').eq('user_id', user.id).order('paid_off_date', { ascending: false }) as any;
@@ -637,17 +692,21 @@ export default function DebtSnowballTab() {
                         .slice(0, 5);
                       if (debtPayments.length === 0) return null;
                       return (
-                        <div className="mt-3">
-                          <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1.5">Recent Payments</p>
-                          <div className="space-y-1">
-                            {debtPayments.map(t => (
-                              <div key={t.id} className="flex items-center justify-between text-xs px-2 py-1.5 rounded-md bg-muted/30">
-                                <span className="text-muted-foreground">{t.date} · {t.description}</span>
-                                <span className="font-mono font-semibold text-profit">-{formatCurrencyAmount(t.amount, d.currency || 'USD')}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
+                         <div className="mt-3">
+                           <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1.5">Recent Payments</p>
+                           <div className="space-y-1">
+                             {debtPayments.map(t => (
+                               <div key={t.id} className="flex items-center justify-between text-xs px-2 py-1.5 rounded-md bg-muted/30 group/tx">
+                                 <span className="text-muted-foreground">{t.date} · {t.description}</span>
+                                 <div className="flex items-center gap-1.5">
+                                   <span className="font-mono font-semibold text-profit">-{formatCurrencyAmount(t.amount, d.currency || 'USD')}</span>
+                                   <Button variant="ghost" size="icon" className="h-5 w-5 opacity-0 group-hover/tx:opacity-100" onClick={(e) => { e.stopPropagation(); startEditTx(t, d.name); }}><Pencil className="h-3 w-3" /></Button>
+                                   <Button variant="ghost" size="icon" className="h-5 w-5 opacity-0 group-hover/tx:opacity-100 text-muted-foreground hover:text-destructive" onClick={(e) => { e.stopPropagation(); handleDeleteTx(t.id, d.name); }}><Trash2 className="h-3 w-3" /></Button>
+                                 </div>
+                               </div>
+                             ))}
+                           </div>
+                         </div>
                       );
                     })()}
                   </div>
@@ -1023,12 +1082,16 @@ export default function DebtSnowballTab() {
                 ) : (
                   <div className="space-y-2">
                     {history.map(t => (
-                      <div key={t.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/50">
+                      <div key={t.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/50 group/htx">
                         <div>
                           <p className="text-sm font-medium">{new Date(t.date).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
                           <p className="text-[10px] text-muted-foreground">{t.description}</p>
                         </div>
-                        <span className="font-mono text-sm text-loss font-semibold">-{sym}{t.amount.toFixed(2)}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-sm text-loss font-semibold">-{sym}{t.amount.toFixed(2)}</span>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover/htx:opacity-100" onClick={() => startEditTx(t, debt.name)}><Pencil className="h-3.5 w-3.5" /></Button>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover/htx:opacity-100 text-muted-foreground hover:text-destructive" onClick={() => handleDeleteTx(t.id, debt.name)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                        </div>
                       </div>
                     ))}
                     <div className="flex justify-between items-center pt-2 border-t border-border/50">
@@ -1098,6 +1161,31 @@ export default function DebtSnowballTab() {
               <Button variant="ghost" onClick={() => setSnowballRedirectOpen(false)}>
                 Skip
               </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+      {/* Edit Debt Transaction Dialog */}
+      <Dialog open={!!editTxId} onOpenChange={(v) => { if (!v) setEditTxId(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><Pencil className="h-4 w-4" /> Edit Debt Payment</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Amount</Label>
+              <Input type="number" step="0.01" min="0" value={editTxAmount} onChange={e => setEditTxAmount(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label>Date</Label>
+              <Input type="date" value={editTxDate} onChange={e => setEditTxDate(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Input value={editTxDescription} onChange={e => setEditTxDescription(e.target.value)} />
+            </div>
+            <p className="text-xs text-muted-foreground">⚠️ Changing the amount will automatically adjust the associated debt balance.</p>
+            <div className="flex gap-2">
+              <Button className="flex-1 gap-2" onClick={saveEditTx} disabled={!editTxAmount || parseFloat(editTxAmount) <= 0}><CheckCircle2 className="h-4 w-4" /> Save</Button>
+              <Button variant="outline" className="flex-1" onClick={() => setEditTxId(null)}>Cancel</Button>
             </div>
           </div>
         </DialogContent>
