@@ -214,15 +214,56 @@ const AdminVideosSection = () => {
     fetchVideos();
   };
 
+  const importBundledVideos = async () => {
+    if (!user) return;
+    setImporting(true);
+    const existingNames = videos.map(v => v.file_name);
+    let imported = 0;
+    for (const bv of BUNDLED_VIDEOS) {
+      if (existingNames.includes(bv.fileName)) continue;
+      try {
+        const resp = await fetch(bv.url);
+        const blob = await resp.blob();
+        const storagePath = `bundled-${bv.fileName}`;
+        const { error: upErr } = await supabase.storage.from("admin-videos").upload(storagePath, blob, { contentType: "video/mp4" });
+        if (upErr) { console.error("Upload error:", upErr.message); continue; }
+        await supabase.from("admin_videos").insert({
+          created_by: user.id,
+          title: bv.title,
+          description: bv.description,
+          file_name: bv.fileName,
+          file_path: storagePath,
+          file_size: blob.size,
+          mime_type: "video/mp4",
+          category: "promo",
+        } as any);
+        imported++;
+      } catch (e) { console.error("Import error:", e); }
+    }
+    toast({ title: imported > 0 ? `${imported} video(s) imported!` : "All videos already imported" });
+    setImporting(false);
+    fetchVideos();
+  };
+
   if (loading) {
     return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
   }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-bold text-foreground flex items-center gap-2">🎬 Video Library</h2>
-        <p className="text-xs text-muted-foreground">Upload & manage promo videos for sales, marketing & social media</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-bold text-foreground flex items-center gap-2">🎬 Video Library</h2>
+          <p className="text-xs text-muted-foreground">Upload & manage promo videos for sales, marketing & social media</p>
+        </div>
+        <button
+          onClick={importBundledVideos}
+          disabled={importing}
+          className="flex items-center gap-2 px-3 py-2 bg-primary/10 text-primary rounded-lg text-xs font-medium hover:bg-primary/20 disabled:opacity-50 transition-colors"
+        >
+          {importing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PackagePlus className="w-3.5 h-3.5" />}
+          {importing ? "Importing..." : "Import Promo Clips"}
+        </button>
       </div>
 
       {/* Upload form */}
