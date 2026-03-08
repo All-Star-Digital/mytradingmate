@@ -1082,12 +1082,16 @@ export default function DebtSnowballTab() {
                 ) : (
                   <div className="space-y-2">
                     {history.map(t => (
-                      <div key={t.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/50">
+                      <div key={t.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/50 group/htx">
                         <div>
                           <p className="text-sm font-medium">{new Date(t.date).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
                           <p className="text-[10px] text-muted-foreground">{t.description}</p>
                         </div>
-                        <span className="font-mono text-sm text-loss font-semibold">-{sym}{t.amount.toFixed(2)}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-sm text-loss font-semibold">-{sym}{t.amount.toFixed(2)}</span>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover/htx:opacity-100" onClick={() => startEditTx(t, debt.name)}><Pencil className="h-3.5 w-3.5" /></Button>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover/htx:opacity-100 text-muted-foreground hover:text-destructive" onClick={() => handleDeleteTx(t.id, debt.name)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                        </div>
                       </div>
                     ))}
                     <div className="flex justify-between items-center pt-2 border-t border-border/50">
