@@ -1,9 +1,21 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Trash2, Upload, Play, Loader2, Film, Copy, Lock, Unlock, Download, Music, Pause, Volume2 } from "lucide-react";
+import { Trash2, Upload, Play, Loader2, Film, Copy, Lock, Unlock, Download, Music, Pause, Volume2, PackagePlus } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+
+import promoClip1 from "@/assets/promo-clip-1-dashboard.mp4";
+import promoClip2 from "@/assets/promo-clip-2-journal.mp4";
+import promoClip3 from "@/assets/promo-clip-3-features.mp4";
+import promoOriginal from "@/assets/mytradingmate-promo.mp4";
+
+const BUNDLED_VIDEOS = [
+  { url: promoClip1, title: "Dashboard Overview", fileName: "promo-clip-1-dashboard.mp4", description: "Portfolio dashboard with charts and asset allocation" },
+  { url: promoClip2, title: "Trade Journal", fileName: "promo-clip-2-journal.mp4", description: "Trade log entries with risk/reward calculator" },
+  { url: promoClip3, title: "Features Montage", fileName: "promo-clip-3-features.mp4", description: "DCA, staking, budget, goals & currency converter" },
+  { url: promoOriginal, title: "MyTradingMate Promo", fileName: "mytradingmate-promo.mp4", description: "Original cinematic promo video" },
+];
 
 interface AdminVideo {
   id: string;
