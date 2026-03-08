@@ -71,7 +71,6 @@ export default function AccountFullView({ accountId, onBack }: AccountFullViewPr
       type: editType,
       currency: editCurrency,
       balance: parseFloat(editBalance) || 0,
-      personId: editPersonId || undefined,
     });
     setEditing(false);
     toast({ title: 'Account updated', description: 'Your changes have been saved.' });
