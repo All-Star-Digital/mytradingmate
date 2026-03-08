@@ -471,36 +471,65 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
       {/* New Transaction Confirmation Dialog */}
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Confirm Transaction</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{txMode === 'transfer' ? 'Confirm Transfer' : 'Confirm Transaction'}</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="p-4 rounded-lg bg-muted/50 space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Type</span>
-                <span className={`font-medium capitalize ${type === 'income' ? 'text-profit' : 'text-loss'}`}>{type}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Amount</span>
-                <span className="font-mono font-semibold">{CURRENCIES.find(c => c.value === currency)?.symbol}{amount}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Category</span>
-                <span>{category}</span>
-              </div>
-              {description && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Description</span>
-                  <span>{description}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Date</span>
-                <span>{date}</span>
-              </div>
-              {isRecurring && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Recurring</span>
-                  <span>{BILLING_CYCLES.find(b => b.value === recurringFrequency)?.label}</span>
-                </div>
+              {txMode === 'transfer' ? (
+                <>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Type</span>
+                    <span className="font-medium text-[hsl(270,60%,65%)]">Account Transfer</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Amount</span>
+                    <span className="font-mono font-semibold">{CURRENCIES.find(c => c.value === (accounts.find(a => a.id === accountId)?.currency || 'USD'))?.symbol}{amount}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">From</span>
+                    <span>{(() => { const a = accounts.find(x => x.id === accountId); return a ? `${a.icon} ${a.name}` : ''; })()}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">To</span>
+                    <span>{(() => { const a = accounts.find(x => x.id === transferToAccountId); return a ? `${a.icon} ${a.name}` : ''; })()}</span>
+                  </div>
+                  {description && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Description</span>
+                      <span>{description}</span>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Type</span>
+                    <span className={`font-medium capitalize ${type === 'income' ? 'text-profit' : 'text-loss'}`}>{type}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Amount</span>
+                    <span className="font-mono font-semibold">{CURRENCIES.find(c => c.value === currency)?.symbol}{amount}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Category</span>
+                    <span>{category}</span>
+                  </div>
+                  {description && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Description</span>
+                      <span>{description}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Date</span>
+                    <span>{date}</span>
+                  </div>
+                  {isRecurring && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Recurring</span>
+                      <span>{BILLING_CYCLES.find(b => b.value === recurringFrequency)?.label}</span>
+                    </div>
+                  )}
+                </>
               )}
             </div>
             <div className="flex gap-2">
