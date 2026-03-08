@@ -173,7 +173,7 @@ export default function AccountFullView({ accountId, onBack }: AccountFullViewPr
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {accountTypes.map(t => (
-                      <SelectItem key={t.id} value={t.name}>{t.icon} {t.name}</SelectItem>
+                      <SelectItem key={t.value} value={t.value}>{t.icon} {t.label}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
