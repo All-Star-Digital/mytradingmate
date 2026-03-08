@@ -1116,6 +1116,63 @@ function ReferrerCard({
         </div>
       )}
 
+      {/* Expanded: Referrer Notes with timestamps */}
+      {isExpanded && (
+        <div className="border-t border-border/30 px-2.5 py-2 space-y-1.5">
+          <p className="text-[9px] text-muted-foreground uppercase tracking-wider font-bold flex items-center gap-1">
+            <MessageSquare className="h-2.5 w-2.5" /> Activity Notes
+            {referrerNotes.length > 0 && <Badge variant="secondary" className="text-[8px] h-3.5 px-1">{referrerNotes.length}</Badge>}
+          </p>
+          {/* Add note input */}
+          <div className="flex gap-1.5">
+            <Input
+              value={noteInput}
+              onChange={e => setNoteInput(e.target.value)}
+              placeholder="Add a note..."
+              className="h-6 text-[10px]"
+              onKeyDown={e => {
+                if (e.key === 'Enter' && noteInput.trim()) {
+                  onAddReferrerNote(noteInput);
+                  setNoteInput('');
+                }
+              }}
+            />
+            <Button
+              size="sm"
+              className="h-6 text-[9px] px-2"
+              disabled={!noteInput.trim()}
+              onClick={() => { onAddReferrerNote(noteInput); setNoteInput(''); }}
+            >
+              Add
+            </Button>
+          </div>
+          {/* Notes list */}
+          {referrerNotes.length > 0 && (
+            <div className="space-y-1 max-h-[150px] overflow-y-auto">
+              {referrerNotes.map(n => (
+                <div key={n.id} className="rounded bg-muted/30 px-2 py-1.5 group/note">
+                  <p className="text-[10px] text-foreground">{n.note}</p>
+                  <div className="flex items-center justify-between mt-0.5">
+                    <p className="text-[8px] text-muted-foreground flex items-center gap-0.5">
+                      <Clock className="h-2 w-2" />
+                      {format(new Date(n.created_at), 'MMM d, yyyy')} · {format(new Date(n.created_at), 'h:mm a')}
+                    </p>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-4 w-4 opacity-0 group-hover/note:opacity-100 text-muted-foreground hover:text-destructive"
+                      onClick={() => onDeleteReferrerNote(n.id)}
+                    >
+                      <Trash2 className="h-2 w-2" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Updated timestamp */}
       <div className="px-2.5 pb-1.5">
         <p className="text-[8px] text-muted-foreground/60">
