@@ -70,7 +70,7 @@ function calcSnowball(debts: { name: string; balance: number; minimumPayment: nu
 }
 
 export default function DebtSnowballTab() {
-  const { debts, addDebt, updateDebt, deleteDebt, extraPayment, setExtraPayment, people, accounts, addTransaction, updateAccount, transactions } = useBudget();
+  const { debts, addDebt, updateDebt, deleteDebt, extraPayment, setExtraPayment, people, accounts, addTransaction, updateTransaction, deleteTransaction, updateAccount, transactions } = useBudget();
   const { user } = useAuth();
   const debtAutoLock = useAutoLock((id) => { const debt = debts.find(d => d.id === id); if (debt && !debt.locked) updateDebt({ ...debt, locked: true }); });
   const debtDeleteConfirm = useDeleteConfirm();
