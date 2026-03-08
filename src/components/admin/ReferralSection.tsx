@@ -480,7 +480,7 @@ export default function ReferralSection() {
             </div>
             {activeCard === 'pipeline' ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
           </div>
-          <p className="text-xs text-muted-foreground mt-1">{referrers.length} referrers · {codes.filter(c => c.is_active).length} active codes · {signups.length} signups</p>
+          <p className="text-xs text-muted-foreground mt-1">{referrers.length} referrers · {codes.filter(c => c.is_active && c.referrer_id).length} active codes · {signups.length} signups</p>
         </button>
 
         <button
