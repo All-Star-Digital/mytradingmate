@@ -603,6 +603,8 @@ export default function DebtSnowballTab() {
         {sortedDebts.map((d, i) => {
           const linkedAccount = d.accountId ? accounts.find(a => a.id === d.accountId) : null;
           const freqLabel = BILLING_CYCLES.find(b => b.value === (d.paymentFrequency || 'monthly'))?.label || 'Monthly';
+          const totalPaidSoFar = transactions.filter(t => t.category === 'Debt Payment' && t.description?.includes(d.name)).reduce((s, t) => s + t.amount, 0);
+          const startingBalance = d.balance + totalPaidSoFar;
           return (
             <Card key={d.id} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group">
               <CardContent className="pt-4 pb-4">
@@ -628,7 +630,7 @@ export default function DebtSnowballTab() {
                           return null;
                         })()}
                       </p>
-                      <p className="text-xs text-muted-foreground">{d.interestRate}% APR · Next payment: {formatCurrencyAmount(Math.min(d.minimumPayment, d.balance), d.currency || 'USD')}{freqSuffix((d.paymentFrequency || 'monthly') as BillingCycle)}</p>
+                      <p className="text-xs text-muted-foreground">{d.interestRate}% APR · Started: {formatCurrencyAmount(startingBalance, d.currency || 'USD')} · Next payment: {formatCurrencyAmount(Math.min(d.minimumPayment, d.balance), d.currency || 'USD')}{freqSuffix((d.paymentFrequency || 'monthly') as BillingCycle)}</p>
                     </div>
                   </div>
                     <div className="flex items-center gap-3">
@@ -647,9 +649,13 @@ export default function DebtSnowballTab() {
                 {/* Expanded Quick Review */}
                 {expandedDebtId === d.id && (
                   <div className="mt-3 pt-3 border-t border-border/50 animate-fade-in">
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-3">
                       <div className="bg-muted/50 rounded-lg p-3">
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Balance</p>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Starting Balance</p>
+                        <p className="text-sm font-bold font-mono text-foreground">{formatCurrencyAmount(startingBalance, d.currency || 'USD')}</p>
+                      </div>
+                      <div className="bg-muted/50 rounded-lg p-3">
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Current Balance</p>
                         <p className="text-sm font-bold font-mono text-loss">{formatCurrencyAmount(d.balance, d.currency || 'USD')}</p>
                       </div>
                       <div className="bg-muted/50 rounded-lg p-3">
