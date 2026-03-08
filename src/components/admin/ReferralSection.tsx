@@ -342,7 +342,6 @@ export default function ReferralSection() {
   };
 
   const getReferrerNotes = (referrerId: string) => referrerNotes.filter(n => n.referrer_id === referrerId);
-  };
 
   // ── Code CRUD ──────────────────────────────────────────────────────────
 
