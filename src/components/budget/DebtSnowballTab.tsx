@@ -323,12 +323,12 @@ export default function DebtSnowballTab() {
   const resetForm = () => { setName(''); setBalance(''); setMinPayment(''); setRate(''); setEditId(null); setOpen(false); setDebtCurrency('USD'); setDebtPersonId(''); setPaymentFrequency('monthly'); setNextPaymentDate(new Date().toISOString().slice(0, 10)); setAccountId(''); setPriority('medium'); };
   const startEdit = (d: typeof debts[0]) => { setEditId(d.id); setName(d.name); setBalance(String(d.balance)); setMinPayment(String(d.minimumPayment)); setRate(String(d.interestRate)); setDebtCurrency(d.currency || 'USD'); setDebtPersonId(d.personId || ''); setPaymentFrequency((d.paymentFrequency || 'monthly') as BillingCycle); setNextPaymentDate(d.nextPaymentDate || new Date().toISOString().slice(0, 10)); setAccountId(d.accountId || ''); setPriority((d.priority || 'medium') as DebtPriority); setOpen(true); };
   const priorityOrder: Record<string, number> = { high: 0, medium: 1, low: 2 };
-  const sortedDebts = [...debts].sort((a, b) => {
+  const sortedDebts = useMemo(() => [...debts].sort((a, b) => {
     const pa = priorityOrder[(a.priority || 'medium')] ?? 1;
     const pb = priorityOrder[(b.priority || 'medium')] ?? 1;
     if (pa !== pb) return pa - pb;
     return a.balance - b.balance;
-  });
+  }), [debts]);
 
   const [extraRepayReviewOpen, setExtraRepayReviewOpen] = useState(false);
 
@@ -710,7 +710,7 @@ export default function DebtSnowballTab() {
               <CardContent className="pt-4 pb-4">
                 <div
                   className="flex items-center justify-between cursor-pointer"
-                  onClick={() => setExpandedDebtId(expandedDebtId === d.id ? null : d.id)}
+                  onClick={() => { if (inlineEditDebtId === d.id) return; setExpandedDebtId(expandedDebtId === d.id ? null : d.id); }}
                 >
                   <div className="flex items-center gap-4">
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm">{i + 1}</div>
@@ -772,15 +772,15 @@ export default function DebtSnowballTab() {
                           </div>
                           <div className="bg-muted/50 rounded-lg p-3 space-y-1">
                             <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Current Balance</p>
-                            <Input type="number" step="0.01" min="0" className="h-7 text-sm font-mono" value={inlineBalance} onChange={e => setInlineBalance(e.target.value)} onClick={e => e.stopPropagation()} />
+                            <Input type="text" inputMode="decimal" className="h-7 text-sm font-mono" value={inlineBalance} onChange={e => setInlineBalance(e.target.value)} onClick={e => e.stopPropagation()} onFocus={e => e.stopPropagation()} />
                           </div>
                           <div className="bg-muted/50 rounded-lg p-3 space-y-1">
                             <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Min Payment</p>
-                            <Input type="number" step="0.01" min="0" className="h-7 text-sm font-mono" value={inlineMinPayment} onChange={e => setInlineMinPayment(e.target.value)} onClick={e => e.stopPropagation()} />
+                            <Input type="text" inputMode="decimal" className="h-7 text-sm font-mono" value={inlineMinPayment} onChange={e => setInlineMinPayment(e.target.value)} onClick={e => e.stopPropagation()} onFocus={e => e.stopPropagation()} />
                           </div>
                           <div className="bg-muted/50 rounded-lg p-3 space-y-1">
                             <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Interest Rate (%)</p>
-                            <Input type="number" step="0.01" min="0" className="h-7 text-sm font-mono" value={inlineRate} onChange={e => setInlineRate(e.target.value)} onClick={e => e.stopPropagation()} />
+                            <Input type="text" inputMode="decimal" className="h-7 text-sm font-mono" value={inlineRate} onChange={e => setInlineRate(e.target.value)} onClick={e => e.stopPropagation()} onFocus={e => e.stopPropagation()} />
                           </div>
                           <div className="bg-muted/50 rounded-lg p-3 space-y-1">
                             <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Priority</p>
