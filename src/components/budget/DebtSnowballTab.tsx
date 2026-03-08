@@ -519,9 +519,8 @@ export default function DebtSnowballTab() {
         if (nearlyPaidDebts.length === 0 || otherDebts.length === 0) return null;
         const validNpd = nearlyPaidDebts.filter(npd => npd.minimumPayment - npd.balance > 0);
         if (validNpd.length === 0) return null;
-        return (
-          <CollapsibleSection key={sectionId} id={sectionId}>
-            {validNpd.map(npd => {
+        return wrapCollapsible(sectionId,
+            <>{validNpd.map(npd => {
               const surplus = npd.minimumPayment - npd.balance;
               return (
                 <Card key={`keepgoing-${npd.id}`} className="bg-profit/5 border border-profit/20 shadow-sm mb-3">
@@ -562,7 +561,6 @@ export default function DebtSnowballTab() {
                         </button>
                       ))}
                     </div>
-                    {/* Custom allocation button */}
                     {keepGoingCustomDebtId && keepGoingSourceDebtName === npd.name ? (
                       <div className="mt-3 p-3 rounded-lg border border-primary/30 bg-muted/20 space-y-3">
                         <p className="text-xs font-medium text-foreground">Custom allocation from {npd.name}</p>
@@ -617,9 +615,8 @@ export default function DebtSnowballTab() {
                   </CardContent>
                 </Card>
               );
-            })}
-          </CollapsibleSection>
-        );
+            })}</>
+          );
       }
       case 'extra-payment': {
         const totalMonthlyOngoing = totalMinPayments + extraPayment;
