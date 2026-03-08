@@ -561,8 +561,8 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
 
       <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
         <CardContent className="pt-4">
-          <ScrollArea className="max-h-[500px]">
-            <div className="space-y-1">
+          <ScrollArea className="h-[500px]">
+            <div className="space-y-1 pr-3">
               {filtered.map(t => {
                 const isLocked = t.locked !== false;
                 const txIsTransfer = t.category.toLowerCase() === 'transfer' || t.description?.toLowerCase().startsWith('transfer from') || t.description?.toLowerCase().startsWith('transfer to');
