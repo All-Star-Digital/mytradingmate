@@ -333,16 +333,38 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
                   <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
                 </div>
               </CardHeader>
-              <CardContent className="flex items-center justify-center">
+              <CardContent>
                 {categorySpending.length > 0 ? (
-                  <ResponsiveContainer width="100%" height={280}>
-                    <PieChart>
-                      <Pie data={categorySpending} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={3} dataKey="value">
-                        {categorySpending.map((d) => <Cell key={d.name} fill={getCategoryColor(d.name)} />)}
-                      </Pie>
-                      <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                    </PieChart>
-                  </ResponsiveContainer>
+                  <div className="w-full">
+                    <div className="flex items-center justify-center">
+                      <ResponsiveContainer width="100%" height={220}>
+                        <PieChart>
+                          <Pie data={categorySpending} cx="50%" cy="50%" innerRadius={50} outerRadius={85} paddingAngle={3} dataKey="value">
+                            {categorySpending.map((d) => <Cell key={d.name} fill={getCategoryColor(d.name)} />)}
+                          </Pie>
+                          <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <div className="space-y-1.5 mt-2">
+                      {categorySpending.map((item) => {
+                        const total = categorySpending.reduce((s, d) => s + d.value, 0);
+                        const pct = total > 0 ? ((item.value / total) * 100).toFixed(1) : '0';
+                        return (
+                          <div key={item.name} className="flex items-center gap-2 text-sm">
+                            <CategoryColorPicker
+                              categoryName={item.name}
+                              currentColor={getCategoryColor(item.name)}
+                              onColorChange={() => {}}
+                            />
+                            <span className="flex-1 truncate text-muted-foreground text-xs">{item.name}</span>
+                            <span className="text-[10px] text-muted-foreground tabular-nums">{pct}%</span>
+                            <span className="font-mono text-xs font-semibold tabular-nums w-20 text-right">{formatCurrency(item.value)}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 ) : <p className="text-muted-foreground py-20">No expenses yet</p>}
               </CardContent>
             </Card>
@@ -479,10 +501,10 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
               <CardContent>
                 {debtData.length > 0 ? (
                   <div className="space-y-4">
-                    <ResponsiveContainer width="100%" height={160}>
-                      <BarChart data={debtData} layout="vertical" barSize={18}>
+                    <ResponsiveContainer width="100%" height={Math.max(160, debtData.length * 40)}>
+                      <BarChart data={debtData} layout="vertical" barSize={18} margin={{ left: 10 }}>
                         <XAxis type="number" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                        <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={90} />
+                        <YAxis type="category" dataKey="name" tick={{ fontSize: 10, width: 100 }} axisLine={false} tickLine={false} width={110} interval={0} />
                         <Tooltip formatter={(value: number, name: string) => [formatCurrency(value), name === 'balance' ? 'Balance' : 'Min Payment']} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
                         <Bar dataKey="balance" fill="hsl(0, 85%, 55%)" radius={[0, 4, 4, 0]} opacity={0.8} />
                       </BarChart>
@@ -595,7 +617,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">{displayName ? `${displayName}'s Dashboard` : "My Budget Dashboard"}</h1>
+          <h1 className="text-3xl font-bold">{displayName ? `${displayName}'s Budget Dashboard` : "My Budget Dashboard"}</h1>
           <p className="text-muted-foreground">Your financial overview at a glance</p>
         </div>
         <ReorderToggle isReordering={isReordering} onToggle={() => setIsReordering(!isReordering)} onReset={resetOrder} />
