@@ -470,16 +470,14 @@ export default function DebtSnowballTab() {
 
     switch (sectionId) {
       case 'stat-cards':
-        return (
-          <CollapsibleSection key={sectionId} id={sectionId}>
+        return wrapCollapsible(sectionId,
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Total Debt</p><p className="text-2xl font-bold tracking-tight font-mono text-loss">{formatCurrencyAmount(totalDebt)}</p></CardContent></Card>
               <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Monthly Min</p><p className="text-2xl font-bold tracking-tight font-mono">{formatCurrencyAmount(totalMinPayments)}</p></CardContent></Card>
               <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><div className="flex items-center gap-1 mb-1"><Calendar className="h-3 w-3 text-muted-foreground" /><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Debt-Free In</p></div><p className="text-2xl font-bold tracking-tight font-mono text-primary">{snowball.totalMonths > 0 ? `${Math.floor(snowball.totalMonths / 12)}y ${snowball.totalMonths % 12}m` : '—'}</p></CardContent></Card>
               <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><div className="flex items-center gap-1 mb-1"><TrendingDown className="h-3 w-3 text-muted-foreground" /><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Interest Paid</p></div><p className="text-2xl font-bold tracking-tight font-mono text-warning">{formatCurrencyAmount(snowball.totalInterest)}</p></CardContent></Card>
             </div>
-          </CollapsibleSection>
-        );
+          );
       case 'savings-summary':
         if (!(extraPayment > 0 && debts.length > 0)) return null;
         return (
