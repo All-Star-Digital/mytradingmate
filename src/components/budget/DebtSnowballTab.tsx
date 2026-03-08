@@ -17,6 +17,7 @@ import { Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES, De
 import { useDisplayName } from '@/hooks/useDisplayName';
 import PersonPicker from '@/components/budget/PersonPicker';
 import { useToast } from '@/hooks/use-toast';
+import DebtInlineEdit from '@/components/budget/DebtInlineEdit';
 import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
 import { Badge } from '@/components/ui/badge';
 import { useWidgetOrder } from '@/hooks/useWidgetOrder';
