@@ -1165,6 +1165,31 @@ export default function DebtSnowballTab() {
           </div>
         </DialogContent>
       </Dialog>
+      {/* Edit Debt Transaction Dialog */}
+      <Dialog open={!!editTxId} onOpenChange={(v) => { if (!v) setEditTxId(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><Pencil className="h-4 w-4" /> Edit Debt Payment</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Amount</Label>
+              <Input type="number" step="0.01" min="0" value={editTxAmount} onChange={e => setEditTxAmount(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label>Date</Label>
+              <Input type="date" value={editTxDate} onChange={e => setEditTxDate(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Input value={editTxDescription} onChange={e => setEditTxDescription(e.target.value)} />
+            </div>
+            <p className="text-xs text-muted-foreground">⚠️ Changing the amount will automatically adjust the associated debt balance.</p>
+            <div className="flex gap-2">
+              <Button className="flex-1 gap-2" onClick={saveEditTx} disabled={!editTxAmount || parseFloat(editTxAmount) <= 0}><CheckCircle2 className="h-4 w-4" /> Save</Button>
+              <Button variant="outline" className="flex-1" onClick={() => setEditTxId(null)}>Cancel</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
