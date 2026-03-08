@@ -715,6 +715,17 @@ export default function BudgetTab({ autoAddTransaction = false, onNavigateToAcco
                       </Button>
                     )}
                   </div>
+                  {onNavigateToAccount && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-[10px] gap-1 px-2 shrink-0"
+                      title="Reconcile account against bank statement"
+                      onClick={(e) => { e.stopPropagation(); onNavigateToAccount(a.id); }}
+                    >
+                      <CheckCircle2 className="h-3 w-3" /> Reconcile
+                    </Button>
+                  )}
                   <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
                 </div>
               </div>
