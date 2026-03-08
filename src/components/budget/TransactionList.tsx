@@ -369,7 +369,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
                 {dateFrom ? format(dateFrom, 'dd MMM yyyy') : 'From date'}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
+            <PopoverContent className="w-auto p-0 z-[60]" align="start">
               <Calendar mode="single" selected={dateFrom} onSelect={setDateFrom} initialFocus className={cn("p-3 pointer-events-auto")} />
             </PopoverContent>
           </Popover>
