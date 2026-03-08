@@ -649,9 +649,13 @@ export default function DebtSnowballTab() {
                 {/* Expanded Quick Review */}
                 {expandedDebtId === d.id && (
                   <div className="mt-3 pt-3 border-t border-border/50 animate-fade-in">
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-3">
                       <div className="bg-muted/50 rounded-lg p-3">
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Balance</p>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Starting Balance</p>
+                        <p className="text-sm font-bold font-mono text-foreground">{formatCurrencyAmount(startingBalance, d.currency || 'USD')}</p>
+                      </div>
+                      <div className="bg-muted/50 rounded-lg p-3">
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Current Balance</p>
                         <p className="text-sm font-bold font-mono text-loss">{formatCurrencyAmount(d.balance, d.currency || 'USD')}</p>
                       </div>
                       <div className="bg-muted/50 rounded-lg p-3">
