@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Plus, Trash2, CheckCircle2, Pencil, Lock, Unlock, Search, ArrowUpDown, CalendarIcon, X, Download } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, Pencil, Lock, Unlock, Search, ArrowUpDown, CalendarIcon, X, Download, ArrowRightLeft } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -20,6 +20,8 @@ import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-co
 import { useToast } from '@/hooks/use-toast';
 import SpendingBreakdownChart from '@/components/budget/SpendingBreakdownChart';
 
+type TxMode = TransactionType | 'transfer';
+
 interface TransactionListProps {
   preselectedAccountId?: string;
   autoOpen?: boolean;
@@ -28,7 +30,7 @@ interface TransactionListProps {
 type SortOption = 'date-desc' | 'date-asc' | 'amount-desc' | 'amount-asc' | 'category';
 
 export default function TransactionList({ preselectedAccountId, autoOpen = false }: TransactionListProps) {
-  const { transactions, addTransaction, updateTransaction, deleteTransaction, accounts, budgetCategories, addBudgetCategory, incomeCategories, addIncomeCategory } = useBudget();
+  const { transactions, addTransaction, updateTransaction, deleteTransaction, accounts, budgetCategories, addBudgetCategory, incomeCategories, addIncomeCategory, transferFunds } = useBudget();
   const { toast } = useToast();
   const txAutoLock = useAutoLock((id) => {
     const tx = transactions.find(t => t.id === id);
@@ -37,7 +39,8 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const deleteConfirm = useDeleteConfirm();
 
   const [open, setOpen] = useState(autoOpen);
-  const [type, setType] = useState<TransactionType>('expense');
+  const [txMode, setTxMode] = useState<TxMode>('expense');
+  const type: TransactionType = txMode === 'transfer' ? 'expense' : txMode;
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
@@ -55,6 +58,8 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const [sortBy, setSortBy] = useState<SortOption>('date-desc');
   const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
+  // Transfer-specific state
+  const [transferToAccountId, setTransferToAccountId] = useState('');
 
   // Edit state
   const [editId, setEditId] = useState<string | null>(null);
@@ -85,16 +90,24 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!amount || !category) return;
+    if (txMode === 'transfer') {
+      if (!amount || !accountId || !transferToAccountId || accountId === transferToAccountId) return;
+    } else {
+      if (!amount || !category) return;
+    }
     setConfirmOpen(true);
   };
 
   const confirmTransaction = () => {
-    addTransaction({ type, amount: parseFloat(amount), category, description, date, accountId: accountId || undefined, currency, personId: personId && personId !== 'none' ? personId : undefined });
-    if (isRecurring && type === 'expense') {
-      const existingCat = budgetCategories.find(c => c.name === category);
-      if (!existingCat) {
-        addBudgetCategory({ name: category, budgeted: parseFloat(amount), icon: '🔄', currency, accountId: accountId || undefined, isRecurring: true, paymentFrequency: recurringFrequency, nextPaymentDate: date, personId: personId && personId !== 'none' ? personId : undefined });
+    if (txMode === 'transfer') {
+      transferFunds(accountId, transferToAccountId, parseFloat(amount), description || undefined);
+    } else {
+      addTransaction({ type, amount: parseFloat(amount), category, description, date, accountId: accountId || undefined, currency, personId: personId && personId !== 'none' ? personId : undefined });
+      if (isRecurring && type === 'expense') {
+        const existingCat = budgetCategories.find(c => c.name === category);
+        if (!existingCat) {
+          addBudgetCategory({ name: category, budgeted: parseFloat(amount), icon: '🔄', currency, accountId: accountId || undefined, isRecurring: true, paymentFrequency: recurringFrequency, nextPaymentDate: date, personId: personId && personId !== 'none' ? personId : undefined });
+        }
       }
     }
     setAmount(''); setCategory(''); setDescription('');
@@ -104,6 +117,8 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
     setRecurringFrequency('monthly');
     setPersonId('');
     setNewCat(''); setShowNewCat(false);
+    setTransferToAccountId('');
+    setTxMode('expense');
     if (!preselectedAccountId) setAccountId('');
     setConfirmOpen(false);
     setOpen(false);
@@ -263,72 +278,108 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
           <DialogContent>
             <DialogHeader><DialogTitle>New Transaction</DialogTitle></DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-2">
-                <Button type="button" variant={type === 'income' ? 'default' : 'outline'} onClick={() => { setType('income'); setCategory(''); }}>Income</Button>
-                <Button type="button" variant={type === 'expense' ? 'default' : 'outline'} onClick={() => { setType('expense'); setCategory(''); }}>Expense</Button>
+              <div className="grid grid-cols-3 gap-2">
+                <Button type="button" variant={txMode === 'income' ? 'default' : 'outline'} onClick={() => { setTxMode('income'); setCategory(''); }}>Income</Button>
+                <Button type="button" variant={txMode === 'expense' ? 'default' : 'outline'} onClick={() => { setTxMode('expense'); setCategory(''); }}>Expense</Button>
+                <Button type="button" variant={txMode === 'transfer' ? 'default' : 'outline'} className="gap-1" onClick={() => { setTxMode('transfer'); setCategory('Transfer'); }}><ArrowRightLeft className="h-3.5 w-3.5" /> Transfer</Button>
               </div>
               <div className="space-y-2">
                 <Label>Amount</Label>
                 <div className="flex gap-2">
                   <Input type="number" step="0.01" min="0" placeholder="0.00" value={amount} onChange={e => setAmount(e.target.value)} required className="flex-1" />
-                  <Select value={currency} onValueChange={(v) => setCurrency(v as Currency)}>
-                    <SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
-                    <SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent>
-                  </Select>
+                  {txMode !== 'transfer' && (
+                    <Select value={currency} onValueChange={(v) => setCurrency(v as Currency)}>
+                      <SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
+                      <SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                  )}
                 </div>
               </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label>Category</Label>
-                  <Button type="button" variant="ghost" size="sm" className="h-6 text-xs gap-1" onClick={() => setShowNewCat(!showNewCat)}><Plus className="h-3 w-3" /> Add</Button>
-                </div>
-                {showNewCat && (
-                  <div className="flex gap-2">
-                    <Input value={newCat} onChange={e => setNewCat(e.target.value)} placeholder="New category name" className="flex-1" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (newCat.trim()) { if (type === 'income') addIncomeCategory(newCat.trim()); else addBudgetCategory({ name: newCat.trim(), budgeted: 0, icon: '📁' }); setCategory(newCat.trim()); setNewCat(''); setShowNewCat(false); } } }} />
-                    <Button type="button" size="sm" disabled={!newCat.trim()} onClick={() => { if (newCat.trim()) { if (type === 'income') addIncomeCategory(newCat.trim()); else addBudgetCategory({ name: newCat.trim(), budgeted: 0, icon: '📁' }); setCategory(newCat.trim()); setNewCat(''); setShowNewCat(false); } }}>Add</Button>
+
+              {txMode === 'transfer' ? (
+                <>
+                  <div className="space-y-2">
+                    <Label>From Account</Label>
+                    <Select value={accountId} onValueChange={setAccountId}>
+                      <SelectTrigger><SelectValue placeholder="Select source account" /></SelectTrigger>
+                      <SelectContent>
+                        {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name} ({CURRENCIES.find(c => c.value === (a.currency || 'USD'))?.symbol}{a.balance.toFixed(2)})</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                   </div>
-                )}
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
-                  <SelectContent>
-                    {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Description</Label>
-                <Input placeholder="What was this for?" value={description} onChange={e => setDescription(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label>Date</Label>
-                <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
-              </div>
-              <div className="flex items-center space-x-2 p-3 rounded-lg bg-muted/50">
-                <Checkbox id="tx-recurring" checked={isRecurring} onCheckedChange={(v) => setIsRecurring(v === true)} />
-                <label htmlFor="tx-recurring" className="text-sm font-medium leading-none cursor-pointer">Recurring payment</label>
-              </div>
-              {isRecurring && (
-                <div className="space-y-2">
-                  <Label>Frequency</Label>
-                  <Select value={recurringFrequency} onValueChange={(v) => setRecurringFrequency(v as BillingCycle)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
-                  </Select>
-                </div>
+                  <div className="space-y-2">
+                    <Label>To Account</Label>
+                    <Select value={transferToAccountId} onValueChange={setTransferToAccountId}>
+                      <SelectTrigger><SelectValue placeholder="Select destination account" /></SelectTrigger>
+                      <SelectContent>
+                        {accounts.filter(a => a.id !== accountId).map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Description (optional)</Label>
+                    <Input placeholder="e.g. Savings top-up" value={description} onChange={e => setDescription(e.target.value)} />
+                  </div>
+                  <Button type="submit" className="w-full gap-2" disabled={!amount || !accountId || !transferToAccountId || accountId === transferToAccountId}>
+                    <ArrowRightLeft className="h-4 w-4" /> Review Transfer
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label>Category</Label>
+                      <Button type="button" variant="ghost" size="sm" className="h-6 text-xs gap-1" onClick={() => setShowNewCat(!showNewCat)}><Plus className="h-3 w-3" /> Add</Button>
+                    </div>
+                    {showNewCat && (
+                      <div className="flex gap-2">
+                        <Input value={newCat} onChange={e => setNewCat(e.target.value)} placeholder="New category name" className="flex-1" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (newCat.trim()) { if (type === 'income') addIncomeCategory(newCat.trim()); else addBudgetCategory({ name: newCat.trim(), budgeted: 0, icon: '📁' }); setCategory(newCat.trim()); setNewCat(''); setShowNewCat(false); } } }} />
+                        <Button type="button" size="sm" disabled={!newCat.trim()} onClick={() => { if (newCat.trim()) { if (type === 'income') addIncomeCategory(newCat.trim()); else addBudgetCategory({ name: newCat.trim(), budgeted: 0, icon: '📁' }); setCategory(newCat.trim()); setNewCat(''); setShowNewCat(false); } }}>Add</Button>
+                      </div>
+                    )}
+                    <Select value={category} onValueChange={setCategory}>
+                      <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+                      <SelectContent>
+                        {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Description</Label>
+                    <Input placeholder="What was this for?" value={description} onChange={e => setDescription(e.target.value)} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Date</Label>
+                    <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
+                  </div>
+                  <div className="flex items-center space-x-2 p-3 rounded-lg bg-muted/50">
+                    <Checkbox id="tx-recurring" checked={isRecurring} onCheckedChange={(v) => setIsRecurring(v === true)} />
+                    <label htmlFor="tx-recurring" className="text-sm font-medium leading-none cursor-pointer">Recurring payment</label>
+                  </div>
+                  {isRecurring && (
+                    <div className="space-y-2">
+                      <Label>Frequency</Label>
+                      <Select value={recurringFrequency} onValueChange={(v) => setRecurringFrequency(v as BillingCycle)}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  <PersonPicker value={personId} onChange={setPersonId} />
+                  {!preselectedAccountId && (
+                    <div className="space-y-2">
+                      <Label>Account (optional)</Label>
+                      <Select value={accountId} onValueChange={setAccountId}>
+                        <SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger>
+                        <SelectContent>
+                          {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  <Button type="submit" className="w-full">Review Transaction</Button>
+                </>
               )}
-              <PersonPicker value={personId} onChange={setPersonId} />
-              {!preselectedAccountId && (
-                <div className="space-y-2">
-                  <Label>Account (optional)</Label>
-                  <Select value={accountId} onValueChange={setAccountId}>
-                    <SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger>
-                    <SelectContent>
-                      {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-              <Button type="submit" className="w-full">Review Transaction</Button>
             </form>
           </DialogContent>
         </Dialog>
@@ -420,36 +471,65 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
       {/* New Transaction Confirmation Dialog */}
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Confirm Transaction</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{txMode === 'transfer' ? 'Confirm Transfer' : 'Confirm Transaction'}</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="p-4 rounded-lg bg-muted/50 space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Type</span>
-                <span className={`font-medium capitalize ${type === 'income' ? 'text-profit' : 'text-loss'}`}>{type}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Amount</span>
-                <span className="font-mono font-semibold">{CURRENCIES.find(c => c.value === currency)?.symbol}{amount}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Category</span>
-                <span>{category}</span>
-              </div>
-              {description && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Description</span>
-                  <span>{description}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Date</span>
-                <span>{date}</span>
-              </div>
-              {isRecurring && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Recurring</span>
-                  <span>{BILLING_CYCLES.find(b => b.value === recurringFrequency)?.label}</span>
-                </div>
+              {txMode === 'transfer' ? (
+                <>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Type</span>
+                    <span className="font-medium text-[hsl(270,60%,65%)]">Account Transfer</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Amount</span>
+                    <span className="font-mono font-semibold">{CURRENCIES.find(c => c.value === (accounts.find(a => a.id === accountId)?.currency || 'USD'))?.symbol}{amount}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">From</span>
+                    <span>{(() => { const a = accounts.find(x => x.id === accountId); return a ? `${a.icon} ${a.name}` : ''; })()}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">To</span>
+                    <span>{(() => { const a = accounts.find(x => x.id === transferToAccountId); return a ? `${a.icon} ${a.name}` : ''; })()}</span>
+                  </div>
+                  {description && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Description</span>
+                      <span>{description}</span>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Type</span>
+                    <span className={`font-medium capitalize ${type === 'income' ? 'text-profit' : 'text-loss'}`}>{type}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Amount</span>
+                    <span className="font-mono font-semibold">{CURRENCIES.find(c => c.value === currency)?.symbol}{amount}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Category</span>
+                    <span>{category}</span>
+                  </div>
+                  {description && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Description</span>
+                      <span>{description}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Date</span>
+                    <span>{date}</span>
+                  </div>
+                  {isRecurring && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Recurring</span>
+                      <span>{BILLING_CYCLES.find(b => b.value === recurringFrequency)?.label}</span>
+                    </div>
+                  )}
+                </>
               )}
             </div>
             <div className="flex gap-2">
