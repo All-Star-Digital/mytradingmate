@@ -652,9 +652,17 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
                 const txIsTransfer = t.category.toLowerCase() === 'transfer' || t.description?.toLowerCase().startsWith('transfer from') || t.description?.toLowerCase().startsWith('transfer to');
                 const symbol = CURRENCIES.find(c => c.value === (t.currency || 'USD'))?.symbol || '$';
                 return (
-                  <div key={t.id} className={`flex items-center gap-3 py-3 px-2 rounded-lg hover:bg-muted/50 transition-colors group ${txIsTransfer ? 'border-l-2 border-l-[hsl(270,60%,55%)]' : ''}`}>
+                  <div key={t.id} className={`flex items-center gap-3 py-3 px-2 rounded-lg hover:bg-muted/50 transition-colors group ${txIsTransfer ? 'border-l-2 border-l-[hsl(270,60%,55%)]' : ''} ${t.confirmed ? 'opacity-70' : ''}`}>
+                    <Checkbox
+                      checked={t.confirmed ?? false}
+                      onCheckedChange={(checked) => {
+                        updateTransaction({ ...t, confirmed: checked === true });
+                      }}
+                      className="shrink-0"
+                      title="Confirm transaction"
+                    />
                     <div className="flex-1 min-w-0">
-                      <p className={`text-sm font-medium truncate ${txIsTransfer ? 'text-[hsl(270,60%,65%)]' : ''}`}>{t.description || t.category}</p>
+                      <p className={`text-sm font-medium truncate ${t.confirmed ? 'line-through text-muted-foreground' : ''} ${txIsTransfer ? 'text-[hsl(270,60%,65%)]' : ''}`}>{t.description || t.category}</p>
                       <p className="text-xs text-muted-foreground truncate">{t.category} · {t.date}</p>
                     </div>
                     <span className={`font-mono text-sm font-semibold whitespace-nowrap shrink-0 ${txIsTransfer ? 'text-[hsl(270,60%,65%)]' : t.type === 'income' ? 'text-profit' : 'text-loss'} ${!txIsTransfer ? (CURRENCY_COLORS[t.currency || 'USD'] || '') : ''}`}>
