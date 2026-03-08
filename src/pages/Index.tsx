@@ -286,6 +286,10 @@ const Index = () => {
       case "budget-debt": return gated("budget-debt", "Debt Snowball", <BudgetView initialTab="debt" />);
       case "budget-addtx": return gated("budget-addtx", "Add Transaction", <BudgetView initialTab="budget" autoAddTransaction />);
       default:
+        if (activeTab.startsWith("budget-account-view:")) {
+          const acctId = activeTab.replace("budget-account-view:", "");
+          return gated("budget-budget", "Account View", <BudgetView initialTab={`account-view:${acctId}`} onNavigate={setActiveTab} />);
+        }
         if (activeTab.startsWith("strategies:")) {
           const stratId = activeTab.split(":")[1];
           return gated("strategies", "Create Strategies", <MyStrategies viewStrategyId={stratId} onStrategySaved={() => {}} />);
