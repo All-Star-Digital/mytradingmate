@@ -6,6 +6,7 @@ import DebtSnowballTab from '@/components/budget/DebtSnowballTab';
 import SubscriptionsTab from '@/components/budget/SubscriptionsTab';
 import BudgetSetupWizard from '@/components/budget/BudgetSetupWizard';
 import BudgetMyAccounts from '@/components/budget/BudgetMyAccounts';
+import AccountFullView from '@/components/budget/AccountFullView';
 
 interface BudgetViewProps {
   initialTab?: string;
@@ -15,15 +16,21 @@ interface BudgetViewProps {
 
 export default function BudgetView({ initialTab = 'dashboard', autoAddTransaction = false, onNavigate }: BudgetViewProps) {
   const renderTab = () => {
+    // Handle account full view: "account-view:ACCOUNT_ID"
+    if (initialTab.startsWith('account-view:')) {
+      const accountId = initialTab.replace('account-view:', '');
+      return <AccountFullView accountId={accountId} onBack={() => onNavigate?.('budget-budget')} />;
+    }
+
     switch (initialTab) {
       case 'setup': return <BudgetSetupWizard onNavigate={onNavigate} />;
       case 'my-accounts': return <BudgetMyAccounts />;
-      case 'dashboard': return <DashboardTab />;
-      case 'budget': return <BudgetTab autoAddTransaction={autoAddTransaction} />;
+      case 'dashboard': return <DashboardTab onNavigate={(tab) => onNavigate?.(`budget-${tab}`)} />;
+      case 'budget': return <BudgetTab autoAddTransaction={autoAddTransaction} onNavigateToAccount={(id) => onNavigate?.(`budget-account-view:${id}`)} />;
       case 'subscriptions': return <SubscriptionsTab />;
       case 'goals': return <GoalsTab />;
       case 'debt': return <DebtSnowballTab />;
-      default: return <DashboardTab />;
+      default: return <DashboardTab onNavigate={(tab) => onNavigate?.(`budget-${tab}`)} />;
     }
   };
 
