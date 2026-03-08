@@ -33,7 +33,7 @@ interface BudgetContextType {
   addAccount: (a: Omit<BankAccount, 'id'>) => void;
   updateAccount: (a: BankAccount) => void;
   deleteAccount: (id: string) => void;
-  transferFunds: (fromId: string, toId: string, amount: number, description?: string, category?: string, convertedAmount?: number) => void;
+  transferFunds: (fromId: string, toId: string, amount: number, description?: string, category?: string, convertedAmount?: number, date?: string) => void;
   addSubscription: (s: Omit<Subscription, 'id'>) => void;
   updateSubscription: (s: Subscription) => void;
   deleteSubscription: (id: string) => void;
