@@ -561,21 +561,22 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
 
       <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm overflow-hidden">
         <CardContent className="pt-4 px-2 sm:px-6">
-          <ScrollArea className="max-h-[500px]">
-            <div className="space-y-1 pr-2">
+          <ScrollArea className="h-[500px]">
+            <div className="space-y-1 pr-4">
               {filtered.map(t => {
                 const isLocked = t.locked !== false;
                 const txIsTransfer = t.category.toLowerCase() === 'transfer' || t.description?.toLowerCase().startsWith('transfer from') || t.description?.toLowerCase().startsWith('transfer to');
+                const symbol = CURRENCIES.find(c => c.value === (t.currency || 'USD'))?.symbol || '$';
                 return (
-                  <div key={t.id} className={`flex items-center gap-2 py-3 px-2 rounded-lg hover:bg-muted/50 transition-colors group ${txIsTransfer ? 'border-l-2 border-l-[hsl(270,60%,55%)]' : ''}`}>
-                    <div className="flex-1 min-w-0 overflow-hidden">
+                  <div key={t.id} className={`flex items-center gap-3 py-3 px-2 rounded-lg hover:bg-muted/50 transition-colors group ${txIsTransfer ? 'border-l-2 border-l-[hsl(270,60%,55%)]' : ''}`}>
+                    <div className="flex-1 min-w-0">
                       <p className={`text-sm font-medium truncate ${txIsTransfer ? 'text-[hsl(270,60%,65%)]' : ''}`}>{t.description || t.category}</p>
                       <p className="text-xs text-muted-foreground truncate">{t.category} · {t.date}</p>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <span className={`font-mono text-sm font-semibold whitespace-nowrap ${txIsTransfer ? 'text-[hsl(270,60%,65%)]' : t.type === 'income' ? 'text-profit' : 'text-loss'} ${!txIsTransfer ? (CURRENCY_COLORS[t.currency || 'USD'] || '') : ''}`}>
-                        {t.type === 'income' ? '+' : '-'}{CURRENCIES.find(c => c.value === (t.currency || 'USD'))?.symbol}{t.amount.toFixed(2)}
-                      </span>
+                    <span className={`font-mono text-sm font-semibold whitespace-nowrap shrink-0 ${txIsTransfer ? 'text-[hsl(270,60%,65%)]' : t.type === 'income' ? 'text-profit' : 'text-loss'} ${!txIsTransfer ? (CURRENCY_COLORS[t.currency || 'USD'] || '') : ''}`}>
+                      {t.type === 'income' ? '+' : '-'}{symbol}{t.amount.toFixed(2)}
+                    </span>
+                    <div className="flex items-center gap-0.5 shrink-0">
                       <Button
                         variant="ghost"
                         size="icon"
