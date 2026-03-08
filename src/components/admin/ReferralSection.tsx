@@ -546,7 +546,7 @@ export default function ReferralSection() {
               </div>
               <div className="bg-muted/50 rounded-lg p-3">
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Active Codes</p>
-                <p className="text-xl font-bold font-mono text-primary">{codes.filter(c => c.is_active).length}</p>
+                <p className="text-xl font-bold font-mono text-primary">{codes.filter(c => c.is_active && c.referrer_id).length}</p>
               </div>
               <div className="bg-muted/50 rounded-lg p-3">
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Total Referred</p>
