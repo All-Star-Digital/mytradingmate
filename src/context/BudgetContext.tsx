@@ -33,7 +33,7 @@ interface BudgetContextType {
   addAccount: (a: Omit<BankAccount, 'id'>) => void;
   updateAccount: (a: BankAccount) => void;
   deleteAccount: (id: string) => void;
-  transferFunds: (fromId: string, toId: string, amount: number, description?: string, category?: string, convertedAmount?: number) => void;
+  transferFunds: (fromId: string, toId: string, amount: number, description?: string, category?: string, convertedAmount?: number, date?: string) => void;
   addSubscription: (s: Omit<Subscription, 'id'>) => void;
   updateSubscription: (s: Subscription) => void;
   deleteSubscription: (id: string) => void;
@@ -259,7 +259,7 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
     await supabase.from('budget_bank_accounts').delete().eq('id', id);
     setAccounts(prev => prev.filter(a => a.id !== id));
   };
-  const transferFunds = async (fromId: string, toId: string, amount: number, description?: string, category?: string, convertedAmount?: number) => {
+  const transferFunds = async (fromId: string, toId: string, amount: number, description?: string, category?: string, convertedAmount?: number, date?: string) => {
     if (!userId) return;
     const fromAcc = accounts.find(a => a.id === fromId);
     const toAcc = accounts.find(a => a.id === toId);
@@ -278,7 +278,8 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
       return a;
     }));
 
-    const d = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const d = date || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const fromCur = fromAcc.currency || 'USD';
     const toCur = toAcc.currency || 'USD';
     const crossCurrencyNote = fromCur !== toCur ? ` (${fromCur} → ${toCur})` : '';

@@ -44,7 +44,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; });
   const [filter, setFilter] = useState<'all' | TransactionType>('all');
   const [accountId, setAccountId] = useState('');
   const [currency, setCurrency] = useState<Currency>('USD');
@@ -100,7 +100,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
 
   const confirmTransaction = () => {
     if (txMode === 'transfer') {
-      transferFunds(accountId, transferToAccountId, parseFloat(amount), description || undefined);
+      transferFunds(accountId, transferToAccountId, parseFloat(amount), description || undefined, undefined, undefined, date);
     } else {
       addTransaction({ type, amount: parseFloat(amount), category, description, date, accountId: accountId || undefined, currency, personId: personId && personId !== 'none' ? personId : undefined });
       if (isRecurring && type === 'expense') {
@@ -111,7 +111,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
       }
     }
     setAmount(''); setCategory(''); setDescription('');
-    setDate(new Date().toISOString().slice(0, 10));
+    const now = new Date(); setDate(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`);
     setCurrency('USD');
     setIsRecurring(false);
     setRecurringFrequency('monthly');
@@ -502,6 +502,10 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
                       <span>{description}</span>
                     </div>
                   )}
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Date</span>
+                    <span>{date}</span>
+                  </div>
                 </>
               ) : (
                 <>

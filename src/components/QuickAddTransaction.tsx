@@ -70,7 +70,7 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
     if (txMode === 'transfer') {
       const fromAcc = accounts.find(a => a.id === accountId);
       const toAcc = accounts.find(a => a.id === transferToAccountId);
-      transferFunds(accountId, transferToAccountId, parseFloat(amount), description || undefined);
+      transferFunds(accountId, transferToAccountId, parseFloat(amount), description || undefined, undefined, undefined, date);
       const sym = CURRENCIES.find(c => c.value === (fromAcc?.currency || 'USD'))?.symbol || '$';
       toast({
         title: '🔄 Transfer completed',
@@ -263,6 +263,10 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
                       <span>{description}</span>
                     </div>
                   )}
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Date</span>
+                    <span>{date}</span>
+                  </div>
                 </>
               ) : (
                 <>
