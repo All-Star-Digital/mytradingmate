@@ -45,6 +45,7 @@ interface Payment {
   payment_type: string;
   paid_at: string;
   locked: boolean;
+  confirmed: boolean;
 }
 
 interface Income {
@@ -55,6 +56,7 @@ interface Income {
   currency: string;
   received_at: string;
   locked: boolean;
+  confirmed: boolean;
 }
 
 // Income interface moved above
