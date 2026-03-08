@@ -922,14 +922,18 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
               ) : (
                 <div className="space-y-2 max-h-[250px] overflow-y-auto">
                   {payments.slice(0, 20).map(p => (
-                    <div key={p.id} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-muted/30">
+                    <div key={p.id} className={cn("flex items-center justify-between text-sm p-2 rounded-lg hover:bg-muted/30", p.confirmed && "opacity-70")}>
                       <div className="flex items-center gap-2">
+                        <button onClick={() => handleToggleConfirmed("admin_payments", p.id, p.confirmed)} title={p.confirmed ? "Unconfirm" : "Confirm"}
+                          className={cn("p-1 rounded transition-colors", p.confirmed ? "text-amber-400" : "text-muted-foreground hover:text-amber-400")}>
+                          <Star className={cn("w-3 h-3", p.confirmed && "fill-amber-400")} />
+                        </button>
                         <button onClick={() => handleToggleLock("admin_payments", p.id, p.locked)} title={p.locked ? "Unlock" : "Lock"}
                           className={cn("p-1 rounded transition-colors", p.locked ? "text-amber-400" : "text-muted-foreground hover:text-foreground")}>
                           {p.locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
                         </button>
                         <div>
-                          <span className="text-foreground font-medium">{p.description}</span>
+                          <span className={cn("text-foreground font-medium", p.confirmed && "line-through text-muted-foreground")}>{p.description}</span>
                           <span className={cn("ml-2 text-[10px] px-1.5 py-0.5 rounded-full",
                             p.payment_type === "one-off" ? "bg-amber-500/20 text-amber-400" : "bg-primary/20 text-primary"
                           )}>
