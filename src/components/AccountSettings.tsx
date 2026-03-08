@@ -77,7 +77,12 @@ interface CatalogueQuote {
   is_active: boolean;
 }
 
-const DEFAULT_SECTION_ORDER = ["profile-picture", "appearance", "profile", "password", "trading", "notifications", "my-quote"];
+const DEFAULT_SECTION_ORDER = ["profile-picture", "appearance", "profile", "password", "trading", "notifications", "plus-button", "my-quote"];
+
+const FAB_OPTIONS = [
+  { value: 'budget', label: '💰 Add Budget Transaction', desc: 'Opens the quick-add transaction dialog' },
+  { value: 'trade-log', label: '📓 Go to Trade Log', desc: 'Navigates directly to the Trade Journal' },
+] as const;
 
 interface CollapsibleSectionProps {
   title: string;
