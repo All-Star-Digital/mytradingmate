@@ -129,6 +129,61 @@ export default function DebtSnowballTab() {
   const [editPaidCurrency, setEditPaidCurrency] = useState<Currency>('USD');
   const [editPaidDate, setEditPaidDate] = useState('');
 
+  // Edit debt transaction state
+  const [editTxId, setEditTxId] = useState<string | null>(null);
+  const [editTxAmount, setEditTxAmount] = useState('');
+  const [editTxDate, setEditTxDate] = useState('');
+  const [editTxDescription, setEditTxDescription] = useState('');
+  const [editTxDebtName, setEditTxDebtName] = useState('');
+
+  const startEditTx = (t: { id: string; amount: number; date: string; description: string }, debtName: string) => {
+    setEditTxId(t.id);
+    setEditTxAmount(String(t.amount));
+    setEditTxDate(t.date);
+    setEditTxDescription(t.description);
+    setEditTxDebtName(debtName);
+  };
+
+  const saveEditTx = () => {
+    if (!editTxId || !editTxAmount) return;
+    const amount = parseFloat(editTxAmount);
+    if (isNaN(amount) || amount <= 0) return;
+    const tx = transactions.find(t => t.id === editTxId);
+    if (!tx) return;
+    const oldAmount = tx.amount;
+    const diff = amount - oldAmount;
+
+    updateTransaction({ ...tx, amount, date: editTxDate, description: editTxDescription });
+
+    // Adjust debt balance if the amount changed
+    if (diff !== 0) {
+      const debt = debts.find(d => editTxDebtName && tx.description?.includes(d.name));
+      if (debt) {
+        const newBalance = Math.max(0, debt.balance - diff);
+        updateDebt({ ...debt, balance: newBalance });
+        toast({ title: '✅ Transaction updated', description: `Amount changed by ${diff > 0 ? '+' : ''}${formatCurrencyAmount(diff, debt.currency)}. Debt balance adjusted to ${formatCurrencyAmount(newBalance, debt.currency)}.` });
+      } else {
+        toast({ title: '✅ Transaction updated', description: 'Payment record updated.' });
+      }
+    } else {
+      toast({ title: '✅ Transaction updated', description: 'Payment record updated.' });
+    }
+    setEditTxId(null);
+  };
+
+  const handleDeleteTx = (txId: string, debtName: string) => {
+    const tx = transactions.find(t => t.id === txId);
+    if (!tx) return;
+    const debt = debts.find(d => tx.description?.includes(d.name));
+    deleteTransaction(txId);
+    if (debt) {
+      const newBalance = debt.balance + tx.amount;
+      updateDebt({ ...debt, balance: newBalance });
+      toast({ title: '🗑️ Payment deleted', description: `${formatCurrencyAmount(tx.amount, debt.currency)} reversed. Debt balance adjusted to ${formatCurrencyAmount(newBalance, debt.currency)}.` });
+    } else {
+      toast({ title: '🗑️ Payment deleted', description: 'Transaction removed.' });
+    }
+  };
   const fetchPaidDebts = useCallback(async () => {
     if (!user?.id) return;
     const { data } = await supabase.from('budget_paid_debts').select('*').eq('user_id', user.id).order('paid_off_date', { ascending: false }) as any;
