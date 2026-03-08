@@ -71,6 +71,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
       return next;
     });
   }, []);
+  const [colorKey, setColorKey] = useState(0);
 
   const isTransfer = (t: { category: string; description: string }) =>
     t.category.toLowerCase() === 'transfer' || t.description.toLowerCase().startsWith('transfer from') || t.description.toLowerCase().startsWith('transfer to');
