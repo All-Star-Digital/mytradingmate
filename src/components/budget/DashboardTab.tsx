@@ -38,10 +38,39 @@ interface DashboardTabProps {
 
 const BUDGET_DASH_SECTIONS = ['my-quote', 'stat-cards', 'all-time-summary', 'transfer-history', 'budget-vs-actual', 'monthly-trend', 'recurring-payments', 'upcoming-payments', 'debt-overview', 'goals', 'account-balances'];
 
+const SECTION_LABELS: Record<string, string> = {
+  'my-quote': 'My Quote',
+  'stat-cards': 'Summary Stats',
+  'all-time-summary': 'All-Time Summary',
+  'transfer-history': 'Transfer History',
+  'budget-vs-actual': 'Budget vs Actual & Spending',
+  'monthly-trend': 'Monthly Trend',
+  'recurring-payments': 'Recurring Payments',
+  'upcoming-payments': 'Upcoming Payments',
+  'debt-overview': 'Debt Snowball',
+  'goals': 'Savings Goals',
+  'account-balances': 'Account Balances',
+};
+
+const COLLAPSE_STORAGE_KEY = 'budget-dashboard-collapsed';
+
+function loadCollapsed(): Record<string, boolean> {
+  try { return JSON.parse(localStorage.getItem(COLLAPSE_STORAGE_KEY) || '{}'); } catch { return {}; }
+}
+
 export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProps) {
   const { transactions, budgetCategories, goals, debts, extraPayment, subscriptions, accounts } = useBudget();
   const displayName = useDisplayName();
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('budget-dashboard-widget-order', BUDGET_DASH_SECTIONS);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(loadCollapsed);
+
+  const toggleCollapse = useCallback((id: string) => {
+    setCollapsed(prev => {
+      const next = { ...prev, [id]: !prev[id] };
+      localStorage.setItem(COLLAPSE_STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   const isTransfer = (t: { category: string; description: string }) =>
     t.category.toLowerCase() === 'transfer' || t.description.toLowerCase().startsWith('transfer from') || t.description.toLowerCase().startsWith('transfer to');
