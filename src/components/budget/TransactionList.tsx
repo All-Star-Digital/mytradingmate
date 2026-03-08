@@ -502,6 +502,10 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
                       <span>{description}</span>
                     </div>
                   )}
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Date</span>
+                    <span>{date}</span>
+                  </div>
                 </>
               ) : (
                 <>

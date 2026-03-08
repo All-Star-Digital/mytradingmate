@@ -263,6 +263,10 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
                       <span>{description}</span>
                     </div>
                   )}
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Date</span>
+                    <span>{date}</span>
+                  </div>
                 </>
               ) : (
                 <>
