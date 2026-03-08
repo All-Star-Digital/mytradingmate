@@ -3178,6 +3178,30 @@ export type Database = {
           },
         ]
       }
+      referrer_notes: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string
+          referrer_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string
+          referrer_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string
+          referrer_id?: string
+        }
+        Relationships: []
+      }
       referrers: {
         Row: {
           company: string

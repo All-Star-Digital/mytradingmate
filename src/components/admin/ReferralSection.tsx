@@ -94,6 +94,14 @@ interface ReferralNote {
   created_at: string;
 }
 
+interface ReferrerNote {
+  id: string;
+  referrer_id: string;
+  note: string;
+  created_by: string | null;
+  created_at: string;
+}
+
 // ── Component ──────────────────────────────────────────────────────────────
 
 export default function ReferralSection() {
@@ -102,6 +110,7 @@ export default function ReferralSection() {
   const [codes, setCodes] = useState<ReferralCode[]>([]);
   const [signups, setSignups] = useState<ReferralSignup[]>([]);
   const [allNotes, setAllNotes] = useState<ReferralNote[]>([]);
+  const [referrerNotes, setReferrerNotes] = useState<ReferrerNote[]>([]);
   const [discoverySources, setDiscoverySources] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCard, setActiveCard] = useState<'pipeline' | 'income' | 'analytics' | null>('pipeline');
@@ -144,11 +153,12 @@ export default function ReferralSection() {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
-    const [{ data: referrersData }, { data: codesData }, { data: signupsData }, { data: notesData }, { data: sourcesData }, { data: profilesData }] = await Promise.all([
+    const [{ data: referrersData }, { data: codesData }, { data: signupsData }, { data: notesData }, { data: referrerNotesData }, { data: sourcesData }, { data: profilesData }] = await Promise.all([
       supabase.from('referrers' as any).select('*').order('created_at', { ascending: false }),
       supabase.from('referral_codes').select('*').order('created_at', { ascending: false }),
       supabase.from('referral_signups').select('*').order('signed_up_at', { ascending: false }),
       supabase.from('referral_notes').select('*').order('created_at', { ascending: false }),
+      supabase.from('referrer_notes' as any).select('*').order('created_at', { ascending: false }),
       supabase.from('referral_discovery_sources').select('*').order('label'),
       supabase.from('profiles').select('user_id, email, billing_cycle, subscription_tier, is_premium'),
     ]);
@@ -156,6 +166,7 @@ export default function ReferralSection() {
     if (codesData) setCodes(codesData as any);
     if (signupsData) setSignups(signupsData as any);
     if (notesData) setAllNotes(notesData as any);
+    if (referrerNotesData) setReferrerNotes(referrerNotesData as any);
     if (sourcesData) setDiscoverySources((sourcesData as any[]).map((s: any) => s.label));
     if (profilesData) setProfiles(profilesData as any);
     setLoading(false);
@@ -308,9 +319,29 @@ export default function ReferralSection() {
   };
 
   const moveReferrerStage = async (referrerId: string, newStage: PipelineStage) => {
+    const referrer = referrers.find(r => r.id === referrerId);
+    const oldStageLabel = referrer ? STAGES.find(s => s.id === referrer.pipeline_stage)?.label : '';
+    const newStageLabel = STAGES.find(s => s.id === newStage)?.label;
     await supabase.from('referrers' as any).update({ pipeline_stage: newStage, updated_at: new Date().toISOString() } as any).eq('id', referrerId);
     setReferrers(prev => prev.map(r => r.id === referrerId ? { ...r, pipeline_stage: newStage } : r));
+    // Auto-add timestamped note for stage change
+    await addReferrerNote(referrerId, `📋 Stage changed: ${oldStageLabel} → ${newStageLabel}`);
   };
+
+  // ── Referrer Notes ─────────────────────────────────────────────────────
+  const addReferrerNote = async (referrerId: string, note: string) => {
+    if (!note.trim()) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    const { data } = await supabase.from('referrer_notes' as any).insert({ referrer_id: referrerId, note: note.trim(), created_by: user?.id } as any).select().single();
+    if (data) setReferrerNotes(prev => [data as any, ...prev]);
+  };
+
+  const deleteReferrerNote = async (noteId: string) => {
+    await supabase.from('referrer_notes' as any).delete().eq('id', noteId);
+    setReferrerNotes(prev => prev.filter(n => n.id !== noteId));
+  };
+
+  const getReferrerNotes = (referrerId: string) => referrerNotes.filter(n => n.referrer_id === referrerId);
 
   // ── Code CRUD ──────────────────────────────────────────────────────────
 
@@ -449,7 +480,7 @@ export default function ReferralSection() {
             </div>
             {activeCard === 'pipeline' ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
           </div>
-          <p className="text-xs text-muted-foreground mt-1">{referrers.length} referrers · {codes.filter(c => c.is_active).length} active codes · {signups.length} signups</p>
+          <p className="text-xs text-muted-foreground mt-1">{referrers.length} referrers · {codes.filter(c => c.is_active && c.referrer_id).length} active codes · {signups.length} signups</p>
         </button>
 
         <button
@@ -515,7 +546,7 @@ export default function ReferralSection() {
               </div>
               <div className="bg-muted/50 rounded-lg p-3">
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Active Codes</p>
-                <p className="text-xl font-bold font-mono text-primary">{codes.filter(c => c.is_active).length}</p>
+                <p className="text-xl font-bold font-mono text-primary">{codes.filter(c => c.is_active && c.referrer_id).length}</p>
               </div>
               <div className="bg-muted/50 rounded-lg p-3">
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Total Referred</p>
@@ -562,6 +593,7 @@ export default function ReferralSection() {
                             codes={getCodesForReferrer(r.id)}
                             signups={signups}
                             allNotes={allNotes}
+                            referrerNotes={getReferrerNotes(r.id)}
                             isExpanded={expandedReferrerId === r.id}
                             onToggleExpand={() => setExpandedReferrerId(expandedReferrerId === r.id ? null : r.id)}
                             onEdit={() => openEditReferrer(r)}
@@ -574,6 +606,8 @@ export default function ReferralSection() {
                             onDragStart={(e) => handleDragStart(e, r.id)}
                             onMoveStage={(newStage) => moveReferrerStage(r.id, newStage)}
                             onToggleLock={() => toggleReferrerLock(r.id)}
+                            onAddReferrerNote={(note) => addReferrerNote(r.id, note)}
+                            onDeleteReferrerNote={deleteReferrerNote}
                             stages={STAGES}
                             currentStage={stage}
                           />
@@ -886,6 +920,7 @@ interface ReferrerCardProps {
   codes: ReferralCode[];
   signups: ReferralSignup[];
   allNotes: ReferralNote[];
+  referrerNotes: ReferrerNote[];
   isExpanded: boolean;
   onToggleExpand: () => void;
   onEdit: () => void;
@@ -898,15 +933,20 @@ interface ReferrerCardProps {
   onDragStart: (e: React.DragEvent) => void;
   onMoveStage: (stage: PipelineStage) => void;
   onToggleLock: () => void;
+  onAddReferrerNote: (note: string) => void;
+  onDeleteReferrerNote: (noteId: string) => void;
   stages: typeof STAGES;
   currentStage: typeof STAGES[0];
 }
 
 function ReferrerCard({
-  referrer: r, codes, signups, allNotes, isExpanded, onToggleExpand,
+  referrer: r, codes, signups, allNotes, referrerNotes, isExpanded, onToggleExpand,
   onEdit, onDelete, onGenerateCode, onToggleCodeActive, onDeleteCode,
-  onCopyCode, onOpenNotes, onDragStart, onMoveStage, onToggleLock, stages, currentStage
+  onCopyCode, onOpenNotes, onDragStart, onMoveStage, onToggleLock,
+  onAddReferrerNote, onDeleteReferrerNote, stages, currentStage
 }: ReferrerCardProps) {
+  const [noteInput, setNoteInput] = useState('');
+
   const totalEarnings = codes.reduce((sum, c) => {
     return sum + signups.filter(s => s.referral_code_id === c.id).reduce((s, r) => s + Number(r.referrer_earnings), 0);
   }, 0);
@@ -1073,6 +1113,63 @@ function ReferrerCard({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Expanded: Referrer Notes with timestamps */}
+      {isExpanded && (
+        <div className="border-t border-border/30 px-2.5 py-2 space-y-1.5">
+          <p className="text-[9px] text-muted-foreground uppercase tracking-wider font-bold flex items-center gap-1">
+            <MessageSquare className="h-2.5 w-2.5" /> Activity Notes
+            {referrerNotes.length > 0 && <Badge variant="secondary" className="text-[8px] h-3.5 px-1">{referrerNotes.length}</Badge>}
+          </p>
+          {/* Add note input */}
+          <div className="flex gap-1.5">
+            <Input
+              value={noteInput}
+              onChange={e => setNoteInput(e.target.value)}
+              placeholder="Add a note..."
+              className="h-6 text-[10px]"
+              onKeyDown={e => {
+                if (e.key === 'Enter' && noteInput.trim()) {
+                  onAddReferrerNote(noteInput);
+                  setNoteInput('');
+                }
+              }}
+            />
+            <Button
+              size="sm"
+              className="h-6 text-[9px] px-2"
+              disabled={!noteInput.trim()}
+              onClick={() => { onAddReferrerNote(noteInput); setNoteInput(''); }}
+            >
+              Add
+            </Button>
+          </div>
+          {/* Notes list */}
+          {referrerNotes.length > 0 && (
+            <div className="space-y-1 max-h-[150px] overflow-y-auto">
+              {referrerNotes.map(n => (
+                <div key={n.id} className="rounded bg-muted/30 px-2 py-1.5 group/note">
+                  <p className="text-[10px] text-foreground">{n.note}</p>
+                  <div className="flex items-center justify-between mt-0.5">
+                    <p className="text-[8px] text-muted-foreground flex items-center gap-0.5">
+                      <Clock className="h-2 w-2" />
+                      {format(new Date(n.created_at), 'MMM d, yyyy')} · {format(new Date(n.created_at), 'h:mm a')}
+                    </p>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-4 w-4 opacity-0 group-hover/note:opacity-100 text-muted-foreground hover:text-destructive"
+                      onClick={() => onDeleteReferrerNote(n.id)}
+                    >
+                      <Trash2 className="h-2 w-2" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
