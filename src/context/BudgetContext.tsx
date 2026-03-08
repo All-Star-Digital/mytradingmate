@@ -176,6 +176,7 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
       type: t.type, amount: t.amount, category: t.category,
       description: t.description, date: t.date, budget_account_id: t.accountId || null,
       currency: t.currency || 'USD', person_id: t.personId || null, locked: t.locked ?? true,
+      confirmed: t.confirmed ?? false,
     } as any).eq('id', t.id);
     setTransactions(prev => prev.map(x => x.id === t.id ? t : x));
   };
