@@ -153,6 +153,40 @@ export default function AccountFullView({ accountId, onBack }: AccountFullViewPr
         </Card>
       </div>
 
+      {/* Reconciliation Banner */}
+      {accountTx.length > 0 && (
+        <Card className={`border shadow-sm ${unconfirmedCount > 0 ? 'border-amber-500/40 bg-amber-500/5' : 'border-emerald-500/40 bg-emerald-500/5'}`}>
+          <CardContent className="py-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                {unconfirmedCount > 0 ? (
+                  <AlertCircle className="h-5 w-5 text-amber-500 shrink-0" />
+                ) : (
+                  <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
+                )}
+                <div>
+                  <p className="text-sm font-semibold">
+                    {unconfirmedCount > 0
+                      ? `${unconfirmedCount} unconfirmed transaction${unconfirmedCount > 1 ? 's' : ''}`
+                      : 'All transactions reconciled ✓'}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {unconfirmedCount > 0
+                      ? 'Tick the checkbox next to each transaction to confirm it matches your bank statement'
+                      : `${confirmedCount} transaction${confirmedCount > 1 ? 's' : ''} confirmed against your statement`}
+                  </p>
+                </div>
+              </div>
+              {unconfirmedCount > 0 && (
+                <span className="text-xs font-mono font-medium text-amber-600 bg-amber-500/10 px-2 py-1 rounded">
+                  {confirmedCount}/{accountTx.length} done
+                </span>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Edit Panel */}
       {editing && (
         <Card className="bg-card/80 backdrop-blur-sm border border-primary/30 shadow-sm">
