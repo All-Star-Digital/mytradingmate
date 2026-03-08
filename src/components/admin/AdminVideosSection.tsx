@@ -136,6 +136,71 @@ const AdminVideosSection = () => {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
+  const generateMusic = async () => {
+    setGeneratingMusic(true);
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/elevenlabs-music`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          },
+          body: JSON.stringify({ prompt: musicPrompt, duration: musicDuration }),
+        }
+      );
+      if (!response.ok) throw new Error(`Failed: ${response.status}`);
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      setMusicUrl(url);
+      toast({ title: "Music generated! Preview it below." });
+    } catch (e: any) {
+      toast({ title: "Music generation failed", description: e.message, variant: "destructive" });
+    }
+    setGeneratingMusic(false);
+  };
+
+  const toggleMusicPreview = () => {
+    if (!musicUrl) return;
+    if (!musicAudioRef.current) {
+      musicAudioRef.current = new Audio(musicUrl);
+      musicAudioRef.current.onended = () => setMusicPlaying(false);
+    }
+    if (musicPlaying) {
+      musicAudioRef.current.pause();
+      setMusicPlaying(false);
+    } else {
+      musicAudioRef.current.play();
+      setMusicPlaying(true);
+    }
+  };
+
+  const saveMusicToStorage = async () => {
+    if (!musicUrl || !user) return;
+    const resp = await fetch(musicUrl);
+    const blob = await resp.blob();
+    const path = `music-${crypto.randomUUID()}.mp3`;
+    const { error: uploadError } = await supabase.storage.from("admin-videos").upload(path, blob, { contentType: "audio/mpeg" });
+    if (uploadError) { toast({ title: "Upload failed", description: uploadError.message, variant: "destructive" }); return; }
+    await supabase.from("admin_videos").insert({
+      created_by: user.id,
+      title: "Generated Music Track",
+      description: musicPrompt.slice(0, 200),
+      file_name: path,
+      file_path: path,
+      file_size: blob.size,
+      mime_type: "audio/mpeg",
+      category: "promo",
+    } as any);
+    toast({ title: "Music saved to library!" });
+    setMusicUrl(null);
+    if (musicAudioRef.current) { musicAudioRef.current.pause(); musicAudioRef.current = null; }
+    setMusicPlaying(false);
+    fetchVideos();
+  };
+
   if (loading) {
     return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
   }
