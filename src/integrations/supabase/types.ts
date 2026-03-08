@@ -1528,6 +1528,7 @@ export type Database = {
           amount: number
           budget_account_id: string | null
           category: string
+          confirmed: boolean
           created_at: string
           currency: string
           date: string
@@ -1542,6 +1543,7 @@ export type Database = {
           amount?: number
           budget_account_id?: string | null
           category?: string
+          confirmed?: boolean
           created_at?: string
           currency?: string
           date?: string
@@ -1556,6 +1558,7 @@ export type Database = {
           amount?: number
           budget_account_id?: string | null
           category?: string
+          confirmed?: boolean
           created_at?: string
           currency?: string
           date?: string
