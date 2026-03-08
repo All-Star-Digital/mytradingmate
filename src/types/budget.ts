@@ -11,6 +11,7 @@ export interface Transaction {
   currency?: Currency;
   personId?: string;
   locked?: boolean;
+  confirmed?: boolean;
 }
 
 export interface BudgetCategory {

@@ -104,6 +104,7 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
         id: r.id, type: r.type as 'income' | 'expense', amount: Number(r.amount),
         category: r.category, description: r.description, date: r.date, accountId: r.budget_account_id || undefined,
         currency: (r as any).currency || 'USD', personId: (r as any).person_id || undefined, locked: (r as any).locked ?? true,
+        confirmed: (r as any).confirmed ?? false,
       })));
       if (catRes.data) setBudgetCategories(catRes.data.map(r => ({ id: r.id, name: r.name, budgeted: Number(r.budgeted), icon: r.icon, currency: (r as any).currency || 'USD', accountId: (r as any).account_id || undefined, dueDate: (r as any).due_date ?? null, isRecurring: (r as any).is_recurring ?? false, locked: (r as any).locked ?? true, paymentFrequency: (r as any).payment_frequency || 'monthly', nextPaymentDate: (r as any).next_payment_date || undefined, personId: (r as any).person_id || undefined, paused: (r as any).paused ?? false, category: (r as any).category || '' })));
       if (debtRes.data) setDebts(debtRes.data.map(r => ({ id: r.id, name: r.name, balance: Number(r.balance), minimumPayment: Number(r.minimum_payment), interestRate: Number(r.interest_rate), currency: (r as any).currency || 'USD', locked: (r as any).locked ?? true, personId: (r as any).person_id || undefined, paymentFrequency: (r as any).payment_frequency || 'monthly', nextPaymentDate: (r as any).next_payment_date || undefined, accountId: (r as any).account_id || undefined, paused: (r as any).paused ?? false, priority: (r as any).priority || 'medium' })));
@@ -157,7 +158,7 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
       currency: t.currency || 'USD', person_id: t.personId || null, locked: true,
     } as any).select().single();
     if (data) {
-      setTransactions(prev => [{ id: data.id, type: data.type as any, amount: Number(data.amount), category: data.category, description: data.description, date: data.date, accountId: data.budget_account_id || undefined, currency: (data as any).currency || 'USD', personId: (data as any).person_id || undefined, locked: true }, ...prev]);
+      setTransactions(prev => [{ id: data.id, type: data.type as any, amount: Number(data.amount), category: data.category, description: data.description, date: data.date, accountId: data.budget_account_id || undefined, currency: (data as any).currency || 'USD', personId: (data as any).person_id || undefined, locked: true, confirmed: false }, ...prev]);
       // Auto-update linked bank account balance
       if (t.accountId) {
         const acct = accounts.find(a => a.id === t.accountId);
@@ -175,6 +176,7 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
       type: t.type, amount: t.amount, category: t.category,
       description: t.description, date: t.date, budget_account_id: t.accountId || null,
       currency: t.currency || 'USD', person_id: t.personId || null, locked: t.locked ?? true,
+      confirmed: t.confirmed ?? false,
     } as any).eq('id', t.id);
     setTransactions(prev => prev.map(x => x.id === t.id ? t : x));
   };
