@@ -451,8 +451,8 @@ export default function DebtSnowballTab() {
       'paid-history': 'Debts Paid Off',
     };
 
-    const CollapsibleSection = ({ children, id }: { children: React.ReactNode; id: string }) => (
-      <Collapsible open={!isCollapsed} onOpenChange={() => toggleCollapse(id)}>
+    const wrapCollapsible = (id: string, children: React.ReactNode) => (
+      <Collapsible key={id} open={!isCollapsed} onOpenChange={() => toggleCollapse(id)}>
         <div className={cn(isReordering && 'ring-1 ring-primary/20 rounded-lg p-1')}>
           <div className="flex items-center gap-2 mb-2">
             {reorderHandle}
@@ -470,20 +470,17 @@ export default function DebtSnowballTab() {
 
     switch (sectionId) {
       case 'stat-cards':
-        return (
-          <CollapsibleSection key={sectionId} id={sectionId}>
+        return wrapCollapsible(sectionId,
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Total Debt</p><p className="text-2xl font-bold tracking-tight font-mono text-loss">{formatCurrencyAmount(totalDebt)}</p></CardContent></Card>
               <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Monthly Min</p><p className="text-2xl font-bold tracking-tight font-mono">{formatCurrencyAmount(totalMinPayments)}</p></CardContent></Card>
               <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><div className="flex items-center gap-1 mb-1"><Calendar className="h-3 w-3 text-muted-foreground" /><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Debt-Free In</p></div><p className="text-2xl font-bold tracking-tight font-mono text-primary">{snowball.totalMonths > 0 ? `${Math.floor(snowball.totalMonths / 12)}y ${snowball.totalMonths % 12}m` : '—'}</p></CardContent></Card>
               <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm"><CardContent className="pt-5 pb-4"><div className="flex items-center gap-1 mb-1"><TrendingDown className="h-3 w-3 text-muted-foreground" /><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Interest Paid</p></div><p className="text-2xl font-bold tracking-tight font-mono text-warning">{formatCurrencyAmount(snowball.totalInterest)}</p></CardContent></Card>
             </div>
-          </CollapsibleSection>
-        );
+          );
       case 'savings-summary':
         if (!(extraPayment > 0 && debts.length > 0)) return null;
-        return (
-          <CollapsibleSection key={sectionId} id={sectionId}>
+        return wrapCollapsible(sectionId,
             <Card className="bg-primary/5 border border-primary/20 shadow-sm">
               <CardContent className="pt-5 pb-4">
                 <div className="flex items-center gap-2 mb-3">
@@ -515,17 +512,15 @@ export default function DebtSnowballTab() {
                 </p>
               </CardContent>
             </Card>
-          </CollapsibleSection>
-        );
+          );
       case 'keep-going': {
         const nearlyPaidDebts = debts.filter(d => d.balance > 0 && d.balance <= d.minimumPayment);
         const otherDebts = debts.filter(d => d.balance > 0 && d.balance > d.minimumPayment);
         if (nearlyPaidDebts.length === 0 || otherDebts.length === 0) return null;
         const validNpd = nearlyPaidDebts.filter(npd => npd.minimumPayment - npd.balance > 0);
         if (validNpd.length === 0) return null;
-        return (
-          <CollapsibleSection key={sectionId} id={sectionId}>
-            {validNpd.map(npd => {
+        return wrapCollapsible(sectionId,
+            <>{validNpd.map(npd => {
               const surplus = npd.minimumPayment - npd.balance;
               return (
                 <Card key={`keepgoing-${npd.id}`} className="bg-profit/5 border border-profit/20 shadow-sm mb-3">
@@ -566,7 +561,6 @@ export default function DebtSnowballTab() {
                         </button>
                       ))}
                     </div>
-                    {/* Custom allocation button */}
                     {keepGoingCustomDebtId && keepGoingSourceDebtName === npd.name ? (
                       <div className="mt-3 p-3 rounded-lg border border-primary/30 bg-muted/20 space-y-3">
                         <p className="text-xs font-medium text-foreground">Custom allocation from {npd.name}</p>
@@ -621,14 +615,12 @@ export default function DebtSnowballTab() {
                   </CardContent>
                 </Card>
               );
-            })}
-          </CollapsibleSection>
-        );
+            })}</>
+          );
       }
       case 'extra-payment': {
         const totalMonthlyOngoing = totalMinPayments + extraPayment;
-        return (
-          <CollapsibleSection key={sectionId} id={sectionId}>
+        return wrapCollapsible(sectionId,
             <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
               <CardContent className="pt-5 pb-4 space-y-4">
                 <div className="flex items-center justify-between mb-1">
@@ -666,13 +658,12 @@ export default function DebtSnowballTab() {
                 </div>
               </CardContent>
             </Card>
-          </CollapsibleSection>
-        );
+          );
       }
       case 'payoff-order':
-        return (
-          <CollapsibleSection key={sectionId} id={sectionId}>
+        return wrapCollapsible(sectionId,
             <div className="space-y-3">
+              <h2 className="text-lg font-semibold">Payoff Order (Priority → Smallest Balance)</h2>
               <h2 className="text-lg font-semibold">Payoff Order (Priority → Smallest Balance)</h2>
         {sortedDebts.map((d, i) => {
           const linkedAccount = d.accountId ? accounts.find(a => a.id === d.accountId) : null;
@@ -761,12 +752,10 @@ export default function DebtSnowballTab() {
           );
         })}
             </div>
-          </CollapsibleSection>
-        );
+          );
       case 'payoff-timeline':
         if (snowball.steps.length === 0) return null;
-        return (
-          <CollapsibleSection key={sectionId} id={sectionId}>
+        return wrapCollapsible(sectionId,
             <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
               <CardContent className="pt-5 pb-4">
                 <button onClick={() => setShowTimeline(!showTimeline)} className="w-full flex items-center justify-between">
@@ -791,16 +780,14 @@ export default function DebtSnowballTab() {
                 )}
               </CardContent>
             </Card>
-          </CollapsibleSection>
-        );
+          );
       case 'paid-history': {
         const totalPaidOffFull = paidDebts.reduce((s, d) => s + Number(d.total_paid), 0);
         const totalActiveDebtPayments = transactions
           .filter(t => t.category === 'Debt Payment')
           .reduce((s, t) => s + t.amount, 0);
         const totalDebtPaidOverall = totalPaidOffFull + totalActiveDebtPayments;
-        return (
-          <CollapsibleSection key={sectionId} id={sectionId}>
+        return wrapCollapsible(sectionId,
             <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
               <CardContent className="pt-5 pb-4">
                 <button onClick={() => setShowPaidHistory(!showPaidHistory)} className="w-full flex items-center justify-between">
@@ -921,8 +908,7 @@ export default function DebtSnowballTab() {
                 )}
               </CardContent>
             </Card>
-          </CollapsibleSection>
-        );
+          );
       }
       default:
         return null;
