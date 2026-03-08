@@ -319,8 +319,29 @@ export default function ReferralSection() {
   };
 
   const moveReferrerStage = async (referrerId: string, newStage: PipelineStage) => {
+    const referrer = referrers.find(r => r.id === referrerId);
+    const oldStageLabel = referrer ? STAGES.find(s => s.id === referrer.pipeline_stage)?.label : '';
+    const newStageLabel = STAGES.find(s => s.id === newStage)?.label;
     await supabase.from('referrers' as any).update({ pipeline_stage: newStage, updated_at: new Date().toISOString() } as any).eq('id', referrerId);
     setReferrers(prev => prev.map(r => r.id === referrerId ? { ...r, pipeline_stage: newStage } : r));
+    // Auto-add timestamped note for stage change
+    await addReferrerNote(referrerId, `📋 Stage changed: ${oldStageLabel} → ${newStageLabel}`);
+  };
+
+  // ── Referrer Notes ─────────────────────────────────────────────────────
+  const addReferrerNote = async (referrerId: string, note: string) => {
+    if (!note.trim()) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    const { data } = await supabase.from('referrer_notes' as any).insert({ referrer_id: referrerId, note: note.trim(), created_by: user?.id } as any).select().single();
+    if (data) setReferrerNotes(prev => [data as any, ...prev]);
+  };
+
+  const deleteReferrerNote = async (noteId: string) => {
+    await supabase.from('referrer_notes' as any).delete().eq('id', noteId);
+    setReferrerNotes(prev => prev.filter(n => n.id !== noteId));
+  };
+
+  const getReferrerNotes = (referrerId: string) => referrerNotes.filter(n => n.referrer_id === referrerId);
   };
 
   // ── Code CRUD ──────────────────────────────────────────────────────────
