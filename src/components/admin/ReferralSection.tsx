@@ -153,11 +153,12 @@ export default function ReferralSection() {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
-    const [{ data: referrersData }, { data: codesData }, { data: signupsData }, { data: notesData }, { data: sourcesData }, { data: profilesData }] = await Promise.all([
+    const [{ data: referrersData }, { data: codesData }, { data: signupsData }, { data: notesData }, { data: referrerNotesData }, { data: sourcesData }, { data: profilesData }] = await Promise.all([
       supabase.from('referrers' as any).select('*').order('created_at', { ascending: false }),
       supabase.from('referral_codes').select('*').order('created_at', { ascending: false }),
       supabase.from('referral_signups').select('*').order('signed_up_at', { ascending: false }),
       supabase.from('referral_notes').select('*').order('created_at', { ascending: false }),
+      supabase.from('referrer_notes' as any).select('*').order('created_at', { ascending: false }),
       supabase.from('referral_discovery_sources').select('*').order('label'),
       supabase.from('profiles').select('user_id, email, billing_cycle, subscription_tier, is_premium'),
     ]);
@@ -165,6 +166,7 @@ export default function ReferralSection() {
     if (codesData) setCodes(codesData as any);
     if (signupsData) setSignups(signupsData as any);
     if (notesData) setAllNotes(notesData as any);
+    if (referrerNotesData) setReferrerNotes(referrerNotesData as any);
     if (sourcesData) setDiscoverySources((sourcesData as any[]).map((s: any) => s.label));
     if (profilesData) setProfiles(profilesData as any);
     setLoading(false);
