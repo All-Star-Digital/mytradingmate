@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Trash2, Upload, Play, Loader2, Film, Copy, Lock, Unlock, Download } from "lucide-react";
+import { Trash2, Upload, Play, Loader2, Film, Copy, Lock, Unlock, Download, Music, Pause, Volume2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +36,12 @@ const AdminVideosSection = () => {
   const [newCategory, setNewCategory] = useState("promo");
   const [newDescription, setNewDescription] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [musicPrompt, setMusicPrompt] = useState("Upbeat modern electronic cinematic corporate music, energetic and motivational, perfect for tech product promo video");
+  const [musicDuration, setMusicDuration] = useState(30);
+  const [generatingMusic, setGeneratingMusic] = useState(false);
+  const [musicUrl, setMusicUrl] = useState<string | null>(null);
+  const musicAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [musicPlaying, setMusicPlaying] = useState(false);
 
   useEffect(() => {
     fetchVideos();
@@ -130,6 +136,71 @@ const AdminVideosSection = () => {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
+  const generateMusic = async () => {
+    setGeneratingMusic(true);
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/elevenlabs-music`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          },
+          body: JSON.stringify({ prompt: musicPrompt, duration: musicDuration }),
+        }
+      );
+      if (!response.ok) throw new Error(`Failed: ${response.status}`);
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      setMusicUrl(url);
+      toast({ title: "Music generated! Preview it below." });
+    } catch (e: any) {
+      toast({ title: "Music generation failed", description: e.message, variant: "destructive" });
+    }
+    setGeneratingMusic(false);
+  };
+
+  const toggleMusicPreview = () => {
+    if (!musicUrl) return;
+    if (!musicAudioRef.current) {
+      musicAudioRef.current = new Audio(musicUrl);
+      musicAudioRef.current.onended = () => setMusicPlaying(false);
+    }
+    if (musicPlaying) {
+      musicAudioRef.current.pause();
+      setMusicPlaying(false);
+    } else {
+      musicAudioRef.current.play();
+      setMusicPlaying(true);
+    }
+  };
+
+  const saveMusicToStorage = async () => {
+    if (!musicUrl || !user) return;
+    const resp = await fetch(musicUrl);
+    const blob = await resp.blob();
+    const path = `music-${crypto.randomUUID()}.mp3`;
+    const { error: uploadError } = await supabase.storage.from("admin-videos").upload(path, blob, { contentType: "audio/mpeg" });
+    if (uploadError) { toast({ title: "Upload failed", description: uploadError.message, variant: "destructive" }); return; }
+    await supabase.from("admin_videos").insert({
+      created_by: user.id,
+      title: "Generated Music Track",
+      description: musicPrompt.slice(0, 200),
+      file_name: path,
+      file_path: path,
+      file_size: blob.size,
+      mime_type: "audio/mpeg",
+      category: "promo",
+    } as any);
+    toast({ title: "Music saved to library!" });
+    setMusicUrl(null);
+    if (musicAudioRef.current) { musicAudioRef.current.pause(); musicAudioRef.current = null; }
+    setMusicPlaying(false);
+    fetchVideos();
+  };
+
   if (loading) {
     return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
   }
@@ -183,6 +254,57 @@ const AdminVideosSection = () => {
           </button>
           <span className="text-xs text-muted-foreground">Max 50 MB · MP4, WebM, MOV</span>
         </div>
+      </div>
+
+      {/* Music Generator */}
+      <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+        <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+          <Music className="w-4 h-4 text-primary" /> Generate Background Music
+        </h3>
+        <textarea
+          value={musicPrompt}
+          onChange={e => setMusicPrompt(e.target.value)}
+          placeholder="Describe the music style..."
+          rows={2}
+          className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
+        />
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-muted-foreground">Duration:</label>
+            <select
+              value={musicDuration}
+              onChange={e => setMusicDuration(Number(e.target.value))}
+              className="bg-muted border border-border rounded-lg px-2 py-1.5 text-xs text-foreground"
+            >
+              <option value={10}>10s</option>
+              <option value={15}>15s</option>
+              <option value={20}>20s</option>
+              <option value={30}>30s</option>
+            </select>
+          </div>
+          <button
+            onClick={generateMusic}
+            disabled={generatingMusic || !musicPrompt.trim()}
+            className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors"
+          >
+            {generatingMusic ? <Loader2 className="w-4 h-4 animate-spin" /> : <Music className="w-4 h-4" />}
+            {generatingMusic ? "Generating..." : "Generate Music"}
+          </button>
+        </div>
+        {musicUrl && (
+          <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg border border-border">
+            <button onClick={toggleMusicPreview} className="p-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors">
+              {musicPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+            </button>
+            <div className="flex-1">
+              <p className="text-xs font-medium text-foreground">Preview generated track</p>
+              <p className="text-[10px] text-muted-foreground">{musicDuration}s · MP3</p>
+            </div>
+            <button onClick={saveMusicToStorage} className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors">
+              Save to Library
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Videos grid */}
