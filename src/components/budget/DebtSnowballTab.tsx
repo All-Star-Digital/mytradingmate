@@ -752,8 +752,7 @@ export default function DebtSnowballTab() {
           );
         })}
             </div>
-          </CollapsibleSection>
-        );
+          );
       case 'payoff-timeline':
         if (snowball.steps.length === 0) return null;
         return (
