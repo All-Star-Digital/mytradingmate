@@ -256,6 +256,57 @@ const AdminVideosSection = () => {
         </div>
       </div>
 
+      {/* Music Generator */}
+      <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+        <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+          <Music className="w-4 h-4 text-primary" /> Generate Background Music
+        </h3>
+        <textarea
+          value={musicPrompt}
+          onChange={e => setMusicPrompt(e.target.value)}
+          placeholder="Describe the music style..."
+          rows={2}
+          className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
+        />
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-muted-foreground">Duration:</label>
+            <select
+              value={musicDuration}
+              onChange={e => setMusicDuration(Number(e.target.value))}
+              className="bg-muted border border-border rounded-lg px-2 py-1.5 text-xs text-foreground"
+            >
+              <option value={10}>10s</option>
+              <option value={15}>15s</option>
+              <option value={20}>20s</option>
+              <option value={30}>30s</option>
+            </select>
+          </div>
+          <button
+            onClick={generateMusic}
+            disabled={generatingMusic || !musicPrompt.trim()}
+            className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors"
+          >
+            {generatingMusic ? <Loader2 className="w-4 h-4 animate-spin" /> : <Music className="w-4 h-4" />}
+            {generatingMusic ? "Generating..." : "Generate Music"}
+          </button>
+        </div>
+        {musicUrl && (
+          <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg border border-border">
+            <button onClick={toggleMusicPreview} className="p-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors">
+              {musicPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+            </button>
+            <div className="flex-1">
+              <p className="text-xs font-medium text-foreground">Preview generated track</p>
+              <p className="text-[10px] text-muted-foreground">{musicDuration}s · MP3</p>
+            </div>
+            <button onClick={saveMusicToStorage} className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors">
+              Save to Library
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* Videos grid */}
       {videos.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground text-sm flex flex-col items-center gap-2">
