@@ -53,6 +53,8 @@ export default function AccountFullView({ accountId, onBack }: AccountFullViewPr
   const accountTx = transactions.filter(t => t.accountId === accountId);
   const totalIncome = accountTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
   const totalExpenses = accountTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+  const unconfirmedCount = accountTx.filter(t => !t.confirmed).length;
+  const confirmedCount = accountTx.filter(t => t.confirmed).length;
 
   const startEdit = () => {
     setEditName(account.name);
