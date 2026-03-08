@@ -1,9 +1,21 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Trash2, Upload, Play, Loader2, Film, Copy, Lock, Unlock, Download, Music, Pause, Volume2 } from "lucide-react";
+import { Trash2, Upload, Play, Loader2, Film, Copy, Lock, Unlock, Download, Music, Pause, Volume2, PackagePlus } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+
+import promoClip1 from "@/assets/promo-clip-1-dashboard.mp4";
+import promoClip2 from "@/assets/promo-clip-2-journal.mp4";
+import promoClip3 from "@/assets/promo-clip-3-features.mp4";
+import promoOriginal from "@/assets/mytradingmate-promo.mp4";
+
+const BUNDLED_VIDEOS = [
+  { url: promoClip1, title: "Dashboard Overview", fileName: "promo-clip-1-dashboard.mp4", description: "Portfolio dashboard with charts and asset allocation" },
+  { url: promoClip2, title: "Trade Journal", fileName: "promo-clip-2-journal.mp4", description: "Trade log entries with risk/reward calculator" },
+  { url: promoClip3, title: "Features Montage", fileName: "promo-clip-3-features.mp4", description: "DCA, staking, budget, goals & currency converter" },
+  { url: promoOriginal, title: "MyTradingMate Promo", fileName: "mytradingmate-promo.mp4", description: "Original cinematic promo video" },
+];
 
 interface AdminVideo {
   id: string;
@@ -42,6 +54,7 @@ const AdminVideosSection = () => {
   const [musicUrl, setMusicUrl] = useState<string | null>(null);
   const musicAudioRef = useRef<HTMLAudioElement | null>(null);
   const [musicPlaying, setMusicPlaying] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     fetchVideos();
@@ -201,15 +214,56 @@ const AdminVideosSection = () => {
     fetchVideos();
   };
 
+  const importBundledVideos = async () => {
+    if (!user) return;
+    setImporting(true);
+    const existingNames = videos.map(v => v.file_name);
+    let imported = 0;
+    for (const bv of BUNDLED_VIDEOS) {
+      if (existingNames.includes(bv.fileName)) continue;
+      try {
+        const resp = await fetch(bv.url);
+        const blob = await resp.blob();
+        const storagePath = `bundled-${bv.fileName}`;
+        const { error: upErr } = await supabase.storage.from("admin-videos").upload(storagePath, blob, { contentType: "video/mp4" });
+        if (upErr) { console.error("Upload error:", upErr.message); continue; }
+        await supabase.from("admin_videos").insert({
+          created_by: user.id,
+          title: bv.title,
+          description: bv.description,
+          file_name: bv.fileName,
+          file_path: storagePath,
+          file_size: blob.size,
+          mime_type: "video/mp4",
+          category: "promo",
+        } as any);
+        imported++;
+      } catch (e) { console.error("Import error:", e); }
+    }
+    toast({ title: imported > 0 ? `${imported} video(s) imported!` : "All videos already imported" });
+    setImporting(false);
+    fetchVideos();
+  };
+
   if (loading) {
     return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
   }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-bold text-foreground flex items-center gap-2">🎬 Video Library</h2>
-        <p className="text-xs text-muted-foreground">Upload & manage promo videos for sales, marketing & social media</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-bold text-foreground flex items-center gap-2">🎬 Video Library</h2>
+          <p className="text-xs text-muted-foreground">Upload & manage promo videos for sales, marketing & social media</p>
+        </div>
+        <button
+          onClick={importBundledVideos}
+          disabled={importing}
+          className="flex items-center gap-2 px-3 py-2 bg-primary/10 text-primary rounded-lg text-xs font-medium hover:bg-primary/20 disabled:opacity-50 transition-colors"
+        >
+          {importing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PackagePlus className="w-3.5 h-3.5" />}
+          {importing ? "Importing..." : "Import Promo Clips"}
+        </button>
       </div>
 
       {/* Upload form */}
