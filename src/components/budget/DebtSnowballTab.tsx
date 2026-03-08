@@ -451,8 +451,8 @@ export default function DebtSnowballTab() {
       'paid-history': 'Debts Paid Off',
     };
 
-    const CollapsibleSection = ({ children, id }: { children: React.ReactNode; id: string }) => (
-      <Collapsible open={!isCollapsed} onOpenChange={() => toggleCollapse(id)}>
+    const wrapCollapsible = (id: string, children: React.ReactNode) => (
+      <Collapsible key={id} open={!isCollapsed} onOpenChange={() => toggleCollapse(id)}>
         <div className={cn(isReordering && 'ring-1 ring-primary/20 rounded-lg p-1')}>
           <div className="flex items-center gap-2 mb-2">
             {reorderHandle}
