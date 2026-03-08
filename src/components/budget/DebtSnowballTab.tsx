@@ -908,9 +908,7 @@ export default function DebtSnowballTab() {
                 )}
               </CardContent>
             </Card>
-          </CollapsibleSection>
-        );
-      }
+          );
       default:
         return null;
     }
