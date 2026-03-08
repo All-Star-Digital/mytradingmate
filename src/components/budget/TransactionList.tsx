@@ -668,7 +668,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5">
                         <p className={`text-sm font-medium truncate ${t.confirmed ? 'line-through text-muted-foreground' : ''} ${txIsTransfer ? 'text-[hsl(270,60%,65%)]' : ''}`}>{t.description || t.category}</p>
-                        {t.confirmed && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" title="Reconciled" />}
+                        {t.confirmed && <span title="Reconciled"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" /></span>}
                       </div>
                       <p className="text-xs text-muted-foreground truncate">{t.category} · {t.date}</p>
                     </div>
