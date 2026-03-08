@@ -29,3 +29,10 @@ project_id = "jddbkumapnorbxahqrch"
     verify_jwt = false
   [functions.check-email-health]
     verify_jwt = false
+  [functions.elevenlabs-music]
+    verify_jwt = false
+  [functions.get-apify-prices]
+    verify_jwt = false
+  [functions.admin-ai-tasks]
+    verify_jwt = false
+    verify_jwt = false
