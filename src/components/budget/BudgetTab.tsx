@@ -115,6 +115,7 @@ export default function BudgetTab({ autoAddTransaction = false, onNavigateToAcco
   const [transferCategory, setTransferCategory] = useState('Transfer');
   const [convertedAmount, setConvertedAmount] = useState<number | null>(null);
   const [isConverting, setIsConverting] = useState(false);
+  const [transferDate, setTransferDate] = useState(new Date().toISOString().slice(0, 10));
 
   const [typeOpen, setTypeOpen] = useState(false);
   const [newTypeLabel, setNewTypeLabel] = useState('');
