@@ -1039,6 +1039,51 @@ export type Database = {
           },
         ]
       }
+      admin_videos: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string
+          description: string
+          file_name: string
+          file_path: string
+          file_size: number
+          id: string
+          locked: boolean
+          mime_type: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          created_by: string
+          description?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number
+          id?: string
+          locked?: boolean
+          mime_type?: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string
+          description?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number
+          id?: string
+          locked?: boolean
+          mime_type?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       admin_written_processes: {
         Row: {
           category: string

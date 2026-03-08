@@ -3,7 +3,7 @@ import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
-import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity, Palette, UserPlus, Send, FileText } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity, Palette, UserPlus, Send, FileText, Film } from "lucide-react";
 import { UserSuspendButton, UserCampaignBadges, AssignCampaignButton, AddUserDialog } from "@/components/admin/AdminUserManagement";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import AdminCardColorPicker from "@/components/admin/AdminCardColorPicker";
@@ -34,6 +34,7 @@ import UserActivityAnalytics from "@/components/admin/UserActivityAnalytics";
 import PageManagerSection from "@/components/admin/PageManagerSection";
 import WrittenProcessesSection from "@/components/admin/WrittenProcessesSection";
 import AdminReceiptsSection from "@/components/admin/AdminReceiptsSection";
+import AdminVideosSection from "@/components/admin/AdminVideosSection";
 
 interface UserRow {
   id: string;
@@ -106,7 +107,7 @@ const AdminDashboard = () => {
     return (localStorage.getItem('admin-view-mode') as 'list' | 'cards') || 'list';
   });
   const [activeCard, setActiveCard] = useState<string | null>(null);
-  const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder' | 'campaigns' | 'pages'>('menu');
+  const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder' | 'campaigns' | 'pages' | 'videos'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
   const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts' | 'messaging'>('menu');
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals' | 'receipts'>('menu');
@@ -243,6 +244,7 @@ const AdminDashboard = () => {
       { label: 'Funnel Builder', icon: Globe },
       { label: 'Funnel Analytics', icon: BarChart3 },
       { label: 'Campaigns & Retention', icon: Megaphone },
+      { label: 'Video Library', icon: Film },
     ],
     'content': [
       { label: 'FAQs', icon: HelpCircle },
@@ -386,18 +388,19 @@ const AdminDashboard = () => {
         return (
           <div className="animate-fade-in">
             {funnelSubView === 'menu' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 max-w-5xl">
                 <SubCard cardKey="sub-page-manager" icon={Globe} label="Page Manager" desc="Edit, copy & manage all static pages" fallbackColor="from-orange-500/20 to-orange-500/5" fallbackIconColor="text-orange-400" onClick={() => setFunnelSubView('pages')} />
                 <SubCard cardKey="sub-funnel-builder" icon={Globe} label="Funnel Builder" desc="Create campaign landing pages & funnels" fallbackColor="from-purple-500/20 to-purple-500/5" fallbackIconColor="text-purple-400" onClick={() => setFunnelSubView('builder')} />
                 <SubCard cardKey="sub-funnel-analytics" icon={TrendingDown} label="Funnel Analytics" desc="Page views, signups, conversions & campaigns" fallbackColor="from-sky-500/20 to-sky-500/5" fallbackIconColor="text-sky-400" onClick={() => setFunnelSubView('analytics')} />
                 <SubCard cardKey="sub-campaigns" icon={Megaphone} label="Campaigns & Retention" desc="Email flows, drip sequences & retention" fallbackColor="from-lime-500/20 to-lime-500/5" fallbackIconColor="text-lime-400" onClick={() => setFunnelSubView('campaigns')} />
+                <SubCard cardKey="sub-videos" icon={Film} label="Video Library" desc="Promo videos for sales & social media" fallbackColor="from-rose-500/20 to-rose-500/5" fallbackIconColor="text-rose-400" onClick={() => setFunnelSubView('videos')} />
               </div>
             ) : (
               <div>
                 <button onClick={() => setFunnelSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
                   <ArrowLeft className="w-4 h-4" /> Back to Funnels & Campaigns
                 </button>
-                {funnelSubView === 'pages' ? <PageManagerSection /> : funnelSubView === 'analytics' ? <FunnelAnalytics /> : funnelSubView === 'builder' ? <FunnelBuilderSection /> : <CampaignsRetentionSection />}
+                {funnelSubView === 'pages' ? <PageManagerSection /> : funnelSubView === 'analytics' ? <FunnelAnalytics /> : funnelSubView === 'builder' ? <FunnelBuilderSection /> : funnelSubView === 'videos' ? <AdminVideosSection /> : <CampaignsRetentionSection />}
               </div>
             )}
           </div>
