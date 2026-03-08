@@ -299,6 +299,12 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     fetchAll();
   };
 
+  const handleToggleConfirmed = async (table: "admin_income" | "admin_payments", id: string, currentConfirmed: boolean) => {
+    await supabase.from(table).update({ confirmed: !currentConfirmed } as any).eq("id", id);
+    toast.success(!currentConfirmed ? "✓ Confirmed" : "Unconfirmed");
+    fetchAll();
+  };
+
   const viewDocument = async (path: string) => {
     const { data } = await supabase.storage.from("admin-receipts").createSignedUrl(path, 300);
     if (data?.signedUrl) window.open(data.signedUrl, "_blank");
