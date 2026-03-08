@@ -480,8 +480,7 @@ export default function DebtSnowballTab() {
           );
       case 'savings-summary':
         if (!(extraPayment > 0 && debts.length > 0)) return null;
-        return (
-          <CollapsibleSection key={sectionId} id={sectionId}>
+        return wrapCollapsible(sectionId,
             <Card className="bg-primary/5 border border-primary/20 shadow-sm">
               <CardContent className="pt-5 pb-4">
                 <div className="flex items-center gap-2 mb-3">
@@ -513,8 +512,7 @@ export default function DebtSnowballTab() {
                 </p>
               </CardContent>
             </Card>
-          </CollapsibleSection>
-        );
+          );
       case 'keep-going': {
         const nearlyPaidDebts = debts.filter(d => d.balance > 0 && d.balance <= d.minimumPayment);
         const otherDebts = debts.filter(d => d.balance > 0 && d.balance > d.minimumPayment);
