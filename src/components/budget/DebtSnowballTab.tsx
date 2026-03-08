@@ -748,7 +748,7 @@ export default function DebtSnowballTab() {
 
                 {/* Expanded Quick Review */}
                 {expandedDebtId === d.id && (
-                  <div className="mt-3 pt-3 border-t border-border/50 animate-fade-in">
+                  <div className="mt-3 pt-3 border-t border-border/50 animate-fade-in" onClick={(e) => e.stopPropagation()}>
                     {/* Edit / Save toggle */}
                     {!d.locked && (
                       <div className="flex justify-end mb-2">
