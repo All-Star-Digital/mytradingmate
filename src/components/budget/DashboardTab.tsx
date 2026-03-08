@@ -479,10 +479,10 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
               <CardContent>
                 {debtData.length > 0 ? (
                   <div className="space-y-4">
-                    <ResponsiveContainer width="100%" height={160}>
-                      <BarChart data={debtData} layout="vertical" barSize={18}>
+                    <ResponsiveContainer width="100%" height={Math.max(160, debtData.length * 40)}>
+                      <BarChart data={debtData} layout="vertical" barSize={18} margin={{ left: 10 }}>
                         <XAxis type="number" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                        <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={90} />
+                        <YAxis type="category" dataKey="name" tick={{ fontSize: 10, width: 100 }} axisLine={false} tickLine={false} width={110} interval={0} />
                         <Tooltip formatter={(value: number, name: string) => [formatCurrency(value), name === 'balance' ? 'Balance' : 'Min Payment']} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
                         <Bar dataKey="balance" fill="hsl(0, 85%, 55%)" radius={[0, 4, 4, 0]} opacity={0.8} />
                       </BarChart>
