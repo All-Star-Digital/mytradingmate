@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Pencil, Lock, Unlock, Trash2, Save, X } from 'lucide-react';
+import { ArrowLeft, Pencil, Lock, Unlock, Trash2, Save, X, CheckCircle2, AlertCircle } from 'lucide-react';
 import { CURRENCIES, CURRENCY_COLORS, Currency } from '@/types/budget';
 import { useDisplayName } from '@/hooks/useDisplayName';
 import { useToast } from '@/hooks/use-toast';
