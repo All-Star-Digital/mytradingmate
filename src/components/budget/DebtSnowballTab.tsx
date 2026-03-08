@@ -749,47 +749,116 @@ export default function DebtSnowballTab() {
                 {/* Expanded Quick Review */}
                 {expandedDebtId === d.id && (
                   <div className="mt-3 pt-3 border-t border-border/50 animate-fade-in">
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-3">
-                      <div className="bg-muted/50 rounded-lg p-3">
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Starting Balance</p>
-                        <p className="text-sm font-bold font-mono text-foreground">{formatCurrencyAmount(startingBalance, d.currency || 'USD')}</p>
+                    {/* Edit / Save toggle */}
+                    {!d.locked && (
+                      <div className="flex justify-end mb-2">
+                        {inlineEditDebtId === d.id ? (
+                          <div className="flex gap-2">
+                            <Button size="sm" variant="default" className="h-7 text-xs gap-1" onClick={(e) => { e.stopPropagation(); saveInlineEdit(); }}><CheckCircle2 className="h-3 w-3" /> Save</Button>
+                            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={(e) => { e.stopPropagation(); setInlineEditDebtId(null); }}>Cancel</Button>
+                          </div>
+                        ) : (
+                          <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" onClick={(e) => { e.stopPropagation(); startInlineEdit(d); }}><Pencil className="h-3 w-3" /> Edit Details</Button>
+                        )}
                       </div>
-                      <div className="bg-muted/50 rounded-lg p-3">
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Current Balance</p>
-                        <p className="text-sm font-bold font-mono text-loss">{formatCurrencyAmount(d.balance, d.currency || 'USD')}</p>
-                      </div>
-                      <div className="bg-muted/50 rounded-lg p-3">
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Next Payment</p>
-                        <p className="text-sm font-bold font-mono">{formatCurrencyAmount(Math.min(d.minimumPayment, d.balance), d.currency || 'USD')}{freqSuffix((d.paymentFrequency || 'monthly') as BillingCycle)}</p>
-                        {d.balance < d.minimumPayment && <p className="text-[9px] text-profit mt-0.5">Capped at remaining balance</p>}
-                      </div>
-                      <div className="bg-muted/50 rounded-lg p-3">
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Interest Rate</p>
-                        <p className="text-sm font-bold font-mono">{d.interestRate}%</p>
-                      </div>
-                      <div className="bg-muted/50 rounded-lg p-3">
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Priority</p>
-                        <p className={`text-sm font-bold ${DEBT_PRIORITIES.find(p => p.value === (d.priority || 'medium'))?.color}`}>{DEBT_PRIORITIES.find(p => p.value === (d.priority || 'medium'))?.label}</p>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                      <div className="bg-muted/50 rounded-lg p-3">
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Frequency</p>
-                        <p className="text-sm font-medium">{freqLabel}</p>
-                      </div>
-                      {d.nextPaymentDate && (
-                        <div className="bg-muted/50 rounded-lg p-3">
-                          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Next Payment</p>
-                          <p className="text-sm font-medium flex items-center gap-1"><Calendar className="h-3 w-3" />{d.nextPaymentDate}</p>
+                    )}
+                    {inlineEditDebtId === d.id ? (
+                      <>
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-3">
+                          <div className="bg-muted/50 rounded-lg p-3">
+                            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Starting Balance</p>
+                            <p className="text-sm font-bold font-mono text-foreground">{formatCurrencyAmount(startingBalance, d.currency || 'USD')}</p>
+                            <p className="text-[9px] text-muted-foreground mt-0.5">Auto-calculated</p>
+                          </div>
+                          <div className="bg-muted/50 rounded-lg p-3 space-y-1">
+                            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Current Balance</p>
+                            <Input type="number" step="0.01" min="0" className="h-7 text-sm font-mono" value={inlineBalance} onChange={e => setInlineBalance(e.target.value)} onClick={e => e.stopPropagation()} />
+                          </div>
+                          <div className="bg-muted/50 rounded-lg p-3 space-y-1">
+                            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Min Payment</p>
+                            <Input type="number" step="0.01" min="0" className="h-7 text-sm font-mono" value={inlineMinPayment} onChange={e => setInlineMinPayment(e.target.value)} onClick={e => e.stopPropagation()} />
+                          </div>
+                          <div className="bg-muted/50 rounded-lg p-3 space-y-1">
+                            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Interest Rate (%)</p>
+                            <Input type="number" step="0.01" min="0" className="h-7 text-sm font-mono" value={inlineRate} onChange={e => setInlineRate(e.target.value)} onClick={e => e.stopPropagation()} />
+                          </div>
+                          <div className="bg-muted/50 rounded-lg p-3 space-y-1">
+                            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Priority</p>
+                            <Select value={inlinePriority} onValueChange={(v) => setInlinePriority(v as DebtPriority)}>
+                              <SelectTrigger className="h-7 text-xs" onClick={e => e.stopPropagation()}><SelectValue /></SelectTrigger>
+                              <SelectContent>{DEBT_PRIORITIES.map(p => <SelectItem key={p.value} value={p.value}><span className={p.color}>{p.label}</span></SelectItem>)}</SelectContent>
+                            </Select>
+                          </div>
                         </div>
-                      )}
-                      {linkedAccount && (
-                        <div className="bg-muted/50 rounded-lg p-3">
-                          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Linked Account</p>
-                          <p className="text-sm font-medium">{linkedAccount.icon} {linkedAccount.name}</p>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                          <div className="bg-muted/50 rounded-lg p-3 space-y-1">
+                            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Frequency</p>
+                            <Select value={inlineFrequency} onValueChange={(v) => setInlineFrequency(v as BillingCycle)}>
+                              <SelectTrigger className="h-7 text-xs" onClick={e => e.stopPropagation()}><SelectValue /></SelectTrigger>
+                              <SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
+                            </Select>
+                          </div>
+                          <div className="bg-muted/50 rounded-lg p-3 space-y-1">
+                            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Next Payment Date</p>
+                            <Input type="date" className="h-7 text-xs" value={inlineNextDate} onChange={e => setInlineNextDate(e.target.value)} onClick={e => e.stopPropagation()} />
+                          </div>
+                          <div className="bg-muted/50 rounded-lg p-3 space-y-1">
+                            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Linked Account</p>
+                            <Select value={inlineAccountId || 'none'} onValueChange={setInlineAccountId}>
+                              <SelectTrigger className="h-7 text-xs" onClick={e => e.stopPropagation()}><SelectValue placeholder="None" /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="none">No account</SelectItem>
+                                {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          </div>
                         </div>
-                      )}
-                    </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-3">
+                          <div className="bg-muted/50 rounded-lg p-3">
+                            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Starting Balance</p>
+                            <p className="text-sm font-bold font-mono text-foreground">{formatCurrencyAmount(startingBalance, d.currency || 'USD')}</p>
+                          </div>
+                          <div className="bg-muted/50 rounded-lg p-3">
+                            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Current Balance</p>
+                            <p className="text-sm font-bold font-mono text-loss">{formatCurrencyAmount(d.balance, d.currency || 'USD')}</p>
+                          </div>
+                          <div className="bg-muted/50 rounded-lg p-3">
+                            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Next Payment</p>
+                            <p className="text-sm font-bold font-mono">{formatCurrencyAmount(Math.min(d.minimumPayment, d.balance), d.currency || 'USD')}{freqSuffix((d.paymentFrequency || 'monthly') as BillingCycle)}</p>
+                            {d.balance < d.minimumPayment && <p className="text-[9px] text-profit mt-0.5">Capped at remaining balance</p>}
+                          </div>
+                          <div className="bg-muted/50 rounded-lg p-3">
+                            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Interest Rate</p>
+                            <p className="text-sm font-bold font-mono">{d.interestRate}%</p>
+                          </div>
+                          <div className="bg-muted/50 rounded-lg p-3">
+                            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Priority</p>
+                            <p className={`text-sm font-bold ${DEBT_PRIORITIES.find(p => p.value === (d.priority || 'medium'))?.color}`}>{DEBT_PRIORITIES.find(p => p.value === (d.priority || 'medium'))?.label}</p>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                          <div className="bg-muted/50 rounded-lg p-3">
+                            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Frequency</p>
+                            <p className="text-sm font-medium">{freqLabel}</p>
+                          </div>
+                          {d.nextPaymentDate && (
+                            <div className="bg-muted/50 rounded-lg p-3">
+                              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Next Payment</p>
+                              <p className="text-sm font-medium flex items-center gap-1"><Calendar className="h-3 w-3" />{d.nextPaymentDate}</p>
+                            </div>
+                          )}
+                          {linkedAccount && (
+                            <div className="bg-muted/50 rounded-lg p-3">
+                              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Linked Account</p>
+                              <p className="text-sm font-medium">{linkedAccount.icon} {linkedAccount.name}</p>
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    )}
                     {/* Recent payments for this debt */}
                     {(() => {
                       const debtPayments = transactions
