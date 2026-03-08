@@ -593,6 +593,7 @@ export default function ReferralSection() {
                             codes={getCodesForReferrer(r.id)}
                             signups={signups}
                             allNotes={allNotes}
+                            referrerNotes={getReferrerNotes(r.id)}
                             isExpanded={expandedReferrerId === r.id}
                             onToggleExpand={() => setExpandedReferrerId(expandedReferrerId === r.id ? null : r.id)}
                             onEdit={() => openEditReferrer(r)}
@@ -605,6 +606,8 @@ export default function ReferralSection() {
                             onDragStart={(e) => handleDragStart(e, r.id)}
                             onMoveStage={(newStage) => moveReferrerStage(r.id, newStage)}
                             onToggleLock={() => toggleReferrerLock(r.id)}
+                            onAddReferrerNote={(note) => addReferrerNote(r.id, note)}
+                            onDeleteReferrerNote={deleteReferrerNote}
                             stages={STAGES}
                             currentStage={stage}
                           />
