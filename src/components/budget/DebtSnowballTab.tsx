@@ -755,8 +755,7 @@ export default function DebtSnowballTab() {
           );
       case 'payoff-timeline':
         if (snowball.steps.length === 0) return null;
-        return (
-          <CollapsibleSection key={sectionId} id={sectionId}>
+        return wrapCollapsible(sectionId,
             <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
               <CardContent className="pt-5 pb-4">
                 <button onClick={() => setShowTimeline(!showTimeline)} className="w-full flex items-center justify-between">
@@ -781,8 +780,7 @@ export default function DebtSnowballTab() {
                 )}
               </CardContent>
             </Card>
-          </CollapsibleSection>
-        );
+          );
       case 'paid-history': {
         const totalPaidOffFull = paidDebts.reduce((s, d) => s + Number(d.total_paid), 0);
         const totalActiveDebtPayments = transactions
