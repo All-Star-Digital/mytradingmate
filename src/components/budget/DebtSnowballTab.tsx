@@ -603,6 +603,8 @@ export default function DebtSnowballTab() {
         {sortedDebts.map((d, i) => {
           const linkedAccount = d.accountId ? accounts.find(a => a.id === d.accountId) : null;
           const freqLabel = BILLING_CYCLES.find(b => b.value === (d.paymentFrequency || 'monthly'))?.label || 'Monthly';
+          const totalPaidSoFar = transactions.filter(t => t.category === 'Debt Payment' && t.description?.includes(d.name)).reduce((s, t) => s + t.amount, 0);
+          const startingBalance = d.balance + totalPaidSoFar;
           return (
             <Card key={d.id} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group">
               <CardContent className="pt-4 pb-4">
