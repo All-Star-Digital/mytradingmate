@@ -287,64 +287,99 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
                 <Label>Amount</Label>
                 <div className="flex gap-2">
                   <Input type="number" step="0.01" min="0" placeholder="0.00" value={amount} onChange={e => setAmount(e.target.value)} required className="flex-1" />
-                  <Select value={currency} onValueChange={(v) => setCurrency(v as Currency)}>
-                    <SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
-                    <SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent>
-                  </Select>
+                  {txMode !== 'transfer' && (
+                    <Select value={currency} onValueChange={(v) => setCurrency(v as Currency)}>
+                      <SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
+                      <SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                  )}
                 </div>
               </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label>Category</Label>
-                  <Button type="button" variant="ghost" size="sm" className="h-6 text-xs gap-1" onClick={() => setShowNewCat(!showNewCat)}><Plus className="h-3 w-3" /> Add</Button>
-                </div>
-                {showNewCat && (
-                  <div className="flex gap-2">
-                    <Input value={newCat} onChange={e => setNewCat(e.target.value)} placeholder="New category name" className="flex-1" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (newCat.trim()) { if (type === 'income') addIncomeCategory(newCat.trim()); else addBudgetCategory({ name: newCat.trim(), budgeted: 0, icon: '📁' }); setCategory(newCat.trim()); setNewCat(''); setShowNewCat(false); } } }} />
-                    <Button type="button" size="sm" disabled={!newCat.trim()} onClick={() => { if (newCat.trim()) { if (type === 'income') addIncomeCategory(newCat.trim()); else addBudgetCategory({ name: newCat.trim(), budgeted: 0, icon: '📁' }); setCategory(newCat.trim()); setNewCat(''); setShowNewCat(false); } }}>Add</Button>
+
+              {txMode === 'transfer' ? (
+                <>
+                  <div className="space-y-2">
+                    <Label>From Account</Label>
+                    <Select value={accountId} onValueChange={setAccountId}>
+                      <SelectTrigger><SelectValue placeholder="Select source account" /></SelectTrigger>
+                      <SelectContent>
+                        {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name} ({CURRENCIES.find(c => c.value === (a.currency || 'USD'))?.symbol}{a.balance.toFixed(2)})</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                   </div>
-                )}
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
-                  <SelectContent>
-                    {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Description</Label>
-                <Input placeholder="What was this for?" value={description} onChange={e => setDescription(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label>Date</Label>
-                <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
-              </div>
-              <div className="flex items-center space-x-2 p-3 rounded-lg bg-muted/50">
-                <Checkbox id="tx-recurring" checked={isRecurring} onCheckedChange={(v) => setIsRecurring(v === true)} />
-                <label htmlFor="tx-recurring" className="text-sm font-medium leading-none cursor-pointer">Recurring payment</label>
-              </div>
-              {isRecurring && (
-                <div className="space-y-2">
-                  <Label>Frequency</Label>
-                  <Select value={recurringFrequency} onValueChange={(v) => setRecurringFrequency(v as BillingCycle)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
-                  </Select>
-                </div>
+                  <div className="space-y-2">
+                    <Label>To Account</Label>
+                    <Select value={transferToAccountId} onValueChange={setTransferToAccountId}>
+                      <SelectTrigger><SelectValue placeholder="Select destination account" /></SelectTrigger>
+                      <SelectContent>
+                        {accounts.filter(a => a.id !== accountId).map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Description (optional)</Label>
+                    <Input placeholder="e.g. Savings top-up" value={description} onChange={e => setDescription(e.target.value)} />
+                  </div>
+                  <Button type="submit" className="w-full gap-2" disabled={!amount || !accountId || !transferToAccountId || accountId === transferToAccountId}>
+                    <ArrowRightLeft className="h-4 w-4" /> Review Transfer
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label>Category</Label>
+                      <Button type="button" variant="ghost" size="sm" className="h-6 text-xs gap-1" onClick={() => setShowNewCat(!showNewCat)}><Plus className="h-3 w-3" /> Add</Button>
+                    </div>
+                    {showNewCat && (
+                      <div className="flex gap-2">
+                        <Input value={newCat} onChange={e => setNewCat(e.target.value)} placeholder="New category name" className="flex-1" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (newCat.trim()) { if (type === 'income') addIncomeCategory(newCat.trim()); else addBudgetCategory({ name: newCat.trim(), budgeted: 0, icon: '📁' }); setCategory(newCat.trim()); setNewCat(''); setShowNewCat(false); } } }} />
+                        <Button type="button" size="sm" disabled={!newCat.trim()} onClick={() => { if (newCat.trim()) { if (type === 'income') addIncomeCategory(newCat.trim()); else addBudgetCategory({ name: newCat.trim(), budgeted: 0, icon: '📁' }); setCategory(newCat.trim()); setNewCat(''); setShowNewCat(false); } }}>Add</Button>
+                      </div>
+                    )}
+                    <Select value={category} onValueChange={setCategory}>
+                      <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+                      <SelectContent>
+                        {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Description</Label>
+                    <Input placeholder="What was this for?" value={description} onChange={e => setDescription(e.target.value)} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Date</Label>
+                    <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
+                  </div>
+                  <div className="flex items-center space-x-2 p-3 rounded-lg bg-muted/50">
+                    <Checkbox id="tx-recurring" checked={isRecurring} onCheckedChange={(v) => setIsRecurring(v === true)} />
+                    <label htmlFor="tx-recurring" className="text-sm font-medium leading-none cursor-pointer">Recurring payment</label>
+                  </div>
+                  {isRecurring && (
+                    <div className="space-y-2">
+                      <Label>Frequency</Label>
+                      <Select value={recurringFrequency} onValueChange={(v) => setRecurringFrequency(v as BillingCycle)}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  <PersonPicker value={personId} onChange={setPersonId} />
+                  {!preselectedAccountId && (
+                    <div className="space-y-2">
+                      <Label>Account (optional)</Label>
+                      <Select value={accountId} onValueChange={setAccountId}>
+                        <SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger>
+                        <SelectContent>
+                          {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  <Button type="submit" className="w-full">Review Transaction</Button>
+                </>
               )}
-              <PersonPicker value={personId} onChange={setPersonId} />
-              {!preselectedAccountId && (
-                <div className="space-y-2">
-                  <Label>Account (optional)</Label>
-                  <Select value={accountId} onValueChange={setAccountId}>
-                    <SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger>
-                    <SelectContent>
-                      {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-              <Button type="submit" className="w-full">Review Transaction</Button>
             </form>
           </DialogContent>
         </Dialog>
