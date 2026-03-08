@@ -36,7 +36,6 @@ export default function AccountFullView({ accountId, onBack }: AccountFullViewPr
   const [editType, setEditType] = useState('');
   const [editCurrency, setEditCurrency] = useState<Currency>('USD');
   const [editBalance, setEditBalance] = useState('');
-  const [editPersonId, setEditPersonId] = useState('');
 
   if (!account) {
     return (
