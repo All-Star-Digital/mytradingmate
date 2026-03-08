@@ -261,11 +261,16 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
       if (savedOrder) {
         try {
           const parsed = JSON.parse(savedOrder);
-          // Accept saved order even if lengths differ (migration-safe)
           const valid = parsed.filter((s: string) => DEFAULT_SECTION_ORDER.includes(s));
           const missing = DEFAULT_SECTION_ORDER.filter(s => !parsed.includes(s));
           if (valid.length > 0) setSectionOrder([...valid, ...missing]);
         } catch {}
+      }
+      // Load FAB action preference
+      const savedFab = localStorage.getItem(`fab-action-${user.id}`);
+      if (savedFab === 'budget' || savedFab === 'trade-log') {
+        setFabAction(savedFab);
+        setFabLocked(true);
       }
       setLoaded(true);
     };
