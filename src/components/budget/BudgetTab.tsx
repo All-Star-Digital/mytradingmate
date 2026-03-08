@@ -10,7 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Pencil, Trash2, Landmark, ArrowRight, ArrowLeftRight, Settings2, DollarSign, CalendarIcon, Lock, Unlock, CheckCircle2, Pause, Play, History, ChevronDown, ChevronRight } from 'lucide-react';
+import { Plus, Pencil, Trash2, Landmark, ArrowRight, ArrowLeftRight, Settings2, DollarSign, CalendarIcon, Lock, Unlock, CheckCircle2, Pause, Play, History, ChevronDown, ChevronRight, Maximize2 } from 'lucide-react';
 import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
 import { useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
@@ -27,7 +27,7 @@ import PersonPicker from '@/components/budget/PersonPicker';
 const formatCurrency = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
 
-export default function BudgetTab({ autoAddTransaction = false }: { autoAddTransaction?: boolean }) {
+export default function BudgetTab({ autoAddTransaction = false, onNavigateToAccount }: { autoAddTransaction?: boolean; onNavigateToAccount?: (accountId: string) => void }) {
   const { budgetCategories, transactions, addBudgetCategory, updateBudgetCategory, deleteBudgetCategory, accounts, addAccount, updateAccount, deleteAccount, transferFunds, accountTypes, addAccountType, updateAccountType, deleteAccountType, addTransaction, incomeCategories, addIncomeCategory, recurringIncomes, addRecurringIncome, updateRecurringIncome, deleteRecurringIncome, people, subscriptionCategories } = useBudget();
   const displayName = useDisplayName();
   const { toast } = useToast();
@@ -707,6 +707,11 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); updateAccount({ ...a, locked: !a.locked }); }}>{a.locked ? <Unlock className="h-3 w-3" /> : <Lock className="h-3 w-3" />}</Button>
                     {!a.locked && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); startAcctEdit(a); }}><Pencil className="h-3 w-3" /></Button>}
                     {!a.locked && <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={(e) => { e.stopPropagation(); budgetDeleteConfirm.requestDelete(`acct:${a.id}`); }}><Trash2 className="h-3 w-3" /></Button>}
+                    {onNavigateToAccount && (
+                      <Button variant="ghost" size="icon" className="h-7 w-7" title="Full page view" onClick={(e) => { e.stopPropagation(); onNavigateToAccount(a.id); }}>
+                        <Maximize2 className="h-3 w-3" />
+                      </Button>
+                    )}
                   </div>
                   <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
                 </div>
