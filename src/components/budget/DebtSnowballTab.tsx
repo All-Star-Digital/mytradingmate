@@ -692,17 +692,21 @@ export default function DebtSnowballTab() {
                         .slice(0, 5);
                       if (debtPayments.length === 0) return null;
                       return (
-                        <div className="mt-3">
-                          <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1.5">Recent Payments</p>
-                          <div className="space-y-1">
-                            {debtPayments.map(t => (
-                              <div key={t.id} className="flex items-center justify-between text-xs px-2 py-1.5 rounded-md bg-muted/30">
-                                <span className="text-muted-foreground">{t.date} · {t.description}</span>
-                                <span className="font-mono font-semibold text-profit">-{formatCurrencyAmount(t.amount, d.currency || 'USD')}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
+                         <div className="mt-3">
+                           <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1.5">Recent Payments</p>
+                           <div className="space-y-1">
+                             {debtPayments.map(t => (
+                               <div key={t.id} className="flex items-center justify-between text-xs px-2 py-1.5 rounded-md bg-muted/30 group/tx">
+                                 <span className="text-muted-foreground">{t.date} · {t.description}</span>
+                                 <div className="flex items-center gap-1.5">
+                                   <span className="font-mono font-semibold text-profit">-{formatCurrencyAmount(t.amount, d.currency || 'USD')}</span>
+                                   <Button variant="ghost" size="icon" className="h-5 w-5 opacity-0 group-hover/tx:opacity-100" onClick={(e) => { e.stopPropagation(); startEditTx(t, d.name); }}><Pencil className="h-3 w-3" /></Button>
+                                   <Button variant="ghost" size="icon" className="h-5 w-5 opacity-0 group-hover/tx:opacity-100 text-muted-foreground hover:text-destructive" onClick={(e) => { e.stopPropagation(); handleDeleteTx(t.id, d.name); }}><Trash2 className="h-3 w-3" /></Button>
+                                 </div>
+                               </div>
+                             ))}
+                           </div>
+                         </div>
                       );
                     })()}
                   </div>
