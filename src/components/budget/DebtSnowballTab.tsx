@@ -135,47 +135,20 @@ export default function DebtSnowballTab() {
   const [keepGoingCustomAmount, setKeepGoingCustomAmount] = useState('');
   const [keepGoingSourceDebtName, setKeepGoingSourceDebtName] = useState('');
 
-  // Inline debt summary editing state
-  const [inlineEditDebtId, setInlineEditDebtId] = useState<string | null>(null);
-  const [inlineBalance, setInlineBalance] = useState('');
-  const [inlineRate, setInlineRate] = useState('');
-  const [inlineMinPayment, setInlineMinPayment] = useState('');
-  const [inlineFrequency, setInlineFrequency] = useState<BillingCycle>('monthly');
-  const [inlineNextDate, setInlineNextDate] = useState('');
-  const [inlinePriority, setInlinePriority] = useState<DebtPriority>('medium');
-  const [inlineAccountId, setInlineAccountId] = useState('');
-
-  const startInlineEdit = (d: typeof debts[0]) => {
-    setInlineEditDebtId(d.id);
-    setInlineBalance(String(d.balance));
-    setInlineRate(String(d.interestRate));
-    setInlineMinPayment(String(d.minimumPayment));
-    setInlineFrequency((d.paymentFrequency || 'monthly') as BillingCycle);
-    setInlineNextDate(d.nextPaymentDate || '');
-    setInlinePriority((d.priority || 'medium') as DebtPriority);
-    setInlineAccountId(d.accountId || '');
-  };
-
-  const saveInlineEdit = () => {
-    if (!inlineEditDebtId) return;
-    const debt = debts.find(d => d.id === inlineEditDebtId);
+  // Inline edit save handler
+  const handleInlineEditSave = (debtId: string, data: { balance: number; interestRate: number; minimumPayment: number; paymentFrequency: any; nextPaymentDate?: string; priority: any; accountId?: string }) => {
+    const debt = debts.find(d => d.id === debtId);
     if (!debt) return;
-    const newBalance = parseFloat(inlineBalance);
-    const newRate = parseFloat(inlineRate);
-    const newMin = parseFloat(inlineMinPayment);
-    if (isNaN(newBalance) || isNaN(newRate) || isNaN(newMin)) return;
     updateDebt({
       ...debt,
-      balance: newBalance,
-      interestRate: newRate,
-      minimumPayment: newMin,
-      paymentFrequency: inlineFrequency,
-      nextPaymentDate: inlineNextDate || undefined,
-      priority: inlinePriority,
-      accountId: inlineAccountId && inlineAccountId !== 'none' ? inlineAccountId : undefined,
+      balance: data.balance,
+      interestRate: data.interestRate,
+      minimumPayment: data.minimumPayment,
+      paymentFrequency: data.paymentFrequency,
+      nextPaymentDate: data.nextPaymentDate,
+      priority: data.priority,
+      accountId: data.accountId,
     });
-    setInlineEditDebtId(null);
-    toast({ title: '✅ Debt updated', description: `${debt.name} details have been updated.` });
   };
 
   // Edit debt transaction state
