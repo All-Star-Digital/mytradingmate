@@ -772,15 +772,15 @@ export default function DebtSnowballTab() {
                           </div>
                           <div className="bg-muted/50 rounded-lg p-3 space-y-1">
                             <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Current Balance</p>
-                            <Input type="number" step="0.01" min="0" className="h-7 text-sm font-mono" value={inlineBalance} onChange={e => setInlineBalance(e.target.value)} onClick={e => e.stopPropagation()} />
+                            <Input type="text" inputMode="decimal" className="h-7 text-sm font-mono" value={inlineBalance} onChange={e => setInlineBalance(e.target.value)} onClick={e => e.stopPropagation()} onFocus={e => e.stopPropagation()} />
                           </div>
                           <div className="bg-muted/50 rounded-lg p-3 space-y-1">
                             <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Min Payment</p>
-                            <Input type="number" step="0.01" min="0" className="h-7 text-sm font-mono" value={inlineMinPayment} onChange={e => setInlineMinPayment(e.target.value)} onClick={e => e.stopPropagation()} />
+                            <Input type="text" inputMode="decimal" className="h-7 text-sm font-mono" value={inlineMinPayment} onChange={e => setInlineMinPayment(e.target.value)} onClick={e => e.stopPropagation()} onFocus={e => e.stopPropagation()} />
                           </div>
                           <div className="bg-muted/50 rounded-lg p-3 space-y-1">
                             <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Interest Rate (%)</p>
-                            <Input type="number" step="0.01" min="0" className="h-7 text-sm font-mono" value={inlineRate} onChange={e => setInlineRate(e.target.value)} onClick={e => e.stopPropagation()} />
+                            <Input type="text" inputMode="decimal" className="h-7 text-sm font-mono" value={inlineRate} onChange={e => setInlineRate(e.target.value)} onClick={e => e.stopPropagation()} onFocus={e => e.stopPropagation()} />
                           </div>
                           <div className="bg-muted/50 rounded-lg p-3 space-y-1">
                             <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Priority</p>
