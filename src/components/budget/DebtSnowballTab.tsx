@@ -661,8 +661,8 @@ export default function DebtSnowballTab() {
           );
       }
       case 'payoff-order':
-        return (
-          <CollapsibleSection key={sectionId} id={sectionId}>
+        return wrapCollapsible(sectionId,
+            <div className="space-y-3">
             <div className="space-y-3">
               <h2 className="text-lg font-semibold">Payoff Order (Priority → Smallest Balance)</h2>
         {sortedDebts.map((d, i) => {
