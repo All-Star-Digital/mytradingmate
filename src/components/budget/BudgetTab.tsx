@@ -655,6 +655,7 @@ export default function BudgetTab({ autoAddTransaction = false, onNavigateToAcco
                     })()}
                     <div className="space-y-2"><Label>Category</Label><Select value={transferCategory} onValueChange={setTransferCategory}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Transfer">Transfer</SelectItem>{budgetCategories.map(c => <SelectItem key={c.id} value={c.name}>{c.icon} {c.name}</SelectItem>)}</SelectContent></Select></div>
                     <div className="space-y-2"><Label>Note (optional)</Label><Input placeholder="e.g., Rent money" value={transferDesc} onChange={e => setTransferDesc(e.target.value)} /></div>
+                    <div className="space-y-2"><Label>Date</Label><Input type="date" value={transferDate} onChange={e => setTransferDate(e.target.value)} /></div>
                     {(() => {
                       const fromAcc = accounts.find(a => a.id === transferFrom);
                       const toAcc = accounts.find(a => a.id === transferTo);
