@@ -1053,6 +1053,7 @@ export default function DebtSnowballTab() {
             </Card>
           </CollapsibleSection>
         );
+      }
       default:
         return null;
     }
