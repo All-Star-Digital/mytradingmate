@@ -335,6 +335,11 @@ const AccountSettings = ({ onDefaultCurrencyChange }: AccountSettingsProps = {})
         setProfilePictureLocked(true);
       }
       setAppearanceLocked(true);
+      // Save FAB action preference
+      if (user) {
+        localStorage.setItem(`fab-action-${user.id}`, fabAction);
+        setFabLocked(true);
+      }
     }
   };
 
