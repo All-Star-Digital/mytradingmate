@@ -100,7 +100,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
 
   const confirmTransaction = () => {
     if (txMode === 'transfer') {
-      transferFunds(accountId, transferToAccountId, parseFloat(amount), description || undefined);
+      transferFunds(accountId, transferToAccountId, parseFloat(amount), description || undefined, undefined, undefined, date);
     } else {
       addTransaction({ type, amount: parseFloat(amount), category, description, date, accountId: accountId || undefined, currency, personId: personId && personId !== 'none' ? personId : undefined });
       if (isRecurring && type === 'expense') {
