@@ -110,6 +110,7 @@ export default function ReferralSection() {
   const [codes, setCodes] = useState<ReferralCode[]>([]);
   const [signups, setSignups] = useState<ReferralSignup[]>([]);
   const [allNotes, setAllNotes] = useState<ReferralNote[]>([]);
+  const [referrerNotes, setReferrerNotes] = useState<ReferrerNote[]>([]);
   const [discoverySources, setDiscoverySources] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCard, setActiveCard] = useState<'pipeline' | 'income' | 'analytics' | null>('pipeline');
