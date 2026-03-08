@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
-import { Plus, CheckCircle2, Pencil } from 'lucide-react';
+import { Plus, CheckCircle2, Pencil, ArrowRightLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,6 +11,8 @@ import { useToast } from '@/hooks/use-toast';
 import { CURRENCIES, EXPENSE_CATEGORIES, INCOME_CATEGORIES, Currency, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES, TransactionType } from '@/types/budget';
 import PersonPicker from '@/components/budget/PersonPicker';
 import { cn } from '@/lib/utils';
+
+type TxMode = TransactionType | 'transfer';
 
 function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: boolean; onOpenChange: (v: boolean) => void; initialType?: TransactionType }) {
   const { accounts, addTransaction, budgetCategories, addBudgetCategory, incomeCategories, addIncomeCategory } = useBudget();
