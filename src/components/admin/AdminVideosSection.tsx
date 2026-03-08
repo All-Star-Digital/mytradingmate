@@ -292,15 +292,13 @@ const AdminVideosSection = () => {
           </button>
         </div>
         {musicUrl && (
-          <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg border border-border">
-            <button onClick={toggleMusicPreview} className="p-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors">
-              {musicPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-            </button>
-            <div className="flex-1">
-              <p className="text-xs font-medium text-foreground">Preview generated track</p>
-              <p className="text-[10px] text-muted-foreground">{musicDuration}s · MP3</p>
+          <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg border border-border">
+            <Volume2 className="w-5 h-5 text-primary shrink-0" />
+            <div className="flex-1 space-y-1.5">
+              <p className="text-xs font-medium text-foreground">Generated track · {musicDuration}s · MP3</p>
+              <audio controls src={musicUrl} className="w-full h-8" preload="auto" />
             </div>
-            <button onClick={saveMusicToStorage} className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors">
+            <button onClick={saveMusicToStorage} className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors shrink-0">
               Save to Library
             </button>
           </div>
