@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Plus, Trash2, CheckCircle2, Pencil, Lock, Unlock, Search, ArrowUpDown, CalendarIcon, X, Download } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, Pencil, Lock, Unlock, Search, ArrowUpDown, CalendarIcon, X, Download, ArrowRightLeft } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -19,6 +19,8 @@ import PersonPicker from '@/components/budget/PersonPicker';
 import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
 import { useToast } from '@/hooks/use-toast';
 import SpendingBreakdownChart from '@/components/budget/SpendingBreakdownChart';
+
+type TxMode = TransactionType | 'transfer';
 
 interface TransactionListProps {
   preselectedAccountId?: string;
