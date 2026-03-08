@@ -41,7 +41,7 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
     : [...new Set([...defaultCategories])];
 
   const reset = () => {
-    setType('expense');
+    setTxMode('expense');
     setAmount('');
     setCategory('');
     setDescription('');
@@ -53,48 +53,64 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
     setPersonId('');
     setNewCat('');
     setShowNewCat(false);
+    setTransferToAccountId('');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!amount || !category) return;
+    if (txMode === 'transfer') {
+      if (!amount || !accountId || !transferToAccountId || accountId === transferToAccountId) return;
+    } else {
+      if (!amount || !category) return;
+    }
     setConfirmOpen(true);
   };
 
   const confirmTransaction = () => {
-    addTransaction({
-      type,
-      amount: parseFloat(amount),
-      category,
-      description,
-      date,
-      accountId: accountId || undefined,
-      currency,
-      personId: personId && personId !== 'none' ? personId : undefined,
-    });
+    if (txMode === 'transfer') {
+      const fromAcc = accounts.find(a => a.id === accountId);
+      const toAcc = accounts.find(a => a.id === transferToAccountId);
+      transferFunds(accountId, transferToAccountId, parseFloat(amount), description || undefined);
+      const sym = CURRENCIES.find(c => c.value === (fromAcc?.currency || 'USD'))?.symbol || '$';
+      toast({
+        title: '🔄 Transfer completed',
+        description: `${sym}${parseFloat(amount).toFixed(2)} → ${toAcc?.name || 'account'}`,
+      });
+    } else {
+      addTransaction({
+        type,
+        amount: parseFloat(amount),
+        category,
+        description,
+        date,
+        accountId: accountId || undefined,
+        currency,
+        personId: personId && personId !== 'none' ? personId : undefined,
+      });
 
-    if (isRecurring && type === 'expense') {
-      const existingCat = budgetCategories.find(c => c.name === category);
-      if (!existingCat) {
-        addBudgetCategory({
-          name: category,
-          budgeted: parseFloat(amount),
-          icon: '🔄',
-          currency,
-          accountId: accountId || undefined,
-          isRecurring: true,
-          paymentFrequency: recurringFrequency,
-          nextPaymentDate: date,
-          personId: personId && personId !== 'none' ? personId : undefined,
-        });
+      if (isRecurring && type === 'expense') {
+        const existingCat = budgetCategories.find(c => c.name === category);
+        if (!existingCat) {
+          addBudgetCategory({
+            name: category,
+            budgeted: parseFloat(amount),
+            icon: '🔄',
+            currency,
+            accountId: accountId || undefined,
+            isRecurring: true,
+            paymentFrequency: recurringFrequency,
+            nextPaymentDate: date,
+            personId: personId && personId !== 'none' ? personId : undefined,
+          });
+        }
       }
-    }
 
-    const sym = CURRENCIES.find(c => c.value === currency)?.symbol || '$';
-    toast({
-      title: type === 'income' ? '💰 Income recorded' : '💸 Expense recorded',
-      description: `${sym}${parseFloat(amount).toFixed(2)} ${category}`,
-    });
+      const sym = CURRENCIES.find(c => c.value === currency)?.symbol || '$';
+      toast({
+        title: type === 'income' ? '💰 Income recorded' : '💸 Expense recorded',
+        description: `${sym}${parseFloat(amount).toFixed(2)} ${category}`,
+      });
+    }
 
     reset();
     setConfirmOpen(false);
