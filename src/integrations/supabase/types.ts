@@ -502,6 +502,7 @@ export type Database = {
       admin_income: {
         Row: {
           amount: number
+          confirmed: boolean
           created_at: string
           created_by: string
           currency: string
@@ -513,6 +514,7 @@ export type Database = {
         }
         Insert: {
           amount?: number
+          confirmed?: boolean
           created_at?: string
           created_by: string
           currency?: string
@@ -524,6 +526,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          confirmed?: boolean
           created_at?: string
           created_by?: string
           currency?: string
@@ -775,6 +778,7 @@ export type Database = {
       admin_payments: {
         Row: {
           amount: number
+          confirmed: boolean
           created_at: string
           created_by: string
           currency: string
@@ -787,6 +791,7 @@ export type Database = {
         }
         Insert: {
           amount?: number
+          confirmed?: boolean
           created_at?: string
           created_by: string
           currency?: string
@@ -799,6 +804,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          confirmed?: boolean
           created_at?: string
           created_by?: string
           currency?: string

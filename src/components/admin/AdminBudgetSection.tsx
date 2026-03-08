@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import {
   Plus, Trash2, DollarSign, Calendar, Check, CreditCard, TrendingUp, TrendingDown,
-  Wallet, RefreshCw, Edit2, X, Bell, AlertTriangle, Lock, Unlock, Upload, FileText, Eye, Search
+  Wallet, RefreshCw, Edit2, X, Bell, AlertTriangle, Lock, Unlock, Upload, FileText, Eye, Search, Star
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -45,6 +45,7 @@ interface Payment {
   payment_type: string;
   paid_at: string;
   locked: boolean;
+  confirmed: boolean;
 }
 
 interface Income {
@@ -55,6 +56,7 @@ interface Income {
   currency: string;
   received_at: string;
   locked: boolean;
+  confirmed: boolean;
 }
 
 // Income interface moved above
@@ -294,6 +296,12 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const handleToggleLock = async (table: "admin_expenses" | "admin_income" | "admin_payments", id: string, currentLocked: boolean) => {
     await supabase.from(table).update({ locked: !currentLocked } as any).eq("id", id);
     toast.success(!currentLocked ? "Locked" : "Unlocked");
+    fetchAll();
+  };
+
+  const handleToggleConfirmed = async (table: "admin_income" | "admin_payments", id: string, currentConfirmed: boolean) => {
+    await supabase.from(table).update({ confirmed: !currentConfirmed } as any).eq("id", id);
+    toast.success(!currentConfirmed ? "✓ Confirmed" : "Unconfirmed");
     fetchAll();
   };
 
@@ -879,14 +887,18 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
               ) : (
                 <div className="space-y-2 max-h-[250px] overflow-y-auto">
                   {incomes.slice(0, 20).map(inc => (
-                    <div key={inc.id} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-muted/30">
+                    <div key={inc.id} className={cn("flex items-center justify-between text-sm p-2 rounded-lg hover:bg-muted/30", inc.confirmed && "opacity-70")}>
                       <div className="flex items-center gap-2">
+                        <button onClick={() => handleToggleConfirmed("admin_income", inc.id, inc.confirmed)} title={inc.confirmed ? "Unconfirm" : "Confirm"}
+                          className={cn("p-1 rounded transition-colors", inc.confirmed ? "text-amber-400" : "text-muted-foreground hover:text-amber-400")}>
+                          <Star className={cn("w-3 h-3", inc.confirmed && "fill-amber-400")} />
+                        </button>
                         <button onClick={() => handleToggleLock("admin_income", inc.id, inc.locked)} title={inc.locked ? "Unlock" : "Lock"}
                           className={cn("p-1 rounded transition-colors", inc.locked ? "text-amber-400" : "text-muted-foreground hover:text-foreground")}>
                           {inc.locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
                         </button>
-                        <div>
-                          <span className="text-foreground font-medium">{inc.source}</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className={cn("text-foreground font-medium", inc.confirmed && "line-through text-muted-foreground")}>{inc.source}</span>
                           {inc.description && <span className="text-muted-foreground ml-2">— {inc.description}</span>}
                         </div>
                       </div>
@@ -910,14 +922,18 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
               ) : (
                 <div className="space-y-2 max-h-[250px] overflow-y-auto">
                   {payments.slice(0, 20).map(p => (
-                    <div key={p.id} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-muted/30">
+                    <div key={p.id} className={cn("flex items-center justify-between text-sm p-2 rounded-lg hover:bg-muted/30", p.confirmed && "opacity-70")}>
                       <div className="flex items-center gap-2">
+                        <button onClick={() => handleToggleConfirmed("admin_payments", p.id, p.confirmed)} title={p.confirmed ? "Unconfirm" : "Confirm"}
+                          className={cn("p-1 rounded transition-colors", p.confirmed ? "text-amber-400" : "text-muted-foreground hover:text-amber-400")}>
+                          <Star className={cn("w-3 h-3", p.confirmed && "fill-amber-400")} />
+                        </button>
                         <button onClick={() => handleToggleLock("admin_payments", p.id, p.locked)} title={p.locked ? "Unlock" : "Lock"}
                           className={cn("p-1 rounded transition-colors", p.locked ? "text-amber-400" : "text-muted-foreground hover:text-foreground")}>
                           {p.locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
                         </button>
                         <div>
-                          <span className="text-foreground font-medium">{p.description}</span>
+                          <span className={cn("text-foreground font-medium", p.confirmed && "line-through text-muted-foreground")}>{p.description}</span>
                           <span className={cn("ml-2 text-[10px] px-1.5 py-0.5 rounded-full",
                             p.payment_type === "one-off" ? "bg-amber-500/20 text-amber-400" : "bg-primary/20 text-primary"
                           )}>
