@@ -268,9 +268,10 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
           <DialogContent>
             <DialogHeader><DialogTitle>New Transaction</DialogTitle></DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-2">
-                <Button type="button" variant={type === 'income' ? 'default' : 'outline'} onClick={() => { setType('income'); setCategory(''); }}>Income</Button>
-                <Button type="button" variant={type === 'expense' ? 'default' : 'outline'} onClick={() => { setType('expense'); setCategory(''); }}>Expense</Button>
+              <div className="grid grid-cols-3 gap-2">
+                <Button type="button" variant={txMode === 'income' ? 'default' : 'outline'} onClick={() => { setTxMode('income'); setCategory(''); }}>Income</Button>
+                <Button type="button" variant={txMode === 'expense' ? 'default' : 'outline'} onClick={() => { setTxMode('expense'); setCategory(''); }}>Expense</Button>
+                <Button type="button" variant={txMode === 'transfer' ? 'default' : 'outline'} className="gap-1" onClick={() => { setTxMode('transfer'); setCategory('Transfer'); }}><ArrowRightLeft className="h-3.5 w-3.5" /> Transfer</Button>
               </div>
               <div className="space-y-2">
                 <Label>Amount</Label>
