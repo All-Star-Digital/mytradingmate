@@ -1,4 +1,5 @@
 import { useBudget } from '@/context/BudgetContext';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { useAutoLock } from '@/hooks/useAutoLock';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -369,7 +370,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
                 {dateFrom ? format(dateFrom, 'dd MMM yyyy') : 'From date'}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
+            <PopoverContent className="w-auto p-0 z-[60]" align="start">
               <Calendar mode="single" selected={dateFrom} onSelect={setDateFrom} initialFocus className={cn("p-3 pointer-events-auto")} />
             </PopoverContent>
           </Popover>
@@ -381,7 +382,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
                 {dateTo ? format(dateTo, 'dd MMM yyyy') : 'To date'}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
+            <PopoverContent className="w-auto p-0 z-[60]" align="start">
               <Calendar mode="single" selected={dateTo} onSelect={setDateTo} initialFocus className={cn("p-3 pointer-events-auto")} />
             </PopoverContent>
           </Popover>
@@ -560,45 +561,47 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
 
       <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
         <CardContent className="pt-4">
-          <div className="space-y-1">
-            {filtered.map(t => {
-              const isLocked = t.locked !== false;
-              const txIsTransfer = t.category.toLowerCase() === 'transfer' || t.description?.toLowerCase().startsWith('transfer from') || t.description?.toLowerCase().startsWith('transfer to');
-              return (
-                <div key={t.id} className={`flex items-center justify-between py-3 px-2 rounded-lg hover:bg-muted/50 transition-colors group ${txIsTransfer ? 'border-l-2 border-l-[hsl(270,60%,55%)]' : ''}`}>
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-medium truncate ${txIsTransfer ? 'text-[hsl(270,60%,65%)]' : ''}`}>{t.description || t.category}</p>
-                    <p className="text-xs text-muted-foreground">{t.category} · {t.date}</p>
+          <ScrollArea className="max-h-[500px]">
+            <div className="space-y-1">
+              {filtered.map(t => {
+                const isLocked = t.locked !== false;
+                const txIsTransfer = t.category.toLowerCase() === 'transfer' || t.description?.toLowerCase().startsWith('transfer from') || t.description?.toLowerCase().startsWith('transfer to');
+                return (
+                  <div key={t.id} className={`flex items-center justify-between py-3 px-2 rounded-lg hover:bg-muted/50 transition-colors group ${txIsTransfer ? 'border-l-2 border-l-[hsl(270,60%,55%)]' : ''}`}>
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-sm font-medium truncate ${txIsTransfer ? 'text-[hsl(270,60%,65%)]' : ''}`}>{t.description || t.category}</p>
+                      <p className="text-xs text-muted-foreground">{t.category} · {t.date}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={`font-mono font-semibold ${txIsTransfer ? 'text-[hsl(270,60%,65%)]' : t.type === 'income' ? 'text-profit' : 'text-loss'} ${!txIsTransfer ? (CURRENCY_COLORS[t.currency || 'USD'] || '') : ''}`}>
+                        {t.type === 'income' ? '+' : '-'}{CURRENCIES.find(c => c.value === (t.currency || 'USD'))?.symbol}{t.amount.toFixed(2)}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={() => toggleLock(t.id)}
+                        title={isLocked ? 'Unlock to edit' : 'Lock'}
+                      >
+                        {isLocked ? <Lock className="h-3.5 w-3.5 text-muted-foreground" /> : <Unlock className="h-3.5 w-3.5 text-primary" />}
+                      </Button>
+                      {!isLocked && (
+                        <>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-primary" onClick={() => openEdit(t.id)}>
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteConfirm.requestDelete(t.id)}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`font-mono font-semibold ${txIsTransfer ? 'text-[hsl(270,60%,65%)]' : t.type === 'income' ? 'text-profit' : 'text-loss'} ${!txIsTransfer ? (CURRENCY_COLORS[t.currency || 'USD'] || '') : ''}`}>
-                      {t.type === 'income' ? '+' : '-'}{CURRENCIES.find(c => c.value === (t.currency || 'USD'))?.symbol}{t.amount.toFixed(2)}
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
-                      onClick={() => toggleLock(t.id)}
-                      title={isLocked ? 'Unlock to edit' : 'Lock'}
-                    >
-                      {isLocked ? <Lock className="h-3.5 w-3.5 text-muted-foreground" /> : <Unlock className="h-3.5 w-3.5 text-primary" />}
-                    </Button>
-                    {!isLocked && (
-                      <>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-primary" onClick={() => openEdit(t.id)}>
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => deleteConfirm.requestDelete(t.id)}>
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-            {filtered.length === 0 && <p className="text-muted-foreground text-center py-12">{searchQuery ? 'No matching transactions' : 'No transactions found'}</p>}
-          </div>
+                );
+              })}
+              {filtered.length === 0 && <p className="text-muted-foreground text-center py-12">{searchQuery ? 'No matching transactions' : 'No transactions found'}</p>}
+            </div>
+          </ScrollArea>
         </CardContent>
       </Card>
     </div>
