@@ -387,11 +387,12 @@ const AdminDashboard = () => {
         return (
           <div className="animate-fade-in">
             {funnelSubView === 'menu' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 max-w-5xl">
                 <SubCard cardKey="sub-page-manager" icon={Globe} label="Page Manager" desc="Edit, copy & manage all static pages" fallbackColor="from-orange-500/20 to-orange-500/5" fallbackIconColor="text-orange-400" onClick={() => setFunnelSubView('pages')} />
                 <SubCard cardKey="sub-funnel-builder" icon={Globe} label="Funnel Builder" desc="Create campaign landing pages & funnels" fallbackColor="from-purple-500/20 to-purple-500/5" fallbackIconColor="text-purple-400" onClick={() => setFunnelSubView('builder')} />
                 <SubCard cardKey="sub-funnel-analytics" icon={TrendingDown} label="Funnel Analytics" desc="Page views, signups, conversions & campaigns" fallbackColor="from-sky-500/20 to-sky-500/5" fallbackIconColor="text-sky-400" onClick={() => setFunnelSubView('analytics')} />
                 <SubCard cardKey="sub-campaigns" icon={Megaphone} label="Campaigns & Retention" desc="Email flows, drip sequences & retention" fallbackColor="from-lime-500/20 to-lime-500/5" fallbackIconColor="text-lime-400" onClick={() => setFunnelSubView('campaigns')} />
+                <SubCard cardKey="sub-videos" icon={Film} label="Video Library" desc="Promo videos for sales & social media" fallbackColor="from-rose-500/20 to-rose-500/5" fallbackIconColor="text-rose-400" onClick={() => setFunnelSubView('videos')} />
               </div>
             ) : (
               <div>
