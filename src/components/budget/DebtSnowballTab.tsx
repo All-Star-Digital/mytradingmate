@@ -620,8 +620,7 @@ export default function DebtSnowballTab() {
       }
       case 'extra-payment': {
         const totalMonthlyOngoing = totalMinPayments + extraPayment;
-        return (
-          <CollapsibleSection key={sectionId} id={sectionId}>
+        return wrapCollapsible(sectionId,
             <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
               <CardContent className="pt-5 pb-4 space-y-4">
                 <div className="flex items-center justify-between mb-1">
@@ -659,8 +658,7 @@ export default function DebtSnowballTab() {
                 </div>
               </CardContent>
             </Card>
-          </CollapsibleSection>
-        );
+          );
       }
       case 'payoff-order':
         return (
