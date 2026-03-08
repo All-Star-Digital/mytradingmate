@@ -71,6 +71,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
       return next;
     });
   }, []);
+  const [colorKey, setColorKey] = useState(0);
 
   const isTransfer = (t: { category: string; description: string }) =>
     t.category.toLowerCase() === 'transfer' || t.description.toLowerCase().startsWith('transfer from') || t.description.toLowerCase().startsWith('transfer to');
@@ -385,7 +386,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
                             <CategoryColorPicker
                               categoryName={item.name}
                               currentColor={getCategoryColor(item.name)}
-                              onColorChange={() => {}}
+                              onColorChange={() => setColorKey(k => k + 1)}
                             />
                             <span className="flex-1 truncate text-muted-foreground text-xs">{item.name}</span>
                             <span className="text-[10px] text-muted-foreground tabular-nums">{pct}%</span>
