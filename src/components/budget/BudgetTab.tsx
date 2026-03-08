@@ -951,14 +951,14 @@ export default function BudgetTab({ autoAddTransaction = false }: { autoAddTrans
 
       {/* Account Transactions Sheet */}
       <Sheet open={!!selectedAccount} onOpenChange={(v) => { if (!v) setSelectedAccount(null); }}>
-        <SheetContent className="sm:max-w-lg">
+        <SheetContent className="sm:max-w-xl w-full overflow-y-auto">
           <SheetHeader>
             <SheetTitle className="flex items-center gap-2">
               <span className="text-xl">{selectedAccount?.icon}</span>
               {selectedAccount?.name}
             </SheetTitle>
           </SheetHeader>
-          <div className="mt-4">{selectedAccount && <TransactionList preselectedAccountId={selectedAccount.id} />}</div>
+          <div className="mt-4 min-w-0">{selectedAccount && <TransactionList preselectedAccountId={selectedAccount.id} />}</div>
         </SheetContent>
       </Sheet>
       <DeleteConfirmDialog
