@@ -592,6 +592,58 @@ export default function DebtSnowballTab() {
                         </button>
                       ))}
                     </div>
+                    {/* Custom allocation button */}
+                    {keepGoingCustomDebtId && keepGoingSourceDebtName === npd.name ? (
+                      <div className="mt-3 p-3 rounded-lg border border-primary/30 bg-muted/20 space-y-3">
+                        <p className="text-xs font-medium text-foreground">Custom allocation from {npd.name}</p>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Amount to allocate</Label>
+                          <Input type="number" step="0.01" min="0" max={surplus} value={keepGoingCustomAmount} onChange={e => setKeepGoingCustomAmount(e.target.value)} placeholder="0.00" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Allocate to</Label>
+                          <Select value={keepGoingCustomDebtId} onValueChange={setKeepGoingCustomDebtId}>
+                            <SelectTrigger><SelectValue placeholder="Select debt" /></SelectTrigger>
+                            <SelectContent>
+                              {otherDebts.map(od => (
+                                <SelectItem key={od.id} value={od.id}>{od.name} ({formatCurrencyAmount(od.balance, od.currency)})</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button size="sm" className="flex-1" disabled={!keepGoingCustomAmount || parseFloat(keepGoingCustomAmount) <= 0} onClick={() => {
+                            const amount = parseFloat(keepGoingCustomAmount);
+                            if (isNaN(amount) || amount <= 0) return;
+                            const targetDebt = debts.find(d => d.id === keepGoingCustomDebtId);
+                            if (!targetDebt) return;
+                            const newMin = targetDebt.minimumPayment + amount;
+                            updateDebt({ ...targetDebt, minimumPayment: newMin });
+                            toast({
+                              title: '🚀 Custom allocation applied!',
+                              description: `${formatCurrencyAmount(amount, npd.currency)} from ${npd.name} surplus added to ${targetDebt.name}'s payment (now ${formatCurrencyAmount(newMin, targetDebt.currency)}).`,
+                            });
+                            setKeepGoingCustomDebtId(null);
+                            setKeepGoingCustomAmount('');
+                            setKeepGoingSourceDebtName('');
+                          }}>Apply</Button>
+                          <Button size="sm" variant="ghost" onClick={() => { setKeepGoingCustomDebtId(null); setKeepGoingCustomAmount(''); setKeepGoingSourceDebtName(''); }}>Cancel</Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full mt-3 gap-2 border-dashed border-profit/30 text-profit hover:bg-profit/10"
+                        onClick={() => {
+                          setKeepGoingCustomDebtId(otherDebts[0]?.id || null);
+                          setKeepGoingCustomAmount(String(surplus));
+                          setKeepGoingSourceDebtName(npd.name);
+                        }}
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add Custom Allocation
+                      </Button>
+                    )}
                   </CardContent>
                 </Card>
               );
