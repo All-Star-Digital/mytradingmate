@@ -1,4 +1,5 @@
 import { useBudget } from '@/context/BudgetContext';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { useAutoLock } from '@/hooks/useAutoLock';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
