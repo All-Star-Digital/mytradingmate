@@ -290,7 +290,7 @@ export default function BudgetTab({ autoAddTransaction = false, onNavigateToAcco
     const amt = parseFloat(transferAmount);
     const finalConverted = (fromAcc.currency || 'USD') !== (toAcc.currency || 'USD') && convertedAmount ? convertedAmount : undefined;
     transferFunds(transferFrom, transferTo, amt, transferDesc || undefined, transferCategory, finalConverted);
-    setTransferFrom(''); setTransferTo(''); setTransferAmount(''); setTransferDesc(''); setTransferCategory('Transfer'); setConvertedAmount(null); setTransferOpen(false);
+    setTransferFrom(''); setTransferTo(''); setTransferAmount(''); setTransferDesc(''); setTransferCategory('Transfer'); setConvertedAmount(null); setTransferDate(new Date().toISOString().slice(0, 10)); setTransferOpen(false);
   };
 
   return (
