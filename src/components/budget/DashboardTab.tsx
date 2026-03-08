@@ -1,6 +1,6 @@
 import { useBudget } from '@/context/BudgetContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TrendingUp, TrendingDown, Wallet, PiggyBank, Target, CreditCard, CalendarClock, Snowflake, ArrowRight, BarChart3, ArrowLeftRight } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, PiggyBank, Target, CreditCard, CalendarClock, Snowflake, ArrowRight, BarChart3, ArrowLeftRight, ChevronDown } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import AffirmationCard from '@/components/budget/AffirmationCard';
 import {
@@ -8,7 +8,7 @@ import {
   PieChart, Pie, Cell, LineChart, Line, CartesianGrid, Legend,
   RadialBarChart, RadialBar,
 } from 'recharts';
-import { useMemo } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { CURRENCIES, BILLING_CYCLES } from '@/types/budget';
 import { useDisplayName } from '@/hooks/useDisplayName';
@@ -16,6 +16,7 @@ import { useWidgetOrder } from '@/hooks/useWidgetOrder';
 import { WidgetReorderControls, ReorderToggle } from '@/components/WidgetReorderControls';
 import { BUDGET_CHART_COLORS, getCategoryColor, buildColorMap } from '@/lib/chartColors';
 import CategoryColorPicker from '@/components/budget/CategoryColorPicker';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 const formatCurrency = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
@@ -37,10 +38,39 @@ interface DashboardTabProps {
 
 const BUDGET_DASH_SECTIONS = ['my-quote', 'stat-cards', 'all-time-summary', 'transfer-history', 'budget-vs-actual', 'monthly-trend', 'recurring-payments', 'upcoming-payments', 'debt-overview', 'goals', 'account-balances'];
 
+const SECTION_LABELS: Record<string, string> = {
+  'my-quote': 'My Quote',
+  'stat-cards': 'Summary Stats',
+  'all-time-summary': 'All-Time Summary',
+  'transfer-history': 'Transfer History',
+  'budget-vs-actual': 'Budget vs Actual & Spending',
+  'monthly-trend': 'Monthly Trend',
+  'recurring-payments': 'Recurring Payments',
+  'upcoming-payments': 'Upcoming Payments',
+  'debt-overview': 'Debt Snowball',
+  'goals': 'Savings Goals',
+  'account-balances': 'Account Balances',
+};
+
+const COLLAPSE_STORAGE_KEY = 'budget-dashboard-collapsed';
+
+function loadCollapsed(): Record<string, boolean> {
+  try { return JSON.parse(localStorage.getItem(COLLAPSE_STORAGE_KEY) || '{}'); } catch { return {}; }
+}
+
 export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProps) {
   const { transactions, budgetCategories, goals, debts, extraPayment, subscriptions, accounts } = useBudget();
   const displayName = useDisplayName();
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('budget-dashboard-widget-order', BUDGET_DASH_SECTIONS);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(loadCollapsed);
+
+  const toggleCollapse = useCallback((id: string) => {
+    setCollapsed(prev => {
+      const next = { ...prev, [id]: !prev[id] };
+      localStorage.setItem(COLLAPSE_STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   const isTransfer = (t: { category: string; description: string }) =>
     t.category.toLowerCase() === 'transfer' || t.description.toLowerCase().startsWith('transfer from') || t.description.toLowerCase().startsWith('transfer to');
@@ -180,131 +210,131 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
     { label: 'Savings Rate', value: stats.savingsRate, icon: PiggyBank, className: 'text-primary', isSuffix: '%' },
   ];
 
-  const renderSection = (sectionId: string, idx: number) => {
+  const wrapCollapsible = (sectionId: string, idx: number, label: string, content: React.ReactNode) => {
+    const isOpen = !collapsed[sectionId];
     const reorderHandle = isReordering ? (
       <WidgetReorderControls id={sectionId} isFirst={idx === 0} isLast={idx === order.length - 1} onMoveUp={moveUp} onMoveDown={moveDown} />
     ) : null;
 
+    return (
+      <Collapsible key={sectionId} open={isOpen} onOpenChange={() => toggleCollapse(sectionId)}>
+        <div className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
+          {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">{label}</span></div>}
+          <CollapsibleTrigger asChild>
+            <button className="w-full flex items-center justify-between py-1.5 px-1 rounded-md hover:bg-muted/30 transition-colors group mb-1">
+              <span className="text-sm font-semibold text-muted-foreground">{label}</span>
+              <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform duration-200 ${isOpen ? '' : '-rotate-90'}`} />
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>{content}</CollapsibleContent>
+        </div>
+      </Collapsible>
+    );
+  };
+
+  const renderSection = (sectionId: string, idx: number) => {
+    const label = SECTION_LABELS[sectionId] || sectionId;
+
     switch (sectionId) {
       case 'my-quote':
-        return (
-          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
-            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">My Quote</span></div>}
-            <AffirmationCard page="budget-dashboard" />
-          </div>
-        );
+        return wrapCollapsible(sectionId, idx, label, <AffirmationCard page="budget-dashboard" />);
+
       case 'stat-cards':
-        return (
-          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
-            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">Summary Stats</span></div>}
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-              {statCards.map(s => (
-                <Card key={s.label} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-                  <CardContent className="pt-5 pb-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{s.label}</span>
-                      <s.icon className={`h-4 w-4 ${s.className}`} />
-                    </div>
-                    <p className={`text-2xl font-bold tracking-tight font-mono ${s.className}`}>
-                      {s.isSuffix ? `${s.value.toFixed(1)}${s.isSuffix}` : formatCurrency(s.value)}
-                    </p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+        return wrapCollapsible(sectionId, idx, label, (
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            {statCards.map(s => (
+              <Card key={s.label} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+                <CardContent className="pt-5 pb-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{s.label}</span>
+                    <s.icon className={`h-4 w-4 ${s.className}`} />
+                  </div>
+                  <p className={`text-2xl font-bold tracking-tight font-mono ${s.className}`}>
+                    {s.isSuffix ? `${s.value.toFixed(1)}${s.isSuffix}` : formatCurrency(s.value)}
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
           </div>
-        );
+        ));
 
       case 'all-time-summary':
-        return (
-          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
-            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">All-Time Summary</span></div>}
-            <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base flex items-center gap-2"><BarChart3 className="h-4 w-4 text-primary" /> All-Time Summary</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-                  <div className="p-3 rounded-lg bg-muted/30">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Income</p>
-                    <p className="text-lg font-bold font-mono text-profit">{formatCurrency(allTimeStats.income)}</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-muted/30">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Expenses</p>
-                    <p className="text-lg font-bold font-mono text-loss">{formatCurrency(allTimeStats.expenses)}</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-muted/30">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Transfers</p>
-                    <p className="text-lg font-bold font-mono text-[hsl(270,60%,65%)]">{formatCurrency(allTimeStats.transfers)}</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-muted/30">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Net Balance</p>
-                    <p className={`text-lg font-bold font-mono ${allTimeStats.net >= 0 ? 'text-profit' : 'text-loss'}`}>{formatCurrency(allTimeStats.net)}</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-muted/30">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Transactions</p>
-                    <p className="text-lg font-bold font-mono text-primary">{allTimeStats.txCount}</p>
-                  </div>
+        return wrapCollapsible(sectionId, idx, label, (
+          <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+            <CardContent className="pt-4">
+              <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                <div className="p-3 rounded-lg bg-muted/30">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Income</p>
+                  <p className="text-lg font-bold font-mono text-profit">{formatCurrency(allTimeStats.income)}</p>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
-        );
+                <div className="p-3 rounded-lg bg-muted/30">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Expenses</p>
+                  <p className="text-lg font-bold font-mono text-loss">{formatCurrency(allTimeStats.expenses)}</p>
+                </div>
+                <div className="p-3 rounded-lg bg-muted/30">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Transfers</p>
+                  <p className="text-lg font-bold font-mono text-[hsl(270,60%,65%)]">{formatCurrency(allTimeStats.transfers)}</p>
+                </div>
+                <div className="p-3 rounded-lg bg-muted/30">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Net Balance</p>
+                  <p className={`text-lg font-bold font-mono ${allTimeStats.net >= 0 ? 'text-profit' : 'text-loss'}`}>{formatCurrency(allTimeStats.net)}</p>
+                </div>
+                <div className="p-3 rounded-lg bg-muted/30">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Transactions</p>
+                  <p className="text-lg font-bold font-mono text-primary">{allTimeStats.txCount}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ));
 
       case 'transfer-history':
-        return (
-          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
-            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">Transfer History</span></div>}
-            <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base flex items-center gap-2"><ArrowLeftRight className="h-4 w-4 text-[hsl(270,60%,65%)]" /> Transfer History</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {transferHistory.length > 0 ? (
-                  <div className="space-y-1">
-                    {transferHistory.slice(0, 10).map(t => {
-                      const sym = CURRENCIES.find(c => c.value === t.currency)?.symbol || '$';
-                      const isCrossCurrency = t.receivedCurrency && t.receivedCurrency !== t.currency;
-                      const recSym = isCrossCurrency ? (CURRENCIES.find(c => c.value === t.receivedCurrency)?.symbol || '$') : sym;
-                      return (
-                        <div key={t.id} className="flex items-center justify-between py-2.5 px-2 rounded-lg hover:bg-muted/30 transition-colors border-l-2 border-l-[hsl(270,60%,55%)]">
-                          <div className="flex items-center gap-3 flex-1 min-w-0">
-                            <div className="flex items-center gap-1.5 text-sm">
-                              <span>{t.fromIcon}</span>
-                              <span className="font-medium truncate max-w-[80px]">{t.fromName}</span>
-                              <ArrowRight className="h-3.5 w-3.5 text-[hsl(270,60%,65%)] shrink-0" />
-                              <span>{t.toIcon}</span>
-                              <span className="font-medium truncate max-w-[80px]">{t.toName}</span>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-3 shrink-0">
-                            <span className="font-mono font-semibold text-[hsl(270,60%,65%)]">
-                              {sym}{t.amount.toFixed(2)}
-                              {isCrossCurrency && t.receivedAmount && (
-                                <span className="text-xs text-muted-foreground ml-1">→ {recSym}{t.receivedAmount.toFixed(2)}</span>
-                              )}
-                            </span>
-                            <span className="text-xs text-muted-foreground">{t.date}</span>
+        return wrapCollapsible(sectionId, idx, label, (
+          <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+            <CardContent className="pt-4">
+              {transferHistory.length > 0 ? (
+                <div className="space-y-1">
+                  {transferHistory.slice(0, 10).map(t => {
+                    const sym = CURRENCIES.find(c => c.value === t.currency)?.symbol || '$';
+                    const isCrossCurrency = t.receivedCurrency && t.receivedCurrency !== t.currency;
+                    const recSym = isCrossCurrency ? (CURRENCIES.find(c => c.value === t.receivedCurrency)?.symbol || '$') : sym;
+                    return (
+                      <div key={t.id} className="flex items-center justify-between py-2.5 px-2 rounded-lg hover:bg-muted/30 transition-colors border-l-2 border-l-[hsl(270,60%,55%)]">
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5 text-sm">
+                            <span>{t.fromIcon}</span>
+                            <span className="font-medium truncate max-w-[80px]">{t.fromName}</span>
+                            <ArrowRight className="h-3.5 w-3.5 text-[hsl(270,60%,65%)] shrink-0" />
+                            <span>{t.toIcon}</span>
+                            <span className="font-medium truncate max-w-[80px]">{t.toName}</span>
                           </div>
                         </div>
-                      );
-                    })}
-                    {transferHistory.length > 10 && (
-                      <p className="text-xs text-muted-foreground text-center pt-2">+{transferHistory.length - 10} more transfers</p>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-muted-foreground text-center py-8">No transfers yet</p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        );
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="font-mono font-semibold text-[hsl(270,60%,65%)]">
+                            {sym}{t.amount.toFixed(2)}
+                            {isCrossCurrency && t.receivedAmount && (
+                              <span className="text-xs text-muted-foreground ml-1">→ {recSym}{t.receivedAmount.toFixed(2)}</span>
+                            )}
+                          </span>
+                          <span className="text-xs text-muted-foreground">{t.date}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {transferHistory.length > 10 && (
+                    <p className="text-xs text-muted-foreground text-center pt-2">+{transferHistory.length - 10} more transfers</p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-muted-foreground text-center py-8">No transfers yet</p>
+              )}
+            </CardContent>
+          </Card>
+        ));
 
       case 'budget-vs-actual':
-        return (
-          <div key={sectionId} className={`grid lg:grid-cols-2 gap-6 ${isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}`}>
-            {isReordering && <div className="flex items-center col-span-full">{reorderHandle}<span className="text-xs text-muted-foreground">Budget vs Actual & Spending</span></div>}
+        return wrapCollapsible(sectionId, idx, label, (
+          <div className="grid lg:grid-cols-2 gap-6">
             <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
               <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('budget')}>
                 <div className="flex items-center justify-between">
@@ -369,244 +399,218 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
               </CardContent>
             </Card>
           </div>
-        );
+        ));
 
       case 'monthly-trend':
-        return (
-          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
-            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">Monthly Trend</span></div>}
-            <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-              <CardHeader className="pb-2"><CardTitle className="text-base">Monthly Income vs Expenses</CardTitle></CardHeader>
-              <CardContent>
-                {monthlyTrend.length > 0 ? (
-                  <ResponsiveContainer width="100%" height={300}>
-                    <LineChart data={monthlyTrend}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                      <XAxis dataKey="month" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                      <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                      <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
-                      <Legend />
-                      <Line type="monotone" dataKey="Income" stroke="hsl(145, 80%, 42%)" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }} />
-                      <Line type="monotone" dataKey="Expenses" stroke="hsl(0, 85%, 55%)" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                ) : <p className="text-muted-foreground text-center py-16">Add transactions to see trends</p>}
-              </CardContent>
-            </Card>
-          </div>
-        );
+        return wrapCollapsible(sectionId, idx, label, (
+          <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+            <CardContent className="pt-4">
+              {monthlyTrend.length > 0 ? (
+                <ResponsiveContainer width="100%" height={300}>
+                  <LineChart data={monthlyTrend}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis dataKey="month" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
+                    <Legend />
+                    <Line type="monotone" dataKey="Income" stroke="hsl(145, 80%, 42%)" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+                    <Line type="monotone" dataKey="Expenses" stroke="hsl(0, 85%, 55%)" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              ) : <p className="text-muted-foreground text-center py-16">Add transactions to see trends</p>}
+            </CardContent>
+          </Card>
+        ));
 
       case 'recurring-payments':
-        return (
-          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
-            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">Recurring Payments</span></div>}
-            <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-              <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('subscriptions')}>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" /> Recurring Payments</CardTitle>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono text-muted-foreground">{formatCurrency(totalMonthlyRecurring)}/mo</span>
-                    <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
+        return wrapCollapsible(sectionId, idx, label, (
+          <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+            <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('subscriptions')}>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" /> Recurring Payments</CardTitle>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono text-muted-foreground">{formatCurrency(totalMonthlyRecurring)}/mo</span>
+                  <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="flex items-center justify-center">
+              {allRecurringData.length > 0 ? (
+                <div className="w-full flex items-center gap-4">
+                  <ResponsiveContainer width="50%" height={220}>
+                    <PieChart>
+                      <Pie data={allRecurringData} cx="50%" cy="50%" innerRadius={45} outerRadius={80} paddingAngle={3} dataKey="value">
+                        {allRecurringData.map((d) => <Cell key={d.name} fill={getCategoryColor(d.name)} />)}
+                      </Pie>
+                      <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="flex-1 space-y-1.5">
+                    {allRecurringData.map((cat) => (
+                      <div key={cat.name} className="flex items-center justify-between text-sm">
+                        <div className="flex items-center gap-2">
+                          <CategoryColorPicker categoryName={cat.name} currentColor={getCategoryColor(cat.name)} />
+                          <span className="text-xs">{cat.name}</span>
+                        </div>
+                        <span className="text-xs font-mono text-muted-foreground">{formatCurrency(cat.value)}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              </CardHeader>
-              <CardContent className="flex items-center justify-center">
-                {allRecurringData.length > 0 ? (
-                  <div className="w-full flex items-center gap-4">
-                    <ResponsiveContainer width="50%" height={220}>
-                      <PieChart>
-                        <Pie data={allRecurringData} cx="50%" cy="50%" innerRadius={45} outerRadius={80} paddingAngle={3} dataKey="value">
-                          {allRecurringData.map((d) => <Cell key={d.name} fill={getCategoryColor(d.name)} />)}
-                        </Pie>
-                        <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                    <div className="flex-1 space-y-1.5">
-                      {allRecurringData.map((cat) => (
-                        <div key={cat.name} className="flex items-center justify-between text-sm">
-                          <div className="flex items-center gap-2">
-                            <CategoryColorPicker categoryName={cat.name} currentColor={getCategoryColor(cat.name)} />
-                            <span className="text-xs">{cat.name}</span>
-                          </div>
-                          <span className="text-xs font-mono text-muted-foreground">{formatCurrency(cat.value)}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ) : <p className="text-muted-foreground py-16 text-sm">No recurring payments</p>}
-              </CardContent>
-            </Card>
-          </div>
-        );
+              ) : <p className="text-muted-foreground py-16 text-sm">No recurring payments</p>}
+            </CardContent>
+          </Card>
+        ));
 
       case 'upcoming-payments':
         if (upcomingPayments.length === 0) return null;
-        return (
-          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
-            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">Upcoming Payments</span></div>}
-            <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" /> Upcoming Payments</CardTitle>
-                  <span className="text-xs text-muted-foreground">Next 14 days</span>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  {upcomingPayments.map(s => {
-                    const currencyInfo = CURRENCIES.find(c => c.value === s.currency) || CURRENCIES[0];
-                    const isUrgent = s.diffDays <= 3;
-                    return (
-                      <div key={`${s.source}-${s.id}`} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors">
-                        <div className="flex items-center gap-3">
-                          <span className="text-lg">{s.icon}</span>
-                          <div>
-                            <p className="text-sm font-medium">{s.name}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {s.category} · {s.billingCycle}
-                              {s.source === 'category' && <Badge variant="outline" className="ml-1.5 text-[8px] h-3.5 px-1">Budget</Badge>}
-                              {s.source === 'subscription' && <Badge variant="outline" className="ml-1.5 text-[8px] h-3.5 px-1">Sub</Badge>}
-                            </p>
-                          </div>
+        return wrapCollapsible(sectionId, idx, label, (
+          <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+            <CardContent className="pt-4">
+              <div className="space-y-2">
+                {upcomingPayments.map(s => {
+                  const currencyInfo = CURRENCIES.find(c => c.value === s.currency) || CURRENCIES[0];
+                  const isUrgent = s.diffDays <= 3;
+                  return (
+                    <div key={`${s.source}-${s.id}`} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors">
+                      <div className="flex items-center gap-3">
+                        <span className="text-lg">{s.icon}</span>
+                        <div>
+                          <p className="text-sm font-medium">{s.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {s.category} · {s.billingCycle}
+                            {s.source === 'category' && <Badge variant="outline" className="ml-1.5 text-[8px] h-3.5 px-1">Budget</Badge>}
+                            {s.source === 'subscription' && <Badge variant="outline" className="ml-1.5 text-[8px] h-3.5 px-1">Sub</Badge>}
+                          </p>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-mono font-semibold">{currencyInfo.symbol}{s.amount.toFixed(2)}</span>
-                          <Badge variant={isUrgent ? 'destructive' : 'secondary'} className="text-[10px] px-1.5">
-                            {s.diffDays === 0 ? 'Today' : s.diffDays === 1 ? 'Tomorrow' : `${s.diffDays}d`}
-                          </Badge>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-mono font-semibold">{currencyInfo.symbol}{s.amount.toFixed(2)}</span>
+                        <Badge variant={isUrgent ? 'destructive' : 'secondary'} className="text-[10px] px-1.5">
+                          {s.diffDays === 0 ? 'Today' : s.diffDays === 1 ? 'Tomorrow' : `${s.diffDays}d`}
+                        </Badge>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        ));
+
+      case 'debt-overview':
+        return wrapCollapsible(sectionId, idx, label, (
+          <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+            <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('debt')}>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base flex items-center gap-2"><Snowflake className="h-4 w-4 text-primary" /> Debt Snowball</CardTitle>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono text-muted-foreground">{formatCurrency(totalDebt)} total</span>
+                  <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {debtData.length > 0 ? (
+                <div className="space-y-4">
+                  <ResponsiveContainer width="100%" height={Math.max(160, debtData.length * 40)}>
+                    <BarChart data={debtData} layout="vertical" barSize={18} margin={{ left: 10 }}>
+                      <XAxis type="number" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                      <YAxis type="category" dataKey="name" tick={{ fontSize: 10, width: 100 }} axisLine={false} tickLine={false} width={110} interval={0} />
+                      <Tooltip formatter={(value: number, name: string) => [formatCurrency(value), name === 'balance' ? 'Balance' : 'Min Payment']} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
+                      <Bar dataKey="balance" fill="hsl(0, 85%, 55%)" radius={[0, 4, 4, 0]} opacity={0.8} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground pt-1 border-t border-border/50">
+                    <span>Min payments: {formatCurrency(totalMinPayments)}/mo</span>
+                    <span>Extra: {formatCurrency(extraPayment)}/mo</span>
+                  </div>
+                  {(() => {
+                    const recentDebtPayments = transactions
+                      .filter(t => t.type === 'expense' && t.category === 'Debt Payment')
+                      .sort((a, b) => b.date.localeCompare(a.date))
+                      .slice(0, 5);
+                    if (recentDebtPayments.length === 0) return null;
+                    return (
+                      <div className="pt-2 border-t border-border/50">
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1.5">Recent Payments</p>
+                        <div className="space-y-1">
+                          {recentDebtPayments.map(t => (
+                            <div key={t.id} className="flex items-center justify-between text-xs px-2 py-1.5 rounded bg-muted/30">
+                              <span className="text-muted-foreground">{t.date} · {t.description}</span>
+                              <span className="font-mono font-semibold text-loss">-{formatCurrency(t.amount)}</span>
+                            </div>
+                          ))}
                         </div>
                       </div>
                     );
-                  })}
+                  })()}
                 </div>
-              </CardContent>
-            </Card>
-          </div>
-        );
-
-      case 'debt-overview':
-        return (
-          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
-            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">Debt Overview</span></div>}
-            <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-              <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('debt')}>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base flex items-center gap-2"><Snowflake className="h-4 w-4 text-primary" /> Debt Snowball</CardTitle>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono text-muted-foreground">{formatCurrency(totalDebt)} total</span>
-                    <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {debtData.length > 0 ? (
-                  <div className="space-y-4">
-                    <ResponsiveContainer width="100%" height={Math.max(160, debtData.length * 40)}>
-                      <BarChart data={debtData} layout="vertical" barSize={18} margin={{ left: 10 }}>
-                        <XAxis type="number" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                        <YAxis type="category" dataKey="name" tick={{ fontSize: 10, width: 100 }} axisLine={false} tickLine={false} width={110} interval={0} />
-                        <Tooltip formatter={(value: number, name: string) => [formatCurrency(value), name === 'balance' ? 'Balance' : 'Min Payment']} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
-                        <Bar dataKey="balance" fill="hsl(0, 85%, 55%)" radius={[0, 4, 4, 0]} opacity={0.8} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                    <div className="flex items-center justify-between text-xs text-muted-foreground pt-1 border-t border-border/50">
-                      <span>Min payments: {formatCurrency(totalMinPayments)}/mo</span>
-                      <span>Extra: {formatCurrency(extraPayment)}/mo</span>
-                    </div>
-                    {/* Recent debt payments */}
-                    {(() => {
-                      const recentDebtPayments = transactions
-                        .filter(t => t.type === 'expense' && t.category === 'Debt Payment')
-                        .sort((a, b) => b.date.localeCompare(a.date))
-                        .slice(0, 5);
-                      if (recentDebtPayments.length === 0) return null;
-                      return (
-                        <div className="pt-2 border-t border-border/50">
-                          <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1.5">Recent Payments</p>
-                          <div className="space-y-1">
-                            {recentDebtPayments.map(t => (
-                              <div key={t.id} className="flex items-center justify-between text-xs px-2 py-1.5 rounded bg-muted/30">
-                                <span className="text-muted-foreground">{t.date} · {t.description}</span>
-                                <span className="font-mono font-semibold text-loss">-{formatCurrency(t.amount)}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })()}
-                  </div>
-                ) : <p className="text-muted-foreground text-center py-16 text-sm">No debts tracked</p>}
-              </CardContent>
-            </Card>
-          </div>
-        );
+              ) : <p className="text-muted-foreground text-center py-16 text-sm">No debts tracked</p>}
+            </CardContent>
+          </Card>
+        ));
 
       case 'goals':
         if (goals.length === 0) return null;
-        return (
-          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
-            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">Goals</span></div>}
-            <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-              <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('goals')}>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base flex items-center gap-2"><Target className="h-4 w-4 text-profit" /> Savings Goals</CardTitle>
-                  <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="grid sm:grid-cols-2 gap-4">
-                  {goalsRadialData.map(g => (
-                    <div key={g.name} className="flex items-center gap-4 p-3 rounded-lg bg-muted/30">
-                      <div className="relative h-16 w-16 flex-shrink-0">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <RadialBarChart innerRadius="70%" outerRadius="100%" data={[{ value: g.value, fill: g.fill }]} startAngle={90} endAngle={-270}>
-                            <RadialBar dataKey="value" background={{ fill: 'hsl(var(--muted))' }} cornerRadius={10} />
-                          </RadialBarChart>
-                        </ResponsiveContainer>
-                        <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold">{g.value}%</span>
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium truncate">{g.icon} {g.name}</p>
-                        <p className="text-xs text-muted-foreground font-mono">{formatCurrency(g.saved)} / {formatCurrency(g.target)}</p>
-                      </div>
+        return wrapCollapsible(sectionId, idx, label, (
+          <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+            <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('goals')}>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base flex items-center gap-2"><Target className="h-4 w-4 text-profit" /> Savings Goals</CardTitle>
+                <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="grid sm:grid-cols-2 gap-4">
+                {goalsRadialData.map(g => (
+                  <div key={g.name} className="flex items-center gap-4 p-3 rounded-lg bg-muted/30">
+                    <div className="relative h-16 w-16 flex-shrink-0">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <RadialBarChart innerRadius="70%" outerRadius="100%" data={[{ value: g.value, fill: g.fill }]} startAngle={90} endAngle={-270}>
+                          <RadialBar dataKey="value" background={{ fill: 'hsl(var(--muted))' }} cornerRadius={10} />
+                        </RadialBarChart>
+                      </ResponsiveContainer>
+                      <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold">{g.value}%</span>
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        );
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium truncate">{g.icon} {g.name}</p>
+                      <p className="text-xs text-muted-foreground font-mono">{formatCurrency(g.saved)} / {formatCurrency(g.target)}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        ));
 
       case 'account-balances':
         if (accounts.length === 0) return null;
-        return (
-          <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
-            {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">Account Balances</span></div>}
-            <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
-              <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('budget')}>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base flex items-center gap-2"><CreditCard className="h-4 w-4 text-primary" /> Account Balances</CardTitle>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono text-muted-foreground">{formatCurrency(totalAccountBalance)} total</span>
-                    <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
-                  </div>
+        return wrapCollapsible(sectionId, idx, label, (
+          <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+            <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('budget')}>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base flex items-center gap-2"><CreditCard className="h-4 w-4 text-primary" /> Account Balances</CardTitle>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono text-muted-foreground">{formatCurrency(totalAccountBalance)} total</span>
+                  <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
                 </div>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={200}>
-                  <BarChart data={accounts.map(a => ({ name: a.name, balance: a.balance, icon: a.icon }))}>
-                    <XAxis dataKey="name" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
-                    <Bar dataKey="balance" radius={[4, 4, 0, 0]}>
-                      {accounts.map((_, i) => <Cell key={i} fill={BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length]} />)}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-          </div>
-        );
+              </div>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={200}>
+                <BarChart data={accounts.map(a => ({ name: a.name, balance: a.balance, icon: a.icon }))}>
+                  <XAxis dataKey="name" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
+                  <Bar dataKey="balance" radius={[4, 4, 0, 0]}>
+                    {accounts.map((_, i) => <Cell key={i} fill={BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length]} />)}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        ));
 
       default:
         return null;
