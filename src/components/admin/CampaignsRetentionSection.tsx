@@ -139,6 +139,7 @@ const CampaignsRetentionSection = () => {
       fixed_timezone: rule.fixed_timezone || 'UTC',
       send_first_immediately: rule.send_first_immediately !== false,
       timing_mode: (rule as any).timing_mode || 'cooldown',
+      locked: (rule as any).locked || false,
       created_by: user.id,
     };
     if (existing?.id) {
