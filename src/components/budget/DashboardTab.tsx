@@ -514,6 +514,51 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
           </Card>
         ));
 
+      case 'future-expenses': {
+        const upcoming = futureExpenses.filter(e => {
+          const d = differenceInDays(new Date(e.expense_date + 'T00:00:00'), new Date());
+          return d >= 0;
+        }).slice(0, 5);
+        if (upcoming.length === 0) return null;
+        return wrapCollapsible(sectionId, idx, label, (
+          <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+            <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('future-expenses')}>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base flex items-center gap-2"><Clock className="h-4 w-4 text-primary" /> Future Expenses</CardTitle>
+                <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {upcoming.map(exp => {
+                  const daysUntil = differenceInDays(new Date(exp.expense_date + 'T00:00:00'), new Date());
+                  const currencyInfo = CURRENCIES.find(c => c.value === exp.currency) || CURRENCIES[0];
+                  return (
+                    <div key={exp.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors">
+                      <div className="flex items-center gap-3">
+                        <span className="text-lg">{exp.icon}</span>
+                        <div>
+                          <p className="text-sm font-medium">{exp.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {exp.category} · {new Date(exp.expense_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-mono font-semibold">{currencyInfo.symbol}{exp.amount.toFixed(2)}</span>
+                        <Badge variant={daysUntil <= 7 ? 'destructive' : 'secondary'} className="text-[10px] px-1.5">
+                          {daysUntil === 0 ? 'Today' : `${daysUntil}d`}
+                        </Badge>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        ));
+      }
+
       case 'debt-overview':
         return wrapCollapsible(sectionId, idx, label, (
           <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
