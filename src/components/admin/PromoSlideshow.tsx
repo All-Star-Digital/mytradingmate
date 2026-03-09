@@ -139,6 +139,10 @@ const PromoSlideshow = ({
     
     setIsSavingMusic(true);
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const userId = sessionData?.session?.user?.id;
+      if (!userId) { toast.error("Not logged in"); return; }
+
       const fileName = `promo-slideshow-music-${Date.now()}.mp3`;
       const filePath = `promo/${fileName}`;
       
@@ -147,8 +151,21 @@ const PromoSlideshow = ({
         .upload(filePath, musicBlob, { contentType: "audio/mpeg" });
       
       if (uploadError) throw uploadError;
+
+      const { error: dbError } = await supabase.from("admin_videos").insert({
+        created_by: userId,
+        title: "Promo Slideshow Music",
+        description: "AI-generated background music for promo slideshow",
+        file_name: fileName,
+        file_path: filePath,
+        file_size: musicBlob.size,
+        mime_type: "audio/mpeg",
+        category: "music",
+      });
+
+      if (dbError) throw dbError;
       
-      toast.success("Music saved to admin-videos storage!");
+      toast.success("Music saved to Video Library!");
     } catch (error) {
       console.error("Save error:", error);
       toast.error("Failed to save music");
