@@ -216,8 +216,8 @@ export default function BudgetCalendarTab() {
 
   const monthSummary = useMemo(() => {
     const monthEvents = allEvents.filter(e => isSameMonth(e.date, currentMonth));
-    const byType = { 'recurring-payment': 0, 'subscription': 0, 'debt': 0, 'income': 0 };
-    monthEvents.forEach(e => { byType[e.type] += e.amount; });
+    const byType: Record<string, number> = { 'recurring-payment': 0, 'subscription': 0, 'debt': 0, 'income': 0, 'future-expense': 0 };
+    monthEvents.forEach(e => { byType[e.type] = (byType[e.type] || 0) + e.amount; });
     return byType;
   }, [allEvents, currentMonth]);
 
@@ -231,7 +231,7 @@ export default function BudgetCalendarTab() {
   };
 
   const panelTitle = filterType
-    ? `${filterType === 'recurring-payment' ? 'Recurring Bills' : filterType === 'subscription' ? 'Subscriptions' : filterType === 'debt' ? 'Debt Payments' : 'Income'} — ${format(currentMonth, 'MMMM')}`
+    ? `${filterType === 'recurring-payment' ? 'Recurring Bills' : filterType === 'subscription' ? 'Subscriptions' : filterType === 'debt' ? 'Debt Payments' : filterType === 'future-expense' ? 'Future Expenses' : 'Income'} — ${format(currentMonth, 'MMMM')}`
     : selectedDate
       ? format(selectedDate, 'EEEE, MMMM d, yyyy')
       : 'Select a date';
