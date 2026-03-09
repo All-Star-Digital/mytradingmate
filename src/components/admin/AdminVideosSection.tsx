@@ -583,7 +583,7 @@ const AdminVideosSection = () => {
 
       {/* Videos grid */}
       {(() => {
-        const videoItems = videos.filter(v => v.mime_type !== "audio/mpeg" && v.category !== "music" && v.mime_type !== "application/json");
+        const videoItems = videos.filter(v => v.mime_type !== "audio/mpeg" && v.category !== "music" && v.mime_type !== "application/json" && v.category !== "slideshow");
         return videoItems.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground text-sm flex flex-col items-center gap-2">
             <Film className="w-8 h-8 opacity-40" />
