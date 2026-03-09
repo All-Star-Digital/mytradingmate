@@ -104,7 +104,7 @@ const CampaignsRetentionSection = () => {
   const [aiPreview, setAiPreview] = useState<{ title: string; message: string } | null>(null);
 
   // Email send rules
-  interface EmailSendRule { id?: string; campaign_id: string; send_time: string; cooldown_hours: number; timezone_mode: string; fixed_timezone: string; send_first_immediately?: boolean; }
+  interface EmailSendRule { id?: string; campaign_id: string; send_time: string; cooldown_hours: number; timezone_mode: string; fixed_timezone: string; send_first_immediately?: boolean; timing_mode?: string; }
   const [emailRules, setEmailRules] = useState<Record<string, EmailSendRule>>({});
   const [showEmailRules, setShowEmailRules] = useState<string | null>(null);
   const [selectedRuleCampaign, setSelectedRuleCampaign] = useState("__global__");
@@ -138,6 +138,7 @@ const CampaignsRetentionSection = () => {
       timezone_mode: rule.timezone_mode || 'recipient',
       fixed_timezone: rule.fixed_timezone || 'UTC',
       send_first_immediately: rule.send_first_immediately !== false,
+      timing_mode: (rule as any).timing_mode || 'cooldown',
       created_by: user.id,
     };
     if (existing?.id) {
@@ -410,7 +411,7 @@ const CampaignsRetentionSection = () => {
 
                 {(() => {
                   const ruleKey = selectedRuleCampaign;
-                  const rule = emailRules[ruleKey] || { send_time: '09:00', cooldown_hours: 24, timezone_mode: 'recipient', fixed_timezone: 'UTC', send_first_immediately: true };
+                  const rule = emailRules[ruleKey] || { send_time: '09:00', cooldown_hours: 24, timezone_mode: 'recipient', fixed_timezone: 'UTC', send_first_immediately: true, timing_mode: 'cooldown' };
                   return (
                     <div className="space-y-3">
                       {/* First email immediately rule */}
@@ -432,10 +433,33 @@ const CampaignsRetentionSection = () => {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {/* Timing mode selector */}
+                      <div>
+                        <label className="text-xs text-muted-foreground mb-1.5 block">Email timing method</label>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setEmailRules(prev => ({ ...prev, [ruleKey]: { ...rule, campaign_id: ruleKey, ...prev[ruleKey], timing_mode: 'cooldown' } as any }))}
+                            className={cn("flex-1 p-2.5 rounded-md border text-xs font-medium transition-colors", (rule as any).timing_mode !== 'set_time' ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}
+                          >
+                            <Timer className="w-3.5 h-3.5 mx-auto mb-1" />
+                            Cooldown
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEmailRules(prev => ({ ...prev, [ruleKey]: { ...rule, campaign_id: ruleKey, ...prev[ruleKey], timing_mode: 'set_time' } as any }))}
+                            className={cn("flex-1 p-2.5 rounded-md border text-xs font-medium transition-colors", (rule as any).timing_mode === 'set_time' ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}
+                          >
+                            <Clock className="w-3.5 h-3.5 mx-auto mb-1" />
+                            Set Time
+                          </button>
+                        </div>
+                      </div>
+
+                      {(rule as any).timing_mode === 'set_time' ? (
                         <div>
                           <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1.5">
-                            <Clock className="w-3 h-3" /> Preferred Send Time
+                            <Clock className="w-3 h-3" /> Send emails at
                           </label>
                           <input
                             type="time"
@@ -443,7 +467,9 @@ const CampaignsRetentionSection = () => {
                             onChange={e => setEmailRules(prev => ({ ...prev, [ruleKey]: { ...rule, campaign_id: ruleKey, ...prev[ruleKey], send_time: e.target.value } }))}
                             className="w-full h-9 px-3 text-sm bg-background border border-input rounded-md text-foreground"
                           />
+                          <p className="text-[10px] text-muted-foreground mt-1">All emails will be scheduled for this specific time each day.</p>
                         </div>
+                      ) : (
                         <div>
                           <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1.5">
                             <Timer className="w-3 h-3" /> Cooldown (hours between emails)
@@ -458,7 +484,7 @@ const CampaignsRetentionSection = () => {
                           />
                           <p className="text-[10px] text-muted-foreground mt-1">Minimum gap between emails to the same user ({rule.cooldown_hours}h = {Math.round(rule.cooldown_hours / 24 * 10) / 10} days)</p>
                         </div>
-                      </div>
+                      )}
                       <div>
                         <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1.5">
                           <Globe className="w-3 h-3" /> Timezone

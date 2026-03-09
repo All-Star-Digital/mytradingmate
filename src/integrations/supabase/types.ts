@@ -1985,6 +1985,7 @@ export type Database = {
           send_first_immediately: boolean
           send_time: string
           timezone_mode: string
+          timing_mode: string
           updated_at: string
         }
         Insert: {
@@ -1997,6 +1998,7 @@ export type Database = {
           send_first_immediately?: boolean
           send_time?: string
           timezone_mode?: string
+          timing_mode?: string
           updated_at?: string
         }
         Update: {
@@ -2009,6 +2011,7 @@ export type Database = {
           send_first_immediately?: boolean
           send_time?: string
           timezone_mode?: string
+          timing_mode?: string
           updated_at?: string
         }
         Relationships: []
