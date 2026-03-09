@@ -444,7 +444,7 @@ export default function BudgetCalendarTab() {
                             className="text-[10px] font-medium px-2 py-0.5 rounded capitalize"
                             style={{ background: `${e.color}20`, color: e.color }}
                           >
-                            {e.type === 'recurring-payment' ? 'Recurring Bill' : e.type === 'subscription' ? 'Subscription' : e.type === 'debt' ? 'Debt Payment' : 'Income'}
+                            {e.type === 'recurring-payment' ? 'Recurring Bill' : e.type === 'subscription' ? 'Subscription' : e.type === 'debt' ? 'Debt Payment' : e.type === 'future-expense' ? 'Future Expense' : 'Income'}
                           </span>
                           {!selectedDate && (
                             <span className="text-[10px] text-muted-foreground">
