@@ -2,12 +2,13 @@ import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Lock, Unlock, Save, Shield, Zap, TrendingUp, Crown, Check, X, ChevronDown, ChevronUp, ArrowUp, ArrowDown, Users } from "lucide-react";
+import { Lock, Unlock, Save, Shield, Zap, TrendingUp, Crown, ChevronDown, ArrowUp, ArrowDown, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
-  TIER_LABELS, TIER_PRICING, FEATURE_TIERS, ACCOUNT_LIMITS,
+  TIER_LABELS,
   type SubscriptionTier,
 } from "@/lib/tierConfig";
+import TierOverviewEditor from "./TierOverviewEditor";
 
 interface SectionDefault {
   label: string;
@@ -68,48 +69,13 @@ const TIER_BG_MAP: Record<string, string> = {
   gold: 'bg-yellow-500/10', platinum: 'bg-violet-400/10',
 };
 
-const ALL_FEATURES = [
-  { key: 'settings', label: 'Customise Profile' },
-  { key: 'riskreward', label: 'Profit & Risk Calculator' },
-  { key: 'journal', label: 'Trade Journal (Basic)' },
-  { key: 'position', label: 'Position Calculator' },
-  { key: 'dashboard', label: 'Trading Dashboard' },
-  { key: 'token-purchase', label: 'Crypto/Share Purchase Calc' },
-  { key: 'budget-setup', label: 'Budget Setup' },
-  { key: 'budget-budget', label: 'My Budget' },
-  { key: 'budget-myaccounts', label: 'Budget Accounts' },
-  { key: 'dca', label: 'DCA Calculator' },
-  { key: 'myaccounts', label: 'My Accounts' },
-  { key: 'capital', label: 'Capital Management' },
-  { key: 'currency', label: 'Currency Converter' },
-  { key: 'journal-tp', label: 'Journal Take Profit' },
-  { key: 'budget-dashboard', label: 'Budget Dashboard' },
-  { key: 'budget-subscriptions', label: 'Recurring Payments' },
-  { key: 'budget-calendar', label: 'Budget Calendar' },
-  { key: 'journal-options', label: 'Options Trading' },
-  { key: 'strategies', label: 'Create Strategies' },
-  { key: 'staking', label: 'Staking Calculator' },
-  { key: 'asset-value', label: 'Asset Value Calculator' },
-  { key: 'goals', label: 'My Goals' },
-  { key: 'firemeup', label: 'Fire Me Up Goals' },
-  { key: 'healthgoals', label: 'Health Goals' },
-  { key: 'budget-goals', label: 'Budget Goals' },
-  { key: 'budget-debt', label: 'Debt Snowball' },
-  { key: 'budget-addtx', label: 'Add Transactions' },
-];
-
-const TIER_ORDER_MAP: Record<string, number> = { free: 0, bronze: 1, silver: 2, gold: 3, platinum: 4 };
-
-const hasAccess = (tier: string, featureKey: string): boolean => {
-  const required = FEATURE_TIERS[featureKey] || 'free';
-  return (TIER_ORDER_MAP[tier] ?? 0) >= (TIER_ORDER_MAP[required] ?? 0);
-};
 
 const SectionControlCard = ({ sectionDefaults, onUpdate, users = [], onSelectUser }: SectionControlCardProps) => {
   const [local, setLocal] = useState<SectionDefaults>(sectionDefaults);
   const [saving, setSaving] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [showTierTable, setShowTierTable] = useState(true);
+  const [editingTiers, setEditingTiers] = useState(false);
   const [showUserCards, setShowUserCards] = useState(true);
   const [reorderMode, setReorderMode] = useState(false);
   const [sectionOrder, setSectionOrder] = useState(() => {
@@ -209,80 +175,10 @@ const SectionControlCard = ({ sectionDefaults, onUpdate, users = [], onSelectUse
             </button>
 
             {showTierTable && (
-              <>
-                {/* Pricing cards */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-                  {TIERS.map((tier) => {
-                    const Icon = TIER_ICON_MAP[tier];
-                    const p = TIER_PRICING[tier];
-                    const limit = ACCOUNT_LIMITS[tier];
-                    return (
-                      <div key={tier} className={cn("rounded-lg border border-border p-3 text-center", TIER_BG_MAP[tier])}>
-                        <Icon className={cn("w-5 h-5 mx-auto mb-1", TIER_COLOR_MAP[tier])} />
-                        <p className={cn("text-sm font-bold", TIER_COLOR_MAP[tier])}>{TIER_LABELS[tier]}</p>
-                        <p className="text-lg font-bold text-foreground mt-1">${p.monthly}<span className="text-[10px] text-muted-foreground">/mo</span></p>
-                        <p className="text-[10px] text-muted-foreground">${p.quarterly}/3mo • ${p.yearly}/yr</p>
-                        <p className="text-[10px] text-muted-foreground mt-1">
-                          Accounts: <span className="font-bold text-foreground">{limit === Infinity ? 'Unlimited' : limit}</span>
-                        </p>
-                        {tier === 'platinum' && (
-                          <span className="inline-block mt-1 px-1.5 py-0.5 rounded-full bg-profit/15 text-profit text-[9px] font-bold">
-                            2 MONTHS FREE (yearly)
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Feature access matrix */}
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="border-b border-border">
-                        <th className="text-left py-2 px-2 font-medium text-muted-foreground">Feature</th>
-                        <th className="text-left py-2 px-2 font-medium text-muted-foreground">Min Tier</th>
-                        {TIERS.map((tier) => (
-                          <th key={tier} className={cn("text-center py-2 px-2 font-bold", TIER_COLOR_MAP[tier])}>
-                            {TIER_LABELS[tier]}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {ALL_FEATURES.map((feat) => {
-                        const requiredTier = FEATURE_TIERS[feat.key] || 'free';
-                        return (
-                          <tr key={feat.key} className="border-b border-border/30 hover:bg-muted/20">
-                            <td className="py-1.5 px-2 text-foreground">{feat.label}</td>
-                            <td className="py-1.5 px-2">
-                              <span className={cn(
-                                "px-1.5 py-0.5 rounded text-[10px] font-bold uppercase",
-                                requiredTier === 'free' && "bg-profit/15 text-profit",
-                                requiredTier === 'bronze' && "bg-amber-700/15 text-amber-700",
-                                requiredTier === 'silver' && "bg-slate-400/15 text-slate-400",
-                                requiredTier === 'gold' && "bg-yellow-500/15 text-yellow-500",
-                                requiredTier === 'platinum' && "bg-violet-400/15 text-violet-400",
-                              )}>
-                                {TIER_LABELS[requiredTier as SubscriptionTier]}
-                              </span>
-                            </td>
-                            {TIERS.map((tier) => (
-                              <td key={tier} className="text-center py-1.5 px-2">
-                                {hasAccess(tier, feat.key) ? (
-                                  <Check className="w-4 h-4 text-profit mx-auto" />
-                                ) : (
-                                  <X className="w-4 h-4 text-muted-foreground/30 mx-auto" />
-                                )}
-                              </td>
-                            ))}
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </>
+              <TierOverviewEditor
+                isEditing={editingTiers}
+                onToggleEdit={() => setEditingTiers(!editingTiers)}
+              />
             )}
           </div>
 

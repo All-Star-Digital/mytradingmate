@@ -63,6 +63,7 @@ export const FEATURE_TIERS: Record<string, SubscriptionTier> = {
   'account-sharing': 'gold',
   'budget-dashboard': 'gold',
   'budget-subscriptions': 'gold',
+  'budget-calendar': 'gold',
 
   // Platinum tier
   'journal-options': 'platinum',
