@@ -606,6 +606,10 @@ const AdminCalendarSection: React.FC = () => {
                 <CalendarIcon className="w-3 h-3 text-emerald-400" />
                 <span>{events.filter(e => e.type === "custom_event" && isSameMonth(e.date, currentMonth)).length} events</span>
               </button>
+              <button onClick={() => { setFilterType("future_purchase"); setSelectedDate(null); }} className={cn("flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1 -mx-1", filterType === "future_purchase" && "text-foreground font-medium")}>
+                <Bell className="w-3 h-3 text-violet-400" />
+                <span>{events.filter(e => e.type === "future_purchase" && isSameMonth(e.date, currentMonth)).length} purchases</span>
+              </button>
               <button onClick={() => { setFilterType(null); setSelectedDate(null); }} className="flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1 -mx-1">
                 <CalendarIcon className="w-3 h-3 text-primary" />
                 <span>{events.filter(e => isSameMonth(e.date, currentMonth)).length} total</span>
