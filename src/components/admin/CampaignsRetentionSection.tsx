@@ -401,9 +401,17 @@ const CampaignsRetentionSection = () => {
                     className="w-full h-9 text-xs rounded-md border border-input bg-background px-2 text-foreground"
                   >
                     <option value="__global__">🌐 Global (all campaigns)</option>
-                    {campaigns.map(c => (
-                      <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
-                    ))}
+                    <optgroup label="Built-in sequences">
+                      <option value="__trial_drip__">🚀 Trial Drip Sequence</option>
+                      <option value="__newsletter__">📬 Mailing List / Newsletter</option>
+                    </optgroup>
+                    {campaigns.length > 0 && (
+                      <optgroup label="Custom campaigns">
+                        {campaigns.map(c => (
+                          <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
                   {selectedRuleCampaign !== "__global__" && emailRules[selectedRuleCampaign] && (
                     <p className="text-[10px] text-profit mt-1">✓ This campaign has its own rules configured</p>
@@ -581,7 +589,7 @@ const CampaignsRetentionSection = () => {
                     <p className="text-[11px] font-medium text-muted-foreground mb-2">Configured Rules</p>
                     <div className="space-y-1.5">
                       {Object.entries(emailRules).map(([key, r]) => {
-                        const campName = key === "__global__" ? "🌐 Global" : (() => { const c = campaigns.find(c => c.id === key); return c ? `${c.icon} ${c.name}` : key; })();
+                        const campName = key === "__global__" ? "🌐 Global" : key === "__trial_drip__" ? "🚀 Trial Drip" : key === "__newsletter__" ? "📬 Newsletter" : (() => { const c = campaigns.find(c => c.id === key); return c ? `${c.icon} ${c.name}` : key; })();
                         return (
                           <button
                             key={key}
