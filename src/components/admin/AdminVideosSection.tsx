@@ -369,6 +369,7 @@ const AdminVideosSection = () => {
             .filter(v => v.mime_type === "audio/mpeg" || v.category === "music")
             .map(v => ({ id: v.id, title: v.title, file_path: v.file_path }))}
           getPublicUrl={getPublicUrl}
+          onVideoSaved={fetchVideos}
         />
       )}
 
@@ -609,32 +610,48 @@ const AdminVideosSection = () => {
           <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Layers className="w-4 h-4 text-primary" /> Saved Mixes
           </h3>
+          <p className="text-xs text-muted-foreground">Click a mix to open the slideshow with its music pre-selected.</p>
           <div className="grid gap-2">
             {videos.filter(v => v.mime_type === "application/json" && v.category === "mix").map(mix => {
               let items: any[] = [];
               try { items = JSON.parse(mix.description || "[]"); } catch {}
+              const musicItem = items.find((i: any) => i.type === "music");
+              const videoCount = items.filter((i: any) => i.type === "video").length;
+              const musicCount = items.filter((i: any) => i.type === "music").length;
               return (
-                <div key={mix.id} className="flex items-center justify-between gap-3 p-3 bg-muted/30 rounded-lg border border-border">
-                  <div className="min-w-0">
-                    {editingId === mix.id ? (
-                      <div className="flex items-center gap-1.5">
-                        <input value={editTitle} onChange={e => setEditTitle(e.target.value)} onKeyDown={e => { if (e.key === "Enter") confirmEdit(); if (e.key === "Escape") cancelEdit(); }} className="bg-background border border-border rounded px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-primary" autoFocus />
-                        <button onClick={confirmEdit} className="p-1 text-green-500"><Check className="w-3.5 h-3.5" /></button>
-                        <button onClick={cancelEdit} className="p-1 text-red-500"><X className="w-3.5 h-3.5" /></button>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1.5 group/title">
-                        <h4 className="text-sm font-semibold text-foreground">{mix.title}</h4>
-                        <button onClick={() => startEditing(mix)} className="p-0.5 text-muted-foreground opacity-0 group-hover/title:opacity-100 hover:text-foreground transition-all"><Pencil className="w-3 h-3" /></button>
-                      </div>
-                    )}
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {items.filter((i: any) => i.type === "video").length} video(s), {items.filter((i: any) => i.type === "music").length} music track(s)
-                    </p>
+                <div
+                  key={mix.id}
+                  className="flex items-center justify-between gap-3 p-3 bg-muted/30 rounded-lg border border-border hover:border-primary/40 hover:bg-muted/50 transition-colors cursor-pointer"
+                  onClick={() => {
+                    setShowSlideshow(true);
+                    toast({ title: `Loaded mix: ${mix.title}`, description: musicItem ? `Music: ${musicItem.title}` : "No music track in this mix" });
+                  }}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <Layers className="w-4 h-4 text-primary" />
+                    </div>
+                    <div className="min-w-0">
+                      {editingId === mix.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <input value={editTitle} onChange={e => setEditTitle(e.target.value)} onKeyDown={e => { if (e.key === "Enter") confirmEdit(); if (e.key === "Escape") cancelEdit(); }} className="bg-background border border-border rounded px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-primary" autoFocus onClick={e => e.stopPropagation()} />
+                          <button onClick={e => { e.stopPropagation(); confirmEdit(); }} className="p-1 text-green-500"><Check className="w-3.5 h-3.5" /></button>
+                          <button onClick={e => { e.stopPropagation(); cancelEdit(); }} className="p-1 text-red-500"><X className="w-3.5 h-3.5" /></button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 group/title">
+                          <h4 className="text-sm font-semibold text-foreground">{mix.title}</h4>
+                          <button onClick={e => { e.stopPropagation(); startEditing(mix); }} className="p-0.5 text-muted-foreground opacity-0 group-hover/title:opacity-100 hover:text-foreground transition-all"><Pencil className="w-3 h-3" /></button>
+                        </div>
+                      )}
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {videoCount} video(s), {musicCount} music · {new Date(mix.created_at).toLocaleDateString()}
+                      </p>
+                    </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    <button onClick={() => toggleLock(mix)} className={cn("p-1 transition-colors", mix.locked ? "text-yellow-400" : "text-muted-foreground hover:text-foreground")}>{mix.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}</button>
-                    <button onClick={() => deleteVideo(mix)} className="p-1 text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                    <button onClick={e => { e.stopPropagation(); toggleLock(mix); }} className={cn("p-1 transition-colors", mix.locked ? "text-yellow-400" : "text-muted-foreground hover:text-foreground")}>{mix.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}</button>
+                    <button onClick={e => { e.stopPropagation(); deleteVideo(mix); }} className="p-1 text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                   </div>
                 </div>
               );

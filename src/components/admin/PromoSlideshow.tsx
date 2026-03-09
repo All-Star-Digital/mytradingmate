@@ -235,7 +235,9 @@ const PromoSlideshow = ({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (editingIndex !== null) return; // don't intercept while editing
+      if (editingIndex !== null) return;
+      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
       if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); nextSlide(); }
       else if (e.key === "ArrowLeft") prevSlide();
       else if (e.key === "Escape" && isFullscreen) document.exitFullscreen();
