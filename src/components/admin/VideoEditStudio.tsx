@@ -107,6 +107,7 @@ const VideoEditStudio = ({ onRequestAI }: VideoEditStudioProps) => {
   const [showSettings, setShowSettings] = useState(true);
   const [showSaved, setShowSaved] = useState(false);
   const [mode, setMode] = useState<"create" | "edit">("create");
+  const [currentProjectId, setCurrentProjectId] = useState<string | null>(null);
 
   // AI Prompt state
   const [promptText, setPromptText] = useState("");
@@ -151,17 +152,30 @@ const VideoEditStudio = ({ onRequestAI }: VideoEditStudioProps) => {
   /* ── Save / Load ── */
   const saveProject = () => {
     const name = settings.name.trim() || `Project ${savedProjects.length + 1}`;
-    const project: SavedProject = {
-      id: crypto.randomUUID(),
-      name,
-      slides,
-      settings: { ...settings, name },
-      updatedAt: new Date().toISOString(),
-    };
-    const next = [project, ...savedProjects];
-    setSavedProjects(next);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    toast({ title: "Project saved!", description: `"${name}" saved with ${slides.length} slides` });
+    if (currentProjectId) {
+      // Update existing project
+      const next = savedProjects.map(p =>
+        p.id === currentProjectId
+          ? { ...p, name, slides, settings: { ...settings, name }, updatedAt: new Date().toISOString() }
+          : p
+      );
+      setSavedProjects(next);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      toast({ title: "Project updated!", description: `"${name}" saved with ${slides.length} slides` });
+    } else {
+      const project: SavedProject = {
+        id: crypto.randomUUID(),
+        name,
+        slides,
+        settings: { ...settings, name },
+        updatedAt: new Date().toISOString(),
+      };
+      setCurrentProjectId(project.id);
+      const next = [project, ...savedProjects];
+      setSavedProjects(next);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      toast({ title: "Project saved!", description: `"${name}" saved with ${slides.length} slides` });
+    }
   };
 
   const loadProject = (project: SavedProject) => {
@@ -169,6 +183,7 @@ const VideoEditStudio = ({ onRequestAI }: VideoEditStudioProps) => {
     setSettings(project.settings);
     setActiveSlideId(null);
     setMode("edit");
+    setCurrentProjectId(project.id);
     toast({ title: "Project loaded", description: project.name });
   };
 
@@ -176,6 +191,7 @@ const VideoEditStudio = ({ onRequestAI }: VideoEditStudioProps) => {
     const next = savedProjects.filter(p => p.id !== id);
     setSavedProjects(next);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    if (currentProjectId === id) setCurrentProjectId(null);
     toast({ title: "Project deleted" });
   };
 
@@ -184,6 +200,7 @@ const VideoEditStudio = ({ onRequestAI }: VideoEditStudioProps) => {
     setSettings(defaultSettings());
     setActiveSlideId(null);
     setMode("create");
+    setCurrentProjectId(null);
   };
 
   /* ── AI Prompt Generation ── */
@@ -359,6 +376,26 @@ const VideoEditStudio = ({ onRequestAI }: VideoEditStudioProps) => {
           <Button variant="outline" size="sm" onClick={() => setShowSaved(!showSaved)} className="gap-1.5">
             <Film className="w-3.5 h-3.5" /> Saved ({savedProjects.length})
           </Button>
+          {/* Project selector dropdown */}
+          {savedProjects.length > 0 && (
+            <div className="relative">
+              <select
+                value={currentProjectId || ""}
+                onChange={e => {
+                  const proj = savedProjects.find(p => p.id === e.target.value);
+                  if (proj) loadProject(proj);
+                }}
+                className="bg-muted border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 min-w-[160px]"
+              >
+                <option value="" disabled>Load saved project…</option>
+                {savedProjects.map(p => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.slides.length} slides)
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-2">
           {onRequestAI && (
@@ -379,9 +416,12 @@ const VideoEditStudio = ({ onRequestAI }: VideoEditStudioProps) => {
       {showSaved && savedProjects.length > 0 && (
         <div className="bg-muted/30 border border-border rounded-xl p-3 space-y-2 animate-fade-in">
           <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Saved Projects</h4>
-          <div className="grid gap-2 max-h-[200px] overflow-y-auto">
+          <div className="grid gap-2">
             {savedProjects.map(p => (
-              <div key={p.id} className="flex items-center justify-between gap-2 p-2 bg-card border border-border rounded-lg hover:border-primary/30 transition-colors">
+              <div key={p.id} className={cn(
+                "flex items-center justify-between gap-2 p-2 bg-card border rounded-lg hover:border-primary/30 transition-colors",
+                currentProjectId === p.id ? "border-primary ring-1 ring-primary/20" : "border-border"
+              )}>
                 <button onClick={() => loadProject(p)} className="flex-1 text-left min-w-0">
                   <p className="text-sm font-medium text-foreground truncate">{p.name}</p>
                   <p className="text-[10px] text-muted-foreground">{p.slides.length} slides · {new Date(p.updatedAt).toLocaleDateString()}</p>
@@ -484,6 +524,13 @@ const VideoEditStudio = ({ onRequestAI }: VideoEditStudioProps) => {
                 <Textarea value={settings.voiceoverNotes} onChange={e => setSettings(s => ({ ...s, voiceoverNotes: e.target.value }))}
                   placeholder="Tone, pacing, emphasis points..." rows={2} className="min-h-0 resize-none text-sm" />
               </div>
+            </div>
+
+            {/* Save button for settings section */}
+            <div className="flex justify-end pt-2 border-t border-border">
+              <Button size="sm" onClick={saveProject} className="gap-1.5 text-xs">
+                <Save className="w-3.5 h-3.5" /> Save Settings
+              </Button>
             </div>
           </div>
         )}
@@ -640,6 +687,13 @@ const VideoEditStudio = ({ onRequestAI }: VideoEditStudioProps) => {
                     <Textarea value={slide.notes} onChange={e => updateSlide(slide.id, { notes: e.target.value })}
                       placeholder="e.g. Zoom into chart area, add subtle glow effect, overlay CTA text..."
                       rows={2} className="min-h-0 resize-none text-sm" />
+                  </div>
+
+                  {/* Save button for slide */}
+                  <div className="flex justify-end pt-2 border-t border-border">
+                    <Button size="sm" onClick={saveProject} className="gap-1.5 text-xs">
+                      <Save className="w-3.5 h-3.5" /> Save Slide Changes
+                    </Button>
                   </div>
                 </div>
               )}
