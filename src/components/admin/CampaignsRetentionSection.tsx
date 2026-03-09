@@ -589,7 +589,7 @@ const CampaignsRetentionSection = () => {
                     <p className="text-[11px] font-medium text-muted-foreground mb-2">Configured Rules</p>
                     <div className="space-y-1.5">
                       {Object.entries(emailRules).map(([key, r]) => {
-                        const campName = key === "__global__" ? "🌐 Global" : (() => { const c = campaigns.find(c => c.id === key); return c ? `${c.icon} ${c.name}` : key; })();
+                        const campName = key === "__global__" ? "🌐 Global" : key === "__trial_drip__" ? "🚀 Trial Drip" : key === "__newsletter__" ? "📬 Newsletter" : (() => { const c = campaigns.find(c => c.id === key); return c ? `${c.icon} ${c.name}` : key; })();
                         return (
                           <button
                             key={key}
