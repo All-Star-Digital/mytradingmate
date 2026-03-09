@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Trash2, Upload, Play, Loader2, Film, Copy, Lock, Unlock, Download, Music, Pause, Volume2, PackagePlus, Presentation, Pencil, Check, X, CheckSquare, Square, Layers, ChevronDown, ChevronUp, GripVertical, ArrowUp, ArrowDown } from "lucide-react";
+import { Trash2, Upload, Play, Loader2, Film, Copy, Lock, Unlock, Download, Music, Pause, Volume2, PackagePlus, Presentation, Pencil, Check, X, CheckSquare, Square, Layers, ChevronDown, ChevronUp, GripVertical, ArrowUp, ArrowDown, Sparkles, Send, RotateCcw } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import PromoSlideshow from "./PromoSlideshow";
 import PromoExporter from "./PromoExporter";
+import ReactMarkdown from "react-markdown";
 
 import promoClip1 from "@/assets/promo-clip-1-dashboard.mp4";
 import promoClip2 from "@/assets/promo-clip-2-journal.mp4";
@@ -80,8 +81,99 @@ const AdminVideosSection = () => {
   const [savingMix, setSavingMix] = useState(false);
 
   // Section collapse & reorder state
-  const SECTION_KEYS = ["slideshow", "savedSlideshows", "upload", "exporter", "musicGen", "savedMusic", "videos", "mixes"] as const;
+  const SECTION_KEYS = ["aiAssistant", "slideshow", "savedSlideshows", "upload", "exporter", "musicGen", "savedMusic", "videos", "mixes"] as const;
   type SectionKey = typeof SECTION_KEYS[number];
+
+  // AI Assistant state
+  type AiMsg = { role: "user" | "assistant"; content: string };
+  const [aiMessages, setAiMessages] = useState<AiMsg[]>([]);
+  const [aiInput, setAiInput] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const aiChatRef = useRef<HTMLDivElement>(null);
+
+  const AI_QUICK_PROMPTS = [
+    "Suggest 5 promo video ideas for a trading app",
+    "Write a 30-second script for a feature highlight video",
+    "What's the best video format for Instagram Reels?",
+    "How should I structure a tutorial video?",
+    "Suggest a content calendar for video marketing",
+  ];
+
+  const sendAiMessage = async (input: string) => {
+    if (!input.trim() || aiLoading) return;
+    const userMsg: AiMsg = { role: "user", content: input.trim() };
+    setAiMessages(prev => [...prev, userMsg]);
+    setAiInput("");
+    setAiLoading(true);
+
+    const videoContext = `Videos: ${videoItems.length}, Slideshows: ${slideshowVideos.length}, Music tracks: ${musicTracks.length}, Mixes: ${mixItems.length}. Categories: ${[...new Set(videos.map(v => v.category))].join(", ")}.`;
+
+    let assistantSoFar = "";
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const resp = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/video-ai-assistant`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session?.access_token || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        },
+        body: JSON.stringify({
+          messages: [...aiMessages, userMsg],
+          videoContext,
+        }),
+      });
+
+      if (!resp.ok || !resp.body) {
+        const errData = await resp.json().catch(() => ({}));
+        throw new Error(errData.error || `Request failed (${resp.status})`);
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let textBuffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        textBuffer += decoder.decode(value, { stream: true });
+
+        let newlineIndex: number;
+        while ((newlineIndex = textBuffer.indexOf("\n")) !== -1) {
+          let line = textBuffer.slice(0, newlineIndex);
+          textBuffer = textBuffer.slice(newlineIndex + 1);
+          if (line.endsWith("\r")) line = line.slice(0, -1);
+          if (line.startsWith(":") || line.trim() === "") continue;
+          if (!line.startsWith("data: ")) continue;
+          const jsonStr = line.slice(6).trim();
+          if (jsonStr === "[DONE]") break;
+          try {
+            const parsed = JSON.parse(jsonStr);
+            const content = parsed.choices?.[0]?.delta?.content as string | undefined;
+            if (content) {
+              assistantSoFar += content;
+              setAiMessages(prev => {
+                const last = prev[prev.length - 1];
+                if (last?.role === "assistant") {
+                  return prev.map((m, i) => i === prev.length - 1 ? { ...m, content: assistantSoFar } : m);
+                }
+                return [...prev, { role: "assistant", content: assistantSoFar }];
+              });
+            }
+          } catch {
+            textBuffer = line + "\n" + textBuffer;
+            break;
+          }
+        }
+      }
+    } catch (e: any) {
+      toast({ title: "AI Assistant error", description: e.message, variant: "destructive" });
+      if (!assistantSoFar) {
+        setAiMessages(prev => [...prev, { role: "assistant", content: "Sorry, I encountered an error. Please try again." }]);
+      }
+    }
+    setAiLoading(false);
+    setTimeout(() => aiChatRef.current?.scrollTo({ top: aiChatRef.current.scrollHeight, behavior: "smooth" }), 100);
+  };
   const STORAGE_KEY_COLLAPSE = "video_lib_collapsed";
   const STORAGE_KEY_ORDER = "video_lib_order";
 
@@ -410,6 +502,82 @@ const AdminVideosSection = () => {
   const mixItems = videos.filter(v => v.mime_type === "application/json" && v.category === "mix");
 
   const sectionMap: Record<SectionKey, React.ReactNode> = {
+    aiAssistant: (
+      <div key="aiAssistant" className="bg-card border border-border rounded-xl p-4 space-y-3">
+        <SectionHeader sectionKey="aiAssistant" icon={<Sparkles className="w-4 h-4 text-primary" />} title="AI Video Assistant" />
+        {!collapsed["aiAssistant"] && (
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">Get AI-powered help with video ideas, scripts, editing tips, and content strategy.</p>
+
+            {/* Quick prompts */}
+            {aiMessages.length === 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {AI_QUICK_PROMPTS.map((prompt, i) => (
+                  <button key={i} onClick={() => sendAiMessage(prompt)}
+                    className="px-2.5 py-1.5 text-xs bg-muted hover:bg-accent border border-border rounded-lg text-muted-foreground hover:text-foreground transition-colors">
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Chat messages */}
+            {aiMessages.length > 0 && (
+              <div ref={aiChatRef} className="max-h-[400px] overflow-y-auto space-y-3 pr-1">
+                {aiMessages.map((msg, i) => (
+                  <div key={i} className={cn("flex", msg.role === "user" ? "justify-end" : "justify-start")}>
+                    <div className={cn(
+                      "max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm",
+                      msg.role === "user"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-foreground"
+                    )}>
+                      {msg.role === "assistant" ? (
+                        <div className="prose prose-sm dark:prose-invert max-w-none [&_p]:mb-1.5 [&_ul]:mb-1.5 [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm [&_li]:text-sm">
+                          <ReactMarkdown>{msg.content}</ReactMarkdown>
+                        </div>
+                      ) : (
+                        <p>{msg.content}</p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {aiLoading && (
+                  <div className="flex justify-start">
+                    <div className="bg-muted rounded-xl px-3.5 py-2.5">
+                      <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Input */}
+            <div className="flex items-center gap-2">
+              {aiMessages.length > 0 && (
+                <button onClick={() => setAiMessages([])} title="Clear chat"
+                  className="p-2 text-muted-foreground hover:text-foreground transition-colors shrink-0">
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              )}
+              <input
+                value={aiInput}
+                onChange={e => setAiInput(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendAiMessage(aiInput); } }}
+                placeholder="Ask about video ideas, editing tips, scripts..."
+                className="flex-1 bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                disabled={aiLoading}
+              />
+              <button onClick={() => sendAiMessage(aiInput)} disabled={aiLoading || !aiInput.trim()}
+                className="p-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50 transition-colors shrink-0">
+                <Send className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    ),
+
     slideshow: showSlideshow ? (
       <div key="slideshow" className="bg-card border border-border rounded-xl p-4 space-y-3">
         <SectionHeader sectionKey="slideshow" icon={<Presentation className="w-4 h-4 text-primary" />} title="Promo Slideshow Preview" />
