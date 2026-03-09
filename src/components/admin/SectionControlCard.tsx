@@ -69,12 +69,6 @@ const TIER_BG_MAP: Record<string, string> = {
   gold: 'bg-yellow-500/10', platinum: 'bg-violet-400/10',
 };
 
-const TIER_ORDER_MAP: Record<string, number> = { free: 0, bronze: 1, silver: 2, gold: 3, platinum: 4 };
-
-const hasAccess = (tier: string, featureKey: string): boolean => {
-  const required = FEATURE_TIERS[featureKey] || 'free';
-  return (TIER_ORDER_MAP[tier] ?? 0) >= (TIER_ORDER_MAP[required] ?? 0);
-};
 
 const SectionControlCard = ({ sectionDefaults, onUpdate, users = [], onSelectUser }: SectionControlCardProps) => {
   const [local, setLocal] = useState<SectionDefaults>(sectionDefaults);
