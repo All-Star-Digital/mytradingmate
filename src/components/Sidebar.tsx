@@ -464,6 +464,16 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   <span>Recurring Payments</span>
                 </button>
                 <button
+                  onClick={() => handleTabChange("budget-calendar")}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                    activeTab === "budget-calendar" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                  )}
+                >
+                  <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+                  <span>My Calendar</span>
+                </button>
+                <button
                   onClick={() => handleTabChange("budget-goals")}
                   className={cn(
                     "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
