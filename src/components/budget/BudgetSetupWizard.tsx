@@ -92,6 +92,59 @@ function ExistingAccountsSection({ accounts, updateAccount, deleteAccount, accou
   const [quickBalanceValue, setQuickBalanceValue] = useState('');
   const quickBalanceRef = useRef<HTMLInputElement>(null);
 
+  // Drag and drop state
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [accountOrder, setAccountOrder] = useState<string[]>([]);
+
+  // Sync order with accounts
+  useEffect(() => {
+    if (accounts.length === 0) return;
+    const saved = localStorage.getItem(SETUP_ACCOUNT_ORDER_KEY);
+    let savedOrder: string[] = [];
+    if (saved) {
+      try { savedOrder = JSON.parse(saved); } catch { /* ignore */ }
+    }
+    const ids = accounts.map(a => a.id);
+    const ordered = savedOrder.filter(id => ids.includes(id));
+    const newIds = ids.filter(id => !ordered.includes(id));
+    setAccountOrder([...ordered, ...newIds]);
+  }, [accounts]);
+
+  const sortedAccounts = [...accounts].sort((a, b) => {
+    const aIdx = accountOrder.indexOf(a.id);
+    const bIdx = accountOrder.indexOf(b.id);
+    if (aIdx === -1 && bIdx === -1) return 0;
+    if (aIdx === -1) return 1;
+    if (bIdx === -1) return -1;
+    return aIdx - bIdx;
+  });
+
+  const handleDragStart = (e: React.DragEvent, id: string) => {
+    setDraggedId(id);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+  const handleDragOver = (e: React.DragEvent, id: string) => {
+    e.preventDefault();
+    if (draggedId !== id) setDragOverId(id);
+  };
+  const handleDragEnd = () => {
+    if (draggedId && dragOverId && draggedId !== dragOverId) {
+      const newOrder = [...accountOrder];
+      const draggedIdx = newOrder.indexOf(draggedId);
+      const targetIdx = newOrder.indexOf(dragOverId);
+      if (draggedIdx !== -1 && targetIdx !== -1) {
+        newOrder.splice(draggedIdx, 1);
+        newOrder.splice(targetIdx, 0, draggedId);
+        setAccountOrder(newOrder);
+        localStorage.setItem(SETUP_ACCOUNT_ORDER_KEY, JSON.stringify(newOrder));
+      }
+    }
+    setDraggedId(null);
+    setDragOverId(null);
+  };
+  const handleDragLeave = () => setDragOverId(null);
+
   const startEdit = (acc: typeof accounts[0]) => {
     setEditingId(acc.id);
     setEditName(acc.name);
