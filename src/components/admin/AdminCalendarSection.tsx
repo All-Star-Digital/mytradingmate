@@ -13,20 +13,34 @@ function parseLocalDate(dateStr: string): Date {
   return new Date(dateStr);
 }
 
-function getNextRecurringDate(dateStr: string, frequency: string): Date {
+function advanceByFrequency(d: Date, frequency: string): Date {
+  switch (frequency) {
+    case "weekly": return addWeeks(d, 1);
+    case "fortnightly": return addWeeks(d, 2);
+    case "monthly": return addMonths(d, 1);
+    case "quarterly": return addQuarters(d, 1);
+    case "yearly": return addYears(d, 1);
+    default: return addMonths(d, 1);
+  }
+}
+
+/** Generate all recurring occurrences from a start date up to 24 months into the future */
+function getAllRecurringDates(dateStr: string, frequency: string): Date[] {
   let d = parseLocalDate(dateStr);
   const now = new Date();
-  while (d < now) {
-    switch (frequency) {
-      case "weekly": d = addWeeks(d, 1); break;
-      case "fortnightly": d = addWeeks(d, 2); break;
-      case "monthly": d = addMonths(d, 1); break;
-      case "quarterly": d = addQuarters(d, 1); break;
-      case "yearly": d = addYears(d, 1); break;
-      default: d = addMonths(d, 1); break;
-    }
+  const horizon = addMonths(now, 24);
+  const dates: Date[] = [];
+  // Advance past dates but keep any that fall within the current month
+  const currentMonthStart = startOfMonth(now);
+  while (d < currentMonthStart) {
+    d = advanceByFrequency(d, frequency);
   }
-  return d;
+  // Collect all dates up to the horizon
+  while (d <= horizon) {
+    dates.push(d);
+    d = advanceByFrequency(d, frequency);
+  }
+  return dates;
 }
 
 interface CalendarEvent {
