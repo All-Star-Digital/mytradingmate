@@ -7,6 +7,7 @@ import SubscriptionsTab from '@/components/budget/SubscriptionsTab';
 import BudgetSetupWizard from '@/components/budget/BudgetSetupWizard';
 import BudgetMyAccounts from '@/components/budget/BudgetMyAccounts';
 import AccountFullView from '@/components/budget/AccountFullView';
+import BudgetCalendarTab from '@/components/budget/BudgetCalendarTab';
 
 interface BudgetViewProps {
   initialTab?: string;
