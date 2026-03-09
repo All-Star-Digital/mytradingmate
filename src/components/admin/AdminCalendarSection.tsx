@@ -232,6 +232,39 @@ const AdminCalendarSection: React.FC = () => {
       });
     }
 
+    // Future purchases with 30/14/7/3 day reminder markers
+    if (fpRes.data) {
+      const REMINDER_DAYS = [30, 14, 7, 3];
+      (fpRes.data as any[]).forEach(fp => {
+        if (!fp.purchase_date) return;
+        const fpDate = parseLocalDate(fp.purchase_date);
+        const fpIcon = fp.icon || "🛒";
+        const fpAmount = `${fp.currency} ${Number(fp.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+
+        // Main purchase date event
+        allEvents.push({
+          id: `fp-${fp.id}`, date: fpDate,
+          title: `${fpIcon} ${fp.name} — ${fpAmount}`, type: "future_purchase",
+          color: "hsl(270, 70%, 55%)", icon: fpIcon,
+          meta: `${fp.priority} priority · ${fp.category} · ${fp.status}`,
+        });
+
+        // Reminder events at 30, 14, 7, 3 days before
+        REMINDER_DAYS.forEach(daysBefore => {
+          const reminderDate = new Date(fpDate.getTime() - daysBefore * 86400000);
+          if (reminderDate >= new Date(new Date().toDateString())) {
+            allEvents.push({
+              id: `fp-remind-${fp.id}-${daysBefore}`, date: reminderDate,
+              title: `🔔 ${daysBefore}d reminder: ${fp.name}`, type: "future_purchase",
+              color: daysBefore <= 3 ? "hsl(0, 84%, 60%)" : daysBefore <= 7 ? "hsl(45, 93%, 47%)" : "hsl(217, 91%, 60%)",
+              icon: "🔔",
+              meta: `Purchase in ${daysBefore} days · ${fpAmount}`,
+            });
+          }
+        });
+      });
+    }
+
     setEvents(allEvents);
     setLoading(false);
   };
