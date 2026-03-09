@@ -1,6 +1,6 @@
 import { useBudget } from '@/context/BudgetContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TrendingUp, TrendingDown, Wallet, PiggyBank, Target, CreditCard, CalendarClock, Snowflake, ArrowRight, BarChart3, ArrowLeftRight, ChevronDown } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, PiggyBank, Target, CreditCard, CalendarClock, Snowflake, ArrowRight, BarChart3, ArrowLeftRight, ChevronDown, Clock } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import AffirmationCard from '@/components/budget/AffirmationCard';
 import {
