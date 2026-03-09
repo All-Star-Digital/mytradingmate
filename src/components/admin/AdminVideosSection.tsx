@@ -517,7 +517,7 @@ const AdminVideosSection = () => {
       <div key="editStudio" className="bg-card border border-border rounded-xl p-4 space-y-3">
         <SectionHeader sectionKey="editStudio" icon={<Clapperboard className="w-4 h-4 text-primary" />} title="Video Edit Studio" />
         {!collapsed["editStudio"] && (
-          <VideoEditStudio onRequestAI={(prompt) => sendAiMessage(prompt)} />
+          <VideoEditStudio onRequestAI={(prompt) => sendAiMessage(prompt)} slideshowVideos={slideshowVideos} />
         )}
       </div>
     ),
