@@ -141,7 +141,31 @@ export default function FutureExpensesTab() {
     setLoading(false);
   }, [user?.id]);
 
-  useEffect(() => { fetchExpenses(); }, [fetchExpenses]);
+  useEffect(() => { fetchExpenses(); fetchCategories(); }, [fetchExpenses, fetchCategories]);
+
+  const addCategory = async () => {
+    if (!newCatName.trim() || !user?.id) return;
+    if (allCategories.includes(newCatName.trim())) {
+      toast({ title: 'Category already exists', variant: 'destructive' });
+      return;
+    }
+    await supabase.from('budget_future_expense_categories').insert({
+      user_id: user.id,
+      name: newCatName.trim(),
+      icon: newCatIcon,
+      sort_order: customCategories.length,
+    });
+    setNewCatName('');
+    setNewCatIcon('📁');
+    fetchCategories();
+    toast({ title: '✅ Category added' });
+  };
+
+  const deleteCategory = async (id: string) => {
+    await supabase.from('budget_future_expense_categories').delete().eq('id', id);
+    fetchCategories();
+    toast({ title: '🗑️ Category removed' });
+  };
 
   const resetForm = () => {
     setName(''); setDescription(''); setAmount(''); setCurrency('USD');
