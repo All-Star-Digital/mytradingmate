@@ -1,10 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect, useCallback } from 'react';
 import { useBudget } from '@/context/BudgetContext';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Clock, CreditCard, DollarSign, Landmark, RefreshCcw, X } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, addMonths, subMonths, differenceInDays, addWeeks, isToday, isSameMonth } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { CURRENCIES } from '@/types/budget';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import type { FutureExpense } from '@/components/budget/FutureExpensesTab';
 
 type PaymentEvent = {
   id: string;
