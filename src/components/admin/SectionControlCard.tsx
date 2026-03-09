@@ -81,6 +81,7 @@ const SectionControlCard = ({ sectionDefaults, onUpdate, users = [], onSelectUse
   const [saving, setSaving] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [showTierTable, setShowTierTable] = useState(true);
+  const [editingTiers, setEditingTiers] = useState(false);
   const [showUserCards, setShowUserCards] = useState(true);
   const [reorderMode, setReorderMode] = useState(false);
   const [sectionOrder, setSectionOrder] = useState(() => {
