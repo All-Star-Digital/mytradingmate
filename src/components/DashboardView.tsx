@@ -238,6 +238,20 @@ function computeStats(trades: Trade[]) {
 
 const TRADING_DASH_SECTIONS = ['my-quote', 'stat-cards', 'capital-flow', 'open-positions', 'staking-summary', 'charts-pnl', 'charts-winrate'];
 
+function useQuoteHidden() {
+  const [hidden, setHidden] = useState(() => {
+    try { return localStorage.getItem('dashboard-quote-hidden') === 'true'; } catch { return false; }
+  });
+  const toggle = () => {
+    setHidden(prev => {
+      const next = !prev;
+      localStorage.setItem('dashboard-quote-hidden', String(next));
+      return next;
+    });
+  };
+  return { quoteHidden: hidden, toggleQuoteHidden: toggle };
+}
+
 interface FullDashboardContentProps {
   stats: ReturnType<typeof computeStats>;
   balanceForPercent: number;
