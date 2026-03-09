@@ -261,9 +261,14 @@ export default function FutureExpensesTab() {
               <CalendarIcon className="w-4 h-4 text-primary" />
               Future Expenses
             </CardTitle>
-            <Button size="sm" className="h-7 text-xs gap-1" onClick={() => { resetForm(); setOpen(true); }}>
-              <Plus className="w-3.5 h-3.5" /> Add Expense
-            </Button>
+            <div className="flex items-center gap-1.5">
+              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setCatOpen(true)}>
+                <FolderOpen className="w-3.5 h-3.5" /> Categories
+              </Button>
+              <Button size="sm" className="h-7 text-xs gap-1" onClick={() => { resetForm(); setOpen(true); }}>
+                <Plus className="w-3.5 h-3.5" /> Add Expense
+              </Button>
+            </div>
           </div>
           <p className="text-xs text-muted-foreground">
             Plan upcoming expenses with priority, status tracking & reminders
