@@ -80,7 +80,15 @@ const AdminCalendarSection: React.FC = () => {
   const [evCategory, setEvCategory] = useState("Other");
   const [evIsRecurring, setEvIsRecurring] = useState(false);
   const [evFrequency, setEvFrequency] = useState("yearly");
-  const [evReminder, setEvReminder] = useState(3);
+  const [evReminderDays, setEvReminderDays] = useState<number[]>([]);
+
+  const REMINDER_OPTIONS = [60, 30, 14, 7, 3, 1];
+
+  const toggleReminderDay = (day: number) => {
+    setEvReminderDays(prev => 
+      prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day].sort((a, b) => b - a)
+    );
+  };
 
   useEffect(() => { fetchCalendarData(); }, []);
 
@@ -295,7 +303,7 @@ const AdminCalendarSection: React.FC = () => {
     setEvTitle(""); setEvDesc(""); setEvDate(format(new Date(), "yyyy-MM-dd"));
     setEvEndDate(""); setEvColor(EVENT_COLORS[0]); setEvIcon("📅");
     setEvCategory("Other"); setEvIsRecurring(false); setEvFrequency("yearly");
-    setEvReminder(3); setEditingEvent(null); setShowEventForm(false);
+    setEvReminderDays([]); setEditingEvent(null); setShowEventForm(false);
   };
 
   const handleSaveEvent = async () => {
@@ -304,9 +312,11 @@ const AdminCalendarSection: React.FC = () => {
       title: evTitle, description: evDesc, event_date: evDate,
       end_date: evEndDate || null, color: evColor, icon: evIcon,
       category: evCategory, is_recurring: evIsRecurring,
-      recurrence_frequency: evFrequency, reminder_days_before: evReminder,
+      recurrence_frequency: evFrequency,
+      reminder_days_before: evReminderDays.length > 0 ? Math.min(...evReminderDays) : 0,
+      reminder_days: evReminderDays,
       created_by: user.id,
-    };
+    } as any;
     if (editingEvent) {
       await supabase.from("admin_events").update(data).eq("id", editingEvent.id);
       toast.success("Event updated");
@@ -334,7 +344,12 @@ const AdminCalendarSection: React.FC = () => {
     setEvTitle(data.title); setEvDesc(data.description); setEvDate(data.event_date);
     setEvEndDate(data.end_date || ""); setEvColor(data.color); setEvIcon(data.icon);
     setEvCategory(data.category); setEvIsRecurring(data.is_recurring);
-    setEvFrequency(data.recurrence_frequency); setEvReminder(data.reminder_days_before);
+    setEvFrequency(data.recurrence_frequency);
+    // Support legacy single reminder or new multi-reminder array
+    const days = Array.isArray(data.reminder_days) && data.reminder_days.length > 0
+      ? (data.reminder_days as number[])
+      : data.reminder_days_before > 0 ? [data.reminder_days_before] : [];
+    setEvReminderDays(days);
     setShowEventForm(true);
   };
 
@@ -403,10 +418,32 @@ const AdminCalendarSection: React.FC = () => {
                 {EVENT_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
-            <div>
-              <label className="text-xs text-muted-foreground">Remind (days before)</label>
-              <input type="number" value={evReminder} onChange={e => setEvReminder(Number(e.target.value))} min={0}
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+            <div className="col-span-2 md:col-span-4">
+              <label className="text-xs text-muted-foreground flex items-center gap-1 mb-1.5">
+                <Bell className="w-3 h-3" /> Reminders (days before event)
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {REMINDER_OPTIONS.map(day => (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => toggleReminderDay(day)}
+                    className={cn(
+                      "px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
+                      evReminderDays.includes(day)
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-muted text-muted-foreground border-border hover:border-primary/50 hover:text-foreground"
+                    )}
+                  >
+                    {day === 1 ? "1 day" : `${day} days`}
+                  </button>
+                ))}
+                {evReminderDays.length > 0 && (
+                  <span className="px-2 py-1.5 text-xs text-muted-foreground">
+                    ✓ {evReminderDays.sort((a, b) => b - a).join(", ")} days before
+                  </span>
+                )}
+              </div>
             </div>
             <div>
               <label className="text-xs text-muted-foreground">Icon</label>

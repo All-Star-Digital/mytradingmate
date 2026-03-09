@@ -441,6 +441,7 @@ export type Database = {
           id: string
           is_recurring: boolean
           recurrence_frequency: string
+          reminder_days: Json | null
           reminder_days_before: number
           title: string
           updated_at: string
@@ -457,6 +458,7 @@ export type Database = {
           id?: string
           is_recurring?: boolean
           recurrence_frequency?: string
+          reminder_days?: Json | null
           reminder_days_before?: number
           title?: string
           updated_at?: string
@@ -473,6 +475,7 @@ export type Database = {
           id?: string
           is_recurring?: boolean
           recurrence_frequency?: string
+          reminder_days?: Json | null
           reminder_days_before?: number
           title?: string
           updated_at?: string
