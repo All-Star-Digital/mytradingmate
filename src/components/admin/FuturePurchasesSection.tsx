@@ -134,10 +134,13 @@ const FuturePurchasesSection: React.FC = () => {
     fetchAll();
   };
 
+  const FREQUENCIES = ["once", "weekly", "fortnightly", "monthly", "quarterly", "yearly"];
+
   const resetForm = () => {
     setName(""); setAmount(""); setCurrency("USD"); setCategory("General"); setIcon("🛒");
     setNotes(""); setPurchaseDate(new Date()); setPriority("medium"); setStatus("planned");
-    setReceiptNumber(""); setInvoiceNumber(""); setReceiptFile(null); setEditing(null); setShowForm(false);
+    setReceiptNumber(""); setInvoiceNumber(""); setReceiptFile(null); setEditing(null);
+    setIsRecurring(false); setFrequency("once"); setShowForm(false);
   };
 
   const uploadReceipt = async (file: File, itemId: string): Promise<string> => {
