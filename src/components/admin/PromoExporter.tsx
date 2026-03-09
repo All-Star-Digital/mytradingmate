@@ -1,9 +1,10 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Download, Loader2, Play, Square, Music, Film, Volume2, Link2, CheckSquare } from "lucide-react";
+import { Download, Loader2, Music, Film, Link2, Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 import shot1 from "@/assets/promo-shot-1-clean.jpg";
 import shot2 from "@/assets/promo-shot-2-clean.jpg";
@@ -23,6 +24,8 @@ const SLIDES = [
   { src: shot7, title: "Health & Wellness", duration: 4000 },
 ];
 
+type ExportMode = "download" | "link" | "both";
+
 interface MusicTrack {
   id: string;
   title: string;
@@ -41,6 +44,7 @@ const PromoExporter = ({ musicTracks, getPublicUrl, onVideoSaved }: PromoExporte
   const [progress, setProgress] = useState(0);
   const [exportPhase, setExportPhase] = useState("");
   const [exportName, setExportName] = useState("");
+  const [exportMode, setExportMode] = useState<ExportMode>("both");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [previewAudioUrl, setPreviewAudioUrl] = useState<string | null>(null);
   const [lastExportedUrl, setLastExportedUrl] = useState<string | null>(null);
@@ -57,11 +61,7 @@ const PromoExporter = ({ musicTracks, getPublicUrl, onVideoSaved }: PromoExporte
   const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
   const drawSlideToCanvas = (
-    ctx: CanvasRenderingContext2D,
-    img: HTMLImageElement,
-    title: string,
-    width: number,
-    height: number
+    ctx: CanvasRenderingContext2D, img: HTMLImageElement, title: string, width: number, height: number
   ) => {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, width, height);
@@ -185,12 +185,14 @@ const PromoExporter = ({ musicTracks, getPublicUrl, onVideoSaved }: PromoExporte
       if (audioSource) { try { audioSource.stop(); } catch {} }
       if (audioCtx) await audioCtx.close();
 
-      setExportPhase("Saving to library...");
+      setExportPhase("Saving...");
       const videoBlob = await recordingDone;
 
-      // Save to storage + DB
+      // Always save to library
       const { data: sessionData } = await supabase.auth.getSession();
       const userId = sessionData?.session?.user?.id;
+      let savedUrl: string | null = null;
+
       if (userId) {
         const fileName = `promo-export-${Date.now()}.webm`;
         const storagePath = `exports/${fileName}`;
@@ -206,35 +208,49 @@ const PromoExporter = ({ musicTracks, getPublicUrl, onVideoSaved }: PromoExporte
             file_path: storagePath,
             file_size: videoBlob.size,
             mime_type: "video/webm",
-            category: "promo",
+            category: "slideshow",
           } as any);
 
           const { data: urlData } = supabase.storage.from("admin-videos").getPublicUrl(storagePath);
-          setLastExportedUrl(urlData.publicUrl);
+          savedUrl = urlData.publicUrl;
+          setLastExportedUrl(savedUrl);
           onVideoSaved?.();
         }
       }
 
-      // Also download
-      const url = URL.createObjectURL(videoBlob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `mytradingmate-promo-${Date.now()}.webm`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      // Download if mode is download or both
+      if (exportMode === "download" || exportMode === "both") {
+        const url = URL.createObjectURL(videoBlob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `mytradingmate-promo-${Date.now()}.webm`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      // Copy link if mode is link or both
+      if ((exportMode === "link" || exportMode === "both") && savedUrl) {
+        await navigator.clipboard.writeText(savedUrl);
+      }
 
       setProgress(100);
       setExportPhase("Done!");
-      toast({ title: "Video exported & saved!", description: "Downloaded and saved to your Video Library." });
+
+      const messages: string[] = [];
+      if (exportMode === "download" || exportMode === "both") messages.push("Downloaded");
+      if ((exportMode === "link" || exportMode === "both") && savedUrl) messages.push("Link copied to clipboard");
+      messages.push("Saved to Video Library");
+
+      toast({ title: "Video ready! ✅", description: messages.join(" · ") });
     } catch (error) {
       console.error("Export error:", error);
       toast({ title: "Export failed", description: error instanceof Error ? error.message : "Unknown error", variant: "destructive" });
     } finally {
       setTimeout(() => { setIsExporting(false); setProgress(0); setExportPhase(""); }, 2000);
     }
-  }, [selectedMusicId, musicTracks, getPublicUrl, exportName, onVideoSaved]);
+  }, [selectedMusicId, musicTracks, getPublicUrl, exportName, onVideoSaved, exportMode]);
 
   useEffect(() => {
     if (selectedMusicId && selectedMusicId !== "none") {
@@ -249,9 +265,11 @@ const PromoExporter = ({ musicTracks, getPublicUrl, onVideoSaved }: PromoExporte
   const copyLink = () => {
     if (lastExportedUrl) {
       navigator.clipboard.writeText(lastExportedUrl);
-      toast({ title: "Link copied!", description: "Shareable video link copied to clipboard." });
+      toast({ title: "Link copied!", description: "Embed this URL in any web page." });
     }
   };
+
+  const exportButtonLabel = exportMode === "download" ? "Export Video" : exportMode === "link" ? "Create Link" : "Export & Create Link";
 
   return (
     <div className="bg-card border border-border rounded-xl p-4 space-y-4">
@@ -259,7 +277,7 @@ const PromoExporter = ({ musicTracks, getPublicUrl, onVideoSaved }: PromoExporte
         <Film className="w-4 h-4 text-primary" /> Export Promo Video
       </h3>
       <p className="text-xs text-muted-foreground">
-        Combine your slideshow with a music track and export as a downloadable video. It will also be saved to your Video Library.
+        Combine your slideshow with a music track. Export as a download, create an embeddable web link, or both. All exports are saved to your Video Library.
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -303,14 +321,42 @@ const PromoExporter = ({ musicTracks, getPublicUrl, onVideoSaved }: PromoExporte
         </div>
       </div>
 
+      {/* Export Mode Selection */}
+      <div className="space-y-2">
+        <label className="text-xs font-medium text-muted-foreground">Output Option</label>
+        <RadioGroup value={exportMode} onValueChange={(v) => setExportMode(v as ExportMode)} className="flex flex-wrap gap-4">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <RadioGroupItem value="download" />
+            <div className="flex items-center gap-1.5 text-sm">
+              <Download className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>Export Video</span>
+            </div>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <RadioGroupItem value="link" />
+            <div className="flex items-center gap-1.5 text-sm">
+              <Globe className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>Create Link</span>
+            </div>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <RadioGroupItem value="both" />
+            <div className="flex items-center gap-1.5 text-sm">
+              <Link2 className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>Both</span>
+            </div>
+          </label>
+        </RadioGroup>
+      </div>
+
       <div className="flex items-center gap-3 flex-wrap">
         <button
           onClick={exportVideo}
           disabled={isExporting}
           className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors"
         >
-          {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-          {isExporting ? exportPhase : "Export Video"}
+          {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : exportMode === "link" ? <Globe className="w-4 h-4" /> : <Download className="w-4 h-4" />}
+          {isExporting ? exportPhase : exportButtonLabel}
         </button>
 
         {lastExportedUrl && (
@@ -319,7 +365,7 @@ const PromoExporter = ({ musicTracks, getPublicUrl, onVideoSaved }: PromoExporte
             className="flex items-center gap-2 px-4 py-2.5 bg-accent text-accent-foreground rounded-lg text-sm font-medium hover:bg-accent/80 transition-colors"
           >
             <Link2 className="w-4 h-4" />
-            Copy Shareable Link
+            Copy Embed Link
           </button>
         )}
 
@@ -334,15 +380,23 @@ const PromoExporter = ({ musicTracks, getPublicUrl, onVideoSaved }: PromoExporte
       </div>
 
       {lastExportedUrl && (
-        <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg border border-border">
-          <Link2 className="w-4 h-4 text-primary shrink-0" />
-          <input
-            readOnly
-            value={lastExportedUrl}
-            className="flex-1 bg-transparent text-xs text-muted-foreground outline-none truncate"
-            onClick={e => (e.target as HTMLInputElement).select()}
-          />
-          <button onClick={copyLink} className="text-xs text-primary hover:text-primary/80 font-medium shrink-0">Copy</button>
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg border border-border">
+            <Globe className="w-4 h-4 text-primary shrink-0" />
+            <input
+              readOnly
+              value={lastExportedUrl}
+              className="flex-1 bg-transparent text-xs text-muted-foreground outline-none truncate"
+              onClick={e => (e.target as HTMLInputElement).select()}
+            />
+            <button onClick={copyLink} className="text-xs text-primary hover:text-primary/80 font-medium shrink-0">Copy</button>
+          </div>
+          <div className="bg-muted/30 rounded-lg p-3 border border-border space-y-1">
+            <p className="text-xs font-medium text-foreground">Embed in a web page:</p>
+            <code className="block text-[11px] text-muted-foreground bg-muted rounded p-2 overflow-x-auto select-all">
+              {`<video src="${lastExportedUrl}" controls autoplay muted loop style="width:100%;max-width:800px;border-radius:12px"></video>`}
+            </code>
+          </div>
         </div>
       )}
 
