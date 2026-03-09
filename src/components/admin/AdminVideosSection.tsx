@@ -42,6 +42,7 @@ interface AdminVideo {
 
 const CATEGORIES = [
   { value: "promo", label: "Promo" },
+  { value: "slideshow", label: "Slideshow" },
   { value: "feature", label: "Feature Demo" },
   { value: "tutorial", label: "Tutorial" },
   { value: "social", label: "Social Media" },
