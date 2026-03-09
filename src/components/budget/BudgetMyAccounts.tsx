@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { Eye, EyeOff, Users, Lock, Share2, ChevronDown, ChevronUp, Receipt } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Eye, EyeOff, Users, Lock, Share2, ChevronDown, ChevronUp, Receipt, GripVertical } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useBudget } from '@/context/BudgetContext';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
+import { CURRENCIES, CURRENCY_COLORS, BankAccount } from '@/types/budget';
 import { ScrollArea } from '@/components/ui/scroll-area';
+
+const ACCOUNT_ORDER_KEY = 'budget-accounts-order';
 
 export default function BudgetMyAccounts() {
   const { accounts, transactions } = useBudget();
