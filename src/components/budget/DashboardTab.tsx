@@ -65,9 +65,19 @@ function loadCollapsed(): Record<string, boolean> {
 
 export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProps) {
   const { transactions, budgetCategories, goals, debts, extraPayment, subscriptions, accounts } = useBudget();
+  const { user } = useAuth();
   const displayName = useDisplayName();
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('budget-dashboard-widget-order', BUDGET_DASH_SECTIONS);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(loadCollapsed);
+  const [futureExpenses, setFutureExpenses] = useState<FutureExpense[]>([]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    supabase.from('budget_future_expenses').select('*').eq('user_id', user.id).order('expense_date', { ascending: true })
+      .then(({ data }) => {
+        if (data) setFutureExpenses(data.map(d => ({ ...d, amount: Number(d.amount), reminder_days: Array.isArray(d.reminder_days) ? (d.reminder_days as number[]) : [] })));
+      });
+  }, [user?.id]);
 
   const toggleCollapse = useCallback((id: string) => {
     setCollapsed(prev => {
