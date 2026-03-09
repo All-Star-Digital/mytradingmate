@@ -10,9 +10,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Pencil, Trash2, Landmark, ArrowRight, ArrowLeftRight, Settings2, DollarSign, CalendarIcon, Lock, Unlock, CheckCircle2, Pause, Play, History, ChevronDown, ChevronRight, Maximize2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Landmark, ArrowRight, ArrowLeftRight, Settings2, DollarSign, CalendarIcon, Lock, Unlock, CheckCircle2, Pause, Play, History, ChevronDown, ChevronRight, Maximize2, GripVertical } from 'lucide-react';
 import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { format, differenceInDays, addDays, addWeeks, addMonths } from 'date-fns';
 import { BankAccount, INCOME_FREQUENCIES, IncomeFrequency, Currency, CURRENCIES, CURRENCY_COLORS, BillingCycle, BILLING_CYCLES, EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '@/types/budget';
@@ -97,6 +97,50 @@ export default function BudgetTab({ autoAddTransaction = false, onNavigateToAcco
   const [incomeHistoryId, setIncomeHistoryId] = useState<string | null>(null);
   const [incomeReviewOpen, setIncomeReviewOpen] = useState(false);
   const budgetDeleteConfirm = useDeleteConfirm();
+
+  // Drag-and-drop account reorder state
+  const ACCOUNT_ORDER_KEY = 'budget-setup-accounts-order';
+  const [accountOrder, setAccountOrder] = useState<string[]>([]);
+  const [draggedAcctId, setDraggedAcctId] = useState<string | null>(null);
+  const [dragOverAcctId, setDragOverAcctId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (accounts.length === 0) return;
+    const saved = localStorage.getItem(ACCOUNT_ORDER_KEY);
+    let savedOrder: string[] = [];
+    if (saved) { try { savedOrder = JSON.parse(saved); } catch { /* ignore */ } }
+    const accountIds = accounts.map(a => a.id);
+    const ordered = savedOrder.filter(id => accountIds.includes(id));
+    const newIds = accountIds.filter(id => !ordered.includes(id));
+    setAccountOrder([...ordered, ...newIds]);
+  }, [accounts]);
+
+  const sortedAccounts = useMemo(() => [...accounts].sort((a, b) => {
+    const aIdx = accountOrder.indexOf(a.id);
+    const bIdx = accountOrder.indexOf(b.id);
+    if (aIdx === -1 && bIdx === -1) return 0;
+    if (aIdx === -1) return 1;
+    if (bIdx === -1) return -1;
+    return aIdx - bIdx;
+  }), [accounts, accountOrder]);
+
+  const handleAcctDragStart = (e: React.DragEvent, id: string) => { setDraggedAcctId(id); e.dataTransfer.effectAllowed = 'move'; };
+  const handleAcctDragOver = (e: React.DragEvent, id: string) => { e.preventDefault(); if (draggedAcctId !== id) setDragOverAcctId(id); };
+  const handleAcctDragEnd = () => {
+    if (draggedAcctId && dragOverAcctId && draggedAcctId !== dragOverAcctId) {
+      const newOrder = [...accountOrder];
+      const fromIdx = newOrder.indexOf(draggedAcctId);
+      const toIdx = newOrder.indexOf(dragOverAcctId);
+      if (fromIdx !== -1 && toIdx !== -1) {
+        newOrder.splice(fromIdx, 1);
+        newOrder.splice(toIdx, 0, draggedAcctId);
+        setAccountOrder(newOrder);
+        localStorage.setItem(ACCOUNT_ORDER_KEY, JSON.stringify(newOrder));
+      }
+    }
+    setDraggedAcctId(null);
+    setDragOverAcctId(null);
+  };
 
   const [acctOpen, setAcctOpen] = useState(false);
   const [acctEditId, setAcctEditId] = useState<string | null>(null);
@@ -686,9 +730,23 @@ export default function BudgetTab({ autoAddTransaction = false, onNavigateToAcco
         </CardHeader>
         <CardContent>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {accounts.map(a => (
-              <div key={a.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50 group cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => setSelectedAccount(a)}>
-                <div className="flex items-center gap-3">
+            {sortedAccounts.map(a => (
+              <div
+                key={a.id}
+                draggable
+                onDragStart={(e) => handleAcctDragStart(e, a.id)}
+                onDragOver={(e) => handleAcctDragOver(e, a.id)}
+                onDragEnd={handleAcctDragEnd}
+                onDragLeave={() => setDragOverAcctId(null)}
+                className={cn(
+                  "flex items-center justify-between p-3 rounded-lg bg-muted/50 group cursor-pointer hover:bg-muted/80 transition-all",
+                  draggedAcctId === a.id && "opacity-50 scale-95",
+                  dragOverAcctId === a.id && "ring-2 ring-primary scale-[1.02]"
+                )}
+                onClick={() => setSelectedAccount(a)}
+              >
+                <div className="flex items-center gap-2">
+                  <GripVertical className="w-3.5 h-3.5 text-muted-foreground shrink-0 cursor-grab" />
                   <span className="text-xl">{a.icon}</span>
                   <div>
                     <p className="text-sm font-medium flex items-center gap-1.5">{a.name}{a.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
