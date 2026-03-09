@@ -214,6 +214,34 @@ const FuturePurchasesSection: React.FC = () => {
     else toast.error("Could not load receipt");
   };
 
+  const handleSyncToBudget = async (item: FuturePurchase) => {
+    if (!user) return;
+    try {
+      // Insert into admin_business_expenses
+      await supabase.from("admin_business_expenses" as any).insert({
+        name: item.name,
+        amount: item.amount,
+        currency: item.currency,
+        category: item.category,
+        icon: item.icon,
+        notes: `Synced from Future Purchases. ${item.notes}`.trim(),
+        expense_date: item.purchase_date,
+        is_recurring: (item as any).is_recurring || false,
+        frequency: (item as any).frequency || "once",
+        receipt_number: item.receipt_number,
+        invoice_number: item.invoice_number,
+        receipt_url: item.receipt_url,
+        created_by: user.id,
+      });
+      // Mark as synced
+      await supabase.from("admin_future_purchases" as any).update({ synced_to_budget: true }).eq("id", item.id);
+      toast.success(`"${item.name}" synced to Business Expenses`);
+      fetchAll();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to sync");
+    }
+  };
+
   const filtered = filterStatus ? items.filter(i => i.status === filterStatus) : items;
   const totalPlanned = useMemo(() => items.filter(i => i.status !== 'cancelled' && i.status !== 'purchased').reduce((s, e) => s + e.amount, 0), [items]);
   const totalPurchased = useMemo(() => items.filter(i => i.status === 'purchased').reduce((s, e) => s + e.amount, 0), [items]);
