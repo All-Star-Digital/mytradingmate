@@ -544,20 +544,35 @@ const AdminVideosSection = () => {
             {aiMessages.length > 0 && (
               <div ref={aiChatRef} className="max-h-[400px] overflow-y-auto space-y-3 pr-1">
                 {aiMessages.map((msg, i) => (
-                  <div key={i} className={cn("flex", msg.role === "user" ? "justify-end" : "justify-start")}>
-                    <div className={cn(
-                      "max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm",
-                      msg.role === "user"
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-foreground"
-                    )}>
-                      {msg.role === "assistant" ? (
-                        <div className="prose prose-sm dark:prose-invert max-w-none [&_p]:mb-1.5 [&_ul]:mb-1.5 [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm [&_li]:text-sm">
-                          <ReactMarkdown>{msg.content}</ReactMarkdown>
-                        </div>
-                      ) : (
-                        <p>{msg.content}</p>
-                      )}
+                  <div key={i} className={cn("flex group/msg", msg.role === "user" ? "justify-end" : "justify-start")}>
+                    <div className="relative max-w-[85%]">
+                      <div className={cn(
+                        "rounded-xl px-3.5 py-2.5 text-sm",
+                        msg.role === "user"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-foreground"
+                      )}>
+                        {msg.role === "assistant" ? (
+                          <div className="prose prose-sm dark:prose-invert max-w-none [&_p]:mb-1.5 [&_ul]:mb-1.5 [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm [&_li]:text-sm">
+                            <ReactMarkdown>{msg.content}</ReactMarkdown>
+                          </div>
+                        ) : (
+                          <p>{msg.content}</p>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(msg.content);
+                          toast({ title: "Copied to clipboard" });
+                        }}
+                        className={cn(
+                          "absolute -bottom-2 opacity-0 group-hover/msg:opacity-100 transition-opacity rounded-md p-1 bg-background border border-border shadow-sm hover:bg-accent",
+                          msg.role === "user" ? "right-1" : "left-1"
+                        )}
+                        title="Copy message"
+                      >
+                        <Copy className="w-3 h-3 text-muted-foreground" />
+                      </button>
                     </div>
                   </div>
                 ))}
