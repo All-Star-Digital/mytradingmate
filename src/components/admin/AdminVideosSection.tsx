@@ -278,7 +278,25 @@ const AdminVideosSection = () => {
           {importing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PackagePlus className="w-3.5 h-3.5" />}
           {importing ? "Importing..." : "Import Promo Clips"}
         </button>
+        <button
+          onClick={() => setShowSlideshow(prev => !prev)}
+          className="flex items-center gap-2 px-3 py-2 bg-accent/10 text-accent-foreground rounded-lg text-xs font-medium hover:bg-accent/20 transition-colors"
+        >
+          <Presentation className="w-3.5 h-3.5" />
+          {showSlideshow ? "Hide Slideshow" : "Promo Slideshow"}
+        </button>
       </div>
+
+      {/* Promo Slideshow */}
+      {showSlideshow && (
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <Presentation className="w-4 h-4 text-primary" /> Promo Slideshow Preview
+          </h3>
+          <p className="text-xs text-muted-foreground">Auto-playing slideshow of all 7 promo screenshots. Press F for fullscreen, arrow keys to navigate.</p>
+          <PromoSlideshow autoPlay={true} showControls={true} loop={true} />
+        </div>
+      )}
 
       {/* Upload form */}
       <div className="bg-card border border-border rounded-xl p-4 space-y-3">
