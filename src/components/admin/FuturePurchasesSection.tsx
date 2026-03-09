@@ -495,6 +495,13 @@ const FuturePurchasesSection: React.FC = () => {
                 <span className="font-mono font-bold text-foreground">{getCurrencySymbol(item.currency)}{item.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                 <span>{item.category}</span>
                 {item.purchase_date && <span>Target: {item.purchase_date}</span>}
+                {(item as any).is_recurring && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold border border-blue-500/30 text-blue-400 capitalize">
+                    🔄 {(item as any).frequency}
+                  </span>
+                )}
+                {item.receipt_number && <span className="font-mono">R# {item.receipt_number}</span>}
+                {item.invoice_number && <span className="font-mono">I# {item.invoice_number}</span>}
               </div>
               {item.notes && <p className="text-[11px] text-muted-foreground mt-1 truncate">{item.notes}</p>}
             </div>
