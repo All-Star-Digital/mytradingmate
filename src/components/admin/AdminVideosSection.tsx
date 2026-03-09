@@ -205,6 +205,15 @@ const AdminVideosSection = () => {
     if (!confirm("Delete this video?")) return;
     await supabase.storage.from("admin-videos").remove([video.file_path]);
     await supabase.from("admin_videos").delete().eq("id", video.id);
+    // Track deleted bundled videos so they won't be re-imported
+    const bundled = BUNDLED_VIDEOS.find(bv => bv.fileName === video.file_name);
+    if (bundled) {
+      const deleted: string[] = JSON.parse(localStorage.getItem("deleted_bundled_videos") || "[]");
+      if (!deleted.includes(bundled.fileName)) {
+        deleted.push(bundled.fileName);
+        localStorage.setItem("deleted_bundled_videos", JSON.stringify(deleted));
+      }
+    }
     toast({ title: "Video deleted" });
     fetchVideos();
   };
