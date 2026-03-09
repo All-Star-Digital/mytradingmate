@@ -516,6 +516,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
         ));
 
       case 'future-expenses': {
+        if (!isAdmin) return null;
         const upcoming = futureExpenses.filter(e => {
           const d = differenceInDays(new Date(e.expense_date + 'T00:00:00'), new Date());
           return d >= 0;
