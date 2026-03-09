@@ -85,9 +85,19 @@ const AdminVideosSection = () => {
   const SECTION_KEYS = ["editStudio", "aiAssistant", "slideshow", "savedSlideshows", "upload", "exporter", "musicGen", "savedMusic", "videos", "mixes"] as const;
   type SectionKey = typeof SECTION_KEYS[number];
 
-  // AI Assistant state
+  // AI Assistant state (persisted to localStorage)
+  const AI_HISTORY_KEY = "video_ai_chat_history";
   type AiMsg = { role: "user" | "assistant"; content: string };
-  const [aiMessages, setAiMessages] = useState<AiMsg[]>([]);
+  const [aiMessages, setAiMessages] = useState<AiMsg[]>(() => {
+    try { return JSON.parse(localStorage.getItem(AI_HISTORY_KEY) || "[]"); } catch { return []; }
+  });
+
+  // Persist AI messages whenever they change
+  useEffect(() => {
+    if (aiMessages.length > 0) {
+      localStorage.setItem(AI_HISTORY_KEY, JSON.stringify(aiMessages));
+    }
+  }, [aiMessages]);
   const [aiInput, setAiInput] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
   const aiChatRef = useRef<HTMLDivElement>(null);
