@@ -418,10 +418,32 @@ const AdminCalendarSection: React.FC = () => {
                 {EVENT_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
-            <div>
-              <label className="text-xs text-muted-foreground">Remind (days before)</label>
-              <input type="number" value={evReminder} onChange={e => setEvReminder(Number(e.target.value))} min={0}
-                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+            <div className="col-span-2 md:col-span-4">
+              <label className="text-xs text-muted-foreground flex items-center gap-1 mb-1.5">
+                <Bell className="w-3 h-3" /> Reminders (days before event)
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {REMINDER_OPTIONS.map(day => (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => toggleReminderDay(day)}
+                    className={cn(
+                      "px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
+                      evReminderDays.includes(day)
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-muted text-muted-foreground border-border hover:border-primary/50 hover:text-foreground"
+                    )}
+                  >
+                    {day === 1 ? "1 day" : `${day} days`}
+                  </button>
+                ))}
+                {evReminderDays.length > 0 && (
+                  <span className="px-2 py-1.5 text-xs text-muted-foreground">
+                    ✓ {evReminderDays.sort((a, b) => b - a).join(", ")} days before
+                  </span>
+                )}
+              </div>
             </div>
             <div>
               <label className="text-xs text-muted-foreground">Icon</label>
