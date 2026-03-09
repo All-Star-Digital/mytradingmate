@@ -1982,6 +1982,7 @@ export type Database = {
           created_by: string
           fixed_timezone: string
           id: string
+          send_first_immediately: boolean
           send_time: string
           timezone_mode: string
           updated_at: string
@@ -1993,6 +1994,7 @@ export type Database = {
           created_by: string
           fixed_timezone?: string
           id?: string
+          send_first_immediately?: boolean
           send_time?: string
           timezone_mode?: string
           updated_at?: string
@@ -2004,6 +2006,7 @@ export type Database = {
           created_by?: string
           fixed_timezone?: string
           id?: string
+          send_first_immediately?: boolean
           send_time?: string
           timezone_mode?: string
           updated_at?: string

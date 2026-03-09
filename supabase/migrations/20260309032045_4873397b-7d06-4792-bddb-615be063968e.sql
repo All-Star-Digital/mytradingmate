@@ -1,0 +1,1 @@
+ALTER TABLE public.email_send_rules ADD COLUMN IF NOT EXISTS send_first_immediately boolean NOT NULL DEFAULT true;

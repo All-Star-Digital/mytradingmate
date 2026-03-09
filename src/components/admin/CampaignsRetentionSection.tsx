@@ -104,9 +104,10 @@ const CampaignsRetentionSection = () => {
   const [aiPreview, setAiPreview] = useState<{ title: string; message: string } | null>(null);
 
   // Email send rules
-  interface EmailSendRule { id?: string; campaign_id: string; send_time: string; cooldown_hours: number; timezone_mode: string; fixed_timezone: string; }
+  interface EmailSendRule { id?: string; campaign_id: string; send_time: string; cooldown_hours: number; timezone_mode: string; fixed_timezone: string; send_first_immediately?: boolean; }
   const [emailRules, setEmailRules] = useState<Record<string, EmailSendRule>>({});
   const [showEmailRules, setShowEmailRules] = useState<string | null>(null);
+  const [selectedRuleCampaign, setSelectedRuleCampaign] = useState("__global__");
 
   useEffect(() => { fetchAll(); }, []);
 
@@ -136,6 +137,7 @@ const CampaignsRetentionSection = () => {
       cooldown_hours: rule.cooldown_hours ?? 24,
       timezone_mode: rule.timezone_mode || 'recipient',
       fixed_timezone: rule.fixed_timezone || 'UTC',
+      send_first_immediately: rule.send_first_immediately !== false,
       created_by: user.id,
     };
     if (existing?.id) {
@@ -367,7 +369,7 @@ const CampaignsRetentionSection = () => {
             )}
           </div>
 
-          {/* ── Global Email Send Rules ── */}
+          {/* ── Email Send Rules ── */}
           <div className="border border-border rounded-lg bg-muted/30">
             <button
               onClick={() => setShowEmailRules(showEmailRules === "__global__" ? null : "__global__")}
@@ -376,20 +378,60 @@ const CampaignsRetentionSection = () => {
               <span className="flex items-center gap-2">
                 <Timer className="w-4 h-4 text-primary" />
                 Email Send Rules
-                {emailRules["__global__"] && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-profit/10 text-profit font-bold">Configured</span>
+                {Object.keys(emailRules).length > 0 && (
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-profit/10 text-profit font-bold">{Object.keys(emailRules).length} rule{Object.keys(emailRules).length !== 1 ? 's' : ''}</span>
                 )}
               </span>
               <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", showEmailRules === "__global__" && "rotate-180")} />
             </button>
             {showEmailRules === "__global__" && (
-              <div className="px-3 pb-3 space-y-3 animate-fade-in">
-                <p className="text-[11px] text-muted-foreground">Configure when automated emails are sent and enforce cooldown periods between messages to the same recipient. These rules apply globally to all campaigns.</p>
+              <div className="px-3 pb-3 space-y-4 animate-fade-in">
+                <p className="text-[11px] text-muted-foreground">Configure email timing, cooldown, and first-email rules per campaign or globally.</p>
+
+                {/* Campaign selector */}
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1.5">
+                    <Megaphone className="w-3 h-3" /> Apply rules to
+                  </label>
+                  <select
+                    value={selectedRuleCampaign}
+                    onChange={e => setSelectedRuleCampaign(e.target.value)}
+                    className="w-full h-9 text-xs rounded-md border border-input bg-background px-2 text-foreground"
+                  >
+                    <option value="__global__">🌐 Global (all campaigns)</option>
+                    {campaigns.map(c => (
+                      <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
+                    ))}
+                  </select>
+                  {selectedRuleCampaign !== "__global__" && emailRules[selectedRuleCampaign] && (
+                    <p className="text-[10px] text-profit mt-1">✓ This campaign has its own rules configured</p>
+                  )}
+                </div>
+
                 {(() => {
-                  const ruleKey = "__global__";
-                  const rule = emailRules[ruleKey] || { send_time: '09:00', cooldown_hours: 24, timezone_mode: 'recipient', fixed_timezone: 'UTC' };
+                  const ruleKey = selectedRuleCampaign;
+                  const rule = emailRules[ruleKey] || { send_time: '09:00', cooldown_hours: 24, timezone_mode: 'recipient', fixed_timezone: 'UTC', send_first_immediately: true };
                   return (
                     <div className="space-y-3">
+                      {/* First email immediately rule */}
+                      <div className="flex items-start gap-3 p-2.5 rounded-md border border-border bg-background">
+                        <button
+                          type="button"
+                          onClick={() => setEmailRules(prev => ({ ...prev, [ruleKey]: { ...rule, campaign_id: ruleKey, ...prev[ruleKey], send_first_immediately: !(rule as any).send_first_immediately } }))}
+                          className="mt-0.5 shrink-0"
+                        >
+                          {(rule as any).send_first_immediately !== false ? (
+                            <ToggleRight className="w-5 h-5 text-profit" />
+                          ) : (
+                            <ToggleLeft className="w-5 h-5 text-muted-foreground" />
+                          )}
+                        </button>
+                        <div>
+                          <p className="text-xs font-medium text-foreground">Send first email immediately</p>
+                          <p className="text-[10px] text-muted-foreground">When a user subscribes, upgrades, or starts a trial, send the Day 1 welcome email right away instead of waiting for the scheduled time.</p>
+                        </div>
+                      </div>
+
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                           <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1.5">
@@ -446,13 +488,31 @@ const CampaignsRetentionSection = () => {
                           <p className="text-[10px] text-muted-foreground mt-1">Emails will be sent at {rule.send_time} in the recipient's local timezone (stored in their profile).</p>
                         )}
                       </div>
-                      <Button
-                        size="sm"
-                        onClick={() => saveEmailRule(ruleKey, emailRules[ruleKey] || rule)}
-                        className="gap-1.5 h-8 text-xs"
-                      >
-                        <Save className="w-3.5 h-3.5" /> Save Rules
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          onClick={() => saveEmailRule(ruleKey, { ...emailRules[ruleKey] || rule, send_first_immediately: (rule as any).send_first_immediately } as any)}
+                          className="gap-1.5 h-8 text-xs"
+                        >
+                          <Save className="w-3.5 h-3.5" /> Save Rules
+                        </Button>
+                        {ruleKey !== "__global__" && emailRules[ruleKey] && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={async () => {
+                              if (emailRules[ruleKey]?.id) {
+                                await supabase.from("email_send_rules" as any).delete().eq("id", emailRules[ruleKey].id);
+                              }
+                              setEmailRules(prev => { const next = { ...prev }; delete next[ruleKey]; return next; });
+                              toast.success("Campaign rule removed, will use global rules");
+                            }}
+                            className="gap-1.5 h-8 text-xs text-destructive"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Remove Override
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   );
                 })()}
