@@ -61,9 +61,17 @@ const STATUS_COLORS: Record<string, string> = {
   cancelled: "text-destructive bg-destructive/10 line-through",
 };
 
+interface FPCategory {
+  id: string;
+  name: string;
+  icon: string;
+  sort_order: number;
+}
+
 const FuturePurchasesSection: React.FC = () => {
   const { user } = useAuth();
   const [items, setItems] = useState<FuturePurchase[]>([]);
+  const [categories, setCategories] = useState<FPCategory[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [showForm, setShowForm] = useState(false);
@@ -85,13 +93,43 @@ const FuturePurchasesSection: React.FC = () => {
 
   const [filterStatus, setFilterStatus] = useState<string | null>(null);
 
+  // Category form
+  const [showCatForm, setShowCatForm] = useState(false);
+  const [newCatName, setNewCatName] = useState("");
+  const [newCatIcon, setNewCatIcon] = useState("🛒");
+
   useEffect(() => { fetchAll(); }, []);
 
   const fetchAll = async () => {
     setLoading(true);
-    const { data } = await supabase.from("admin_future_purchases" as any).select("*").order("purchase_date", { ascending: true });
-    if (data) setItems(data as any);
+    const [itemsRes, catRes] = await Promise.all([
+      supabase.from("admin_future_purchases" as any).select("*").order("purchase_date", { ascending: true }),
+      supabase.from("admin_future_purchase_categories" as any).select("*").order("sort_order"),
+    ]);
+    if (itemsRes.data) setItems(itemsRes.data as any);
+    if (catRes.data) setCategories(catRes.data as any);
     setLoading(false);
+  };
+
+  const allCategories = useMemo(() => {
+    const custom = categories.map(c => c.name);
+    return [...new Set([...DEFAULT_CATEGORIES, ...custom])];
+  }, [categories]);
+
+  const handleAddCategory = async () => {
+    if (!newCatName.trim() || !user) return;
+    await supabase.from("admin_future_purchase_categories" as any).insert({
+      name: newCatName.trim(), icon: newCatIcon, created_by: user.id, sort_order: categories.length,
+    });
+    toast.success(`Category "${newCatName.trim()}" added`);
+    setNewCatName(""); setNewCatIcon("🛒"); setShowCatForm(false);
+    fetchAll();
+  };
+
+  const handleDeleteCategory = async (cat: FPCategory) => {
+    await supabase.from("admin_future_purchase_categories" as any).delete().eq("id", cat.id);
+    toast.success("Category removed");
+    fetchAll();
   };
 
   const resetForm = () => {
@@ -187,11 +225,60 @@ const FuturePurchasesSection: React.FC = () => {
         <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
           🛒 Future Purchases
         </h3>
-        <button onClick={() => { resetForm(); setShowForm(true); }}
-          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
-          <Plus className="w-3 h-3" /> Add Purchase
-        </button>
+        <div className="flex gap-2">
+          <button onClick={() => setShowCatForm(!showCatForm)}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs bg-muted text-muted-foreground hover:text-foreground transition-colors">
+            <Tag className="w-3 h-3" /> Categories
+          </button>
+          <button onClick={() => { resetForm(); setShowForm(true); }}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            <Plus className="w-3 h-3" /> Add Purchase
+          </button>
+        </div>
       </div>
+
+      {/* Category Manager */}
+      {showCatForm && (
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3 animate-fade-in">
+          <h4 className="text-xs font-bold text-foreground">Manage Categories</h4>
+          <div className="flex flex-wrap gap-2">
+            {allCategories.map(c => {
+              const custom = categories.find(cat => cat.name === c);
+              return (
+                <span key={c} className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs bg-muted text-foreground border border-border">
+                  {custom?.icon || "📁"} {c}
+                  {custom && (
+                    <button onClick={() => handleDeleteCategory(custom)} className="text-muted-foreground hover:text-destructive">
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+          <div className="flex gap-2 items-end">
+            <div className="flex-1">
+              <label className="text-xs text-muted-foreground">New Category</label>
+              <input value={newCatName} onChange={e => setNewCatName(e.target.value)} placeholder="e.g. Office"
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground"
+                onKeyDown={e => { if (e.key === 'Enter') handleAddCategory(); }} />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Icon</label>
+              <div className="flex gap-1 mt-1">
+                {ICONS.slice(0, 6).map(i => (
+                  <button key={i} onClick={() => setNewCatIcon(i)}
+                    className={cn("w-8 h-8 rounded-lg text-lg flex items-center justify-center border transition-colors",
+                      newCatIcon === i ? "border-primary bg-primary/10" : "border-border hover:border-primary/40")}>
+                    {i}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Button size="sm" disabled={!newCatName.trim()} onClick={handleAddCategory}>Add</Button>
+          </div>
+        </div>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -275,7 +362,7 @@ const FuturePurchasesSection: React.FC = () => {
               <label className="text-xs text-muted-foreground">Category</label>
               <select value={category} onChange={e => setCategory(e.target.value)}
                 className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
-                {DEFAULT_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                {allCategories.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
             <div>

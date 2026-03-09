@@ -47,7 +47,7 @@ interface CalendarEvent {
   id: string;
   date: Date;
   title: string;
-  type: "expense" | "coming_soon" | "sla_breach" | "feature_start" | "feature_deadline" | "custom_event" | "task_due";
+  type: "expense" | "coming_soon" | "sla_breach" | "feature_start" | "feature_deadline" | "custom_event" | "task_due" | "future_purchase";
   color: string;
   icon: string;
   meta?: string;
@@ -86,7 +86,7 @@ const AdminCalendarSection: React.FC = () => {
 
   const fetchCalendarData = async () => {
     setLoading(true);
-    const [expRes, featRes, rulesRes, subsRes, repliesRes, customEventsRes, tasksRes, devExpRes, mktExpRes] = await Promise.all([
+    const [expRes, featRes, rulesRes, subsRes, repliesRes, customEventsRes, tasksRes, devExpRes, mktExpRes, fpRes] = await Promise.all([
       supabase.from("admin_expenses").select("*").eq("is_recurring", true),
       supabase.from("coming_soon_features").select("*").eq("is_active", true),
       supabase.from("admin_feature_rules").select("*"),
@@ -96,6 +96,7 @@ const AdminCalendarSection: React.FC = () => {
       supabase.from("admin_tasks").select("id, title, due_date, status, priority").not("due_date", "is", null),
       supabase.from("admin_dev_expenses").select("*").eq("is_recurring", true),
       supabase.from("admin_marketing_expenses" as any).select("*").eq("is_recurring", true),
+      supabase.from("admin_future_purchases" as any).select("*").not("status", "in", "(purchased,cancelled)"),
     ]);
 
     const allEvents: CalendarEvent[] = [];
@@ -228,6 +229,39 @@ const AdminCalendarSection: React.FC = () => {
             icon: "✅", meta: `${t.priority} priority`,
           });
         }
+      });
+    }
+
+    // Future purchases with 30/14/7/3 day reminder markers
+    if (fpRes.data) {
+      const REMINDER_DAYS = [30, 14, 7, 3];
+      (fpRes.data as any[]).forEach(fp => {
+        if (!fp.purchase_date) return;
+        const fpDate = parseLocalDate(fp.purchase_date);
+        const fpIcon = fp.icon || "🛒";
+        const fpAmount = `${fp.currency} ${Number(fp.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+
+        // Main purchase date event
+        allEvents.push({
+          id: `fp-${fp.id}`, date: fpDate,
+          title: `${fpIcon} ${fp.name} — ${fpAmount}`, type: "future_purchase",
+          color: "hsl(270, 70%, 55%)", icon: fpIcon,
+          meta: `${fp.priority} priority · ${fp.category} · ${fp.status}`,
+        });
+
+        // Reminder events at 30, 14, 7, 3 days before
+        REMINDER_DAYS.forEach(daysBefore => {
+          const reminderDate = new Date(fpDate.getTime() - daysBefore * 86400000);
+          if (reminderDate >= new Date(new Date().toDateString())) {
+            allEvents.push({
+              id: `fp-remind-${fp.id}-${daysBefore}`, date: reminderDate,
+              title: `🔔 ${daysBefore}d reminder: ${fp.name}`, type: "future_purchase",
+              color: daysBefore <= 3 ? "hsl(0, 84%, 60%)" : daysBefore <= 7 ? "hsl(45, 93%, 47%)" : "hsl(217, 91%, 60%)",
+              icon: "🔔",
+              meta: `Purchase in ${daysBefore} days · ${fpAmount}`,
+            });
+          }
+        });
       });
     }
 
@@ -571,6 +605,10 @@ const AdminCalendarSection: React.FC = () => {
               <button onClick={() => { setFilterType("custom_event"); setSelectedDate(null); }} className={cn("flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1 -mx-1", filterType === "custom_event" && "text-foreground font-medium")}>
                 <CalendarIcon className="w-3 h-3 text-emerald-400" />
                 <span>{events.filter(e => e.type === "custom_event" && isSameMonth(e.date, currentMonth)).length} events</span>
+              </button>
+              <button onClick={() => { setFilterType("future_purchase"); setSelectedDate(null); }} className={cn("flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1 -mx-1", filterType === "future_purchase" && "text-foreground font-medium")}>
+                <Bell className="w-3 h-3 text-violet-400" />
+                <span>{events.filter(e => e.type === "future_purchase" && isSameMonth(e.date, currentMonth)).length} purchases</span>
               </button>
               <button onClick={() => { setFilterType(null); setSelectedDate(null); }} className="flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1 -mx-1">
                 <CalendarIcon className="w-3 h-3 text-primary" />
