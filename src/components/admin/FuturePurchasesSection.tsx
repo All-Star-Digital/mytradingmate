@@ -61,9 +61,17 @@ const STATUS_COLORS: Record<string, string> = {
   cancelled: "text-destructive bg-destructive/10 line-through",
 };
 
+interface FPCategory {
+  id: string;
+  name: string;
+  icon: string;
+  sort_order: number;
+}
+
 const FuturePurchasesSection: React.FC = () => {
   const { user } = useAuth();
   const [items, setItems] = useState<FuturePurchase[]>([]);
+  const [categories, setCategories] = useState<FPCategory[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [showForm, setShowForm] = useState(false);
@@ -85,13 +93,43 @@ const FuturePurchasesSection: React.FC = () => {
 
   const [filterStatus, setFilterStatus] = useState<string | null>(null);
 
+  // Category form
+  const [showCatForm, setShowCatForm] = useState(false);
+  const [newCatName, setNewCatName] = useState("");
+  const [newCatIcon, setNewCatIcon] = useState("🛒");
+
   useEffect(() => { fetchAll(); }, []);
 
   const fetchAll = async () => {
     setLoading(true);
-    const { data } = await supabase.from("admin_future_purchases" as any).select("*").order("purchase_date", { ascending: true });
-    if (data) setItems(data as any);
+    const [itemsRes, catRes] = await Promise.all([
+      supabase.from("admin_future_purchases" as any).select("*").order("purchase_date", { ascending: true }),
+      supabase.from("admin_future_purchase_categories" as any).select("*").order("sort_order"),
+    ]);
+    if (itemsRes.data) setItems(itemsRes.data as any);
+    if (catRes.data) setCategories(catRes.data as any);
     setLoading(false);
+  };
+
+  const allCategories = useMemo(() => {
+    const custom = categories.map(c => c.name);
+    return [...new Set([...DEFAULT_CATEGORIES, ...custom])];
+  }, [categories]);
+
+  const handleAddCategory = async () => {
+    if (!newCatName.trim() || !user) return;
+    await supabase.from("admin_future_purchase_categories" as any).insert({
+      name: newCatName.trim(), icon: newCatIcon, created_by: user.id, sort_order: categories.length,
+    });
+    toast.success(`Category "${newCatName.trim()}" added`);
+    setNewCatName(""); setNewCatIcon("🛒"); setShowCatForm(false);
+    fetchAll();
+  };
+
+  const handleDeleteCategory = async (cat: FPCategory) => {
+    await supabase.from("admin_future_purchase_categories" as any).delete().eq("id", cat.id);
+    toast.success("Category removed");
+    fetchAll();
   };
 
   const resetForm = () => {
