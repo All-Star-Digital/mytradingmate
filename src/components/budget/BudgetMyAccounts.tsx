@@ -97,6 +97,38 @@ export default function BudgetMyAccounts() {
     return lower.includes('joint') || lower.includes('shared');
   };
 
+  const handleDragStart = (e: React.DragEvent, id: string) => {
+    setDraggedId(id);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent, id: string) => {
+    e.preventDefault();
+    if (draggedId !== id) {
+      setDragOverId(id);
+    }
+  };
+
+  const handleDragEnd = () => {
+    if (draggedId && dragOverId && draggedId !== dragOverId) {
+      const newOrder = [...accountOrder];
+      const draggedIdx = newOrder.indexOf(draggedId);
+      const targetIdx = newOrder.indexOf(dragOverId);
+      
+      if (draggedIdx !== -1 && targetIdx !== -1) {
+        newOrder.splice(draggedIdx, 1);
+        newOrder.splice(targetIdx, 0, draggedId);
+        setAccountOrder(newOrder);
+      }
+    }
+    setDraggedId(null);
+    setDragOverId(null);
+  };
+
+  const handleDragLeave = () => {
+    setDragOverId(null);
+  };
+
   if (accounts.length === 0) {
     return (
       <div className="space-y-3 max-w-lg animate-fade-in">
