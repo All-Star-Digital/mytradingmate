@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Trash2, Upload, Play, Loader2, Film, Copy, Lock, Unlock, Download, Music, Pause, Volume2, PackagePlus, Presentation, Pencil, Check, X, CheckSquare, Square, Layers, ChevronDown, ChevronUp, GripVertical, ArrowUp, ArrowDown, Sparkles, Send, RotateCcw } from "lucide-react";
+import { Trash2, Upload, Play, Loader2, Film, Copy, Lock, Unlock, Download, Music, Pause, Volume2, PackagePlus, Presentation, Pencil, Check, X, CheckSquare, Square, Layers, ChevronDown, ChevronUp, GripVertical, ArrowUp, ArrowDown, Sparkles, Send, RotateCcw, Clapperboard } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import PromoSlideshow from "./PromoSlideshow";
 import PromoExporter from "./PromoExporter";
+import VideoEditStudio from "./VideoEditStudio";
 import ReactMarkdown from "react-markdown";
 
 import promoClip1 from "@/assets/promo-clip-1-dashboard.mp4";
@@ -81,7 +82,7 @@ const AdminVideosSection = () => {
   const [savingMix, setSavingMix] = useState(false);
 
   // Section collapse & reorder state
-  const SECTION_KEYS = ["aiAssistant", "slideshow", "savedSlideshows", "upload", "exporter", "musicGen", "savedMusic", "videos", "mixes"] as const;
+  const SECTION_KEYS = ["editStudio", "aiAssistant", "slideshow", "savedSlideshows", "upload", "exporter", "musicGen", "savedMusic", "videos", "mixes"] as const;
   type SectionKey = typeof SECTION_KEYS[number];
 
   // AI Assistant state
@@ -502,6 +503,14 @@ const AdminVideosSection = () => {
   const mixItems = videos.filter(v => v.mime_type === "application/json" && v.category === "mix");
 
   const sectionMap: Record<SectionKey, React.ReactNode> = {
+    editStudio: (
+      <div key="editStudio" className="bg-card border border-border rounded-xl p-4 space-y-3">
+        <SectionHeader sectionKey="editStudio" icon={<Clapperboard className="w-4 h-4 text-primary" />} title="Video Edit Studio" />
+        {!collapsed["editStudio"] && (
+          <VideoEditStudio onRequestAI={(prompt) => sendAiMessage(prompt)} />
+        )}
+      </div>
+    ),
     aiAssistant: (
       <div key="aiAssistant" className="bg-card border border-border rounded-xl p-4 space-y-3">
         <SectionHeader sectionKey="aiAssistant" icon={<Sparkles className="w-4 h-4 text-primary" />} title="AI Video Assistant" />
