@@ -1974,6 +1974,42 @@ export type Database = {
         }
         Relationships: []
       }
+      email_send_rules: {
+        Row: {
+          campaign_id: string
+          cooldown_hours: number
+          created_at: string
+          created_by: string
+          fixed_timezone: string
+          id: string
+          send_time: string
+          timezone_mode: string
+          updated_at: string
+        }
+        Insert: {
+          campaign_id: string
+          cooldown_hours?: number
+          created_at?: string
+          created_by: string
+          fixed_timezone?: string
+          id?: string
+          send_time?: string
+          timezone_mode?: string
+          updated_at?: string
+        }
+        Update: {
+          campaign_id?: string
+          cooldown_hours?: number
+          created_at?: string
+          created_by?: string
+          fixed_timezone?: string
+          id?: string
+          send_time?: string
+          timezone_mode?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       faqs: {
         Row: {
           answer: string
@@ -2944,6 +2980,7 @@ export type Database = {
           subscription_expires_at: string | null
           subscription_started_at: string | null
           subscription_tier: string
+          timezone: string
           user_id: string
         }
         Insert: {
@@ -2969,6 +3006,7 @@ export type Database = {
           subscription_expires_at?: string | null
           subscription_started_at?: string | null
           subscription_tier?: string
+          timezone?: string
           user_id: string
         }
         Update: {
@@ -2994,6 +3032,7 @@ export type Database = {
           subscription_expires_at?: string | null
           subscription_started_at?: string | null
           subscription_tier?: string
+          timezone?: string
           user_id?: string
         }
         Relationships: []
@@ -3738,6 +3777,7 @@ export type Database = {
           id: string
           is_converted: boolean
           last_drip_day: number
+          last_email_sent_at: string | null
           phone: string
           trial_end: string
           trial_start: string
@@ -3751,6 +3791,7 @@ export type Database = {
           id?: string
           is_converted?: boolean
           last_drip_day?: number
+          last_email_sent_at?: string | null
           phone?: string
           trial_end?: string
           trial_start?: string
@@ -3764,6 +3805,7 @@ export type Database = {
           id?: string
           is_converted?: boolean
           last_drip_day?: number
+          last_email_sent_at?: string | null
           phone?: string
           trial_end?: string
           trial_start?: string
