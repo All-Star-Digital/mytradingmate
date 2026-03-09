@@ -502,6 +502,82 @@ const AdminVideosSection = () => {
   const mixItems = videos.filter(v => v.mime_type === "application/json" && v.category === "mix");
 
   const sectionMap: Record<SectionKey, React.ReactNode> = {
+    aiAssistant: (
+      <div key="aiAssistant" className="bg-card border border-border rounded-xl p-4 space-y-3">
+        <SectionHeader sectionKey="aiAssistant" icon={<Sparkles className="w-4 h-4 text-primary" />} title="AI Video Assistant" />
+        {!collapsed["aiAssistant"] && (
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">Get AI-powered help with video ideas, scripts, editing tips, and content strategy.</p>
+
+            {/* Quick prompts */}
+            {aiMessages.length === 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {AI_QUICK_PROMPTS.map((prompt, i) => (
+                  <button key={i} onClick={() => sendAiMessage(prompt)}
+                    className="px-2.5 py-1.5 text-xs bg-muted hover:bg-accent border border-border rounded-lg text-muted-foreground hover:text-foreground transition-colors">
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Chat messages */}
+            {aiMessages.length > 0 && (
+              <div ref={aiChatRef} className="max-h-[400px] overflow-y-auto space-y-3 pr-1">
+                {aiMessages.map((msg, i) => (
+                  <div key={i} className={cn("flex", msg.role === "user" ? "justify-end" : "justify-start")}>
+                    <div className={cn(
+                      "max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm",
+                      msg.role === "user"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-foreground"
+                    )}>
+                      {msg.role === "assistant" ? (
+                        <div className="prose prose-sm dark:prose-invert max-w-none [&_p]:mb-1.5 [&_ul]:mb-1.5 [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm [&_li]:text-sm">
+                          <ReactMarkdown>{msg.content}</ReactMarkdown>
+                        </div>
+                      ) : (
+                        <p>{msg.content}</p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {aiLoading && (
+                  <div className="flex justify-start">
+                    <div className="bg-muted rounded-xl px-3.5 py-2.5">
+                      <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Input */}
+            <div className="flex items-center gap-2">
+              {aiMessages.length > 0 && (
+                <button onClick={() => setAiMessages([])} title="Clear chat"
+                  className="p-2 text-muted-foreground hover:text-foreground transition-colors shrink-0">
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              )}
+              <input
+                value={aiInput}
+                onChange={e => setAiInput(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendAiMessage(aiInput); } }}
+                placeholder="Ask about video ideas, editing tips, scripts..."
+                className="flex-1 bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                disabled={aiLoading}
+              />
+              <button onClick={() => sendAiMessage(aiInput)} disabled={aiLoading || !aiInput.trim()}
+                className="p-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50 transition-colors shrink-0">
+                <Send className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    ),
+
     slideshow: showSlideshow ? (
       <div key="slideshow" className="bg-card border border-border rounded-xl p-4 space-y-3">
         <SectionHeader sectionKey="slideshow" icon={<Presentation className="w-4 h-4 text-primary" />} title="Promo Slideshow Preview" />
