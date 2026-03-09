@@ -8,6 +8,7 @@ import {
   TIER_LABELS, TIER_PRICING, FEATURE_TIERS, ACCOUNT_LIMITS,
   type SubscriptionTier,
 } from "@/lib/tierConfig";
+import TierOverviewEditor from "./TierOverviewEditor";
 
 interface SectionDefault {
   label: string;
