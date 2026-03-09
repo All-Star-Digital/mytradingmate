@@ -61,9 +61,19 @@ function getAllFuturePaymentDates(startDate: string, frequency: string, monthsAh
 
 export default function BudgetCalendarTab() {
   const { budgetCategories, subscriptions, debts, recurringIncomes } = useBudget();
+  const { user } = useAuth();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [filterType, setFilterType] = useState<string | null>(null);
+  const [futureExpenses, setFutureExpenses] = useState<FutureExpense[]>([]);
+
+  const fetchFutureExpenses = useCallback(async () => {
+    if (!user?.id) return;
+    const { data } = await supabase.from('budget_future_expenses').select('*').eq('user_id', user.id);
+    if (data) setFutureExpenses(data.map(d => ({ ...d, amount: Number(d.amount), reminder_days: Array.isArray(d.reminder_days) ? (d.reminder_days as number[]) : [] })));
+  }, [user?.id]);
+
+  useEffect(() => { fetchFutureExpenses(); }, [fetchFutureExpenses]);
 
   const allEvents = useMemo((): PaymentEvent[] => {
     const events: PaymentEvent[] = [];
