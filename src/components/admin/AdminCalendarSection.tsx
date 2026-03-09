@@ -47,7 +47,7 @@ interface CalendarEvent {
   id: string;
   date: Date;
   title: string;
-  type: "expense" | "coming_soon" | "sla_breach" | "feature_start" | "feature_deadline" | "custom_event" | "task_due";
+  type: "expense" | "coming_soon" | "sla_breach" | "feature_start" | "feature_deadline" | "custom_event" | "task_due" | "future_purchase";
   color: string;
   icon: string;
   meta?: string;
