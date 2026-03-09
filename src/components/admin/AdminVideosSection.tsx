@@ -5,6 +5,7 @@ import { Trash2, Upload, Play, Loader2, Film, Copy, Lock, Unlock, Download, Musi
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import PromoSlideshow from "./PromoSlideshow";
+import PromoExporter from "./PromoExporter";
 
 import promoClip1 from "@/assets/promo-clip-1-dashboard.mp4";
 import promoClip2 from "@/assets/promo-clip-2-journal.mp4";
@@ -359,6 +360,16 @@ const AdminVideosSection = () => {
           <p className="text-xs text-muted-foreground">Auto-playing slideshow of all 7 promo screenshots. Press F for fullscreen, arrow keys to navigate.</p>
           <PromoSlideshow autoPlay={true} showControls={true} loop={true} />
         </div>
+      )}
+
+      {/* Promo Exporter */}
+      {showSlideshow && (
+        <PromoExporter
+          musicTracks={videos
+            .filter(v => v.mime_type === "audio/mpeg" || v.category === "music")
+            .map(v => ({ id: v.id, title: v.title, file_path: v.file_path }))}
+          getPublicUrl={getPublicUrl}
+        />
       )}
 
       {/* Upload form */}
