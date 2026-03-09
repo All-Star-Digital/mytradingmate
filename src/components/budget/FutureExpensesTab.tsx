@@ -89,6 +89,18 @@ export default function FutureExpensesTab() {
   const [editId, setEditId] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState<string | null>(null);
 
+  const [customCategories, setCustomCategories] = useState<FutureExpenseCategory[]>([]);
+  const [catOpen, setCatOpen] = useState(false);
+  const [newCatName, setNewCatName] = useState('');
+  const [newCatIcon, setNewCatIcon] = useState('📁');
+
+  // All available categories = defaults + custom
+  const allCategories = useMemo(() => {
+    const defaults = [...EXPENSE_CATEGORIES] as string[];
+    const custom = customCategories.map(c => c.name).filter(n => !defaults.includes(n));
+    return [...defaults, ...custom];
+  }, [customCategories]);
+
   // Form state
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -101,6 +113,16 @@ export default function FutureExpensesTab() {
   const [reminderDays, setReminderDays] = useState<number[]>([60, 30, 14, 7, 3]);
   const [priority, setPriority] = useState('medium');
   const [status, setStatus] = useState('planned');
+
+  const fetchCategories = useCallback(async () => {
+    if (!user?.id) return;
+    const { data } = await supabase
+      .from('budget_future_expense_categories')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('sort_order', { ascending: true });
+    if (data) setCustomCategories(data as FutureExpenseCategory[]);
+  }, [user?.id]);
 
   const fetchExpenses = useCallback(async () => {
     if (!user?.id) return;
