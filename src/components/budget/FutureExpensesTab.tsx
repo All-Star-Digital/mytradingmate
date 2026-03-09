@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
-import { Plus, Pencil, Trash2, Lock, Unlock, Bell, CalendarIcon } from 'lucide-react';
+import { Plus, Pencil, Trash2, Lock, Unlock, Bell, CalendarIcon, FolderOpen, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CURRENCIES, Currency, EXPENSE_CATEGORIES } from '@/types/budget';
 import { useBudget } from '@/context/BudgetContext';
@@ -20,6 +20,14 @@ import { differenceInDays } from 'date-fns';
 import BudgetEmojiPicker from '@/components/budget/BudgetEmojiPicker';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { BUDGET_CHART_COLORS } from '@/lib/chartColors';
+
+interface FutureExpenseCategory {
+  id: string;
+  user_id: string;
+  name: string;
+  icon: string;
+  sort_order: number;
+}
 
 export interface FutureExpense {
   id: string;
@@ -81,6 +89,18 @@ export default function FutureExpensesTab() {
   const [editId, setEditId] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState<string | null>(null);
 
+  const [customCategories, setCustomCategories] = useState<FutureExpenseCategory[]>([]);
+  const [catOpen, setCatOpen] = useState(false);
+  const [newCatName, setNewCatName] = useState('');
+  const [newCatIcon, setNewCatIcon] = useState('📁');
+
+  // All available categories = defaults + custom
+  const allCategories = useMemo(() => {
+    const defaults = [...EXPENSE_CATEGORIES] as string[];
+    const custom = customCategories.map(c => c.name).filter(n => !defaults.includes(n));
+    return [...defaults, ...custom];
+  }, [customCategories]);
+
   // Form state
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -93,6 +113,16 @@ export default function FutureExpensesTab() {
   const [reminderDays, setReminderDays] = useState<number[]>([60, 30, 14, 7, 3]);
   const [priority, setPriority] = useState('medium');
   const [status, setStatus] = useState('planned');
+
+  const fetchCategories = useCallback(async () => {
+    if (!user?.id) return;
+    const { data } = await supabase
+      .from('budget_future_expense_categories')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('sort_order', { ascending: true });
+    if (data) setCustomCategories(data as FutureExpenseCategory[]);
+  }, [user?.id]);
 
   const fetchExpenses = useCallback(async () => {
     if (!user?.id) return;
@@ -111,7 +141,31 @@ export default function FutureExpensesTab() {
     setLoading(false);
   }, [user?.id]);
 
-  useEffect(() => { fetchExpenses(); }, [fetchExpenses]);
+  useEffect(() => { fetchExpenses(); fetchCategories(); }, [fetchExpenses, fetchCategories]);
+
+  const addCategory = async () => {
+    if (!newCatName.trim() || !user?.id) return;
+    if (allCategories.includes(newCatName.trim())) {
+      toast({ title: 'Category already exists', variant: 'destructive' });
+      return;
+    }
+    await supabase.from('budget_future_expense_categories').insert({
+      user_id: user.id,
+      name: newCatName.trim(),
+      icon: newCatIcon,
+      sort_order: customCategories.length,
+    });
+    setNewCatName('');
+    setNewCatIcon('📁');
+    fetchCategories();
+    toast({ title: '✅ Category added' });
+  };
+
+  const deleteCategory = async (id: string) => {
+    await supabase.from('budget_future_expense_categories').delete().eq('id', id);
+    fetchCategories();
+    toast({ title: '🗑️ Category removed' });
+  };
 
   const resetForm = () => {
     setName(''); setDescription(''); setAmount(''); setCurrency('USD');
@@ -207,9 +261,14 @@ export default function FutureExpensesTab() {
               <CalendarIcon className="w-4 h-4 text-primary" />
               Future Expenses
             </CardTitle>
-            <Button size="sm" className="h-7 text-xs gap-1" onClick={() => { resetForm(); setOpen(true); }}>
-              <Plus className="w-3.5 h-3.5" /> Add Expense
-            </Button>
+            <div className="flex items-center gap-1.5">
+              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setCatOpen(true)}>
+                <FolderOpen className="w-3.5 h-3.5" /> Categories
+              </Button>
+              <Button size="sm" className="h-7 text-xs gap-1" onClick={() => { resetForm(); setOpen(true); }}>
+                <Plus className="w-3.5 h-3.5" /> Add Expense
+              </Button>
+            </div>
           </div>
           <p className="text-xs text-muted-foreground">
             Plan upcoming expenses with priority, status tracking & reminders
@@ -434,7 +493,7 @@ export default function FutureExpensesTab() {
                 <Label className="text-xs">Category</Label>
                 <Select value={category} onValueChange={setCategory}>
                   <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                  <SelectContent>{EXPENSE_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                  <SelectContent>{allCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             </div>
@@ -495,6 +554,69 @@ export default function FutureExpensesTab() {
               {editId ? 'Update' : 'Add'} Future Expense
             </Button>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Category Management Dialog */}
+      <Dialog open={catOpen} onOpenChange={setCatOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm flex items-center gap-2">
+              <FolderOpen className="w-4 h-4 text-primary" /> Manage Categories
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            {/* Add new category */}
+            <div className="flex gap-2 items-end">
+              <div className="space-y-1">
+                <Label className="text-xs">Icon</Label>
+                <BudgetEmojiPicker value={newCatIcon} onChange={setNewCatIcon} />
+              </div>
+              <div className="flex-1 space-y-1">
+                <Label className="text-xs">New Category</Label>
+                <Input
+                  value={newCatName}
+                  onChange={e => setNewCatName(e.target.value)}
+                  placeholder="e.g. Travel"
+                  className="h-8 text-xs"
+                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addCategory(); } }}
+                />
+              </div>
+              <Button size="sm" className="h-8 text-xs" onClick={addCategory} disabled={!newCatName.trim()}>
+                <Plus className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+
+            {/* Default categories */}
+            <div>
+              <p className="text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider font-medium">Default Categories</p>
+              <div className="flex flex-wrap gap-1.5">
+                {(EXPENSE_CATEGORIES as readonly string[]).map(c => (
+                  <Badge key={c} variant="outline" className="text-[11px]">{c}</Badge>
+                ))}
+              </div>
+            </div>
+
+            {/* Custom categories */}
+            {customCategories.length > 0 && (
+              <div>
+                <p className="text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider font-medium">Your Categories</p>
+                <div className="space-y-1">
+                  {customCategories.map(cat => (
+                    <div key={cat.id} className="flex items-center justify-between rounded-md border border-border px-3 py-1.5">
+                      <span className="text-xs flex items-center gap-2">
+                        <span>{cat.icon}</span>
+                        {cat.name}
+                      </span>
+                      <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive" onClick={() => deleteCategory(cat.id)}>
+                        <X className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
 
