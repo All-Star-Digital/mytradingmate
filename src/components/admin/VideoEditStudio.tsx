@@ -93,11 +93,20 @@ const defaultSettings = (): ProjectSettings => ({
 
 /* ──────────────── Component ──────────────── */
 
-interface VideoEditStudioProps {
-  onRequestAI?: (prompt: string) => void;
+interface SlideshowVideo {
+  id: string;
+  title: string;
+  description: string;
+  file_name: string;
+  created_at: string;
 }
 
-const VideoEditStudio = ({ onRequestAI }: VideoEditStudioProps) => {
+interface VideoEditStudioProps {
+  onRequestAI?: (prompt: string) => void;
+  slideshowVideos?: SlideshowVideo[];
+}
+
+const VideoEditStudio = ({ onRequestAI, slideshowVideos = [] }: VideoEditStudioProps) => {
   const [slides, setSlides] = useState<Slide[]>([defaultSlide()]);
   const [settings, setSettings] = useState<ProjectSettings>(defaultSettings());
   const [activeSlideId, setActiveSlideId] = useState<string | null>(null);
