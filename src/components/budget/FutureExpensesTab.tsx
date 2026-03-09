@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
@@ -6,17 +6,20 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
-import { Plus, Pencil, Trash2, Lock, Unlock, Bell, CalendarIcon, Clock } from 'lucide-react';
+import { Plus, Pencil, Trash2, Lock, Unlock, Bell, CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CURRENCIES, Currency, EXPENSE_CATEGORIES } from '@/types/budget';
 import { useBudget } from '@/context/BudgetContext';
 import { differenceInDays } from 'date-fns';
 import BudgetEmojiPicker from '@/components/budget/BudgetEmojiPicker';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+import { BUDGET_CHART_COLORS } from '@/lib/chartColors';
 
 export interface FutureExpense {
   id: string;
@@ -31,6 +34,8 @@ export interface FutureExpense {
   account_id: string | null;
   reminder_days: number[];
   locked: boolean;
+  priority: string;
+  status: string;
   created_at: string;
 }
 
@@ -41,6 +46,24 @@ const REMINDER_OPTIONS = [
   { value: 7, label: '7 days' },
   { value: 3, label: '3 days' },
 ];
+
+const PRIORITIES = ['low', 'medium', 'high', 'urgent'];
+const STATUSES = ['planned', 'researching', 'approved', 'purchased', 'cancelled'];
+
+const PRIORITY_COLORS: Record<string, string> = {
+  low: 'text-muted-foreground bg-muted',
+  medium: 'text-foreground bg-primary/10',
+  high: 'text-orange-500 bg-orange-500/10',
+  urgent: 'text-destructive bg-destructive/10',
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  planned: 'text-muted-foreground bg-muted',
+  researching: 'text-blue-400 bg-blue-400/10',
+  approved: 'text-profit bg-profit/10',
+  purchased: 'text-primary bg-primary/10',
+  cancelled: 'text-destructive bg-destructive/10 line-through',
+};
 
 const formatCurrency = (n: number, cur: string = 'USD') => {
   const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
@@ -56,6 +79,7 @@ export default function FutureExpensesTab() {
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
+  const [filterStatus, setFilterStatus] = useState<string | null>(null);
 
   // Form state
   const [name, setName] = useState('');
@@ -67,6 +91,8 @@ export default function FutureExpensesTab() {
   const [expenseDate, setExpenseDate] = useState('');
   const [accountId, setAccountId] = useState('');
   const [reminderDays, setReminderDays] = useState<number[]>([60, 30, 14, 7, 3]);
+  const [priority, setPriority] = useState('medium');
+  const [status, setStatus] = useState('planned');
 
   const fetchExpenses = useCallback(async () => {
     if (!user?.id) return;
@@ -75,7 +101,13 @@ export default function FutureExpensesTab() {
       .select('*')
       .eq('user_id', user.id)
       .order('expense_date', { ascending: true });
-    if (data) setExpenses(data.map(d => ({ ...d, amount: Number(d.amount), reminder_days: Array.isArray(d.reminder_days) ? (d.reminder_days as number[]) : [60, 30, 14, 7, 3] })));
+    if (data) setExpenses(data.map(d => ({
+      ...d,
+      amount: Number(d.amount),
+      reminder_days: Array.isArray(d.reminder_days) ? (d.reminder_days as number[]) : [60, 30, 14, 7, 3],
+      priority: (d as any).priority || 'medium',
+      status: (d as any).status || 'planned',
+    })));
     setLoading(false);
   }, [user?.id]);
 
@@ -84,7 +116,8 @@ export default function FutureExpensesTab() {
   const resetForm = () => {
     setName(''); setDescription(''); setAmount(''); setCurrency('USD');
     setIcon('📅'); setCategory('Other'); setExpenseDate(''); setAccountId('');
-    setReminderDays([60, 30, 14, 7, 3]); setEditId(null); setOpen(false);
+    setReminderDays([60, 30, 14, 7, 3]); setPriority('medium'); setStatus('planned');
+    setEditId(null); setOpen(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -97,6 +130,7 @@ export default function FutureExpensesTab() {
       expense_date: expenseDate,
       account_id: accountId && accountId !== 'none' ? accountId : null,
       reminder_days: reminderDays,
+      priority, status,
     };
 
     if (editId) {
@@ -116,6 +150,7 @@ export default function FutureExpensesTab() {
     setAmount(String(exp.amount)); setCurrency(exp.currency as Currency);
     setIcon(exp.icon); setCategory(exp.category); setExpenseDate(exp.expense_date);
     setAccountId(exp.account_id || ''); setReminderDays(exp.reminder_days);
+    setPriority(exp.priority); setStatus(exp.status);
     setOpen(true);
   };
 
@@ -148,6 +183,18 @@ export default function FutureExpensesTab() {
     return <Badge variant="outline" className="text-[10px]">{daysUntil}d away</Badge>;
   };
 
+  // Computed stats
+  const totalPlanned = useMemo(() => expenses.filter(e => e.status !== 'cancelled' && e.status !== 'purchased').reduce((s, e) => s + e.amount, 0), [expenses]);
+  const totalPurchased = useMemo(() => expenses.filter(e => e.status === 'purchased').reduce((s, e) => s + e.amount, 0), [expenses]);
+
+  const donutData = useMemo(() => {
+    const map: Record<string, number> = {};
+    expenses.filter(e => e.status !== 'cancelled').forEach(e => { map[e.category] = (map[e.category] || 0) + e.amount; });
+    return Object.entries(map).map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 })).sort((a, b) => b.value - a.value);
+  }, [expenses]);
+
+  const filtered = filterStatus ? expenses.filter(e => e.status === filterStatus) : expenses;
+
   if (loading) return <div className="text-center py-8 text-muted-foreground text-sm">Loading...</div>;
 
   return (
@@ -165,46 +212,130 @@ export default function FutureExpensesTab() {
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Plan upcoming expenses and set reminder notifications
+            Plan upcoming expenses with priority, status tracking & reminders
           </p>
         </CardHeader>
       </Card>
 
+      {/* Stats Cards */}
+      {expenses.length > 0 && (
+        <div className="grid grid-cols-3 gap-3">
+          <Card>
+            <CardContent className="p-3">
+              <div className="text-[10px] text-muted-foreground">Planned Spend</div>
+              <div className="text-lg font-bold font-mono text-loss">{formatCurrency(totalPlanned)}</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-3">
+              <div className="text-[10px] text-muted-foreground">Already Purchased</div>
+              <div className="text-lg font-bold font-mono text-profit">{formatCurrency(totalPurchased)}</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-3">
+              <div className="text-[10px] text-muted-foreground">Total Items</div>
+              <div className="text-lg font-bold text-foreground">{expenses.length}</div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Donut Chart */}
+      {donutData.length > 0 && (
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex flex-col sm:flex-row items-center gap-4">
+              <div className="w-28 h-28">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={donutData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={25} outerRadius={50} paddingAngle={2} stroke="none">
+                      {donutData.map((entry, i) => (
+                        <Cell key={entry.name} fill={BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(v: number) => formatCurrency(v)} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {donutData.map((d, i) => (
+                  <span key={d.name} className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span className="w-2.5 h-2.5 rounded-full" style={{ background: BUDGET_CHART_COLORS[i % BUDGET_CHART_COLORS.length] }} />
+                    {d.name}: {formatCurrency(d.value)}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Status Filter */}
+      {expenses.length > 0 && (
+        <div className="flex gap-1.5 flex-wrap">
+          <button onClick={() => setFilterStatus(null)} className={cn("px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors", !filterStatus ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>
+            All ({expenses.length})
+          </button>
+          {STATUSES.map(s => {
+            const count = expenses.filter(e => e.status === s).length;
+            if (count === 0) return null;
+            return (
+              <button key={s} onClick={() => setFilterStatus(s)} className={cn("px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors capitalize", filterStatus === s ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>
+                {s} ({count})
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Expense List */}
-      {expenses.length === 0 ? (
+      {filtered.length === 0 && expenses.length === 0 ? (
         <Card>
           <CardContent className="py-8 text-center">
             <p className="text-muted-foreground text-sm">No future expenses planned yet.</p>
             <p className="text-xs text-muted-foreground mt-1">Add your first upcoming expense to start planning.</p>
           </CardContent>
         </Card>
+      ) : filtered.length === 0 ? (
+        <Card>
+          <CardContent className="py-6 text-center">
+            <p className="text-muted-foreground text-sm">No expenses with status "{filterStatus}"</p>
+          </CardContent>
+        </Card>
       ) : (
         <div className="space-y-2">
-          {expenses.map(exp => {
+          {filtered.map(exp => {
             const daysUntil = getDaysUntil(exp.expense_date);
             const acct = accounts.find(a => a.id === exp.account_id);
             return (
-              <Card key={exp.id} className={cn("transition-all", daysUntil < 0 && "border-destructive/30")}>
+              <Card key={exp.id} className={cn("transition-all", daysUntil < 0 && exp.status !== 'purchased' && exp.status !== 'cancelled' && "border-destructive/30")}>
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3 flex-1 min-w-0">
                       <span className="text-xl mt-0.5">{exp.icon}</span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-semibold text-sm">{exp.name}</p>
+                          <p className={cn("font-semibold text-sm", exp.status === 'cancelled' && "line-through text-muted-foreground")}>{exp.name}</p>
                           {exp.locked && <Lock className="w-3 h-3 text-muted-foreground" />}
-                          {getCountdownBadge(daysUntil)}
+                          {exp.status !== 'purchased' && exp.status !== 'cancelled' && getCountdownBadge(daysUntil)}
                         </div>
                         {exp.description && <p className="text-xs text-muted-foreground mt-0.5">{exp.description}</p>}
-                        <div className="flex items-center gap-3 mt-1.5 flex-wrap">
+                        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                           <span className="text-xs text-muted-foreground flex items-center gap-1">
                             <CalendarIcon className="w-3 h-3" />
                             {new Date(exp.expense_date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
                           </span>
                           <Badge variant="outline" className="text-[10px]">{exp.category}</Badge>
+                          <span className={cn("px-1.5 py-0.5 rounded-full text-[10px] font-medium capitalize", PRIORITY_COLORS[exp.priority] || PRIORITY_COLORS.medium)}>
+                            {exp.priority}
+                          </span>
+                          <span className={cn("px-1.5 py-0.5 rounded-full text-[10px] font-medium capitalize", STATUS_COLORS[exp.status] || STATUS_COLORS.planned)}>
+                            {exp.status}
+                          </span>
                           {acct && <span className="text-[10px] text-muted-foreground">{acct.icon} {acct.name}</span>}
                         </div>
-                        {exp.reminder_days.length > 0 && (
+                        {exp.reminder_days.length > 0 && exp.status !== 'purchased' && exp.status !== 'cancelled' && (
                           <div className="flex items-center gap-1 mt-1.5">
                             <Bell className="w-3 h-3 text-primary" />
                             <span className="text-[10px] text-muted-foreground">
@@ -215,7 +346,7 @@ export default function FutureExpensesTab() {
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-2">
-                      <span className="font-mono font-bold text-sm text-loss">
+                      <span className={cn("font-mono font-bold text-sm", exp.status === 'purchased' ? "text-profit" : "text-loss")}>
                         {formatCurrency(exp.amount, exp.currency)}
                       </span>
                       <div className="flex gap-0.5">
@@ -253,8 +384,8 @@ export default function FutureExpensesTab() {
               </span>
             </div>
             <div className="flex justify-between items-center mt-1">
-              <span className="text-xs text-muted-foreground">{expenses.filter(e => getDaysUntil(e.expense_date) <= 30 && getDaysUntil(e.expense_date) >= 0).length} due within 30 days</span>
-              <span className="text-xs text-muted-foreground">{expenses.filter(e => getDaysUntil(e.expense_date) < 0).length} overdue</span>
+              <span className="text-xs text-muted-foreground">{expenses.filter(e => getDaysUntil(e.expense_date) <= 30 && getDaysUntil(e.expense_date) >= 0 && e.status !== 'purchased' && e.status !== 'cancelled').length} due within 30 days</span>
+              <span className="text-xs text-muted-foreground">{expenses.filter(e => getDaysUntil(e.expense_date) < 0 && e.status !== 'purchased' && e.status !== 'cancelled').length} overdue</span>
             </div>
           </CardContent>
         </Card>
@@ -262,7 +393,7 @@ export default function FutureExpensesTab() {
 
       {/* Add/Edit Dialog */}
       <Dialog open={open} onOpenChange={(v) => { if (!v) resetForm(); else setOpen(true); }}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-sm">{editId ? 'Edit' : 'Add'} Future Expense</DialogTitle>
           </DialogHeader>
@@ -278,8 +409,8 @@ export default function FutureExpensesTab() {
               </div>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Description</Label>
-              <Input value={description} onChange={e => setDescription(e.target.value)} placeholder="Optional details" className="h-8 text-xs" />
+              <Label className="text-xs">Description / Notes</Label>
+              <Textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Optional details, links, research notes..." className="text-xs min-h-[60px]" rows={2} />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
@@ -304,6 +435,30 @@ export default function FutureExpensesTab() {
                 <Select value={category} onValueChange={setCategory}>
                   <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>{EXPENSE_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <Label className="text-xs">Priority</Label>
+                <Select value={priority} onValueChange={setPriority}>
+                  <SelectTrigger className="h-8 text-xs capitalize"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {PRIORITIES.map(p => (
+                      <SelectItem key={p} value={p} className="capitalize">{p}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Status</Label>
+                <Select value={status} onValueChange={setStatus}>
+                  <SelectTrigger className="h-8 text-xs capitalize"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {STATUSES.map(s => (
+                      <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </div>
             </div>

@@ -1572,7 +1572,9 @@ export type Database = {
           id: string
           locked: boolean
           name: string
+          priority: string
           reminder_days: Json
+          status: string
           user_id: string
         }
         Insert: {
@@ -1587,7 +1589,9 @@ export type Database = {
           id?: string
           locked?: boolean
           name?: string
+          priority?: string
           reminder_days?: Json
+          status?: string
           user_id: string
         }
         Update: {
@@ -1602,7 +1606,9 @@ export type Database = {
           id?: string
           locked?: boolean
           name?: string
+          priority?: string
           reminder_days?: Json
+          status?: string
           user_id?: string
         }
         Relationships: []
