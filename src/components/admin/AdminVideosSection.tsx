@@ -306,9 +306,11 @@ const AdminVideosSection = () => {
     if (!user) return;
     setImporting(true);
     const existingNames = videos.map(v => v.file_name);
+    const deletedBundled: string[] = JSON.parse(localStorage.getItem("deleted_bundled_videos") || "[]");
     let imported = 0;
     for (const bv of BUNDLED_VIDEOS) {
       if (existingNames.includes(bv.fileName)) continue;
+      if (deletedBundled.includes(bv.fileName)) continue;
       try {
         const resp = await fetch(bv.url);
         const blob = await resp.blob();
