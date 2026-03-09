@@ -81,8 +81,99 @@ const AdminVideosSection = () => {
   const [savingMix, setSavingMix] = useState(false);
 
   // Section collapse & reorder state
-  const SECTION_KEYS = ["slideshow", "savedSlideshows", "upload", "exporter", "musicGen", "savedMusic", "videos", "mixes"] as const;
+  const SECTION_KEYS = ["aiAssistant", "slideshow", "savedSlideshows", "upload", "exporter", "musicGen", "savedMusic", "videos", "mixes"] as const;
   type SectionKey = typeof SECTION_KEYS[number];
+
+  // AI Assistant state
+  type AiMsg = { role: "user" | "assistant"; content: string };
+  const [aiMessages, setAiMessages] = useState<AiMsg[]>([]);
+  const [aiInput, setAiInput] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const aiChatRef = useRef<HTMLDivElement>(null);
+
+  const AI_QUICK_PROMPTS = [
+    "Suggest 5 promo video ideas for a trading app",
+    "Write a 30-second script for a feature highlight video",
+    "What's the best video format for Instagram Reels?",
+    "How should I structure a tutorial video?",
+    "Suggest a content calendar for video marketing",
+  ];
+
+  const sendAiMessage = async (input: string) => {
+    if (!input.trim() || aiLoading) return;
+    const userMsg: AiMsg = { role: "user", content: input.trim() };
+    setAiMessages(prev => [...prev, userMsg]);
+    setAiInput("");
+    setAiLoading(true);
+
+    const videoContext = `Videos: ${videoItems.length}, Slideshows: ${slideshowVideos.length}, Music tracks: ${musicTracks.length}, Mixes: ${mixItems.length}. Categories: ${[...new Set(videos.map(v => v.category))].join(", ")}.`;
+
+    let assistantSoFar = "";
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const resp = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/video-ai-assistant`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session?.access_token || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        },
+        body: JSON.stringify({
+          messages: [...aiMessages, userMsg],
+          videoContext,
+        }),
+      });
+
+      if (!resp.ok || !resp.body) {
+        const errData = await resp.json().catch(() => ({}));
+        throw new Error(errData.error || `Request failed (${resp.status})`);
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let textBuffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        textBuffer += decoder.decode(value, { stream: true });
+
+        let newlineIndex: number;
+        while ((newlineIndex = textBuffer.indexOf("\n")) !== -1) {
+          let line = textBuffer.slice(0, newlineIndex);
+          textBuffer = textBuffer.slice(newlineIndex + 1);
+          if (line.endsWith("\r")) line = line.slice(0, -1);
+          if (line.startsWith(":") || line.trim() === "") continue;
+          if (!line.startsWith("data: ")) continue;
+          const jsonStr = line.slice(6).trim();
+          if (jsonStr === "[DONE]") break;
+          try {
+            const parsed = JSON.parse(jsonStr);
+            const content = parsed.choices?.[0]?.delta?.content as string | undefined;
+            if (content) {
+              assistantSoFar += content;
+              setAiMessages(prev => {
+                const last = prev[prev.length - 1];
+                if (last?.role === "assistant") {
+                  return prev.map((m, i) => i === prev.length - 1 ? { ...m, content: assistantSoFar } : m);
+                }
+                return [...prev, { role: "assistant", content: assistantSoFar }];
+              });
+            }
+          } catch {
+            textBuffer = line + "\n" + textBuffer;
+            break;
+          }
+        }
+      }
+    } catch (e: any) {
+      toast({ title: "AI Assistant error", description: e.message, variant: "destructive" });
+      if (!assistantSoFar) {
+        setAiMessages(prev => [...prev, { role: "assistant", content: "Sorry, I encountered an error. Please try again." }]);
+      }
+    }
+    setAiLoading(false);
+    setTimeout(() => aiChatRef.current?.scrollTo({ top: aiChatRef.current.scrollHeight, behavior: "smooth" }), 100);
+  };
   const STORAGE_KEY_COLLAPSE = "video_lib_collapsed";
   const STORAGE_KEY_ORDER = "video_lib_order";
 
