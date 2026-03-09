@@ -533,9 +533,11 @@ export type Database = {
           created_at: string
           created_by: string
           currency: string
+          frequency: string
           icon: string
           id: string
           invoice_number: string
+          is_recurring: boolean
           locked: boolean
           name: string
           notes: string
@@ -552,9 +554,11 @@ export type Database = {
           created_at?: string
           created_by: string
           currency?: string
+          frequency?: string
           icon?: string
           id?: string
           invoice_number?: string
+          is_recurring?: boolean
           locked?: boolean
           name?: string
           notes?: string
@@ -571,9 +575,11 @@ export type Database = {
           created_at?: string
           created_by?: string
           currency?: string
+          frequency?: string
           icon?: string
           id?: string
           invoice_number?: string
+          is_recurring?: boolean
           locked?: boolean
           name?: string
           notes?: string
