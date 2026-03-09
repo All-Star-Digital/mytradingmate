@@ -15,6 +15,40 @@ export default function BudgetMyAccounts() {
   const [sharedAccounts, setSharedAccounts] = useState<Set<string>>(new Set());
   const [expandedAccounts, setExpandedAccounts] = useState<Set<string>>(new Set());
   const [hideAll, setHideAll] = useState(false);
+  const [accountOrder, setAccountOrder] = useState<string[]>([]);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
+
+  // Load persisted order
+  useEffect(() => {
+    const saved = localStorage.getItem(ACCOUNT_ORDER_KEY);
+    if (saved) {
+      try {
+        setAccountOrder(JSON.parse(saved));
+      } catch (e) {
+        setAccountOrder(accounts.map(a => a.id));
+      }
+    } else {
+      setAccountOrder(accounts.map(a => a.id));
+    }
+  }, [accounts]);
+
+  // Save order to localStorage
+  useEffect(() => {
+    if (accountOrder.length > 0) {
+      localStorage.setItem(ACCOUNT_ORDER_KEY, JSON.stringify(accountOrder));
+    }
+  }, [accountOrder]);
+
+  // Sort accounts by saved order
+  const sortedAccounts = [...accounts].sort((a, b) => {
+    const aIdx = accountOrder.indexOf(a.id);
+    const bIdx = accountOrder.indexOf(b.id);
+    if (aIdx === -1 && bIdx === -1) return 0;
+    if (aIdx === -1) return 1;
+    if (bIdx === -1) return -1;
+    return aIdx - bIdx;
+  });
 
   const toggleExpand = (id: string) => {
     setExpandedAccounts(prev => {
