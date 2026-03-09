@@ -9,12 +9,20 @@ import promoClip1 from "@/assets/promo-clip-1-dashboard.mp4";
 import promoClip2 from "@/assets/promo-clip-2-journal.mp4";
 import promoClip3 from "@/assets/promo-clip-3-features.mp4";
 import promoOriginal from "@/assets/mytradingmate-promo.mp4";
+import promoClipShot4 from "@/assets/promo-clip-shot-4.mp4";
+import promoClipShot5 from "@/assets/promo-clip-shot-5.mp4";
+import promoClipShot6 from "@/assets/promo-clip-shot-6.mp4";
+import promoClipShot7 from "@/assets/promo-clip-shot-7.mp4";
 
 const BUNDLED_VIDEOS = [
   { url: promoClip1, title: "Dashboard Overview", fileName: "promo-clip-1-dashboard.mp4", description: "Portfolio dashboard with charts and asset allocation" },
   { url: promoClip2, title: "Trade Journal", fileName: "promo-clip-2-journal.mp4", description: "Trade log entries with risk/reward calculator" },
   { url: promoClip3, title: "Features Montage", fileName: "promo-clip-3-features.mp4", description: "DCA, staking, budget, goals & currency converter" },
   { url: promoOriginal, title: "MyTradingMate Promo", fileName: "mytradingmate-promo.mp4", description: "Original cinematic promo video" },
+  { url: promoClipShot4, title: "Live Crypto Ticker", fileName: "promo-clip-shot-4.mp4", description: "Live crypto/stock price ticker animation" },
+  { url: promoClipShot5, title: "Trade Journal Table", fileName: "promo-clip-shot-5.mp4", description: "Trade journal entries with P&L tracking" },
+  { url: promoClipShot6, title: "Trading Goals", fileName: "promo-clip-shot-6.mp4", description: "Trading goals and progress tracking" },
+  { url: promoClipShot7, title: "Health Goals", fileName: "promo-clip-shot-7.mp4", description: "Health and wellness goals section" },
 ];
 
 interface AdminVideo {
