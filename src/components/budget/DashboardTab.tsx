@@ -17,6 +17,10 @@ import { WidgetReorderControls, ReorderToggle } from '@/components/WidgetReorder
 import { BUDGET_CHART_COLORS, getCategoryColor, buildColorMap } from '@/lib/chartColors';
 import CategoryColorPicker from '@/components/budget/CategoryColorPicker';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { differenceInDays } from 'date-fns';
+import type { FutureExpense } from '@/components/budget/FutureExpensesTab';
 
 const formatCurrency = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
