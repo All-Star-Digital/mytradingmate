@@ -16,6 +16,7 @@ import { BUDGET_CHART_COLORS, getCategoryColor, buildColorMap } from '@/lib/char
 import CategoryColorPicker from '@/components/budget/CategoryColorPicker';
 import DevExpensesSection from "./DevExpensesSection";
 import MarketingExpensesSection from "./MarketingExpensesSection";
+import BusinessExpensesSection from "./BusinessExpensesSection";
 import { useWidgetOrder } from "@/hooks/useWidgetOrder";
 import { ReorderToggle, WidgetReorderControls } from "@/components/WidgetReorderControls";
 
