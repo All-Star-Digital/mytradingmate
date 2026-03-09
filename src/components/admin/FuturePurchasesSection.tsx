@@ -225,11 +225,60 @@ const FuturePurchasesSection: React.FC = () => {
         <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
           🛒 Future Purchases
         </h3>
-        <button onClick={() => { resetForm(); setShowForm(true); }}
-          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
-          <Plus className="w-3 h-3" /> Add Purchase
-        </button>
+        <div className="flex gap-2">
+          <button onClick={() => setShowCatForm(!showCatForm)}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs bg-muted text-muted-foreground hover:text-foreground transition-colors">
+            <Tag className="w-3 h-3" /> Categories
+          </button>
+          <button onClick={() => { resetForm(); setShowForm(true); }}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            <Plus className="w-3 h-3" /> Add Purchase
+          </button>
+        </div>
       </div>
+
+      {/* Category Manager */}
+      {showCatForm && (
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3 animate-fade-in">
+          <h4 className="text-xs font-bold text-foreground">Manage Categories</h4>
+          <div className="flex flex-wrap gap-2">
+            {allCategories.map(c => {
+              const custom = categories.find(cat => cat.name === c);
+              return (
+                <span key={c} className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs bg-muted text-foreground border border-border">
+                  {custom?.icon || "📁"} {c}
+                  {custom && (
+                    <button onClick={() => handleDeleteCategory(custom)} className="text-muted-foreground hover:text-destructive">
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+          <div className="flex gap-2 items-end">
+            <div className="flex-1">
+              <label className="text-xs text-muted-foreground">New Category</label>
+              <input value={newCatName} onChange={e => setNewCatName(e.target.value)} placeholder="e.g. Office"
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground"
+                onKeyDown={e => { if (e.key === 'Enter') handleAddCategory(); }} />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Icon</label>
+              <div className="flex gap-1 mt-1">
+                {ICONS.slice(0, 6).map(i => (
+                  <button key={i} onClick={() => setNewCatIcon(i)}
+                    className={cn("w-8 h-8 rounded-lg text-lg flex items-center justify-center border transition-colors",
+                      newCatIcon === i ? "border-primary bg-primary/10" : "border-border hover:border-primary/40")}>
+                    {i}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Button size="sm" disabled={!newCatName.trim()} onClick={handleAddCategory}>Add</Button>
+          </div>
+        </div>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
