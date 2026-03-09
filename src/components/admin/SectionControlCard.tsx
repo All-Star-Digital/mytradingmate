@@ -34,7 +34,7 @@ const SECTION_GROUPS = [
   { title: "Main Sections", keys: ["dashboard", "journal", "riskreward", "goals", "position"] },
   { title: "Account Management", keys: ["myaccounts", "capital", "dca", "strategies", "settings"] },
   { title: "Goals", keys: ["goals", "firemeup", "healthgoals"] },
-  { title: "Budget", keys: ["budget-dashboard", "budget-setup", "budget-budget", "budget-subscriptions", "budget-goals", "budget-debt", "budget-addtx", "budget-myaccounts"] },
+  { title: "Budget", keys: ["budget-dashboard", "budget-setup", "budget-budget", "budget-subscriptions", "budget-calendar", "budget-goals", "budget-debt", "budget-addtx", "budget-myaccounts"] },
 ];
 
 const getAllUniqueKeys = () => {
@@ -85,6 +85,7 @@ const ALL_FEATURES = [
   { key: 'journal-tp', label: 'Journal Take Profit' },
   { key: 'budget-dashboard', label: 'Budget Dashboard' },
   { key: 'budget-subscriptions', label: 'Recurring Payments' },
+  { key: 'budget-calendar', label: 'Budget Calendar' },
   { key: 'journal-options', label: 'Options Trading' },
   { key: 'strategies', label: 'Create Strategies' },
   { key: 'staking', label: 'Staking Calculator' },

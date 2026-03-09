@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { Eye, EyeOff, Users, Lock, Share2, ChevronDown, ChevronUp, Receipt } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Eye, EyeOff, Users, Lock, Share2, ChevronDown, ChevronUp, Receipt, GripVertical } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useBudget } from '@/context/BudgetContext';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
+import { CURRENCIES, CURRENCY_COLORS, BankAccount } from '@/types/budget';
 import { ScrollArea } from '@/components/ui/scroll-area';
+
+const ACCOUNT_ORDER_KEY = 'budget-accounts-order';
 
 export default function BudgetMyAccounts() {
   const { accounts, transactions } = useBudget();
@@ -13,6 +15,40 @@ export default function BudgetMyAccounts() {
   const [sharedAccounts, setSharedAccounts] = useState<Set<string>>(new Set());
   const [expandedAccounts, setExpandedAccounts] = useState<Set<string>>(new Set());
   const [hideAll, setHideAll] = useState(false);
+  const [accountOrder, setAccountOrder] = useState<string[]>([]);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
+
+  // Load persisted order
+  useEffect(() => {
+    const saved = localStorage.getItem(ACCOUNT_ORDER_KEY);
+    if (saved) {
+      try {
+        setAccountOrder(JSON.parse(saved));
+      } catch (e) {
+        setAccountOrder(accounts.map(a => a.id));
+      }
+    } else {
+      setAccountOrder(accounts.map(a => a.id));
+    }
+  }, [accounts]);
+
+  // Save order to localStorage
+  useEffect(() => {
+    if (accountOrder.length > 0) {
+      localStorage.setItem(ACCOUNT_ORDER_KEY, JSON.stringify(accountOrder));
+    }
+  }, [accountOrder]);
+
+  // Sort accounts by saved order
+  const sortedAccounts = [...accounts].sort((a, b) => {
+    const aIdx = accountOrder.indexOf(a.id);
+    const bIdx = accountOrder.indexOf(b.id);
+    if (aIdx === -1 && bIdx === -1) return 0;
+    if (aIdx === -1) return 1;
+    if (bIdx === -1) return -1;
+    return aIdx - bIdx;
+  });
 
   const toggleExpand = (id: string) => {
     setExpandedAccounts(prev => {
@@ -61,6 +97,38 @@ export default function BudgetMyAccounts() {
     return lower.includes('joint') || lower.includes('shared');
   };
 
+  const handleDragStart = (e: React.DragEvent, id: string) => {
+    setDraggedId(id);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent, id: string) => {
+    e.preventDefault();
+    if (draggedId !== id) {
+      setDragOverId(id);
+    }
+  };
+
+  const handleDragEnd = () => {
+    if (draggedId && dragOverId && draggedId !== dragOverId) {
+      const newOrder = [...accountOrder];
+      const draggedIdx = newOrder.indexOf(draggedId);
+      const targetIdx = newOrder.indexOf(dragOverId);
+      
+      if (draggedIdx !== -1 && targetIdx !== -1) {
+        newOrder.splice(draggedIdx, 1);
+        newOrder.splice(targetIdx, 0, draggedId);
+        setAccountOrder(newOrder);
+      }
+    }
+    setDraggedId(null);
+    setDragOverId(null);
+  };
+
+  const handleDragLeave = () => {
+    setDragOverId(null);
+  };
+
   if (accounts.length === 0) {
     return (
       <div className="space-y-3 max-w-lg animate-fade-in">
@@ -93,24 +161,34 @@ export default function BudgetMyAccounts() {
       </div>
 
       {/* Account Cards */}
-      {accounts.map(account => {
+      {sortedAccounts.map(account => {
         const isHidden = hiddenAccounts.has(account.id);
         const isShared = sharedAccounts.has(account.id);
         const canShare = isJointType(account.type);
+        const isDragging = draggedId === account.id;
+        const isDragOver = dragOverId === account.id;
 
         return (
           <div
             key={account.id}
+            draggable
+            onDragStart={(e) => handleDragStart(e, account.id)}
+            onDragOver={(e) => handleDragOver(e, account.id)}
+            onDragEnd={handleDragEnd}
+            onDragLeave={handleDragLeave}
             className={cn(
-              "bg-card border rounded-lg overflow-hidden transition-all",
+              "bg-card border rounded-lg overflow-hidden transition-all cursor-move",
               isShared ? "border-primary/30 glow-primary" : "border-border",
-              isHidden && "opacity-60"
+              isHidden && "opacity-60",
+              isDragging && "opacity-50 scale-95",
+              isDragOver && "ring-2 ring-primary scale-105"
             )}
           >
             <div className="p-4 space-y-3">
               {/* Account Header */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
+                  <GripVertical className="w-4 h-4 text-muted-foreground shrink-0" />
                   <span className="text-xl">{account.icon}</span>
                   <div>
                     <p className="font-semibold text-foreground text-sm">{account.name}</p>

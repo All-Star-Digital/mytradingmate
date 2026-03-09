@@ -282,6 +282,7 @@ const Index = () => {
       case "budget-dashboard": return gated("budget-dashboard", "Budget Dashboard", <BudgetView initialTab="dashboard" />);
       case "budget-budget": return gated("budget-budget", "My Budget", <BudgetView initialTab="budget" onNavigate={setActiveTab} />);
       case "budget-subscriptions": return gated("budget-subscriptions", "Subscriptions", <BudgetView initialTab="subscriptions" />);
+      case "budget-calendar": return gated("budget-calendar", "My Calendar", <BudgetView initialTab="calendar" />);
       case "budget-goals": return gated("budget-goals", "Budget Goals", <BudgetView initialTab="goals" />);
       case "budget-debt": return gated("budget-debt", "Debt Snowball", <BudgetView initialTab="debt" />);
       case "budget-addtx": return gated("budget-addtx", "Add Transaction", <BudgetView initialTab="budget" autoAddTransaction />);
