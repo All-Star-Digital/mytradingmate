@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Check, ChevronDown, Lock, Unlock, Plus, Trash2, Users, UserPlus, DollarSign, CalendarIcon, ArrowRight, Pencil, Eye, EyeOff, AlertTriangle } from 'lucide-react';
+import { Check, ChevronDown, Lock, Unlock, Plus, Trash2, Users, UserPlus, DollarSign, CalendarIcon, ArrowRight, Pencil, Eye, EyeOff, AlertTriangle, GripVertical } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
