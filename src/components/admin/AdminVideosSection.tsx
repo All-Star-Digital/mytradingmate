@@ -500,12 +500,15 @@ const AdminVideosSection = () => {
     ),
 
     exporter: (
-      <div key="exporter">
-        <PromoExporter
-          musicTracks={musicTracks.map(v => ({ id: v.id, title: v.title, file_path: v.file_path }))}
-          getPublicUrl={getPublicUrl}
-          onVideoSaved={fetchVideos}
-        />
+      <div key="exporter" className="bg-card border border-border rounded-xl p-4 space-y-3">
+        <SectionHeader sectionKey="exporter" icon={<Film className="w-4 h-4 text-primary" />} title="Export Promo Video" />
+        {!collapsed["exporter"] && (
+          <PromoExporter
+            musicTracks={musicTracks.map(v => ({ id: v.id, title: v.title, file_path: v.file_path }))}
+            getPublicUrl={getPublicUrl}
+            onVideoSaved={fetchVideos}
+          />
+        )}
       </div>
     ),
 

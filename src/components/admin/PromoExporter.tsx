@@ -272,10 +272,7 @@ const PromoExporter = ({ musicTracks, getPublicUrl, onVideoSaved }: PromoExporte
   const exportButtonLabel = exportMode === "download" ? "Export Video" : exportMode === "link" ? "Create Link" : "Export & Create Link";
 
   return (
-    <div className="bg-card border border-border rounded-xl p-4 space-y-4">
-      <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-        <Film className="w-4 h-4 text-primary" /> Export Promo Video
-      </h3>
+    <div className="space-y-4">
       <p className="text-xs text-muted-foreground">
         Combine your slideshow with a music track. Export as a download, create an embeddable web link, or both. All exports are saved to your Video Library.
       </p>
