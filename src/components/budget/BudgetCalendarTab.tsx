@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useBudget } from '@/context/BudgetContext';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Clock, CreditCard, DollarSign, Landmark, RefreshCcw } from 'lucide-react';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, addMonths, subMonths, differenceInDays, addWeeks, addDays, isToday, isSameMonth } from 'date-fns';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Clock, CreditCard, DollarSign, Landmark, RefreshCcw, X } from 'lucide-react';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, addMonths, subMonths, differenceInDays, addWeeks, isToday, isSameMonth } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { CURRENCIES } from '@/types/budget';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -15,6 +15,7 @@ type PaymentEvent = {
   icon: string;
   type: 'recurring-payment' | 'subscription' | 'debt' | 'income';
   color: string;
+  meta?: string;
 };
 
 function parseLocalDate(dateStr: string): Date {
@@ -34,18 +35,19 @@ function getNextPaymentDate(currentDate: string, frequency: string): Date {
   }
 }
 
-function getAllFuturePaymentDates(startDate: string, frequency: string, monthsAhead: number = 12): Date[] {
+function getAllFuturePaymentDates(startDate: string, frequency: string, monthsAhead: number = 24): Date[] {
   let current = parseLocalDate(startDate);
   const now = new Date();
+  const currentMonthStart = startOfMonth(now);
   const horizon = addMonths(now, monthsAhead);
   const dates: Date[] = [];
 
-  // Advance past dates
-  while (current < now) {
+  // Advance past dates but keep any in the current month
+  while (current < currentMonthStart) {
     current = getNextPaymentDate(current.toISOString().split('T')[0], frequency);
   }
 
-  // Collect future dates
+  // Collect future dates up to horizon
   while (current <= horizon) {
     dates.push(new Date(current));
     current = getNextPaymentDate(current.toISOString().split('T')[0], frequency);
@@ -58,6 +60,7 @@ export default function BudgetCalendarTab() {
   const { budgetCategories, subscriptions, debts, recurringIncomes } = useBudget();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [filterType, setFilterType] = useState<string | null>(null);
 
   const allEvents = useMemo((): PaymentEvent[] => {
     const events: PaymentEvent[] = [];
@@ -70,13 +73,10 @@ export default function BudgetCalendarTab() {
         dates.forEach(date => {
           events.push({
             id: `cat-${cat.id}-${date.getTime()}`,
-            date,
-            title: cat.name,
-            amount: cat.budgeted,
-            currency: cat.currency || 'USD',
-            icon: cat.icon,
-            type: 'recurring-payment',
-            color: 'hsl(var(--destructive))',
+            date, title: cat.name, amount: cat.budgeted,
+            currency: cat.currency || 'USD', icon: cat.icon,
+            type: 'recurring-payment', color: 'hsl(var(--destructive))',
+            meta: `${cat.paymentFrequency || 'monthly'} · ${cat.category}`,
           });
         });
       });
@@ -89,13 +89,10 @@ export default function BudgetCalendarTab() {
         dates.forEach(date => {
           events.push({
             id: `sub-${sub.id}-${date.getTime()}`,
-            date,
-            title: sub.name,
-            amount: sub.amount,
-            currency: sub.currency,
-            icon: sub.icon,
-            type: 'subscription',
-            color: 'hsl(280, 67%, 55%)',
+            date, title: sub.name, amount: sub.amount,
+            currency: sub.currency, icon: sub.icon,
+            type: 'subscription', color: 'hsl(280, 67%, 55%)',
+            meta: `${sub.billingCycle} · ${sub.category}`,
           });
         });
       });
@@ -108,13 +105,10 @@ export default function BudgetCalendarTab() {
         dates.forEach(date => {
           events.push({
             id: `debt-${debt.id}-${date.getTime()}`,
-            date,
-            title: debt.name,
-            amount: debt.minimumPayment,
-            currency: debt.currency || 'USD',
-            icon: '💳',
-            type: 'debt',
-            color: 'hsl(0, 84%, 60%)',
+            date, title: debt.name, amount: debt.minimumPayment,
+            currency: debt.currency || 'USD', icon: '💳',
+            type: 'debt', color: 'hsl(0, 84%, 60%)',
+            meta: `${debt.paymentFrequency || 'monthly'} · Min payment · ${debt.priority} priority`,
           });
         });
       });
@@ -127,13 +121,10 @@ export default function BudgetCalendarTab() {
         dates.forEach(date => {
           events.push({
             id: `inc-${inc.id}-${date.getTime()}`,
-            date,
-            title: inc.name,
-            amount: inc.amount,
-            currency: inc.currency || 'USD',
-            icon: inc.icon,
-            type: 'income',
-            color: 'hsl(142, 71%, 45%)',
+            date, title: inc.name, amount: inc.amount,
+            currency: inc.currency || 'USD', icon: inc.icon,
+            type: 'income', color: 'hsl(142, 71%, 45%)',
+            meta: `${inc.frequency} · ${inc.category}`,
           });
         });
       });
@@ -148,7 +139,20 @@ export default function BudgetCalendarTab() {
   const paddedDays: (Date | null)[] = [...Array(startDay).fill(null), ...daysInMonth];
 
   const eventsForDate = (date: Date) => allEvents.filter(e => isSameDay(e.date, date));
-  const selectedEvents = selectedDate ? eventsForDate(selectedDate) : [];
+
+  // Filtered events for the side panel — either by selected date, filter type, or both
+  const selectedEvents = useMemo(() => {
+    let filtered = allEvents;
+    if (selectedDate) {
+      filtered = filtered.filter(e => isSameDay(e.date, selectedDate));
+    }
+    if (filterType) {
+      const monthFiltered = selectedDate ? filtered : filtered.filter(e => isSameMonth(e.date, currentMonth));
+      filtered = monthFiltered.filter(e => e.type === filterType);
+    }
+    if (!selectedDate && !filterType) return [];
+    return filtered.sort((a, b) => a.date.getTime() - b.date.getTime());
+  }, [allEvents, selectedDate, filterType, currentMonth]);
 
   const upcomingEvents = useMemo(() => {
     const now = new Date();
@@ -158,19 +162,39 @@ export default function BudgetCalendarTab() {
       .sort((a, b) => a.daysUntil - b.daysUntil);
   }, [allEvents]);
 
+  // Monthly counts by type
+  const monthCounts = useMemo(() => {
+    const monthEvents = allEvents.filter(e => isSameMonth(e.date, currentMonth));
+    return {
+      'recurring-payment': monthEvents.filter(e => e.type === 'recurring-payment').length,
+      'subscription': monthEvents.filter(e => e.type === 'subscription').length,
+      'debt': monthEvents.filter(e => e.type === 'debt').length,
+      'income': monthEvents.filter(e => e.type === 'income').length,
+      total: monthEvents.length,
+    };
+  }, [allEvents, currentMonth]);
+
   const monthSummary = useMemo(() => {
     const monthEvents = allEvents.filter(e => isSameMonth(e.date, currentMonth));
-    const byType = {
-      'recurring-payment': 0,
-      'subscription': 0,
-      'debt': 0,
-      'income': 0,
-    };
-    monthEvents.forEach(e => {
-      byType[e.type] += e.amount;
-    });
+    const byType = { 'recurring-payment': 0, 'subscription': 0, 'debt': 0, 'income': 0 };
+    monthEvents.forEach(e => { byType[e.type] += e.amount; });
     return byType;
   }, [allEvents, currentMonth]);
+
+  const handleFilterClick = (type: string) => {
+    if (filterType === type) {
+      setFilterType(null);
+    } else {
+      setFilterType(type);
+      setSelectedDate(null);
+    }
+  };
+
+  const panelTitle = filterType
+    ? `${filterType === 'recurring-payment' ? 'Recurring Bills' : filterType === 'subscription' ? 'Subscriptions' : filterType === 'debt' ? 'Debt Payments' : 'Income'} — ${format(currentMonth, 'MMMM')}`
+    : selectedDate
+      ? format(selectedDate, 'EEEE, MMMM d, yyyy')
+      : 'Select a date';
 
   return (
     <div className="space-y-4 max-w-6xl mx-auto animate-fade-in p-4">
@@ -214,7 +238,7 @@ export default function BudgetCalendarTab() {
         </div>
       )}
 
-      {/* Month Summary */}
+      {/* Month Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="bg-card border border-border rounded-lg p-3">
           <div className="flex items-center gap-2 mb-1">
@@ -280,7 +304,7 @@ export default function BudgetCalendarTab() {
               return (
                 <button
                   key={day.toISOString()}
-                  onClick={() => setSelectedDate(day)}
+                  onClick={() => { setSelectedDate(day); setFilterType(null); }}
                   className={cn(
                     "aspect-square rounded-lg text-xs flex flex-col items-center justify-start p-1 transition-all relative",
                     today && "ring-1 ring-primary",
@@ -297,7 +321,7 @@ export default function BudgetCalendarTab() {
                       {dayEvents.slice(0, 3).map((e, idx) => (
                         <div
                           key={`${e.id}-${idx}`}
-                          className="w-1 h-1 rounded-full"
+                          className="w-1.5 h-1.5 rounded-full"
                           style={{ background: e.color }}
                           title={e.title}
                         />
@@ -311,45 +335,137 @@ export default function BudgetCalendarTab() {
               );
             })}
           </div>
+
+          {/* Legend */}
+          <div className="flex flex-wrap gap-3 mt-4 pt-3 border-t border-border">
+            {[
+              { color: 'hsl(var(--destructive))', label: 'Recurring Bills' },
+              { color: 'hsl(280, 67%, 55%)', label: 'Subscriptions' },
+              { color: 'hsl(0, 84%, 60%)', label: 'Debt Payments' },
+              { color: 'hsl(142, 71%, 45%)', label: 'Income' },
+            ].map(l => (
+              <div key={l.label} className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                <span className="w-2 h-2 rounded-full" style={{ background: l.color }} />
+                {l.label}
+              </div>
+            ))}
+          </div>
         </div>
 
-        {/* Selected Date Events */}
+        {/* Event Detail Panel */}
         <div className="bg-card border border-border rounded-xl p-4">
-          <h3 className="text-sm font-bold text-foreground mb-3">
-            {selectedDate ? format(selectedDate, 'MMM d, yyyy') : 'Select a date'}
-          </h3>
-          {selectedEvents.length === 0 ? (
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-bold text-foreground">
+              {panelTitle}
+            </h3>
+            {filterType && (
+              <button onClick={() => setFilterType(null)} className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {!selectedDate && !filterType ? (
+            <p className="text-xs text-muted-foreground text-center py-8">Click a date or category below to view details</p>
+          ) : selectedEvents.length === 0 ? (
             <p className="text-xs text-muted-foreground text-center py-8">No payments on this date</p>
           ) : (
-            <ScrollArea className="h-[400px]">
+            <ScrollArea className="h-[350px]">
               <div className="space-y-2">
                 {selectedEvents.map(e => (
                   <div
                     key={e.id}
-                    className="bg-muted/30 border border-border rounded-lg p-3 space-y-1"
+                    className="p-3 rounded-lg border border-border hover:border-primary/30 transition-colors"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold flex items-center gap-1.5">
-                        <span>{e.icon}</span>
-                        <span className="truncate">{e.title}</span>
-                      </span>
-                      <span className="text-xs font-mono font-semibold" style={{ color: e.color }}>
-                        {CURRENCIES.find(c => c.value === e.currency)?.symbol}{e.amount.toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className="text-[10px] font-medium px-2 py-0.5 rounded"
-                        style={{ background: `${e.color}20`, color: e.color }}
-                      >
-                        {e.type === 'recurring-payment' ? 'Recurring' : e.type === 'subscription' ? 'Subscription' : e.type === 'debt' ? 'Debt Payment' : 'Income'}
-                      </span>
+                    <div className="flex items-start gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5" style={{ background: e.color }} />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                            <span>{e.icon}</span>
+                            <span className="truncate">{e.title}</span>
+                          </span>
+                          <span className="text-xs font-mono font-semibold shrink-0 ml-2" style={{ color: e.color }}>
+                            {CURRENCIES.find(c => c.value === e.currency)?.symbol}{e.amount.toFixed(2)}
+                          </span>
+                        </div>
+                        {e.meta && (
+                          <p className="text-xs text-muted-foreground mt-0.5">{e.meta}</p>
+                        )}
+                        <div className="flex items-center gap-2 mt-1">
+                          <span
+                            className="text-[10px] font-medium px-2 py-0.5 rounded capitalize"
+                            style={{ background: `${e.color}20`, color: e.color }}
+                          >
+                            {e.type === 'recurring-payment' ? 'Recurring Bill' : e.type === 'subscription' ? 'Subscription' : e.type === 'debt' ? 'Debt Payment' : 'Income'}
+                          </span>
+                          {!selectedDate && (
+                            <span className="text-[10px] text-muted-foreground">
+                              {format(e.date, 'MMM d')}
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
             </ScrollArea>
           )}
+
+          {/* Month Summary — Clickable Counters */}
+          <div className="mt-4 pt-3 border-t border-border">
+            <p className="text-xs text-muted-foreground mb-2">This Month Summary</p>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <button
+                onClick={() => handleFilterClick('recurring-payment')}
+                className={cn(
+                  "flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1.5 py-1 -mx-1",
+                  filterType === 'recurring-payment' && "text-foreground font-medium bg-muted/50"
+                )}
+              >
+                <RefreshCcw className="w-3 h-3 text-destructive" />
+                <span>{monthCounts['recurring-payment']} recurring bills</span>
+              </button>
+              <button
+                onClick={() => handleFilterClick('subscription')}
+                className={cn(
+                  "flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1.5 py-1 -mx-1",
+                  filterType === 'subscription' && "text-foreground font-medium bg-muted/50"
+                )}
+              >
+                <Landmark className="w-3 h-3" style={{ color: 'hsl(280, 67%, 55%)' }} />
+                <span>{monthCounts['subscription']} subscriptions</span>
+              </button>
+              <button
+                onClick={() => handleFilterClick('debt')}
+                className={cn(
+                  "flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1.5 py-1 -mx-1",
+                  filterType === 'debt' && "text-foreground font-medium bg-muted/50"
+                )}
+              >
+                <CreditCard className="w-3 h-3" style={{ color: 'hsl(0, 84%, 60%)' }} />
+                <span>{monthCounts['debt']} debt payments</span>
+              </button>
+              <button
+                onClick={() => handleFilterClick('income')}
+                className={cn(
+                  "flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1.5 py-1 -mx-1",
+                  filterType === 'income' && "text-foreground font-medium bg-muted/50"
+                )}
+              >
+                <DollarSign className="w-3 h-3 text-profit" />
+                <span>{monthCounts['income']} income</span>
+              </button>
+              <button
+                onClick={() => { setFilterType(null); setSelectedDate(null); }}
+                className="flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1.5 py-1 -mx-1 col-span-2"
+              >
+                <CalendarIcon className="w-3 h-3 text-primary" />
+                <span>{monthCounts.total} total this month</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
