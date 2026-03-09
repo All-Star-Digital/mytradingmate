@@ -19,26 +19,25 @@ export default function BudgetMyAccounts() {
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
 
-  // Load persisted order
+  // Sync order: load from localStorage, merge with current accounts
   useEffect(() => {
+    if (accounts.length === 0) return;
     const saved = localStorage.getItem(ACCOUNT_ORDER_KEY);
+    let savedOrder: string[] = [];
     if (saved) {
-      try {
-        setAccountOrder(JSON.parse(saved));
-      } catch (e) {
-        setAccountOrder(accounts.map(a => a.id));
-      }
-    } else {
-      setAccountOrder(accounts.map(a => a.id));
+      try { savedOrder = JSON.parse(saved); } catch (e) { /* ignore */ }
     }
+    // Keep saved order for existing accounts, append new ones at end
+    const accountIds = accounts.map(a => a.id);
+    const ordered = savedOrder.filter(id => accountIds.includes(id));
+    const newIds = accountIds.filter(id => !ordered.includes(id));
+    setAccountOrder([...ordered, ...newIds]);
   }, [accounts]);
 
-  // Save order to localStorage
-  useEffect(() => {
-    if (accountOrder.length > 0) {
-      localStorage.setItem(ACCOUNT_ORDER_KEY, JSON.stringify(accountOrder));
-    }
-  }, [accountOrder]);
+  const persistOrder = (newOrder: string[]) => {
+    setAccountOrder(newOrder);
+    localStorage.setItem(ACCOUNT_ORDER_KEY, JSON.stringify(newOrder));
+  };
 
   // Sort accounts by saved order
   const sortedAccounts = [...accounts].sort((a, b) => {
