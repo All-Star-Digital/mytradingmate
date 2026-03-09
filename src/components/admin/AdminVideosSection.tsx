@@ -82,7 +82,7 @@ const AdminVideosSection = () => {
   const [savingMix, setSavingMix] = useState(false);
 
   // Section collapse & reorder state
-  const SECTION_KEYS = ["aiAssistant", "slideshow", "savedSlideshows", "upload", "exporter", "musicGen", "savedMusic", "videos", "mixes"] as const;
+  const SECTION_KEYS = ["editStudio", "aiAssistant", "slideshow", "savedSlideshows", "upload", "exporter", "musicGen", "savedMusic", "videos", "mixes"] as const;
   type SectionKey = typeof SECTION_KEYS[number];
 
   // AI Assistant state
