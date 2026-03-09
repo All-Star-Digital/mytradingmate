@@ -465,12 +465,32 @@ const AdminVideosSection = () => {
             {videos
               .filter(v => v.mime_type === "audio/mpeg" || v.category === "music")
               .map(track => (
-                <div key={track.id} className="flex items-center gap-4 p-3 bg-muted/30 rounded-lg border border-border">
+                <div key={track.id} className="flex items-center gap-3 p-3 bg-muted/30 rounded-lg border border-border">
+                  <button onClick={() => toggleSelect(track.id)} className="p-0.5 shrink-0 text-muted-foreground hover:text-primary transition-colors">
+                    {selectedIds.has(track.id) ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4" />}
+                  </button>
                   <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                     <Music className="w-5 h-5 text-primary" />
                   </div>
                   <div className="flex-1 min-w-0 space-y-1">
-                    <h4 className="text-sm font-semibold text-foreground truncate">{track.title || track.file_name}</h4>
+                    {editingId === track.id ? (
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          value={editTitle}
+                          onChange={e => setEditTitle(e.target.value)}
+                          onKeyDown={e => { if (e.key === "Enter") confirmEdit(); if (e.key === "Escape") cancelEdit(); }}
+                          className="flex-1 bg-background border border-border rounded px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-primary"
+                          autoFocus
+                        />
+                        <button onClick={confirmEdit} className="p-1 text-green-500 hover:text-green-400"><Check className="w-3.5 h-3.5" /></button>
+                        <button onClick={cancelEdit} className="p-1 text-red-500 hover:text-red-400"><X className="w-3.5 h-3.5" /></button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1.5 group/title">
+                        <h4 className="text-sm font-semibold text-foreground truncate">{track.title || track.file_name}</h4>
+                        <button onClick={() => startEditing(track)} className="p-0.5 text-muted-foreground opacity-0 group-hover/title:opacity-100 hover:text-foreground transition-all" title="Rename"><Pencil className="w-3 h-3" /></button>
+                      </div>
+                    )}
                     {track.description && <p className="text-xs text-muted-foreground line-clamp-1">{track.description}</p>}
                     <audio controls src={getPublicUrl(track.file_path)} className="w-full h-8" preload="metadata" />
                   </div>
