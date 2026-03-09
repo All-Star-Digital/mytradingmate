@@ -142,8 +142,34 @@ export default function BudgetCalendarTab() {
         });
       });
 
+    // Future expenses
+    futureExpenses.forEach(exp => {
+      const date = parseLocalDate(exp.expense_date);
+      events.push({
+        id: `future-${exp.id}`,
+        date, title: exp.name, amount: exp.amount,
+        currency: exp.currency, icon: exp.icon,
+        type: 'future-expense', color: 'hsl(36, 90%, 55%)',
+        meta: `${exp.category}${exp.description ? ' · ' + exp.description : ''}`,
+      });
+      // Add reminder marker events
+      (exp.reminder_days || []).forEach(days => {
+        const reminderDate = new Date(date);
+        reminderDate.setDate(reminderDate.getDate() - days);
+        if (reminderDate >= new Date()) {
+          events.push({
+            id: `future-rem-${exp.id}-${days}`,
+            date: reminderDate, title: `⏰ ${exp.name} in ${days}d`,
+            amount: exp.amount, currency: exp.currency, icon: '🔔',
+            type: 'future-expense', color: 'hsl(36, 90%, 55%)',
+            meta: `Reminder: ${days} days before`,
+          });
+        }
+      });
+    });
+
     return events;
-  }, [budgetCategories, subscriptions, debts, recurringIncomes]);
+  }, [budgetCategories, subscriptions, debts, recurringIncomes, futureExpenses]);
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
