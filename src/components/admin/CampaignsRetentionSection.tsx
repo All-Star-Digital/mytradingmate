@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   Megaphone, ChevronDown, Plus, Pencil, Save, Trash2, X, Lock, Unlock,
   Rocket, CheckCircle2, Circle, Eye, Edit2, ArrowRight, FolderPlus, Folder,
-  ToggleLeft, ToggleRight, GripVertical, UserPlus, Clock, Users, Sparkles, Loader2, Mail, UserX
+  ToggleLeft, ToggleRight, GripVertical, UserPlus, Clock, Users, Sparkles, Loader2, Mail, UserX, Timer, Globe
 } from "lucide-react";
 import TrialSignupsSection from "./TrialSignupsSection";
 import EmailLogsSection from "./EmailLogsSection";
@@ -103,17 +103,49 @@ const CampaignsRetentionSection = () => {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiPreview, setAiPreview] = useState<{ title: string; message: string } | null>(null);
 
+  // Email send rules
+  interface EmailSendRule { id?: string; campaign_id: string; send_time: string; cooldown_hours: number; timezone_mode: string; fixed_timezone: string; }
+  const [emailRules, setEmailRules] = useState<Record<string, EmailSendRule>>({});
+  const [showEmailRules, setShowEmailRules] = useState<string | null>(null);
+
   useEffect(() => { fetchAll(); }, []);
 
   const fetchAll = async () => {
     setLoading(true);
-    const [{ data: cats }, { data: camps }] = await Promise.all([
+    const [{ data: cats }, { data: camps }, { data: rules }] = await Promise.all([
       supabase.from("admin_campaign_categories").select("*").order("sort_order"),
       supabase.from("admin_campaigns").select("*").order("created_at", { ascending: false }),
+      supabase.from("email_send_rules" as any).select("*"),
     ]);
     if (cats) setCategories(cats as any);
     if (camps) setCampaigns((camps as any).map((c: any) => ({ ...c, steps: Array.isArray(c.steps) ? c.steps : [] })));
+    if (rules) {
+      const map: Record<string, any> = {};
+      (rules as any[]).forEach((r: any) => { map[r.campaign_id] = r; });
+      setEmailRules(map);
+    }
     setLoading(false);
+  };
+
+  const saveEmailRule = async (campaignId: string, rule: Partial<EmailSendRule>) => {
+    if (!user) return;
+    const existing = emailRules[campaignId];
+    const data = {
+      campaign_id: campaignId,
+      send_time: rule.send_time || '09:00',
+      cooldown_hours: rule.cooldown_hours ?? 24,
+      timezone_mode: rule.timezone_mode || 'recipient',
+      fixed_timezone: rule.fixed_timezone || 'UTC',
+      created_by: user.id,
+    };
+    if (existing?.id) {
+      await supabase.from("email_send_rules" as any).update(data as any).eq("id", existing.id);
+    } else {
+      const { data: inserted } = await supabase.from("email_send_rules" as any).insert(data as any).select("*").single();
+      if (inserted) (data as any).id = (inserted as any).id;
+    }
+    setEmailRules(prev => ({ ...prev, [campaignId]: { ...data, id: existing?.id || (data as any).id } as any }));
+    toast.success("Email rules saved ✅");
   };
 
   // ── Category CRUD ──
@@ -577,7 +609,97 @@ const CampaignsRetentionSection = () => {
                   <div className="border-t border-border p-4 space-y-3 animate-fade-in">
                     {camp.description && <p className="text-xs text-muted-foreground">{camp.description}</p>}
 
-                    {/* Steps list */}
+                    {/* ── Email Send Rules ── */}
+                    <div className="border border-border rounded-lg bg-muted/30">
+                      <button
+                        onClick={() => setShowEmailRules(showEmailRules === camp.id ? null : camp.id)}
+                        className="w-full p-3 flex items-center justify-between text-sm font-medium text-foreground"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Timer className="w-4 h-4 text-primary" />
+                          Email Send Rules
+                          {emailRules[camp.id] && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-profit/10 text-profit font-bold">Configured</span>
+                          )}
+                        </span>
+                        <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", showEmailRules === camp.id && "rotate-180")} />
+                      </button>
+                      {showEmailRules === camp.id && (
+                        <div className="px-3 pb-3 space-y-3 animate-fade-in">
+                          <p className="text-[11px] text-muted-foreground">Set when emails are sent and enforce cooldown periods between messages to the same recipient.</p>
+                          {(() => {
+                            const rule = emailRules[camp.id] || { send_time: '09:00', cooldown_hours: 24, timezone_mode: 'recipient', fixed_timezone: 'UTC' };
+                            return (
+                              <div className="space-y-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                  <div>
+                                    <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1.5">
+                                      <Clock className="w-3 h-3" /> Preferred Send Time
+                                    </label>
+                                    <input
+                                      type="time"
+                                      value={rule.send_time}
+                                      onChange={e => setEmailRules(prev => ({ ...prev, [camp.id]: { ...rule, campaign_id: camp.id, ...prev[camp.id], send_time: e.target.value } }))}
+                                      className="w-full h-9 px-3 text-sm bg-background border border-input rounded-md text-foreground"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1.5">
+                                      <Timer className="w-3 h-3" /> Cooldown (hours between emails)
+                                    </label>
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      max={168}
+                                      value={rule.cooldown_hours}
+                                      onChange={e => setEmailRules(prev => ({ ...prev, [camp.id]: { ...rule, campaign_id: camp.id, ...prev[camp.id], cooldown_hours: parseInt(e.target.value) || 24 } }))}
+                                      className="w-full h-9 px-3 text-sm bg-background border border-input rounded-md text-foreground font-mono"
+                                    />
+                                    <p className="text-[10px] text-muted-foreground mt-1">Minimum gap between emails to the same user ({rule.cooldown_hours}h = {Math.round(rule.cooldown_hours / 24 * 10) / 10} days)</p>
+                                  </div>
+                                </div>
+                                <div>
+                                  <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1.5">
+                                    <Globe className="w-3 h-3" /> Timezone
+                                  </label>
+                                  <div className="flex gap-2 flex-wrap">
+                                    <select
+                                      value={rule.timezone_mode}
+                                      onChange={e => setEmailRules(prev => ({ ...prev, [camp.id]: { ...rule, campaign_id: camp.id, ...prev[camp.id], timezone_mode: e.target.value } }))}
+                                      className="h-9 text-xs rounded-md border border-input bg-background px-2 text-foreground"
+                                    >
+                                      <option value="recipient">Recipient's timezone</option>
+                                      <option value="fixed">Fixed timezone</option>
+                                    </select>
+                                    {rule.timezone_mode === 'fixed' && (
+                                      <select
+                                        value={rule.fixed_timezone}
+                                        onChange={e => setEmailRules(prev => ({ ...prev, [camp.id]: { ...rule, campaign_id: camp.id, ...prev[camp.id], fixed_timezone: e.target.value } }))}
+                                        className="h-9 text-xs rounded-md border border-input bg-background px-2 text-foreground"
+                                      >
+                                        {['UTC', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'Asia/Tokyo', 'Asia/Shanghai', 'Asia/Kolkata', 'Australia/Sydney', 'Australia/Melbourne', 'Pacific/Auckland'].map(tz => (
+                                          <option key={tz} value={tz}>{tz.replace('_', ' ')}</option>
+                                        ))}
+                                      </select>
+                                    )}
+                                  </div>
+                                  {rule.timezone_mode === 'recipient' && (
+                                    <p className="text-[10px] text-muted-foreground mt-1">Emails will be sent at {rule.send_time} in the recipient's local timezone (stored in their profile).</p>
+                                  )}
+                                </div>
+                                <Button
+                                  size="sm"
+                                  onClick={() => saveEmailRule(camp.id, emailRules[camp.id] || rule)}
+                                  className="gap-1.5 h-8 text-xs"
+                                >
+                                  <Save className="w-3.5 h-3.5" /> Save Rules
+                                </Button>
+                              </div>
+                            );
+                          })()}
+                        </div>
+                      )}
+                    </div>
                     {camp.steps.length === 0 ? (
                       <p className="text-center text-muted-foreground text-xs py-4">No steps yet. Add your first step below.</p>
                     ) : (
