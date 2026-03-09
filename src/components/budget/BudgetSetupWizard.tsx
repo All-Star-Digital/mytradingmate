@@ -70,6 +70,8 @@ const StepSection = ({ stepNumber, title, emoji, open, onOpenChange, completed, 
   </Collapsible>
 );
 
+const SETUP_ACCOUNT_ORDER_KEY = 'budget-setup-accounts-order';
+
 interface ExistingAccountsSectionProps {
   accounts: { id: string; name: string; type: string; balance: number; icon: string; locked?: boolean; currency?: string }[];
   updateAccount: (a: any) => void;
