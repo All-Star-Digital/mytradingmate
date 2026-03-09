@@ -499,6 +499,66 @@ export type Database = {
           },
         ]
       }
+      admin_future_purchases: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          created_by: string
+          currency: string
+          icon: string
+          id: string
+          invoice_number: string
+          locked: boolean
+          name: string
+          notes: string
+          priority: string
+          purchase_date: string
+          receipt_number: string
+          receipt_url: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by: string
+          currency?: string
+          icon?: string
+          id?: string
+          invoice_number?: string
+          locked?: boolean
+          name?: string
+          notes?: string
+          priority?: string
+          purchase_date?: string
+          receipt_number?: string
+          receipt_url?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by?: string
+          currency?: string
+          icon?: string
+          id?: string
+          invoice_number?: string
+          locked?: boolean
+          name?: string
+          notes?: string
+          priority?: string
+          purchase_date?: string
+          receipt_number?: string
+          receipt_url?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       admin_income: {
         Row: {
           amount: number
