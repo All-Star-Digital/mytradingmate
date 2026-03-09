@@ -9,6 +9,7 @@ import {
   RadialBarChart, RadialBar,
 } from 'recharts';
 import { useMemo, useState, useCallback, useEffect } from 'react';
+import { useUserRole } from '@/hooks/useUserRole';
 import { Badge } from '@/components/ui/badge';
 import { CURRENCIES, BILLING_CYCLES } from '@/types/budget';
 import { useDisplayName } from '@/hooks/useDisplayName';
@@ -67,6 +68,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
   const { transactions, budgetCategories, goals, debts, extraPayment, subscriptions, accounts } = useBudget();
   const { user } = useAuth();
   const displayName = useDisplayName();
+  const { isAdmin } = useUserRole();
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('budget-dashboard-widget-order', BUDGET_DASH_SECTIONS);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(loadCollapsed);
   const [futureExpenses, setFutureExpenses] = useState<FutureExpense[]>([]);
@@ -515,6 +517,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
         ));
 
       case 'future-expenses': {
+        if (!isAdmin) return null;
         const upcoming = futureExpenses.filter(e => {
           const d = differenceInDays(new Date(e.expense_date + 'T00:00:00'), new Date());
           return d >= 0;
