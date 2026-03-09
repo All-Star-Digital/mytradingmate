@@ -288,7 +288,22 @@ const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", t
         return (
           <div key={sectionId} className={isReordering ? 'ring-1 ring-primary/20 rounded-lg p-1' : ''}>
             {isReordering && <div className="flex items-center mb-2">{reorderHandle}<span className="text-xs text-muted-foreground">My Quote</span></div>}
-            <AffirmationCard page="trading-dashboard" />
+            <div className="relative">
+              <button
+                onClick={toggleQuoteHidden}
+                className="absolute top-2 right-2 z-10 p-1.5 rounded-md bg-background/80 backdrop-blur-sm border border-border hover:bg-accent transition-colors"
+                title={quoteHidden ? "Show quote" : "Hide quote"}
+              >
+                {quoteHidden ? <Eye className="w-3.5 h-3.5 text-muted-foreground" /> : <EyeOff className="w-3.5 h-3.5 text-muted-foreground" />}
+              </button>
+              {quoteHidden ? (
+                <div className="bg-card border border-border rounded-lg p-4 flex items-center justify-center min-h-[60px]">
+                  <span className="text-sm text-muted-foreground italic">Quote hidden</span>
+                </div>
+              ) : (
+                <AffirmationCard page="trading-dashboard" />
+              )}
+            </div>
           </div>
         );
       case 'stat-cards':
