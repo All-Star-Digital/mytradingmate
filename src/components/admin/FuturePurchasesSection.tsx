@@ -555,6 +555,12 @@ const FuturePurchasesSection: React.FC = () => {
               <button onClick={() => toggleLock(item)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground">
                 {item.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
               </button>
+              {!(item as any).synced_to_budget && item.status !== 'cancelled' && (
+                <button onClick={() => handleSyncToBudget(item)} title="Sync to Business Expenses"
+                  className="p-1.5 rounded-lg hover:bg-primary/20 text-primary transition-colors">
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
         ))}
