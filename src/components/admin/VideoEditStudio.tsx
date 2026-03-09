@@ -93,11 +93,20 @@ const defaultSettings = (): ProjectSettings => ({
 
 /* ──────────────── Component ──────────────── */
 
-interface VideoEditStudioProps {
-  onRequestAI?: (prompt: string) => void;
+interface SlideshowVideo {
+  id: string;
+  title: string;
+  description: string;
+  file_name: string;
+  created_at: string;
 }
 
-const VideoEditStudio = ({ onRequestAI }: VideoEditStudioProps) => {
+interface VideoEditStudioProps {
+  onRequestAI?: (prompt: string) => void;
+  slideshowVideos?: SlideshowVideo[];
+}
+
+const VideoEditStudio = ({ onRequestAI, slideshowVideos = [] }: VideoEditStudioProps) => {
   const [slides, setSlides] = useState<Slide[]>([defaultSlide()]);
   const [settings, setSettings] = useState<ProjectSettings>(defaultSettings());
   const [activeSlideId, setActiveSlideId] = useState<string | null>(null);
@@ -377,22 +386,50 @@ const VideoEditStudio = ({ onRequestAI }: VideoEditStudioProps) => {
             <Film className="w-3.5 h-3.5" /> Saved ({savedProjects.length})
           </Button>
           {/* Project selector dropdown */}
-          {savedProjects.length > 0 && (
+          {(savedProjects.length > 0 || slideshowVideos.length > 0) && (
             <div className="relative">
               <select
                 value={currentProjectId || ""}
                 onChange={e => {
-                  const proj = savedProjects.find(p => p.id === e.target.value);
-                  if (proj) loadProject(proj);
+                  const val = e.target.value;
+                  const proj = savedProjects.find(p => p.id === val);
+                  if (proj) {
+                    loadProject(proj);
+                    return;
+                  }
+                  // Load slideshow video as a single-slide project
+                  const sv = slideshowVideos.find(v => v.id === val);
+                  if (sv) {
+                    const slide = { ...defaultSlide(), title: sv.title, notes: sv.description };
+                    setSlides([slide]);
+                    setSettings(prev => ({ ...prev, name: sv.title }));
+                    setActiveSlideId(null);
+                    setMode("edit");
+                    setCurrentProjectId(sv.id);
+                    toast({ title: "Slideshow loaded", description: sv.title });
+                  }
                 }}
                 className="bg-muted border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 min-w-[160px]"
               >
                 <option value="" disabled>Load saved project…</option>
-                {savedProjects.map(p => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.slides.length} slides)
-                  </option>
-                ))}
+                {savedProjects.length > 0 && (
+                  <optgroup label="Edit Studio Projects">
+                    {savedProjects.map(p => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.slides.length} slides)
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {slideshowVideos.length > 0 && (
+                  <optgroup label="Saved Slideshows">
+                    {slideshowVideos.map(v => (
+                      <option key={v.id} value={v.id}>
+                        {v.title || v.file_name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
             </div>
           )}
