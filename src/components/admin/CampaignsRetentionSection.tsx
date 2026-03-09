@@ -104,9 +104,10 @@ const CampaignsRetentionSection = () => {
   const [aiPreview, setAiPreview] = useState<{ title: string; message: string } | null>(null);
 
   // Email send rules
-  interface EmailSendRule { id?: string; campaign_id: string; send_time: string; cooldown_hours: number; timezone_mode: string; fixed_timezone: string; }
+  interface EmailSendRule { id?: string; campaign_id: string; send_time: string; cooldown_hours: number; timezone_mode: string; fixed_timezone: string; send_first_immediately?: boolean; }
   const [emailRules, setEmailRules] = useState<Record<string, EmailSendRule>>({});
   const [showEmailRules, setShowEmailRules] = useState<string | null>(null);
+  const [selectedRuleCampaign, setSelectedRuleCampaign] = useState("__global__");
 
   useEffect(() => { fetchAll(); }, []);
 
