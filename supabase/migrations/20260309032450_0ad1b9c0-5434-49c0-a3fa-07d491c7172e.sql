@@ -1,0 +1,1 @@
+ALTER TABLE public.email_send_rules ADD COLUMN IF NOT EXISTS timing_mode text NOT NULL DEFAULT 'cooldown';
