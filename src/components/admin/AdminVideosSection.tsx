@@ -6,6 +6,7 @@ import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import PromoSlideshow from "./PromoSlideshow";
 import PromoExporter from "./PromoExporter";
+import VideoEditStudio from "./VideoEditStudio";
 import ReactMarkdown from "react-markdown";
 
 import promoClip1 from "@/assets/promo-clip-1-dashboard.mp4";
