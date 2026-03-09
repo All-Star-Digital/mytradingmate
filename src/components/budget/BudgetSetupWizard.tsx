@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
-import { Check, ChevronDown, Lock, Unlock, Plus, Trash2, Users, UserPlus, DollarSign, CalendarIcon, ArrowRight, Pencil, Eye, EyeOff, AlertTriangle } from 'lucide-react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Check, ChevronDown, Lock, Unlock, Plus, Trash2, Users, UserPlus, DollarSign, CalendarIcon, ArrowRight, Pencil, Eye, EyeOff, AlertTriangle, GripVertical } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -70,6 +70,8 @@ const StepSection = ({ stepNumber, title, emoji, open, onOpenChange, completed, 
   </Collapsible>
 );
 
+const SETUP_ACCOUNT_ORDER_KEY = 'budget-setup-accounts-order';
+
 interface ExistingAccountsSectionProps {
   accounts: { id: string; name: string; type: string; balance: number; icon: string; locked?: boolean; currency?: string }[];
   updateAccount: (a: any) => void;
@@ -89,6 +91,59 @@ function ExistingAccountsSection({ accounts, updateAccount, deleteAccount, accou
   const [quickEditBalanceId, setQuickEditBalanceId] = useState<string | null>(null);
   const [quickBalanceValue, setQuickBalanceValue] = useState('');
   const quickBalanceRef = useRef<HTMLInputElement>(null);
+
+  // Drag and drop state
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [accountOrder, setAccountOrder] = useState<string[]>([]);
+
+  // Sync order with accounts
+  useEffect(() => {
+    if (accounts.length === 0) return;
+    const saved = localStorage.getItem(SETUP_ACCOUNT_ORDER_KEY);
+    let savedOrder: string[] = [];
+    if (saved) {
+      try { savedOrder = JSON.parse(saved); } catch { /* ignore */ }
+    }
+    const ids = accounts.map(a => a.id);
+    const ordered = savedOrder.filter(id => ids.includes(id));
+    const newIds = ids.filter(id => !ordered.includes(id));
+    setAccountOrder([...ordered, ...newIds]);
+  }, [accounts]);
+
+  const sortedAccounts = [...accounts].sort((a, b) => {
+    const aIdx = accountOrder.indexOf(a.id);
+    const bIdx = accountOrder.indexOf(b.id);
+    if (aIdx === -1 && bIdx === -1) return 0;
+    if (aIdx === -1) return 1;
+    if (bIdx === -1) return -1;
+    return aIdx - bIdx;
+  });
+
+  const handleDragStart = (e: React.DragEvent, id: string) => {
+    setDraggedId(id);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+  const handleDragOver = (e: React.DragEvent, id: string) => {
+    e.preventDefault();
+    if (draggedId !== id) setDragOverId(id);
+  };
+  const handleDragEnd = () => {
+    if (draggedId && dragOverId && draggedId !== dragOverId) {
+      const newOrder = [...accountOrder];
+      const draggedIdx = newOrder.indexOf(draggedId);
+      const targetIdx = newOrder.indexOf(dragOverId);
+      if (draggedIdx !== -1 && targetIdx !== -1) {
+        newOrder.splice(draggedIdx, 1);
+        newOrder.splice(targetIdx, 0, draggedId);
+        setAccountOrder(newOrder);
+        localStorage.setItem(SETUP_ACCOUNT_ORDER_KEY, JSON.stringify(newOrder));
+      }
+    }
+    setDraggedId(null);
+    setDragOverId(null);
+  };
+  const handleDragLeave = () => setDragOverId(null);
 
   const startEdit = (acc: typeof accounts[0]) => {
     setEditingId(acc.id);
@@ -174,15 +229,30 @@ function ExistingAccountsSection({ accounts, updateAccount, deleteAccount, accou
             );
           })()}
 
-          {accounts.map(acc => {
+          {sortedAccounts.map(acc => {
             const isEditing = editingId === acc.id;
             const isLocked = acc.locked ?? false;
             const isHidden = hiddenBalances.has(acc.id);
             const isQuickEdit = quickEditBalanceId === acc.id;
             const currSymbol = CURRENCIES.find(c => c.value === (acc.currency || 'USD'))?.symbol || '$';
+            const isDragging = draggedId === acc.id;
+            const isDragOver = dragOverId === acc.id;
 
             return (
-              <div key={acc.id} className={cn("bg-card border rounded-lg p-4 space-y-2 transition-all", isLocked ? "border-border opacity-80" : "border-border")}>
+              <div
+                key={acc.id}
+                draggable
+                onDragStart={(e) => handleDragStart(e, acc.id)}
+                onDragOver={(e) => handleDragOver(e, acc.id)}
+                onDragEnd={handleDragEnd}
+                onDragLeave={handleDragLeave}
+                className={cn(
+                  "bg-card border rounded-lg p-4 space-y-2 transition-all cursor-move",
+                  isLocked ? "border-border opacity-80" : "border-border",
+                  isDragging && "opacity-50 scale-95",
+                  isDragOver && "ring-2 ring-primary scale-[1.02]"
+                )}
+              >
                 {isEditing && !isLocked ? (
                   <div className="space-y-2">
                     <div className="flex gap-2 items-end">
@@ -219,6 +289,7 @@ function ExistingAccountsSection({ accounts, updateAccount, deleteAccount, accou
                   <>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
+                        <GripVertical className="w-4 h-4 text-muted-foreground shrink-0" />
                         <span className="text-lg">{acc.icon}</span>
                         <div>
                           <p className="font-medium text-foreground text-sm">{acc.name}</p>
