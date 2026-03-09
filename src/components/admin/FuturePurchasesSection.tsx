@@ -160,6 +160,7 @@ const FuturePurchasesSection: React.FC = () => {
         purchase_date: format(purchaseDate, "yyyy-MM-dd"),
         priority, status, created_by: user.id,
         receipt_number: receiptNumber, invoice_number: invoiceNumber,
+        is_recurring: isRecurring, frequency: isRecurring ? frequency : "once",
       };
 
       if (editing) {
