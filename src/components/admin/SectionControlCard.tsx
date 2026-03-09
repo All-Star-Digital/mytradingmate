@@ -34,7 +34,7 @@ const SECTION_GROUPS = [
   { title: "Main Sections", keys: ["dashboard", "journal", "riskreward", "goals", "position"] },
   { title: "Account Management", keys: ["myaccounts", "capital", "dca", "strategies", "settings"] },
   { title: "Goals", keys: ["goals", "firemeup", "healthgoals"] },
-  { title: "Budget", keys: ["budget-dashboard", "budget-setup", "budget-budget", "budget-subscriptions", "budget-goals", "budget-debt", "budget-addtx", "budget-myaccounts"] },
+  { title: "Budget", keys: ["budget-dashboard", "budget-setup", "budget-budget", "budget-subscriptions", "budget-calendar", "budget-goals", "budget-debt", "budget-addtx", "budget-myaccounts"] },
 ];
 
 const getAllUniqueKeys = () => {
