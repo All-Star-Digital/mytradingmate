@@ -117,7 +117,7 @@ export default function BudgetMyAccounts() {
       if (draggedIdx !== -1 && targetIdx !== -1) {
         newOrder.splice(draggedIdx, 1);
         newOrder.splice(targetIdx, 0, draggedId);
-        setAccountOrder(newOrder);
+        persistOrder(newOrder);
       }
     }
     setDraggedId(null);
