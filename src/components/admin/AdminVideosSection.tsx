@@ -469,6 +469,15 @@ const AdminVideosSection = () => {
         </div>
       </div>
 
+      {/* Promo Exporter */}
+      <PromoExporter
+        musicTracks={videos
+          .filter(v => v.mime_type === "audio/mpeg" || v.category === "music")
+          .map(v => ({ id: v.id, title: v.title, file_path: v.file_path }))}
+        getPublicUrl={getPublicUrl}
+        onVideoSaved={fetchVideos}
+      />
+
       {/* Music Generator */}
       <div className="bg-card border border-border rounded-xl p-4 space-y-3">
         <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
