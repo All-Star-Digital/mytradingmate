@@ -266,6 +266,7 @@ interface FullDashboardContentProps {
 
 const FullDashboardContent = ({ stats, balanceForPercent, subtitleSuffix = "", totalDeposits = 0, totalWithdrawals = 0, currencySymbol = "$", trades = [], onNavigateToJournal, balanceHidden = false }: FullDashboardContentProps) => {
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('trading-dashboard-widget-order', TRADING_DASH_SECTIONS);
+  const { quoteHidden, toggleQuoteHidden } = useQuoteHidden();
   const [winsDisplay, setWinsDisplay] = useState<"%" | "$">("%");
   const [lossesDisplay, setLossesDisplay] = useState<"%" | "$">("%");
   const [pnlPeriod, setPnlPeriod] = useState<"month" | "ytd">("month");
