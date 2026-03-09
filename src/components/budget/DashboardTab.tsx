@@ -9,6 +9,7 @@ import {
   RadialBarChart, RadialBar,
 } from 'recharts';
 import { useMemo, useState, useCallback, useEffect } from 'react';
+import { useUserRole } from '@/hooks/useUserRole';
 import { Badge } from '@/components/ui/badge';
 import { CURRENCIES, BILLING_CYCLES } from '@/types/budget';
 import { useDisplayName } from '@/hooks/useDisplayName';
