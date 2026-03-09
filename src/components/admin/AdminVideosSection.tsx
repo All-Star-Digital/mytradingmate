@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Trash2, Upload, Play, Loader2, Film, Copy, Lock, Unlock, Download, Music, Pause, Volume2, PackagePlus } from "lucide-react";
+import { Trash2, Upload, Play, Loader2, Film, Copy, Lock, Unlock, Download, Music, Pause, Volume2, PackagePlus, Presentation } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import PromoSlideshow from "./PromoSlideshow";
 
 import promoClip1 from "@/assets/promo-clip-1-dashboard.mp4";
 import promoClip2 from "@/assets/promo-clip-2-journal.mp4";
