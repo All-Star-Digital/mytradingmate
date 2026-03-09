@@ -374,6 +374,65 @@ const AdminVideosSection = () => {
         />
       )}
 
+      {/* Saved Slideshows Section */}
+      {videos.filter(v => v.category === "slideshow").length > 0 && (
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <Presentation className="w-4 h-4 text-primary" /> Saved Slideshows
+          </h3>
+          <p className="text-xs text-muted-foreground">Exported slideshow videos saved to your library. Click to play, copy link to embed on any web page.</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {videos.filter(v => v.category === "slideshow").map(video => (
+              <div key={video.id} className="bg-muted/30 border border-border rounded-xl overflow-hidden">
+                <div className="relative aspect-video bg-black/80">
+                  {playingId === video.id ? (
+                    <video src={getPublicUrl(video.file_path)} controls autoPlay className="w-full h-full object-contain" onEnded={() => setPlayingId(null)} />
+                  ) : (
+                    <button onClick={() => setPlayingId(video.id)} className="w-full h-full flex items-center justify-center group">
+                      <video src={getPublicUrl(video.file_path)} className="w-full h-full object-contain pointer-events-none" muted preload="metadata" />
+                      <div className="absolute inset-0 bg-black/30 flex items-center justify-center group-hover:bg-black/20 transition-colors">
+                        <div className="w-14 h-14 rounded-full bg-primary/90 flex items-center justify-center group-hover:scale-110 transition-transform">
+                          <Play className="w-6 h-6 text-primary-foreground ml-0.5" />
+                        </div>
+                      </div>
+                    </button>
+                  )}
+                </div>
+                <div className="p-3 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      {editingId === video.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <input value={editTitle} onChange={e => setEditTitle(e.target.value)} onKeyDown={e => { if (e.key === "Enter") confirmEdit(); if (e.key === "Escape") cancelEdit(); }} className="flex-1 bg-background border border-border rounded px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-primary" autoFocus />
+                          <button onClick={confirmEdit} className="p-1 text-green-500 hover:text-green-400"><Check className="w-3.5 h-3.5" /></button>
+                          <button onClick={cancelEdit} className="p-1 text-red-500 hover:text-red-400"><X className="w-3.5 h-3.5" /></button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 group/title">
+                          <h4 className="font-semibold text-sm text-foreground truncate">{video.title || video.file_name}</h4>
+                          <button onClick={() => startEditing(video)} className="p-0.5 text-muted-foreground opacity-0 group-hover/title:opacity-100 hover:text-foreground transition-all" title="Rename"><Pencil className="w-3 h-3" /></button>
+                        </div>
+                      )}
+                      {video.description && editingId !== video.id && <p className="text-xs text-muted-foreground line-clamp-2">{video.description}</p>}
+                    </div>
+                    <span className="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-medium bg-primary/20 text-primary">Slideshow</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                    <span>{formatSize(video.file_size)} · {new Date(video.created_at).toLocaleDateString()}</span>
+                  </div>
+                  <div className="flex items-center gap-1 pt-1 border-t border-border">
+                    <button onClick={() => copyUrl(video.file_path)} title="Copy embed link" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1 text-xs"><Copy className="w-3.5 h-3.5" /><span className="hidden sm:inline">Embed Link</span></button>
+                    <a href={getPublicUrl(video.file_path)} download={video.file_name} title="Download" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"><Download className="w-3.5 h-3.5" /></a>
+                    <button onClick={() => toggleLock(video)} title={video.locked ? "Unlock" : "Lock"} className={cn("p-1.5 transition-colors", video.locked ? "text-yellow-400 hover:text-yellow-300" : "text-muted-foreground hover:text-foreground")}>{video.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}</button>
+                    <button onClick={() => deleteVideo(video)} title="Delete" className="p-1.5 text-muted-foreground hover:text-destructive transition-colors ml-auto"><Trash2 className="w-3.5 h-3.5" /></button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Upload form */}
       <div className="bg-card border border-border rounded-xl p-4 space-y-3">
         <h3 className="text-sm font-semibold text-foreground">Upload New Video</h3>
