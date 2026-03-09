@@ -279,7 +279,7 @@ export default function BudgetCalendarTab() {
       )}
 
       {/* Month Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         <div className="bg-card border border-border rounded-lg p-3">
           <div className="flex items-center gap-2 mb-1">
             <RefreshCcw className="w-4 h-4 text-destructive" />
@@ -300,6 +300,13 @@ export default function BudgetCalendarTab() {
             <span className="text-xs font-medium text-muted-foreground">Debt</span>
           </div>
           <p className="text-lg font-bold" style={{ color: 'hsl(0, 84%, 60%)' }}>${monthSummary['debt'].toFixed(2)}</p>
+        </div>
+        <div className="bg-card border border-border rounded-lg p-3">
+          <div className="flex items-center gap-2 mb-1">
+            <CalendarIcon className="w-4 h-4" style={{ color: 'hsl(36, 90%, 55%)' }} />
+            <span className="text-xs font-medium text-muted-foreground">Future</span>
+          </div>
+          <p className="text-lg font-bold" style={{ color: 'hsl(36, 90%, 55%)' }}>${(monthSummary['future-expense'] || 0).toFixed(2)}</p>
         </div>
         <div className="bg-card border border-border rounded-lg p-3">
           <div className="flex items-center gap-2 mb-1">
