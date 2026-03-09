@@ -730,9 +730,23 @@ export default function BudgetTab({ autoAddTransaction = false, onNavigateToAcco
         </CardHeader>
         <CardContent>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {accounts.map(a => (
-              <div key={a.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50 group cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => setSelectedAccount(a)}>
-                <div className="flex items-center gap-3">
+            {sortedAccounts.map(a => (
+              <div
+                key={a.id}
+                draggable
+                onDragStart={(e) => handleAcctDragStart(e, a.id)}
+                onDragOver={(e) => handleAcctDragOver(e, a.id)}
+                onDragEnd={handleAcctDragEnd}
+                onDragLeave={() => setDragOverAcctId(null)}
+                className={cn(
+                  "flex items-center justify-between p-3 rounded-lg bg-muted/50 group cursor-pointer hover:bg-muted/80 transition-all",
+                  draggedAcctId === a.id && "opacity-50 scale-95",
+                  dragOverAcctId === a.id && "ring-2 ring-primary scale-[1.02]"
+                )}
+                onClick={() => setSelectedAccount(a)}
+              >
+                <div className="flex items-center gap-2">
+                  <GripVertical className="w-3.5 h-3.5 text-muted-foreground shrink-0 cursor-grab" />
                   <span className="text-xl">{a.icon}</span>
                   <div>
                     <p className="text-sm font-medium flex items-center gap-1.5">{a.name}{a.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
