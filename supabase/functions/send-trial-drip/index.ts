@@ -241,7 +241,7 @@ Deno.serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ success: true, notificationsSent: sent, emailsSent }),
+      JSON.stringify({ success: true, notificationsSent: sent, emailsSent, skippedCooldown }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {
