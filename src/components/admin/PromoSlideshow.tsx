@@ -48,7 +48,7 @@ const PromoSlideshow = ({
   loop = true,
   onComplete,
 }: PromoSlideshowProps) => {
-  const [slides, setSlides] = useState(DEFAULT_SLIDES);
+  const [slides, setSlides] = useState(getInitialSlides);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(autoPlay);
   const [isFullscreen, setIsFullscreen] = useState(false);
