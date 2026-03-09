@@ -511,7 +511,7 @@ const AdminVideosSection = () => {
 
       {/* Videos grid */}
       {(() => {
-        const videoItems = videos.filter(v => v.mime_type !== "audio/mpeg" && v.category !== "music");
+        const videoItems = videos.filter(v => v.mime_type !== "audio/mpeg" && v.category !== "music" && v.mime_type !== "application/json");
         return videoItems.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground text-sm flex flex-col items-center gap-2">
             <Film className="w-8 h-8 opacity-40" />
@@ -520,8 +520,16 @@ const AdminVideosSection = () => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {videoItems.map(video => (
-              <div key={video.id} className="bg-card border border-border rounded-xl overflow-hidden">
+              <div key={video.id} className={cn("bg-card border rounded-xl overflow-hidden transition-colors", selectedIds.has(video.id) ? "border-primary ring-1 ring-primary/30" : "border-border")}>
                 <div className="relative aspect-video bg-black/80">
+                  {/* Select checkbox overlay */}
+                  <button
+                    onClick={(e) => { e.stopPropagation(); toggleSelect(video.id); }}
+                    className="absolute top-2 left-2 z-10 p-1 bg-black/60 rounded-md text-white hover:bg-black/80 transition-colors"
+                    title="Select for mix"
+                  >
+                    {selectedIds.has(video.id) ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4" />}
+                  </button>
                   {playingId === video.id ? (
                     <video src={getPublicUrl(video.file_path)} controls autoPlay className="w-full h-full object-contain" onEnded={() => setPlayingId(null)} />
                   ) : (
@@ -537,9 +545,26 @@ const AdminVideosSection = () => {
                 </div>
                 <div className="p-3 space-y-2">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h4 className="font-semibold text-sm text-foreground truncate">{video.title || video.file_name}</h4>
-                      {video.description && <p className="text-xs text-muted-foreground line-clamp-2">{video.description}</p>}
+                    <div className="min-w-0 flex-1">
+                      {editingId === video.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            value={editTitle}
+                            onChange={e => setEditTitle(e.target.value)}
+                            onKeyDown={e => { if (e.key === "Enter") confirmEdit(); if (e.key === "Escape") cancelEdit(); }}
+                            className="flex-1 bg-background border border-border rounded px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-primary"
+                            autoFocus
+                          />
+                          <button onClick={confirmEdit} className="p-1 text-green-500 hover:text-green-400"><Check className="w-3.5 h-3.5" /></button>
+                          <button onClick={cancelEdit} className="p-1 text-red-500 hover:text-red-400"><X className="w-3.5 h-3.5" /></button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 group/title">
+                          <h4 className="font-semibold text-sm text-foreground truncate">{video.title || video.file_name}</h4>
+                          <button onClick={() => startEditing(video)} className="p-0.5 text-muted-foreground opacity-0 group-hover/title:opacity-100 hover:text-foreground transition-all" title="Rename"><Pencil className="w-3 h-3" /></button>
+                        </div>
+                      )}
+                      {video.description && editingId !== video.id && <p className="text-xs text-muted-foreground line-clamp-2">{video.description}</p>}
                     </div>
                     <span className={cn(
                       "shrink-0 px-2 py-0.5 rounded-md text-[10px] font-medium",
@@ -566,6 +591,87 @@ const AdminVideosSection = () => {
           </div>
         );
       })()}
+
+      {/* Saved Mixes */}
+      {videos.filter(v => v.mime_type === "application/json" && v.category === "mix").length > 0 && (
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <Layers className="w-4 h-4 text-primary" /> Saved Mixes
+          </h3>
+          <div className="grid gap-2">
+            {videos.filter(v => v.mime_type === "application/json" && v.category === "mix").map(mix => {
+              let items: any[] = [];
+              try { items = JSON.parse(mix.description || "[]"); } catch {}
+              return (
+                <div key={mix.id} className="flex items-center justify-between gap-3 p-3 bg-muted/30 rounded-lg border border-border">
+                  <div className="min-w-0">
+                    {editingId === mix.id ? (
+                      <div className="flex items-center gap-1.5">
+                        <input value={editTitle} onChange={e => setEditTitle(e.target.value)} onKeyDown={e => { if (e.key === "Enter") confirmEdit(); if (e.key === "Escape") cancelEdit(); }} className="bg-background border border-border rounded px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-primary" autoFocus />
+                        <button onClick={confirmEdit} className="p-1 text-green-500"><Check className="w-3.5 h-3.5" /></button>
+                        <button onClick={cancelEdit} className="p-1 text-red-500"><X className="w-3.5 h-3.5" /></button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1.5 group/title">
+                        <h4 className="text-sm font-semibold text-foreground">{mix.title}</h4>
+                        <button onClick={() => startEditing(mix)} className="p-0.5 text-muted-foreground opacity-0 group-hover/title:opacity-100 hover:text-foreground transition-all"><Pencil className="w-3 h-3" /></button>
+                      </div>
+                    )}
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {items.filter((i: any) => i.type === "video").length} video(s), {items.filter((i: any) => i.type === "music").length} music track(s)
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button onClick={() => toggleLock(mix)} className={cn("p-1 transition-colors", mix.locked ? "text-yellow-400" : "text-muted-foreground hover:text-foreground")}>{mix.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}</button>
+                    <button onClick={() => deleteVideo(mix)} className="p-1 text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Mix & Match floating panel */}
+      {selectedIds.size > 0 && (
+        <div className="sticky bottom-4 z-30 mx-auto max-w-2xl bg-card border border-primary/30 rounded-xl p-4 shadow-lg space-y-3">
+          <div className="flex items-center justify-between">
+            <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
+              <Layers className="w-4 h-4 text-primary" />
+              {selectedIds.size} item(s) selected
+            </h4>
+            <button onClick={clearSelection} className="text-xs text-muted-foreground hover:text-foreground transition-colors">Clear</button>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {videos.filter(v => selectedIds.has(v.id)).map(v => (
+              <span key={v.id} className={cn(
+                "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium",
+                v.mime_type === "audio/mpeg" || v.category === "music" ? "bg-primary/10 text-primary" : "bg-accent/50 text-accent-foreground"
+              )}>
+                {v.mime_type === "audio/mpeg" || v.category === "music" ? <Music className="w-3 h-3" /> : <Film className="w-3 h-3" />}
+                {v.title || v.file_name}
+                <button onClick={() => toggleSelect(v.id)} className="ml-0.5 hover:text-destructive"><X className="w-3 h-3" /></button>
+              </span>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              value={mixName}
+              onChange={e => setMixName(e.target.value)}
+              placeholder="Mix name (optional)"
+              className="flex-1 bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+            <button
+              onClick={saveMix}
+              disabled={savingMix}
+              className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors"
+            >
+              {savingMix ? <Loader2 className="w-4 h-4 animate-spin" /> : <Layers className="w-4 h-4" />}
+              Save Mix
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
