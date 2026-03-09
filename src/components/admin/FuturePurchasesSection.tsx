@@ -518,6 +518,9 @@ const FuturePurchasesSection: React.FC = () => {
                   {item.status}
                 </span>
                 {item.locked && <Lock className="w-3 h-3 text-muted-foreground" />}
+                {(item as any).synced_to_budget && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold border border-green-500/30 text-green-400">✓ In Budget</span>
+                )}
               </div>
               <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1">
                 <span className="font-mono font-bold text-foreground">{getCurrencySymbol(item.currency)}{item.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
