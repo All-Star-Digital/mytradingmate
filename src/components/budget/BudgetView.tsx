@@ -8,6 +8,7 @@ import BudgetSetupWizard from '@/components/budget/BudgetSetupWizard';
 import BudgetMyAccounts from '@/components/budget/BudgetMyAccounts';
 import AccountFullView from '@/components/budget/AccountFullView';
 import BudgetCalendarTab from '@/components/budget/BudgetCalendarTab';
+import FutureExpensesTab from '@/components/budget/FutureExpensesTab';
 
 interface BudgetViewProps {
   initialTab?: string;
@@ -27,6 +28,7 @@ export default function BudgetView({ initialTab = 'dashboard', autoAddTransactio
       case 'setup': return <BudgetSetupWizard onNavigate={onNavigate} />;
       case 'my-accounts': return <BudgetMyAccounts />;
       case 'calendar': return <BudgetCalendarTab />;
+      case 'future-expenses': return <FutureExpensesTab />;
       case 'dashboard': return <DashboardTab onNavigate={(tab) => onNavigate?.(`budget-${tab}`)} />;
       case 'budget': return <BudgetTab autoAddTransaction={autoAddTransaction} onNavigateToAccount={(id) => onNavigate?.(`budget-account-view:${id}`)} />;
       case 'subscriptions': return <SubscriptionsTab />;
