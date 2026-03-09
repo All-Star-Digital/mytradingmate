@@ -86,7 +86,7 @@ const AdminCalendarSection: React.FC = () => {
 
   const fetchCalendarData = async () => {
     setLoading(true);
-    const [expRes, featRes, rulesRes, subsRes, repliesRes, customEventsRes, tasksRes, devExpRes, mktExpRes] = await Promise.all([
+    const [expRes, featRes, rulesRes, subsRes, repliesRes, customEventsRes, tasksRes, devExpRes, mktExpRes, fpRes] = await Promise.all([
       supabase.from("admin_expenses").select("*").eq("is_recurring", true),
       supabase.from("coming_soon_features").select("*").eq("is_active", true),
       supabase.from("admin_feature_rules").select("*"),
@@ -96,6 +96,7 @@ const AdminCalendarSection: React.FC = () => {
       supabase.from("admin_tasks").select("id, title, due_date, status, priority").not("due_date", "is", null),
       supabase.from("admin_dev_expenses").select("*").eq("is_recurring", true),
       supabase.from("admin_marketing_expenses" as any).select("*").eq("is_recurring", true),
+      supabase.from("admin_future_purchases" as any).select("*").not("status", "in", "(purchased,cancelled)"),
     ]);
 
     const allEvents: CalendarEvent[] = [];
