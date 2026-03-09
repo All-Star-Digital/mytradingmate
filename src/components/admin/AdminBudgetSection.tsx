@@ -16,6 +16,7 @@ import { BUDGET_CHART_COLORS, getCategoryColor, buildColorMap } from '@/lib/char
 import CategoryColorPicker from '@/components/budget/CategoryColorPicker';
 import DevExpensesSection from "./DevExpensesSection";
 import MarketingExpensesSection from "./MarketingExpensesSection";
+import BusinessExpensesSection from "./BusinessExpensesSection";
 import { useWidgetOrder } from "@/hooks/useWidgetOrder";
 import { ReorderToggle, WidgetReorderControls } from "@/components/WidgetReorderControls";
 
@@ -139,7 +140,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     localStorage.setItem('admin-budget-custom-categories', JSON.stringify(updated));
   };
 
-  const BUDGET_SECTIONS = ['alerts', 'summary', 'actions-forms', 'donut-expenses', 'dev-expenses', 'marketing-expenses', 'income-payments', 'income-analytics'];
+  const BUDGET_SECTIONS = ['alerts', 'summary', 'actions-forms', 'donut-expenses', 'dev-expenses', 'marketing-expenses', 'business-expenses', 'income-payments', 'income-analytics'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-budget-order', BUDGET_SECTIONS);
 
   // Form states
@@ -873,6 +874,9 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
 
       case 'marketing-expenses':
         return <MarketingExpensesSection onSync={fetchAll} />;
+
+      case 'business-expenses':
+        return <BusinessExpensesSection onSync={fetchAll} />;
 
       case 'income-payments':
         return (

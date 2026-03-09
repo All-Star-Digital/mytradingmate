@@ -79,6 +79,93 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_business_expense_categories: {
+        Row: {
+          created_at: string
+          created_by: string
+          icon: string
+          id: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          icon?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          icon?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      admin_business_expenses: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          created_by: string
+          currency: string
+          expense_date: string
+          frequency: string
+          icon: string
+          id: string
+          invoice_number: string
+          is_recurring: boolean
+          locked: boolean
+          name: string
+          notes: string
+          receipt_number: string
+          receipt_url: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by: string
+          currency?: string
+          expense_date?: string
+          frequency?: string
+          icon?: string
+          id?: string
+          invoice_number?: string
+          is_recurring?: boolean
+          locked?: boolean
+          name?: string
+          notes?: string
+          receipt_number?: string
+          receipt_url?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by?: string
+          currency?: string
+          expense_date?: string
+          frequency?: string
+          icon?: string
+          id?: string
+          invoice_number?: string
+          is_recurring?: boolean
+          locked?: boolean
+          name?: string
+          notes?: string
+          receipt_number?: string
+          receipt_url?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       admin_business_goal_categories: {
         Row: {
           color: string
@@ -546,6 +633,7 @@ export type Database = {
           receipt_number: string
           receipt_url: string
           status: string
+          synced_to_budget: boolean
           updated_at: string
         }
         Insert: {
@@ -567,6 +655,7 @@ export type Database = {
           receipt_number?: string
           receipt_url?: string
           status?: string
+          synced_to_budget?: boolean
           updated_at?: string
         }
         Update: {
@@ -588,6 +677,7 @@ export type Database = {
           receipt_number?: string
           receipt_url?: string
           status?: string
+          synced_to_budget?: boolean
           updated_at?: string
         }
         Relationships: []

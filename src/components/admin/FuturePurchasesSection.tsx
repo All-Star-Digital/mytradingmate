@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { Plus, Trash2, Edit2, X, Check, Tag, Calendar as CalendarIcon, Upload, FileText, Eye, Lock, Unlock } from "lucide-react";
+import { Plus, Trash2, Edit2, X, Check, Tag, Calendar as CalendarIcon, Upload, FileText, Eye, Lock, Unlock, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
@@ -212,6 +212,34 @@ const FuturePurchasesSection: React.FC = () => {
     const { data } = await supabase.storage.from("admin-receipts").createSignedUrl(path, 300);
     if (data?.signedUrl) window.open(data.signedUrl, "_blank");
     else toast.error("Could not load receipt");
+  };
+
+  const handleSyncToBudget = async (item: FuturePurchase) => {
+    if (!user) return;
+    try {
+      // Insert into admin_business_expenses
+      await supabase.from("admin_business_expenses" as any).insert({
+        name: item.name,
+        amount: item.amount,
+        currency: item.currency,
+        category: item.category,
+        icon: item.icon,
+        notes: `Synced from Future Purchases. ${item.notes}`.trim(),
+        expense_date: item.purchase_date,
+        is_recurring: (item as any).is_recurring || false,
+        frequency: (item as any).frequency || "once",
+        receipt_number: item.receipt_number,
+        invoice_number: item.invoice_number,
+        receipt_url: item.receipt_url,
+        created_by: user.id,
+      });
+      // Mark as synced
+      await supabase.from("admin_future_purchases" as any).update({ synced_to_budget: true }).eq("id", item.id);
+      toast.success(`"${item.name}" synced to Business Expenses`);
+      fetchAll();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to sync");
+    }
   };
 
   const filtered = filterStatus ? items.filter(i => i.status === filterStatus) : items;
@@ -490,6 +518,9 @@ const FuturePurchasesSection: React.FC = () => {
                   {item.status}
                 </span>
                 {item.locked && <Lock className="w-3 h-3 text-muted-foreground" />}
+                {(item as any).synced_to_budget && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold border border-green-500/30 text-green-400">✓ In Budget</span>
+                )}
               </div>
               <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1">
                 <span className="font-mono font-bold text-foreground">{getCurrencySymbol(item.currency)}{item.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
@@ -524,6 +555,12 @@ const FuturePurchasesSection: React.FC = () => {
               <button onClick={() => toggleLock(item)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground">
                 {item.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
               </button>
+              {!(item as any).synced_to_budget && item.status !== 'cancelled' && (
+                <button onClick={() => handleSyncToBudget(item)} title="Sync to Business Expenses"
+                  className="p-1.5 rounded-lg hover:bg-primary/20 text-primary transition-colors">
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
         ))}
