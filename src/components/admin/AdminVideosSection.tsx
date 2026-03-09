@@ -66,6 +66,69 @@ const AdminVideosSection = () => {
   const [importing, setImporting] = useState(false);
   const [showSlideshow, setShowSlideshow] = useState(false);
 
+  // Inline edit state
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+
+  // Selection / mix state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [mixName, setMixName] = useState("");
+  const [savingMix, setSavingMix] = useState(false);
+
+  const startEditing = (video: AdminVideo) => {
+    setEditingId(video.id);
+    setEditTitle(video.title || video.file_name);
+  };
+
+  const confirmEdit = async () => {
+    if (!editingId || !editTitle.trim()) { setEditingId(null); return; }
+    await supabase.from("admin_videos").update({ title: editTitle.trim() } as any).eq("id", editingId);
+    toast({ title: "Title updated" });
+    setEditingId(null);
+    fetchVideos();
+  };
+
+  const cancelEdit = () => setEditingId(null);
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const clearSelection = () => setSelectedIds(new Set());
+
+  const saveMix = async () => {
+    if (!user || selectedIds.size === 0) return;
+    setSavingMix(true);
+    const selectedItems = videos.filter(v => selectedIds.has(v.id));
+    const mixData = selectedItems.map(v => ({
+      id: v.id,
+      title: v.title,
+      file_path: v.file_path,
+      mime_type: v.mime_type,
+      type: v.mime_type === "audio/mpeg" || v.category === "music" ? "music" : "video",
+    }));
+    // Save as a "mix" entry
+    await supabase.from("admin_videos").insert({
+      created_by: user.id,
+      title: mixName.trim() || `Mix – ${new Date().toLocaleDateString()}`,
+      description: JSON.stringify(mixData),
+      file_name: "mix-playlist.json",
+      file_path: `mix-${crypto.randomUUID()}.json`,
+      file_size: 0,
+      mime_type: "application/json",
+      category: "mix",
+    } as any);
+    toast({ title: "Mix saved!", description: `${selectedItems.length} items combined` });
+    setSavingMix(false);
+    setSelectedIds(new Set());
+    setMixName("");
+    fetchVideos();
+  };
+
   useEffect(() => {
     fetchVideos();
   }, []);
