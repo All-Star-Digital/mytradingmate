@@ -80,7 +80,15 @@ const AdminCalendarSection: React.FC = () => {
   const [evCategory, setEvCategory] = useState("Other");
   const [evIsRecurring, setEvIsRecurring] = useState(false);
   const [evFrequency, setEvFrequency] = useState("yearly");
-  const [evReminder, setEvReminder] = useState(3);
+  const [evReminderDays, setEvReminderDays] = useState<number[]>([]);
+
+  const REMINDER_OPTIONS = [60, 30, 14, 7, 3, 1];
+
+  const toggleReminderDay = (day: number) => {
+    setEvReminderDays(prev => 
+      prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day].sort((a, b) => b - a)
+    );
+  };
 
   useEffect(() => { fetchCalendarData(); }, []);
 

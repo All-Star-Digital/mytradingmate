@@ -1,0 +1,1 @@
+ALTER TABLE public.admin_events ADD COLUMN reminder_days jsonb DEFAULT '[]'::jsonb;
