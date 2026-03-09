@@ -229,15 +229,30 @@ function ExistingAccountsSection({ accounts, updateAccount, deleteAccount, accou
             );
           })()}
 
-          {accounts.map(acc => {
+          {sortedAccounts.map(acc => {
             const isEditing = editingId === acc.id;
             const isLocked = acc.locked ?? false;
             const isHidden = hiddenBalances.has(acc.id);
             const isQuickEdit = quickEditBalanceId === acc.id;
             const currSymbol = CURRENCIES.find(c => c.value === (acc.currency || 'USD'))?.symbol || '$';
+            const isDragging = draggedId === acc.id;
+            const isDragOver = dragOverId === acc.id;
 
             return (
-              <div key={acc.id} className={cn("bg-card border rounded-lg p-4 space-y-2 transition-all", isLocked ? "border-border opacity-80" : "border-border")}>
+              <div
+                key={acc.id}
+                draggable
+                onDragStart={(e) => handleDragStart(e, acc.id)}
+                onDragOver={(e) => handleDragOver(e, acc.id)}
+                onDragEnd={handleDragEnd}
+                onDragLeave={handleDragLeave}
+                className={cn(
+                  "bg-card border rounded-lg p-4 space-y-2 transition-all cursor-move",
+                  isLocked ? "border-border opacity-80" : "border-border",
+                  isDragging && "opacity-50 scale-95",
+                  isDragOver && "ring-2 ring-primary scale-[1.02]"
+                )}
+              >
                 {isEditing && !isLocked ? (
                   <div className="space-y-2">
                     <div className="flex gap-2 items-end">
