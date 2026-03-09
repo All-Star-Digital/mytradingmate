@@ -35,6 +35,7 @@ import PageManagerSection from "@/components/admin/PageManagerSection";
 import WrittenProcessesSection from "@/components/admin/WrittenProcessesSection";
 import AdminReceiptsSection from "@/components/admin/AdminReceiptsSection";
 import AdminVideosSection from "@/components/admin/AdminVideosSection";
+import FuturePurchasesSection from "@/components/admin/FuturePurchasesSection";
 
 interface UserRow {
   id: string;
