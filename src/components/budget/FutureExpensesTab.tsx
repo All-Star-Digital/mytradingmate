@@ -557,6 +557,69 @@ export default function FutureExpensesTab() {
         </DialogContent>
       </Dialog>
 
+      {/* Category Management Dialog */}
+      <Dialog open={catOpen} onOpenChange={setCatOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm flex items-center gap-2">
+              <FolderOpen className="w-4 h-4 text-primary" /> Manage Categories
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            {/* Add new category */}
+            <div className="flex gap-2 items-end">
+              <div className="space-y-1">
+                <Label className="text-xs">Icon</Label>
+                <BudgetEmojiPicker value={newCatIcon} onChange={setNewCatIcon} />
+              </div>
+              <div className="flex-1 space-y-1">
+                <Label className="text-xs">New Category</Label>
+                <Input
+                  value={newCatName}
+                  onChange={e => setNewCatName(e.target.value)}
+                  placeholder="e.g. Travel"
+                  className="h-8 text-xs"
+                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addCategory(); } }}
+                />
+              </div>
+              <Button size="sm" className="h-8 text-xs" onClick={addCategory} disabled={!newCatName.trim()}>
+                <Plus className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+
+            {/* Default categories */}
+            <div>
+              <p className="text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider font-medium">Default Categories</p>
+              <div className="flex flex-wrap gap-1.5">
+                {(EXPENSE_CATEGORIES as readonly string[]).map(c => (
+                  <Badge key={c} variant="outline" className="text-[11px]">{c}</Badge>
+                ))}
+              </div>
+            </div>
+
+            {/* Custom categories */}
+            {customCategories.length > 0 && (
+              <div>
+                <p className="text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider font-medium">Your Categories</p>
+                <div className="space-y-1">
+                  {customCategories.map(cat => (
+                    <div key={cat.id} className="flex items-center justify-between rounded-md border border-border px-3 py-1.5">
+                      <span className="text-xs flex items-center gap-2">
+                        <span>{cat.icon}</span>
+                        {cat.name}
+                      </span>
+                      <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive" onClick={() => deleteCategory(cat.id)}>
+                        <X className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <DeleteConfirmDialog
         open={deleteConfirm.isOpen}
         onOpenChange={deleteConfirm.cancelDelete}
