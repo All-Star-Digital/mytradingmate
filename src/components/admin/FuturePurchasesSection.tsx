@@ -204,6 +204,7 @@ const FuturePurchasesSection: React.FC = () => {
     setCategory(e.category); setIcon(e.icon); setNotes(e.notes);
     setPurchaseDate(new Date(e.purchase_date)); setPriority(e.priority); setStatus(e.status);
     setReceiptNumber(e.receipt_number || ""); setInvoiceNumber(e.invoice_number || "");
+    setIsRecurring((e as any).is_recurring || false); setFrequency((e as any).frequency || "once");
     setShowForm(true);
   };
 
