@@ -574,7 +574,7 @@ const AdminVideosSection = () => {
             {/* Input */}
             <div className="flex items-center gap-2">
               {aiMessages.length > 0 && (
-                <button onClick={() => setAiMessages([])} title="Clear chat"
+                <button onClick={() => { setAiMessages([]); localStorage.removeItem(AI_HISTORY_KEY); }} title="Clear chat"
                   className="p-2 text-muted-foreground hover:text-foreground transition-colors shrink-0">
                   <RotateCcw className="w-4 h-4" />
                 </button>
