@@ -391,85 +391,98 @@ const AdminVideosSection = () => {
         )}
       </div>
 
-      {/* Videos grid */}
-      {videos.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground text-sm flex flex-col items-center gap-2">
-          <Film className="w-8 h-8 opacity-40" />
-          No videos yet. Upload one above.
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {videos.map(video => (
-            <div key={video.id} className="bg-card border border-border rounded-xl overflow-hidden">
-              {/* Video player / thumbnail */}
-              <div className="relative aspect-video bg-black/80">
-                {playingId === video.id ? (
-                  <video
-                    src={getPublicUrl(video.file_path)}
-                    controls
-                    autoPlay
-                    className="w-full h-full object-contain"
-                    onEnded={() => setPlayingId(null)}
-                  />
-                ) : (
-                  <button
-                    onClick={() => setPlayingId(video.id)}
-                    className="w-full h-full flex items-center justify-center group"
-                  >
-                    <video
-                      src={getPublicUrl(video.file_path)}
-                      className="w-full h-full object-contain pointer-events-none"
-                      muted
-                      preload="metadata"
-                    />
-                    <div className="absolute inset-0 bg-black/30 flex items-center justify-center group-hover:bg-black/20 transition-colors">
-                      <div className="w-14 h-14 rounded-full bg-primary/90 flex items-center justify-center group-hover:scale-110 transition-transform">
-                        <Play className="w-6 h-6 text-primary-foreground ml-0.5" />
-                      </div>
-                    </div>
-                  </button>
-                )}
-              </div>
-
-              {/* Info */}
-              <div className="p-3 space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h4 className="font-semibold text-sm text-foreground truncate">{video.title || video.file_name}</h4>
-                    {video.description && <p className="text-xs text-muted-foreground line-clamp-2">{video.description}</p>}
+      {/* Saved Music Section */}
+      {videos.filter(v => v.mime_type === "audio/mpeg" || v.category === "music").length > 0 && (
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <Volume2 className="w-4 h-4 text-primary" /> Saved Music Tracks
+          </h3>
+          <p className="text-xs text-muted-foreground">Generated music tracks saved to your library</p>
+          <div className="grid grid-cols-1 gap-3">
+            {videos
+              .filter(v => v.mime_type === "audio/mpeg" || v.category === "music")
+              .map(track => (
+                <div key={track.id} className="flex items-center gap-4 p-3 bg-muted/30 rounded-lg border border-border">
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <Music className="w-5 h-5 text-primary" />
                   </div>
-                  <span className={cn(
-                    "shrink-0 px-2 py-0.5 rounded-md text-[10px] font-medium",
-                    video.category === "promo" ? "bg-primary/20 text-primary" :
-                    video.category === "feature" ? "bg-blue-500/20 text-blue-400" :
-                    video.category === "social" ? "bg-pink-500/20 text-pink-400" :
-                    "bg-muted text-muted-foreground"
-                  )}>
-                    {CATEGORIES.find(c => c.value === video.category)?.label || video.category}
-                  </span>
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <h4 className="text-sm font-semibold text-foreground truncate">{track.title || track.file_name}</h4>
+                    {track.description && <p className="text-xs text-muted-foreground line-clamp-1">{track.description}</p>}
+                    <audio controls src={getPublicUrl(track.file_path)} className="w-full h-8" preload="metadata" />
+                  </div>
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    <span className="text-[10px] text-muted-foreground">{formatSize(track.file_size)} · {new Date(track.created_at).toLocaleDateString()}</span>
+                    <div className="flex items-center gap-1">
+                      <button onClick={() => copyUrl(track.file_path)} title="Copy URL" className="p-1 text-muted-foreground hover:text-foreground transition-colors"><Copy className="w-3.5 h-3.5" /></button>
+                      <a href={getPublicUrl(track.file_path)} download={track.file_name} title="Download" className="p-1 text-muted-foreground hover:text-foreground transition-colors"><Download className="w-3.5 h-3.5" /></a>
+                      <button onClick={() => toggleLock(track)} title={track.locked ? "Unlock" : "Lock"} className={cn("p-1 transition-colors", track.locked ? "text-yellow-400 hover:text-yellow-300" : "text-muted-foreground hover:text-foreground")}>{track.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}</button>
+                      <button onClick={() => deleteVideo(track)} title="Delete" className="p-1 text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                  <span>{formatSize(video.file_size)} · {new Date(video.created_at).toLocaleDateString()}</span>
-                </div>
-                <div className="flex items-center gap-1 pt-1 border-t border-border">
-                  <button onClick={() => copyUrl(video.file_path)} title="Copy public URL" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors">
-                    <Copy className="w-3.5 h-3.5" />
-                  </button>
-                  <a href={getPublicUrl(video.file_path)} download={video.file_name} title="Download" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors">
-                    <Download className="w-3.5 h-3.5" />
-                  </a>
-                  <button onClick={() => toggleLock(video)} title={video.locked ? "Unlock" : "Lock"} className={cn("p-1.5 transition-colors", video.locked ? "text-yellow-400 hover:text-yellow-300" : "text-muted-foreground hover:text-foreground")}>
-                    {video.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-                  </button>
-                  <button onClick={() => deleteVideo(video)} title="Delete" className="p-1.5 text-muted-foreground hover:text-destructive transition-colors ml-auto">
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
+              ))}
+          </div>
         </div>
       )}
+
+      {/* Videos grid */}
+      {(() => {
+        const videoItems = videos.filter(v => v.mime_type !== "audio/mpeg" && v.category !== "music");
+        return videoItems.length === 0 ? (
+          <div className="text-center py-12 text-muted-foreground text-sm flex flex-col items-center gap-2">
+            <Film className="w-8 h-8 opacity-40" />
+            No videos yet. Upload one above.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {videoItems.map(video => (
+              <div key={video.id} className="bg-card border border-border rounded-xl overflow-hidden">
+                <div className="relative aspect-video bg-black/80">
+                  {playingId === video.id ? (
+                    <video src={getPublicUrl(video.file_path)} controls autoPlay className="w-full h-full object-contain" onEnded={() => setPlayingId(null)} />
+                  ) : (
+                    <button onClick={() => setPlayingId(video.id)} className="w-full h-full flex items-center justify-center group">
+                      <video src={getPublicUrl(video.file_path)} className="w-full h-full object-contain pointer-events-none" muted preload="metadata" />
+                      <div className="absolute inset-0 bg-black/30 flex items-center justify-center group-hover:bg-black/20 transition-colors">
+                        <div className="w-14 h-14 rounded-full bg-primary/90 flex items-center justify-center group-hover:scale-110 transition-transform">
+                          <Play className="w-6 h-6 text-primary-foreground ml-0.5" />
+                        </div>
+                      </div>
+                    </button>
+                  )}
+                </div>
+                <div className="p-3 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h4 className="font-semibold text-sm text-foreground truncate">{video.title || video.file_name}</h4>
+                      {video.description && <p className="text-xs text-muted-foreground line-clamp-2">{video.description}</p>}
+                    </div>
+                    <span className={cn(
+                      "shrink-0 px-2 py-0.5 rounded-md text-[10px] font-medium",
+                      video.category === "promo" ? "bg-primary/20 text-primary" :
+                      video.category === "feature" ? "bg-blue-500/20 text-blue-400" :
+                      video.category === "social" ? "bg-pink-500/20 text-pink-400" :
+                      "bg-muted text-muted-foreground"
+                    )}>
+                      {CATEGORIES.find(c => c.value === video.category)?.label || video.category}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                    <span>{formatSize(video.file_size)} · {new Date(video.created_at).toLocaleDateString()}</span>
+                  </div>
+                  <div className="flex items-center gap-1 pt-1 border-t border-border">
+                    <button onClick={() => copyUrl(video.file_path)} title="Copy public URL" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"><Copy className="w-3.5 h-3.5" /></button>
+                    <a href={getPublicUrl(video.file_path)} download={video.file_name} title="Download" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"><Download className="w-3.5 h-3.5" /></a>
+                    <button onClick={() => toggleLock(video)} title={video.locked ? "Unlock" : "Lock"} className={cn("p-1.5 transition-colors", video.locked ? "text-yellow-400 hover:text-yellow-300" : "text-muted-foreground hover:text-foreground")}>{video.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}</button>
+                    <button onClick={() => deleteVideo(video)} title="Delete" className="p-1.5 text-muted-foreground hover:text-destructive transition-colors ml-auto"><Trash2 className="w-3.5 h-3.5" /></button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
     </div>
   );
 };
