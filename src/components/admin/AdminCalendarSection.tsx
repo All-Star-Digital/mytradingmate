@@ -303,7 +303,7 @@ const AdminCalendarSection: React.FC = () => {
     setEvTitle(""); setEvDesc(""); setEvDate(format(new Date(), "yyyy-MM-dd"));
     setEvEndDate(""); setEvColor(EVENT_COLORS[0]); setEvIcon("📅");
     setEvCategory("Other"); setEvIsRecurring(false); setEvFrequency("yearly");
-    setEvReminder(3); setEditingEvent(null); setShowEventForm(false);
+    setEvReminderDays([]); setEditingEvent(null); setShowEventForm(false);
   };
 
   const handleSaveEvent = async () => {
