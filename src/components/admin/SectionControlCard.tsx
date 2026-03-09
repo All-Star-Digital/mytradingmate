@@ -69,36 +69,6 @@ const TIER_BG_MAP: Record<string, string> = {
   gold: 'bg-yellow-500/10', platinum: 'bg-violet-400/10',
 };
 
-const ALL_FEATURES = [
-  { key: 'settings', label: 'Customise Profile' },
-  { key: 'riskreward', label: 'Profit & Risk Calculator' },
-  { key: 'journal', label: 'Trade Journal (Basic)' },
-  { key: 'position', label: 'Position Calculator' },
-  { key: 'dashboard', label: 'Trading Dashboard' },
-  { key: 'token-purchase', label: 'Crypto/Share Purchase Calc' },
-  { key: 'budget-setup', label: 'Budget Setup' },
-  { key: 'budget-budget', label: 'My Budget' },
-  { key: 'budget-myaccounts', label: 'Budget Accounts' },
-  { key: 'dca', label: 'DCA Calculator' },
-  { key: 'myaccounts', label: 'My Accounts' },
-  { key: 'capital', label: 'Capital Management' },
-  { key: 'currency', label: 'Currency Converter' },
-  { key: 'journal-tp', label: 'Journal Take Profit' },
-  { key: 'budget-dashboard', label: 'Budget Dashboard' },
-  { key: 'budget-subscriptions', label: 'Recurring Payments' },
-  { key: 'budget-calendar', label: 'Budget Calendar' },
-  { key: 'journal-options', label: 'Options Trading' },
-  { key: 'strategies', label: 'Create Strategies' },
-  { key: 'staking', label: 'Staking Calculator' },
-  { key: 'asset-value', label: 'Asset Value Calculator' },
-  { key: 'goals', label: 'My Goals' },
-  { key: 'firemeup', label: 'Fire Me Up Goals' },
-  { key: 'healthgoals', label: 'Health Goals' },
-  { key: 'budget-goals', label: 'Budget Goals' },
-  { key: 'budget-debt', label: 'Debt Snowball' },
-  { key: 'budget-addtx', label: 'Add Transactions' },
-];
-
 const TIER_ORDER_MAP: Record<string, number> = { free: 0, bronze: 1, silver: 2, gold: 3, platinum: 4 };
 
 const hasAccess = (tier: string, featureKey: string): boolean => {
