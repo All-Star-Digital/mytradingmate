@@ -410,7 +410,7 @@ const CampaignsRetentionSection = () => {
 
                 {(() => {
                   const ruleKey = selectedRuleCampaign;
-                  const rule = emailRules[ruleKey] || { send_time: '09:00', cooldown_hours: 24, timezone_mode: 'recipient', fixed_timezone: 'UTC', send_first_immediately: true };
+                  const rule = emailRules[ruleKey] || { send_time: '09:00', cooldown_hours: 24, timezone_mode: 'recipient', fixed_timezone: 'UTC', send_first_immediately: true, timing_mode: 'cooldown' };
                   return (
                     <div className="space-y-3">
                       {/* First email immediately rule */}
