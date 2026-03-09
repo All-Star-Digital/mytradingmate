@@ -71,6 +71,8 @@ const AdminVideosSection = () => {
   // Inline edit state
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editCategory, setEditCategory] = useState("");
 
   // Selection / mix state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
