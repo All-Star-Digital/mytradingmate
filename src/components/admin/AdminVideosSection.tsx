@@ -120,6 +120,8 @@ const AdminVideosSection = () => {
   const startEditing = (video: AdminVideo) => {
     setEditingId(video.id);
     setEditTitle(video.title || video.file_name);
+    setEditDescription(video.description || "");
+    setEditCategory(video.category || "promo");
   };
 
   const confirmEdit = async () => {
