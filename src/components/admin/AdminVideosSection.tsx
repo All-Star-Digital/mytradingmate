@@ -362,6 +362,16 @@ const AdminVideosSection = () => {
         </div>
       )}
 
+      {/* Promo Exporter */}
+      {showSlideshow && (
+        <PromoExporter
+          musicTracks={videos
+            .filter(v => v.mime_type === "audio/mpeg" || v.category === "music")
+            .map(v => ({ id: v.id, title: v.title, file_path: v.file_path }))}
+          getPublicUrl={getPublicUrl}
+        />
+      )}
+
       {/* Upload form */}
       <div className="bg-card border border-border rounded-xl p-4 space-y-3">
         <h3 className="text-sm font-semibold text-foreground">Upload New Video</h3>
