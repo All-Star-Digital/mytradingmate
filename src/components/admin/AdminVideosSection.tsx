@@ -369,6 +369,7 @@ const AdminVideosSection = () => {
             .filter(v => v.mime_type === "audio/mpeg" || v.category === "music")
             .map(v => ({ id: v.id, title: v.title, file_path: v.file_path }))}
           getPublicUrl={getPublicUrl}
+          onVideoSaved={fetchVideos}
         />
       )}
 
