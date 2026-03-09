@@ -64,6 +64,7 @@ const AdminVideosSection = () => {
   const musicAudioRef = useRef<HTMLAudioElement | null>(null);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [showSlideshow, setShowSlideshow] = useState(false);
 
   useEffect(() => {
     fetchVideos();
