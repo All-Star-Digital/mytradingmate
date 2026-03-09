@@ -542,7 +542,7 @@ const AdminVideosSection = () => {
 
             {/* Chat messages */}
             {aiMessages.length > 0 && (
-              <div ref={aiChatRef} className="max-h-[400px] overflow-y-auto space-y-3 pr-1">
+              <div ref={aiChatRef} className="space-y-3 pr-1">
                 {aiMessages.map((msg, i) => (
                   <div key={i} className={cn("flex group/msg", msg.role === "user" ? "justify-end" : "justify-start")}>
                     <div className="relative max-w-[85%]">
