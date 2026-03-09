@@ -22,6 +22,19 @@ const DEFAULT_SLIDES = [
   { src: shot7, title: "Health & Wellness", duration: 4000 },
 ];
 
+const STORAGE_KEY = "promo_slide_titles";
+
+const loadSavedTitles = (): Record<number, string> => {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  } catch { return {}; }
+};
+
+const getInitialSlides = () => {
+  const saved = loadSavedTitles();
+  return DEFAULT_SLIDES.map((s, i) => saved[i] ? { ...s, title: saved[i] } : s);
+};
+
 interface PromoSlideshowProps {
   autoPlay?: boolean;
   showControls?: boolean;
@@ -35,7 +48,7 @@ const PromoSlideshow = ({
   loop = true,
   onComplete,
 }: PromoSlideshowProps) => {
-  const [slides, setSlides] = useState(DEFAULT_SLIDES);
+  const [slides, setSlides] = useState(getInitialSlides);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(autoPlay);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -205,8 +218,15 @@ const PromoSlideshow = ({
     if (editingIndex === null) return;
     const trimmed = editValue.trim();
     if (trimmed) {
-      setSlides((prev) => prev.map((s, i) => (i === editingIndex ? { ...s, title: trimmed } : s)));
-      toast.success("Title updated");
+      setSlides((prev) => {
+        const updated = prev.map((s, i) => (i === editingIndex ? { ...s, title: trimmed } : s));
+        // Persist to localStorage
+        const saved = loadSavedTitles();
+        saved[editingIndex] = trimmed;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+        return updated;
+      });
+      toast.success("Title saved");
     }
     setEditingIndex(null);
   };
