@@ -77,6 +77,44 @@ const AdminVideosSection = () => {
   const [mixName, setMixName] = useState("");
   const [savingMix, setSavingMix] = useState(false);
 
+  // Section collapse & reorder state
+  const SECTION_KEYS = ["slideshow", "savedSlideshows", "upload", "exporter", "musicGen", "savedMusic", "videos", "mixes"] as const;
+  type SectionKey = typeof SECTION_KEYS[number];
+  const STORAGE_KEY_COLLAPSE = "video_lib_collapsed";
+  const STORAGE_KEY_ORDER = "video_lib_order";
+
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY_COLLAPSE) || "{}"); } catch { return {}; }
+  });
+  const [sectionOrder, setSectionOrder] = useState<SectionKey[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_ORDER) || "null");
+      if (Array.isArray(saved) && saved.length === SECTION_KEYS.length) return saved;
+    } catch {}
+    return [...SECTION_KEYS];
+  });
+  const [reorderMode, setReorderMode] = useState(false);
+
+  const toggleCollapse = (key: string) => {
+    setCollapsed(prev => {
+      const next = { ...prev, [key]: !prev[key] };
+      localStorage.setItem(STORAGE_KEY_COLLAPSE, JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const moveSection = (key: SectionKey, dir: -1 | 1) => {
+    setSectionOrder(prev => {
+      const idx = prev.indexOf(key);
+      const target = idx + dir;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      [next[idx], next[target]] = [next[target], next[idx]];
+      localStorage.setItem(STORAGE_KEY_ORDER, JSON.stringify(next));
+      return next;
+    });
+  };
+
   const startEditing = (video: AdminVideo) => {
     setEditingId(video.id);
     setEditTitle(video.title || video.file_name);
