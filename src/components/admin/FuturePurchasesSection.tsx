@@ -408,6 +408,51 @@ const FuturePurchasesSection: React.FC = () => {
                 className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground" />
             </div>
           </div>
+          {/* Receipt/Invoice fields */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div>
+              <label className="text-xs text-muted-foreground">Receipt #</label>
+              <input value={receiptNumber} onChange={e => setReceiptNumber(e.target.value)} placeholder="REC-001"
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Invoice #</label>
+              <input value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} placeholder="INV-001"
+                className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
+            </div>
+            <div className="col-span-2">
+              <label className="text-xs text-muted-foreground">Upload Receipt / Invoice</label>
+              <div className="flex items-center gap-2 mt-1">
+                <input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="hidden"
+                  onChange={e => { if (e.target.files?.[0]) setReceiptFile(e.target.files[0]); e.target.value = ""; }} />
+                <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => fileInputRef.current?.click()}>
+                  <Upload className="w-3.5 h-3.5" /> {receiptFile ? "Change File" : "Choose File"}
+                </Button>
+                {receiptFile && (
+                  <span className="flex items-center gap-1 px-2 py-1 rounded-full text-[10px] bg-muted text-foreground border border-border">
+                    <FileText className="w-3 h-3" /> {receiptFile.name}
+                    <button onClick={() => setReceiptFile(null)} className="text-muted-foreground hover:text-destructive"><X className="w-3 h-3" /></button>
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Recurring payment toggle */}
+          <div className="flex items-center gap-4">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={isRecurring} onChange={e => setIsRecurring(e.target.checked)}
+                className="rounded border-border" />
+              <span className="text-xs text-foreground">Recurring Payment</span>
+            </label>
+            {isRecurring && (
+              <select value={frequency} onChange={e => setFrequency(e.target.value)}
+                className="px-3 py-1.5 text-xs bg-muted border border-border rounded-lg text-foreground capitalize">
+                {FREQUENCIES.filter(f => f !== "once").map(f => <option key={f} value={f} className="capitalize">{f}</option>)}
+              </select>
+            )}
+          </div>
+
           <div className="flex items-center gap-2">
             <label className="text-xs text-muted-foreground">Icon:</label>
             <div className="flex gap-1">
@@ -422,7 +467,7 @@ const FuturePurchasesSection: React.FC = () => {
           </div>
           <div className="flex gap-2 pt-2">
             <Button onClick={handleSave} disabled={!name || !amount || uploading} size="sm" className="gap-1.5">
-              <Check className="w-3.5 h-3.5" /> {editing ? "Update" : "Add"} Purchase
+              <Check className="w-3.5 h-3.5" /> {uploading ? "Saving…" : editing ? "Update" : "Add"} Purchase
             </Button>
             <Button variant="ghost" size="sm" onClick={resetForm}>Cancel</Button>
           </div>
