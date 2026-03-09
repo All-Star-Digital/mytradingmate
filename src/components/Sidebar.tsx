@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Lock, LayoutDashboard, PieChart, CalendarClock, Snowflake, Plus, CheckCircle2, Shield, Crown, MessageSquare, AlertTriangle, Users, MessageCircle, HelpCircle, Rocket, CalendarDays } from "lucide-react";
+import { Calculator, Target, BookOpen, BarChart3, TrendingUp, Menu, X, PanelLeftClose, PanelLeft, LogOut, Layers, ChevronDown, PlusCircle, Wallet, Settings, Trophy, Banknote, PiggyBank, Lightbulb, Lock, LayoutDashboard, PieChart, CalendarClock, Snowflake, Plus, CheckCircle2, Shield, Crown, MessageSquare, AlertTriangle, Users, MessageCircle, HelpCircle, Rocket, CalendarDays, Clock } from "lucide-react";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useSectionAccess } from "@/hooks/useSectionAccess";
 import { useSubscriptionTier } from "@/hooks/useSubscriptionTier";
