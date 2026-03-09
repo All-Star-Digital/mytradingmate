@@ -313,7 +313,7 @@ const FuturePurchasesSection: React.FC = () => {
               <label className="text-xs text-muted-foreground">Category</label>
               <select value={category} onChange={e => setCategory(e.target.value)}
                 className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground">
-                {DEFAULT_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                {allCategories.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
             <div>
