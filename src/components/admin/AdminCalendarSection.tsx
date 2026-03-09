@@ -105,11 +105,14 @@ const AdminCalendarSection: React.FC = () => {
       (expRes.data as any[]).forEach(exp => {
         const isSynced = (exp.notes || '').startsWith('Auto-synced from');
         if (isSynced) return;
-        allEvents.push({
-          id: `exp-${exp.id}`, date: parseLocalDate(exp.next_payment_date),
-          title: `${exp.icon} ${exp.name} — $${exp.amount}`, type: "expense",
-          color: "hsl(var(--destructive))", icon: exp.icon,
-          meta: `${exp.frequency} · ${exp.category}`,
+        const dates = getAllRecurringDates(exp.next_payment_date, exp.frequency);
+        dates.forEach((date, idx) => {
+          allEvents.push({
+            id: `exp-${exp.id}-${idx}`, date,
+            title: `${exp.icon} ${exp.name} — $${exp.amount}`, type: "expense",
+            color: "hsl(var(--destructive))", icon: exp.icon,
+            meta: `${exp.frequency} · ${exp.category}`,
+          });
         });
       });
     }
@@ -118,12 +121,14 @@ const AdminCalendarSection: React.FC = () => {
     if (devExpRes.data) {
       (devExpRes.data as any[]).forEach(exp => {
         const icon = exp.icon || "🏗️";
-        const nextDate = getNextRecurringDate(exp.expense_date, exp.frequency);
-        allEvents.push({
-          id: `dev-${exp.id}`, date: nextDate,
-          title: `${icon} ${exp.name} — $${exp.amount}`, type: "expense",
-          color: "hsl(var(--destructive))", icon,
-          meta: `${exp.frequency} · Dev · ${exp.category}`,
+        const dates = getAllRecurringDates(exp.expense_date, exp.frequency);
+        dates.forEach((date, idx) => {
+          allEvents.push({
+            id: `dev-${exp.id}-${idx}`, date,
+            title: `${icon} ${exp.name} — $${exp.amount}`, type: "expense",
+            color: "hsl(var(--destructive))", icon,
+            meta: `${exp.frequency} · Dev · ${exp.category}`,
+          });
         });
       });
     }
@@ -132,12 +137,14 @@ const AdminCalendarSection: React.FC = () => {
     if (mktExpRes.data) {
       (mktExpRes.data as any[]).forEach(exp => {
         const icon = exp.icon || "📣";
-        const nextDate = getNextRecurringDate(exp.expense_date, exp.frequency);
-        allEvents.push({
-          id: `mkt-${exp.id}`, date: nextDate,
-          title: `${icon} ${exp.name} — $${exp.amount}`, type: "expense",
-          color: "hsl(var(--destructive))", icon,
-          meta: `${exp.frequency} · Marketing · ${exp.category}`,
+        const dates = getAllRecurringDates(exp.expense_date, exp.frequency);
+        dates.forEach((date, idx) => {
+          allEvents.push({
+            id: `mkt-${exp.id}-${idx}`, date,
+            title: `${icon} ${exp.name} — $${exp.amount}`, type: "expense",
+            color: "hsl(var(--destructive))", icon,
+            meta: `${exp.frequency} · Marketing · ${exp.category}`,
+          });
         });
       });
     }
