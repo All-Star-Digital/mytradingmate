@@ -312,9 +312,11 @@ const AdminCalendarSection: React.FC = () => {
       title: evTitle, description: evDesc, event_date: evDate,
       end_date: evEndDate || null, color: evColor, icon: evIcon,
       category: evCategory, is_recurring: evIsRecurring,
-      recurrence_frequency: evFrequency, reminder_days_before: evReminder,
+      recurrence_frequency: evFrequency,
+      reminder_days_before: evReminderDays.length > 0 ? Math.min(...evReminderDays) : 0,
+      reminder_days: evReminderDays,
       created_by: user.id,
-    };
+    } as any;
     if (editingEvent) {
       await supabase.from("admin_events").update(data).eq("id", editingEvent.id);
       toast.success("Event updated");
