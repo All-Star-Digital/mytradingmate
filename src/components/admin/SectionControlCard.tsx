@@ -85,6 +85,7 @@ const ALL_FEATURES = [
   { key: 'journal-tp', label: 'Journal Take Profit' },
   { key: 'budget-dashboard', label: 'Budget Dashboard' },
   { key: 'budget-subscriptions', label: 'Recurring Payments' },
+  { key: 'budget-calendar', label: 'Budget Calendar' },
   { key: 'journal-options', label: 'Options Trading' },
   { key: 'strategies', label: 'Create Strategies' },
   { key: 'staking', label: 'Staking Calculator' },
