@@ -344,7 +344,12 @@ const AdminCalendarSection: React.FC = () => {
     setEvTitle(data.title); setEvDesc(data.description); setEvDate(data.event_date);
     setEvEndDate(data.end_date || ""); setEvColor(data.color); setEvIcon(data.icon);
     setEvCategory(data.category); setEvIsRecurring(data.is_recurring);
-    setEvFrequency(data.recurrence_frequency); setEvReminder(data.reminder_days_before);
+    setEvFrequency(data.recurrence_frequency);
+    // Support legacy single reminder or new multi-reminder array
+    const days = Array.isArray(data.reminder_days) && data.reminder_days.length > 0
+      ? (data.reminder_days as number[])
+      : data.reminder_days_before > 0 ? [data.reminder_days_before] : [];
+    setEvReminderDays(days);
     setShowEventForm(true);
   };
 
