@@ -209,6 +209,7 @@ export default function BudgetCalendarTab() {
       'subscription': monthEvents.filter(e => e.type === 'subscription').length,
       'debt': monthEvents.filter(e => e.type === 'debt').length,
       'income': monthEvents.filter(e => e.type === 'income').length,
+      'future-expense': monthEvents.filter(e => e.type === 'future-expense').length,
       total: monthEvents.length,
     };
   }, [allEvents, currentMonth]);
