@@ -182,10 +182,19 @@ Deno.serve(async (req) => {
     }
 
     // --- Batch mode: process all active trials, catching up any missed days ---
+    // Load email send rules for cooldown enforcement
+    const { data: sendRules } = await supabase
+      .from("email_send_rules")
+      .select("campaign_id, send_time, cooldown_hours, timezone_mode, fixed_timezone");
+    
+    // Use the first rule found as the global drip rule (campaign_id-based lookup can be expanded later)
+    const dripRule = sendRules?.[0] || null;
+    const cooldownHours = dripRule?.cooldown_hours || 24;
+
     const now = new Date();
     const { data: trials, error: trialErr } = await supabase
       .from("trial_signups")
-      .select("id, user_id, full_name, email, trial_start, trial_end, last_drip_day")
+      .select("id, user_id, full_name, email, trial_start, trial_end, last_drip_day, last_email_sent_at")
       .lte("trial_start", now.toISOString())
       .gte("trial_end", new Date(now.getTime() - 86400000).toISOString());
 
@@ -193,22 +202,41 @@ Deno.serve(async (req) => {
 
     let sent = 0;
     let emailsSent = 0;
+    let skippedCooldown = 0;
 
     for (const trial of trials || []) {
+      // Cooldown check: skip if last email was sent within cooldown window
+      if (trial.last_email_sent_at) {
+        const lastSent = new Date(trial.last_email_sent_at);
+        const hoursSinceLast = (now.getTime() - lastSent.getTime()) / 3600000;
+        if (hoursSinceLast < cooldownHours) {
+          skippedCooldown++;
+          continue;
+        }
+      }
+
       const startDate = new Date(trial.trial_start);
       const daysSinceStart = Math.floor(
         (now.getTime() - startDate.getTime()) / 86400000
       );
       const currentDay = Math.min(Math.max(daysSinceStart + 1, 1), maxDay || 7);
 
-      // Send ALL missed days (catch-up), not just the current one
-      for (let day = (trial.last_drip_day || 0) + 1; day <= currentDay; day++) {
-        const drip = dripMessages[day];
+      // Send the NEXT missed day only (one per cooldown window)
+      const nextDay = (trial.last_drip_day || 0) + 1;
+      if (nextDay <= currentDay) {
+        const drip = dripMessages[nextDay];
         if (!drip) continue;
 
-        const emailSent = await sendDripToTrial(supabase, supabaseUrl, serviceRoleKey, trial, day, drip);
+        const emailSent = await sendDripToTrial(supabase, supabaseUrl, serviceRoleKey, trial, nextDay, drip);
         sent++;
-        if (emailSent) emailsSent++;
+        if (emailSent) {
+          emailsSent++;
+          // Update last_email_sent_at for cooldown tracking
+          await supabase
+            .from("trial_signups")
+            .update({ last_email_sent_at: now.toISOString() })
+            .eq("id", trial.id);
+        }
       }
     }
 
