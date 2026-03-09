@@ -482,7 +482,8 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                     )}
                   >
                     <Clock className="w-3.5 h-3.5 shrink-0" />
-                    <span>Future Expenses</span>
+                    <span className="flex-1 text-left">Future Expenses</span>
+                    <span className="text-amber-500" title="Admin only"><Shield className="w-3 h-3 shrink-0" /></span>
                   </button>
                 )}
                 <button
