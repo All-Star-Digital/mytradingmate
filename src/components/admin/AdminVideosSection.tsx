@@ -126,8 +126,12 @@ const AdminVideosSection = () => {
 
   const confirmEdit = async () => {
     if (!editingId || !editTitle.trim()) { setEditingId(null); return; }
-    await supabase.from("admin_videos").update({ title: editTitle.trim() } as any).eq("id", editingId);
-    toast({ title: "Title updated" });
+    await supabase.from("admin_videos").update({
+      title: editTitle.trim(),
+      description: editDescription.trim(),
+      category: editCategory,
+    } as any).eq("id", editingId);
+    toast({ title: "Updated successfully" });
     setEditingId(null);
     fetchVideos();
   };
