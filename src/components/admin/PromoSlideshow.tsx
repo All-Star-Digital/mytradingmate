@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import { Play, Pause, SkipBack, SkipForward, Maximize, Download } from "lucide-react";
+import { Play, Pause, SkipBack, SkipForward, Maximize, Music, Volume2, VolumeX, Loader2, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 import shot1 from "@/assets/promo-shot-1-clean.jpg";
 import shot2 from "@/assets/promo-shot-2-clean.jpg";
@@ -20,6 +22,8 @@ const SLIDES = [
   { src: shot7, title: "Health & Wellness", duration: 4000 },
 ];
 
+const TOTAL_DURATION = SLIDES.reduce((acc, s) => acc + s.duration, 0) / 1000; // ~27 seconds
+
 interface PromoSlideshowProps {
   autoPlay?: boolean;
   showControls?: boolean;
@@ -36,8 +40,16 @@ const PromoSlideshow = ({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(autoPlay);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isGeneratingMusic, setIsGeneratingMusic] = useState(false);
+  const [musicUrl, setMusicUrl] = useState<string | null>(null);
+  const [musicBlob, setMusicBlob] = useState<Blob | null>(null);
+  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [isSavingMusic, setIsSavingMusic] = useState(false);
+  
   const containerRef = useRef<HTMLDivElement>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     if (isPlaying) {
@@ -57,6 +69,100 @@ const PromoSlideshow = ({
       if (intervalRef.current) clearTimeout(intervalRef.current);
     };
   }, [isPlaying, currentIndex, loop, onComplete]);
+
+  // Sync music playback with slideshow
+  useEffect(() => {
+    if (audioRef.current) {
+      if (isPlaying && musicUrl && !isMuted) {
+        audioRef.current.play().catch(() => {});
+        setIsMusicPlaying(true);
+      } else {
+        audioRef.current.pause();
+        setIsMusicPlaying(false);
+      }
+    }
+  }, [isPlaying, musicUrl, isMuted]);
+
+  const generateMusic = async () => {
+    setIsGeneratingMusic(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token;
+      
+      if (!token) {
+        toast.error("Please log in to generate music");
+        return;
+      }
+
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/elevenlabs-music`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`,
+            "apikey": import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          },
+          body: JSON.stringify({
+            prompt: "Upbeat inspiring corporate tech presentation music, modern electronic with subtle piano, motivational and professional, no vocals",
+            duration: Math.ceil(TOTAL_DURATION),
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || `Failed to generate music (${response.status})`);
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      setMusicBlob(blob);
+      setMusicUrl(url);
+      
+      // Create audio element
+      const audio = new Audio(url);
+      audio.loop = loop;
+      audioRef.current = audio;
+      
+      toast.success("Music generated! Press play to hear it.");
+    } catch (error) {
+      console.error("Music generation error:", error);
+      toast.error(error instanceof Error ? error.message : "Failed to generate music");
+    } finally {
+      setIsGeneratingMusic(false);
+    }
+  };
+
+  const saveMusic = async () => {
+    if (!musicBlob) return;
+    
+    setIsSavingMusic(true);
+    try {
+      const fileName = `promo-slideshow-music-${Date.now()}.mp3`;
+      const filePath = `promo/${fileName}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from("admin-videos")
+        .upload(filePath, musicBlob, { contentType: "audio/mpeg" });
+      
+      if (uploadError) throw uploadError;
+      
+      toast.success("Music saved to admin-videos storage!");
+    } catch (error) {
+      console.error("Save error:", error);
+      toast.error("Failed to save music");
+    } finally {
+      setIsSavingMusic(false);
+    }
+  };
+
+  const toggleMute = () => {
+    setIsMuted(prev => !prev);
+    if (audioRef.current) {
+      audioRef.current.muted = !isMuted;
+    }
+  };
 
   const togglePlay = () => setIsPlaying(prev => !prev);
   
@@ -103,11 +209,26 @@ const PromoSlideshow = ({
         document.exitFullscreen();
       } else if (e.key === "f" || e.key === "F") {
         toggleFullscreen();
+      } else if (e.key === "m" || e.key === "M") {
+        toggleMute();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isFullscreen]);
+  }, [isFullscreen, isMuted]);
+
+  // Cleanup audio on unmount
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      if (musicUrl) {
+        URL.revokeObjectURL(musicUrl);
+      }
+    };
+  }, []);
 
   return (
     <div 
@@ -198,6 +319,46 @@ const PromoSlideshow = ({
           )}
           style={{ opacity: 1 }}
         >
+          {/* Music controls */}
+          {!musicUrl ? (
+            <button
+              onClick={generateMusic}
+              disabled={isGeneratingMusic}
+              className="p-2 bg-black/50 hover:bg-black/70 rounded-full text-white transition-colors disabled:opacity-50"
+              title="Generate background music"
+            >
+              {isGeneratingMusic ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Music className="w-4 h-4" />
+              )}
+            </button>
+          ) : (
+            <>
+              <button
+                onClick={toggleMute}
+                className="p-2 bg-black/50 hover:bg-black/70 rounded-full text-white transition-colors"
+                title={isMuted ? "Unmute" : "Mute"}
+              >
+                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              </button>
+              <button
+                onClick={saveMusic}
+                disabled={isSavingMusic}
+                className="p-2 bg-black/50 hover:bg-black/70 rounded-full text-white transition-colors disabled:opacity-50"
+                title="Save music to storage"
+              >
+                {isSavingMusic ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Save className="w-4 h-4" />
+                )}
+              </button>
+            </>
+          )}
+          
+          <div className="w-px h-4 bg-white/30" />
+          
           <button
             onClick={prevSlide}
             className="p-2 bg-black/50 hover:bg-black/70 rounded-full text-white transition-colors"
@@ -222,6 +383,14 @@ const PromoSlideshow = ({
           >
             <Maximize className="w-4 h-4" />
           </button>
+        </div>
+      )}
+
+      {/* Music indicator */}
+      {musicUrl && isMusicPlaying && !isMuted && (
+        <div className="absolute top-4 left-16 flex items-center gap-2 px-3 py-1 bg-black/50 rounded-full text-white text-xs">
+          <Music className="w-3 h-3 animate-pulse" />
+          <span>Playing</span>
         </div>
       )}
 
