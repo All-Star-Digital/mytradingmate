@@ -161,24 +161,34 @@ export default function BudgetMyAccounts() {
       </div>
 
       {/* Account Cards */}
-      {accounts.map(account => {
+      {sortedAccounts.map(account => {
         const isHidden = hiddenAccounts.has(account.id);
         const isShared = sharedAccounts.has(account.id);
         const canShare = isJointType(account.type);
+        const isDragging = draggedId === account.id;
+        const isDragOver = dragOverId === account.id;
 
         return (
           <div
             key={account.id}
+            draggable
+            onDragStart={(e) => handleDragStart(e, account.id)}
+            onDragOver={(e) => handleDragOver(e, account.id)}
+            onDragEnd={handleDragEnd}
+            onDragLeave={handleDragLeave}
             className={cn(
-              "bg-card border rounded-lg overflow-hidden transition-all",
+              "bg-card border rounded-lg overflow-hidden transition-all cursor-move",
               isShared ? "border-primary/30 glow-primary" : "border-border",
-              isHidden && "opacity-60"
+              isHidden && "opacity-60",
+              isDragging && "opacity-50 scale-95",
+              isDragOver && "ring-2 ring-primary scale-105"
             )}
           >
             <div className="p-4 space-y-3">
               {/* Account Header */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
+                  <GripVertical className="w-4 h-4 text-muted-foreground shrink-0" />
                   <span className="text-xl">{account.icon}</span>
                   <div>
                     <p className="font-semibold text-foreground text-sm">{account.name}</p>
