@@ -386,7 +386,7 @@ const PromoSlideshow = ({
             <div
               key={index}
               className={cn(
-                "flex items-center gap-3 px-3 py-2 rounded-md transition-colors cursor-pointer",
+                "group flex items-center gap-3 px-3 py-2 rounded-md transition-colors cursor-pointer",
                 index === currentIndex ? "bg-primary/10 border border-primary/30" : "hover:bg-muted/50"
               )}
               onClick={() => goToSlide(index)}
