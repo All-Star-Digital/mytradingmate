@@ -36,7 +36,7 @@ interface DashboardTabProps {
   onNavigate?: (tab: string) => void;
 }
 
-const BUDGET_DASH_SECTIONS = ['my-quote', 'stat-cards', 'all-time-summary', 'transfer-history', 'budget-vs-actual', 'monthly-trend', 'recurring-payments', 'upcoming-payments', 'debt-overview', 'goals', 'account-balances'];
+const BUDGET_DASH_SECTIONS = ['my-quote', 'stat-cards', 'all-time-summary', 'transfer-history', 'budget-vs-actual', 'monthly-trend', 'recurring-payments', 'upcoming-payments', 'future-expenses', 'debt-overview', 'goals', 'account-balances'];
 
 const SECTION_LABELS: Record<string, string> = {
   'my-quote': 'My Quote',
@@ -47,6 +47,7 @@ const SECTION_LABELS: Record<string, string> = {
   'monthly-trend': 'Monthly Trend',
   'recurring-payments': 'Recurring Payments',
   'upcoming-payments': 'Upcoming Payments',
+  'future-expenses': 'Future Expenses',
   'debt-overview': 'Debt Snowball',
   'goals': 'Savings Goals',
   'account-balances': 'Account Balances',
