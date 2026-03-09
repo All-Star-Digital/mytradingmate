@@ -503,6 +503,14 @@ const AdminVideosSection = () => {
   const mixItems = videos.filter(v => v.mime_type === "application/json" && v.category === "mix");
 
   const sectionMap: Record<SectionKey, React.ReactNode> = {
+    editStudio: (
+      <div key="editStudio" className="bg-card border border-border rounded-xl p-4 space-y-3">
+        <SectionHeader sectionKey="editStudio" icon={<Clapperboard className="w-4 h-4 text-primary" />} title="Video Edit Studio" />
+        {!collapsed["editStudio"] && (
+          <VideoEditStudio onRequestAI={(prompt) => sendAiMessage(prompt)} />
+        )}
+      </div>
+    ),
     aiAssistant: (
       <div key="aiAssistant" className="bg-card border border-border rounded-xl p-4 space-y-3">
         <SectionHeader sectionKey="aiAssistant" icon={<Sparkles className="w-4 h-4 text-primary" />} title="AI Video Assistant" />
