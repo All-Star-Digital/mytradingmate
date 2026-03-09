@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Lock, Unlock, Save, Shield, Zap, TrendingUp, Crown, ChevronDown, ArrowUp, ArrowDown, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
-  TIER_LABELS, TIER_PRICING, FEATURE_TIERS, ACCOUNT_LIMITS,
+  TIER_LABELS,
   type SubscriptionTier,
 } from "@/lib/tierConfig";
 import TierOverviewEditor from "./TierOverviewEditor";
