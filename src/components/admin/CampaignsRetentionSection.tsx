@@ -412,15 +412,23 @@ const CampaignsRetentionSection = () => {
 
                 {(() => {
                   const ruleKey = selectedRuleCampaign;
-                  const rule = emailRules[ruleKey] || { send_time: '09:00', cooldown_hours: 24, timezone_mode: 'recipient', fixed_timezone: 'UTC', send_first_immediately: true, timing_mode: 'cooldown' };
+                  const rule = emailRules[ruleKey] || { send_time: '09:00', cooldown_hours: 24, timezone_mode: 'recipient', fixed_timezone: 'UTC', send_first_immediately: true, timing_mode: 'cooldown', locked: false };
+                  const isLocked = !!(rule as any).locked;
                   return (
                     <div className="space-y-3">
+                      {isLocked && (
+                        <div className="flex items-center gap-2 p-2 rounded-md bg-muted border border-border">
+                          <Lock className="w-3.5 h-3.5 text-muted-foreground" />
+                          <p className="text-[11px] text-muted-foreground">This rule is locked. Unlock to make changes.</p>
+                        </div>
+                      )}
                       {/* First email immediately rule */}
                       <div className="flex items-start gap-3 p-2.5 rounded-md border border-border bg-background">
                         <button
                           type="button"
+                          disabled={isLocked}
                           onClick={() => setEmailRules(prev => ({ ...prev, [ruleKey]: { ...rule, campaign_id: ruleKey, ...prev[ruleKey], send_first_immediately: !(rule as any).send_first_immediately } }))}
-                          className="mt-0.5 shrink-0"
+                          className="mt-0.5 shrink-0 disabled:opacity-50"
                         >
                           {(rule as any).send_first_immediately !== false ? (
                             <ToggleRight className="w-5 h-5 text-profit" />
@@ -440,16 +448,18 @@ const CampaignsRetentionSection = () => {
                         <div className="flex gap-2">
                           <button
                             type="button"
+                            disabled={isLocked}
                             onClick={() => setEmailRules(prev => ({ ...prev, [ruleKey]: { ...rule, campaign_id: ruleKey, ...prev[ruleKey], timing_mode: 'cooldown' } as any }))}
-                            className={cn("flex-1 p-2.5 rounded-md border text-xs font-medium transition-colors", (rule as any).timing_mode !== 'set_time' ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}
+                            className={cn("flex-1 p-2.5 rounded-md border text-xs font-medium transition-colors disabled:opacity-50", (rule as any).timing_mode !== 'set_time' ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}
                           >
                             <Timer className="w-3.5 h-3.5 mx-auto mb-1" />
                             Cooldown
                           </button>
                           <button
                             type="button"
+                            disabled={isLocked}
                             onClick={() => setEmailRules(prev => ({ ...prev, [ruleKey]: { ...rule, campaign_id: ruleKey, ...prev[ruleKey], timing_mode: 'set_time' } as any }))}
-                            className={cn("flex-1 p-2.5 rounded-md border text-xs font-medium transition-colors", (rule as any).timing_mode === 'set_time' ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}
+                            className={cn("flex-1 p-2.5 rounded-md border text-xs font-medium transition-colors disabled:opacity-50", (rule as any).timing_mode === 'set_time' ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}
                           >
                             <Clock className="w-3.5 h-3.5 mx-auto mb-1" />
                             Set Time
@@ -464,9 +474,10 @@ const CampaignsRetentionSection = () => {
                           </label>
                           <input
                             type="time"
+                            disabled={isLocked}
                             value={rule.send_time}
                             onChange={e => setEmailRules(prev => ({ ...prev, [ruleKey]: { ...rule, campaign_id: ruleKey, ...prev[ruleKey], send_time: e.target.value } }))}
-                            className="w-full h-9 px-3 text-sm bg-background border border-input rounded-md text-foreground"
+                            className="w-full h-9 px-3 text-sm bg-background border border-input rounded-md text-foreground disabled:opacity-50"
                           />
                           <p className="text-[10px] text-muted-foreground mt-1">All emails will be scheduled for this specific time each day.</p>
                         </div>
@@ -477,11 +488,12 @@ const CampaignsRetentionSection = () => {
                           </label>
                           <input
                             type="number"
+                            disabled={isLocked}
                             min={1}
                             max={168}
                             value={rule.cooldown_hours}
                             onChange={e => setEmailRules(prev => ({ ...prev, [ruleKey]: { ...rule, campaign_id: ruleKey, ...prev[ruleKey], cooldown_hours: parseInt(e.target.value) || 24 } }))}
-                            className="w-full h-9 px-3 text-sm bg-background border border-input rounded-md text-foreground font-mono"
+                            className="w-full h-9 px-3 text-sm bg-background border border-input rounded-md text-foreground font-mono disabled:opacity-50"
                           />
                           <p className="text-[10px] text-muted-foreground mt-1">Minimum gap between emails to the same user ({rule.cooldown_hours}h = {Math.round(rule.cooldown_hours / 24 * 10) / 10} days)</p>
                         </div>
@@ -492,18 +504,20 @@ const CampaignsRetentionSection = () => {
                         </label>
                         <div className="flex gap-2 flex-wrap">
                           <select
+                            disabled={isLocked}
                             value={rule.timezone_mode}
                             onChange={e => setEmailRules(prev => ({ ...prev, [ruleKey]: { ...rule, campaign_id: ruleKey, ...prev[ruleKey], timezone_mode: e.target.value } }))}
-                            className="h-9 text-xs rounded-md border border-input bg-background px-2 text-foreground"
+                            className="h-9 text-xs rounded-md border border-input bg-background px-2 text-foreground disabled:opacity-50"
                           >
                             <option value="recipient">Recipient's timezone</option>
                             <option value="fixed">Fixed timezone</option>
                           </select>
                           {rule.timezone_mode === 'fixed' && (
                             <select
+                              disabled={isLocked}
                               value={rule.fixed_timezone}
                               onChange={e => setEmailRules(prev => ({ ...prev, [ruleKey]: { ...rule, campaign_id: ruleKey, ...prev[ruleKey], fixed_timezone: e.target.value } }))}
-                              className="h-9 text-xs rounded-md border border-input bg-background px-2 text-foreground"
+                              className="h-9 text-xs rounded-md border border-input bg-background px-2 text-foreground disabled:opacity-50"
                             >
                               {['UTC', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'Asia/Tokyo', 'Asia/Shanghai', 'Asia/Kolkata', 'Australia/Sydney', 'Australia/Melbourne', 'Pacific/Auckland'].map(tz => (
                                 <option key={tz} value={tz}>{tz.replace('_', ' ')}</option>
@@ -515,15 +529,32 @@ const CampaignsRetentionSection = () => {
                           <p className="text-[10px] text-muted-foreground mt-1">Emails will be sent at {rule.send_time} in the recipient's local timezone (stored in their profile).</p>
                         )}
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 flex-wrap">
+                        {!isLocked && (
+                          <Button
+                            size="sm"
+                            onClick={() => saveEmailRule(ruleKey, { ...emailRules[ruleKey] || rule, send_first_immediately: (rule as any).send_first_immediately, timing_mode: (rule as any).timing_mode, locked: (rule as any).locked } as any)}
+                            className="gap-1.5 h-8 text-xs"
+                          >
+                            <Save className="w-3.5 h-3.5" /> Save Rules
+                          </Button>
+                        )}
                         <Button
                           size="sm"
-                          onClick={() => saveEmailRule(ruleKey, { ...emailRules[ruleKey] || rule, send_first_immediately: (rule as any).send_first_immediately } as any)}
+                          variant="outline"
+                          onClick={async () => {
+                            const newLocked = !isLocked;
+                            setEmailRules(prev => ({ ...prev, [ruleKey]: { ...rule, campaign_id: ruleKey, ...prev[ruleKey], locked: newLocked } as any }));
+                            if (emailRules[ruleKey]?.id) {
+                              await supabase.from("email_send_rules" as any).update({ locked: newLocked } as any).eq("id", emailRules[ruleKey].id);
+                              toast.success(newLocked ? "Rule locked 🔒" : "Rule unlocked 🔓");
+                            }
+                          }}
                           className="gap-1.5 h-8 text-xs"
                         >
-                          <Save className="w-3.5 h-3.5" /> Save Rules
+                          {isLocked ? <><Lock className="w-3.5 h-3.5" /> Unlock</> : <><Unlock className="w-3.5 h-3.5" /> Lock</>}
                         </Button>
-                        {ruleKey !== "__global__" && emailRules[ruleKey] && (
+                        {ruleKey !== "__global__" && emailRules[ruleKey] && !isLocked && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -543,6 +574,34 @@ const CampaignsRetentionSection = () => {
                     </div>
                   );
                 })()}
+
+                {/* Summary of all configured rules */}
+                {Object.keys(emailRules).length > 0 && (
+                  <div className="border-t border-border pt-3 mt-2">
+                    <p className="text-[11px] font-medium text-muted-foreground mb-2">Configured Rules</p>
+                    <div className="space-y-1.5">
+                      {Object.entries(emailRules).map(([key, r]) => {
+                        const campName = key === "__global__" ? "🌐 Global" : (() => { const c = campaigns.find(c => c.id === key); return c ? `${c.icon} ${c.name}` : key; })();
+                        return (
+                          <button
+                            key={key}
+                            onClick={() => setSelectedRuleCampaign(key)}
+                            className={cn("w-full text-left flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-[11px] border transition-colors", selectedRuleCampaign === key ? "border-primary bg-primary/5" : "border-transparent hover:bg-muted")}
+                          >
+                            <span className="flex items-center gap-2 truncate">
+                              <span className="truncate font-medium text-foreground">{campName}</span>
+                              {(r as any).locked && <Lock className="w-3 h-3 text-muted-foreground shrink-0" />}
+                            </span>
+                            <span className="text-muted-foreground shrink-0">
+                              {(r as any).timing_mode === 'set_time' ? `at ${r.send_time}` : `${r.cooldown_hours}h cooldown`}
+                              {(r as any).send_first_immediately !== false && ' · Day 1 instant'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
