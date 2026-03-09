@@ -1559,6 +1559,54 @@ export type Database = {
         }
         Relationships: []
       }
+      budget_future_expenses: {
+        Row: {
+          account_id: string | null
+          amount: number
+          category: string
+          created_at: string
+          currency: string
+          description: string
+          expense_date: string
+          icon: string
+          id: string
+          locked: boolean
+          name: string
+          reminder_days: Json
+          user_id: string
+        }
+        Insert: {
+          account_id?: string | null
+          amount?: number
+          category?: string
+          created_at?: string
+          currency?: string
+          description?: string
+          expense_date?: string
+          icon?: string
+          id?: string
+          locked?: boolean
+          name?: string
+          reminder_days?: Json
+          user_id: string
+        }
+        Update: {
+          account_id?: string | null
+          amount?: number
+          category?: string
+          created_at?: string
+          currency?: string
+          description?: string
+          expense_date?: string
+          icon?: string
+          id?: string
+          locked?: boolean
+          name?: string
+          reminder_days?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
       budget_goals: {
         Row: {
           color: string
