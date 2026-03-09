@@ -1,0 +1,1 @@
+ALTER TABLE public.email_send_rules ADD COLUMN IF NOT EXISTS locked boolean NOT NULL DEFAULT false;
