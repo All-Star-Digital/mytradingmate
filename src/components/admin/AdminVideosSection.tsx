@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Trash2, Upload, Play, Loader2, Film, Copy, Lock, Unlock, Download, Music, Pause, Volume2, PackagePlus, Presentation, Pencil, Check, X, CheckSquare, Square, Layers, ChevronDown, ChevronUp, GripVertical, ArrowUp, ArrowDown } from "lucide-react";
+import { Trash2, Upload, Play, Loader2, Film, Copy, Lock, Unlock, Download, Music, Pause, Volume2, PackagePlus, Presentation, Pencil, Check, X, CheckSquare, Square, Layers, ChevronDown, ChevronUp, GripVertical, ArrowUp, ArrowDown, Sparkles, Send, RotateCcw } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import PromoSlideshow from "./PromoSlideshow";
 import PromoExporter from "./PromoExporter";
+import ReactMarkdown from "react-markdown";
 
 import promoClip1 from "@/assets/promo-clip-1-dashboard.mp4";
 import promoClip2 from "@/assets/promo-clip-2-journal.mp4";
