@@ -98,6 +98,50 @@ export default function BudgetTab({ autoAddTransaction = false, onNavigateToAcco
   const [incomeReviewOpen, setIncomeReviewOpen] = useState(false);
   const budgetDeleteConfirm = useDeleteConfirm();
 
+  // Drag-and-drop account reorder state
+  const ACCOUNT_ORDER_KEY = 'budget-setup-accounts-order';
+  const [accountOrder, setAccountOrder] = useState<string[]>([]);
+  const [draggedAcctId, setDraggedAcctId] = useState<string | null>(null);
+  const [dragOverAcctId, setDragOverAcctId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (accounts.length === 0) return;
+    const saved = localStorage.getItem(ACCOUNT_ORDER_KEY);
+    let savedOrder: string[] = [];
+    if (saved) { try { savedOrder = JSON.parse(saved); } catch { /* ignore */ } }
+    const accountIds = accounts.map(a => a.id);
+    const ordered = savedOrder.filter(id => accountIds.includes(id));
+    const newIds = accountIds.filter(id => !ordered.includes(id));
+    setAccountOrder([...ordered, ...newIds]);
+  }, [accounts]);
+
+  const sortedAccounts = useMemo(() => [...accounts].sort((a, b) => {
+    const aIdx = accountOrder.indexOf(a.id);
+    const bIdx = accountOrder.indexOf(b.id);
+    if (aIdx === -1 && bIdx === -1) return 0;
+    if (aIdx === -1) return 1;
+    if (bIdx === -1) return -1;
+    return aIdx - bIdx;
+  }), [accounts, accountOrder]);
+
+  const handleAcctDragStart = (e: React.DragEvent, id: string) => { setDraggedAcctId(id); e.dataTransfer.effectAllowed = 'move'; };
+  const handleAcctDragOver = (e: React.DragEvent, id: string) => { e.preventDefault(); if (draggedAcctId !== id) setDragOverAcctId(id); };
+  const handleAcctDragEnd = () => {
+    if (draggedAcctId && dragOverAcctId && draggedAcctId !== dragOverAcctId) {
+      const newOrder = [...accountOrder];
+      const fromIdx = newOrder.indexOf(draggedAcctId);
+      const toIdx = newOrder.indexOf(dragOverAcctId);
+      if (fromIdx !== -1 && toIdx !== -1) {
+        newOrder.splice(fromIdx, 1);
+        newOrder.splice(toIdx, 0, draggedAcctId);
+        setAccountOrder(newOrder);
+        localStorage.setItem(ACCOUNT_ORDER_KEY, JSON.stringify(newOrder));
+      }
+    }
+    setDraggedAcctId(null);
+    setDragOverAcctId(null);
+  };
+
   const [acctOpen, setAcctOpen] = useState(false);
   const [acctEditId, setAcctEditId] = useState<string | null>(null);
   const [acctName, setAcctName] = useState('');
