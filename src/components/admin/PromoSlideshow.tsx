@@ -218,8 +218,15 @@ const PromoSlideshow = ({
     if (editingIndex === null) return;
     const trimmed = editValue.trim();
     if (trimmed) {
-      setSlides((prev) => prev.map((s, i) => (i === editingIndex ? { ...s, title: trimmed } : s)));
-      toast.success("Title updated");
+      setSlides((prev) => {
+        const updated = prev.map((s, i) => (i === editingIndex ? { ...s, title: trimmed } : s));
+        // Persist to localStorage
+        const saved = loadSavedTitles();
+        saved[editingIndex] = trimmed;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+        return updated;
+      });
+      toast.success("Title saved");
     }
     setEditingIndex(null);
   };
