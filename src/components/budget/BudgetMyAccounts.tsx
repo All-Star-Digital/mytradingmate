@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { CURRENCIES, CURRENCY_COLORS, BankAccount } from '@/types/budget';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
-const ACCOUNT_ORDER_KEY = 'budget-accounts-order';
+const ACCOUNT_ORDER_KEY = 'budget-setup-accounts-order';
 
 export default function BudgetMyAccounts() {
   const { accounts, transactions } = useBudget();
