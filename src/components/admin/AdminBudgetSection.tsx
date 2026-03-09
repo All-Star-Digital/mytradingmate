@@ -875,6 +875,9 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
       case 'marketing-expenses':
         return <MarketingExpensesSection onSync={fetchAll} />;
 
+      case 'business-expenses':
+        return <BusinessExpensesSection onSync={fetchAll} />;
+
       case 'income-payments':
         return (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
