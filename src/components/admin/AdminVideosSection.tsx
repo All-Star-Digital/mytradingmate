@@ -363,16 +363,8 @@ const AdminVideosSection = () => {
         </div>
       )}
 
-      {/* Promo Exporter */}
-      {showSlideshow && (
-        <PromoExporter
-          musicTracks={videos
-            .filter(v => v.mime_type === "audio/mpeg" || v.category === "music")
-            .map(v => ({ id: v.id, title: v.title, file_path: v.file_path }))}
-          getPublicUrl={getPublicUrl}
-          onVideoSaved={fetchVideos}
-        />
-      )}
+
+
 
       {/* Saved Slideshows Section */}
       {videos.filter(v => v.category === "slideshow").length > 0 && (
@@ -476,6 +468,15 @@ const AdminVideosSection = () => {
           <span className="text-xs text-muted-foreground">Max 50 MB · MP4, WebM, MOV</span>
         </div>
       </div>
+
+      {/* Promo Exporter */}
+      <PromoExporter
+        musicTracks={videos
+          .filter(v => v.mime_type === "audio/mpeg" || v.category === "music")
+          .map(v => ({ id: v.id, title: v.title, file_path: v.file_path }))}
+        getPublicUrl={getPublicUrl}
+        onVideoSaved={fetchVideos}
+      />
 
       {/* Music Generator */}
       <div className="bg-card border border-border rounded-xl p-4 space-y-3">
