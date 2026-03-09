@@ -1,9 +1,10 @@
 import { useState, useCallback } from "react";
-import { Film, Plus, Pencil, Trash2, GripVertical, Clock, Shuffle, Music, Volume2, VolumeX, Type, Clapperboard, Sparkles, Save, Play, ChevronDown, ChevronUp, Copy, X } from "lucide-react";
+import { Film, Plus, Pencil, Trash2, GripVertical, Clock, Shuffle, Music, Volume2, VolumeX, Type, Clapperboard, Sparkles, Save, Play, ChevronDown, ChevronUp, Copy, X, Wand2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 /* ──────────────── Types ──────────────── */
 
@@ -13,18 +14,18 @@ interface Slide {
   id: string;
   title: string;
   script: string;
-  duration: number;       // seconds
+  duration: number;
   transition: TransitionType;
-  transitionDuration: number; // ms
+  transitionDuration: number;
   notes: string;
 }
 
 interface ProjectSettings {
   name: string;
   resolution: "1920x1080" | "1080x1920" | "1080x1080";
-  musicFadeIn: number;    // seconds
-  musicFadeOut: number;   // seconds
-  musicVolume: number;    // 0–100
+  musicFadeIn: number;
+  musicFadeOut: number;
+  musicVolume: number;
   voiceoverNotes: string;
   colorGrade: string;
   endCard: boolean;
@@ -107,6 +108,11 @@ const VideoEditStudio = ({ onRequestAI }: VideoEditStudioProps) => {
   const [showSaved, setShowSaved] = useState(false);
   const [mode, setMode] = useState<"create" | "edit">("create");
 
+  // AI Prompt state
+  const [promptText, setPromptText] = useState("");
+  const [promptMode, setPromptMode] = useState<"create" | "edit">("create");
+  const [generating, setGenerating] = useState(false);
+
   const totalDuration = slides.reduce((a, s) => a + s.duration, 0);
 
   /* ── Slide CRUD ── */
@@ -180,7 +186,68 @@ const VideoEditStudio = ({ onRequestAI }: VideoEditStudioProps) => {
     setMode("create");
   };
 
-  /* ── AI helpers ── */
+  /* ── AI Prompt Generation ── */
+  const handleGenerateFromPrompt = async () => {
+    if (!promptText.trim() || generating) return;
+    setGenerating(true);
+
+    try {
+      const body: any = { prompt: promptText.trim() };
+
+      // If editing, send current project for context
+      if (promptMode === "edit") {
+        body.existingProject = { slides, settings };
+      }
+
+      const { data, error } = await supabase.functions.invoke("video-project-gen", { body });
+
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      const project = data.project;
+      if (!project?.slides?.length) throw new Error("AI returned an empty project");
+
+      // Apply the generated project
+      const newSlides: Slide[] = project.slides.map((s: any) => ({
+        id: crypto.randomUUID(),
+        title: s.title || "",
+        script: s.script || "",
+        duration: s.duration || 4,
+        transition: s.transition || "crossfade",
+        transitionDuration: s.transitionDuration || 700,
+        notes: s.notes || "",
+      }));
+
+      setSlides(newSlides);
+      setSettings(prev => ({
+        ...prev,
+        name: project.name || prev.name,
+        resolution: project.resolution || prev.resolution,
+        colorGrade: project.colorGrade || prev.colorGrade,
+        musicVolume: project.musicVolume ?? prev.musicVolume,
+        musicFadeIn: project.musicFadeIn ?? prev.musicFadeIn,
+        musicFadeOut: project.musicFadeOut ?? prev.musicFadeOut,
+        voiceoverNotes: project.voiceoverNotes || prev.voiceoverNotes,
+        endCard: project.endCard ?? prev.endCard,
+        endCardText: project.endCardText || prev.endCardText,
+      }));
+      setActiveSlideId(null);
+      setMode(promptMode === "edit" ? "edit" : "create");
+
+      toast({
+        title: promptMode === "edit" ? "✨ Project Updated" : "✨ Project Generated",
+        description: `${newSlides.length} slides created from your prompt`,
+      });
+      setPromptText("");
+    } catch (err: any) {
+      console.error("AI generate error:", err);
+      toast({ title: "Generation failed", description: err.message || "Please try again", variant: "destructive" });
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  /* ── AI helpers (chat-based) ── */
   const askAIForScript = () => {
     const prompt = `Write a professional video script for a ${totalDuration}-second promo video with ${slides.length} slides for MyTradingMate trading app. Slides: ${slides.map((s, i) => `Slide ${i + 1}: "${s.title || "Untitled"}" (${s.duration}s)`).join(", ")}. Include voiceover text per slide and timing cues.`;
     onRequestAI?.(prompt);
@@ -215,6 +282,74 @@ const VideoEditStudio = ({ onRequestAI }: VideoEditStudioProps) => {
 
   return (
     <div className="space-y-4">
+      {/* ── AI Prompt Box ── */}
+      <div className="bg-gradient-to-br from-primary/5 to-primary/10 border border-primary/20 rounded-xl p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Wand2 className="w-4 h-4 text-primary" />
+            <h4 className="text-sm font-semibold text-foreground">AI Video Project Generator</h4>
+          </div>
+          <div className="flex items-center gap-1 bg-muted rounded-lg p-0.5">
+            <button
+              onClick={() => setPromptMode("create")}
+              className={cn(
+                "px-3 py-1 rounded-md text-xs font-medium transition-all",
+                promptMode === "create" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              Create New
+            </button>
+            <button
+              onClick={() => setPromptMode("edit")}
+              className={cn(
+                "px-3 py-1 rounded-md text-xs font-medium transition-all",
+                promptMode === "edit" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              Edit Current
+            </button>
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {promptMode === "create"
+            ? "Describe the video you want to create and AI will generate a complete project with slides, scripts, transitions, and settings."
+            : "Describe what changes you want to make to the current project. AI will modify slides, scripts, and settings accordingly."}
+        </p>
+        <Textarea
+          value={promptText}
+          onChange={e => setPromptText(e.target.value)}
+          placeholder={promptMode === "create"
+            ? "e.g. Create a 30-second cinematic promo for MyTradingMate showing the dashboard, trade journal, and risk calculator. Use dramatic transitions, warm color grading, and include voiceover scripts for each slide."
+            : "e.g. Make the transitions more dynamic, add a new slide about the mobile app, shorten slide 3 to 3 seconds, change color grade to noir..."}
+          rows={3}
+          className="min-h-0 resize-none text-sm bg-background/50"
+          disabled={generating}
+        />
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] text-muted-foreground">
+            {promptMode === "edit" && `Current project: ${slides.length} slides, ${totalDuration}s`}
+          </span>
+          <Button
+            size="sm"
+            onClick={handleGenerateFromPrompt}
+            disabled={!promptText.trim() || generating}
+            className="gap-1.5"
+          >
+            {generating ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Generating...
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-3.5 h-3.5" />
+                {promptMode === "create" ? "Generate Project" : "Apply Changes"}
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+
       {/* Top bar */}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2">

@@ -35,4 +35,5 @@ project_id = "jddbkumapnorbxahqrch"
     verify_jwt = false
   [functions.admin-ai-tasks]
     verify_jwt = false
+  [functions.video-project-gen]
     verify_jwt = false
