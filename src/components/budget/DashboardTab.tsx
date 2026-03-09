@@ -1,6 +1,6 @@
 import { useBudget } from '@/context/BudgetContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TrendingUp, TrendingDown, Wallet, PiggyBank, Target, CreditCard, CalendarClock, Snowflake, ArrowRight, BarChart3, ArrowLeftRight, ChevronDown } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, PiggyBank, Target, CreditCard, CalendarClock, Snowflake, ArrowRight, BarChart3, ArrowLeftRight, ChevronDown, Clock } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import AffirmationCard from '@/components/budget/AffirmationCard';
 import {
@@ -8,7 +8,7 @@ import {
   PieChart, Pie, Cell, LineChart, Line, CartesianGrid, Legend,
   RadialBarChart, RadialBar,
 } from 'recharts';
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { CURRENCIES, BILLING_CYCLES } from '@/types/budget';
 import { useDisplayName } from '@/hooks/useDisplayName';
@@ -17,6 +17,10 @@ import { WidgetReorderControls, ReorderToggle } from '@/components/WidgetReorder
 import { BUDGET_CHART_COLORS, getCategoryColor, buildColorMap } from '@/lib/chartColors';
 import CategoryColorPicker from '@/components/budget/CategoryColorPicker';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { differenceInDays } from 'date-fns';
+import type { FutureExpense } from '@/components/budget/FutureExpensesTab';
 
 const formatCurrency = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
@@ -36,7 +40,7 @@ interface DashboardTabProps {
   onNavigate?: (tab: string) => void;
 }
 
-const BUDGET_DASH_SECTIONS = ['my-quote', 'stat-cards', 'all-time-summary', 'transfer-history', 'budget-vs-actual', 'monthly-trend', 'recurring-payments', 'upcoming-payments', 'debt-overview', 'goals', 'account-balances'];
+const BUDGET_DASH_SECTIONS = ['my-quote', 'stat-cards', 'all-time-summary', 'transfer-history', 'budget-vs-actual', 'monthly-trend', 'recurring-payments', 'upcoming-payments', 'future-expenses', 'debt-overview', 'goals', 'account-balances'];
 
 const SECTION_LABELS: Record<string, string> = {
   'my-quote': 'My Quote',
@@ -47,6 +51,7 @@ const SECTION_LABELS: Record<string, string> = {
   'monthly-trend': 'Monthly Trend',
   'recurring-payments': 'Recurring Payments',
   'upcoming-payments': 'Upcoming Payments',
+  'future-expenses': 'Future Expenses',
   'debt-overview': 'Debt Snowball',
   'goals': 'Savings Goals',
   'account-balances': 'Account Balances',
@@ -60,9 +65,19 @@ function loadCollapsed(): Record<string, boolean> {
 
 export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProps) {
   const { transactions, budgetCategories, goals, debts, extraPayment, subscriptions, accounts } = useBudget();
+  const { user } = useAuth();
   const displayName = useDisplayName();
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('budget-dashboard-widget-order', BUDGET_DASH_SECTIONS);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(loadCollapsed);
+  const [futureExpenses, setFutureExpenses] = useState<FutureExpense[]>([]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    supabase.from('budget_future_expenses').select('*').eq('user_id', user.id).order('expense_date', { ascending: true })
+      .then(({ data }) => {
+        if (data) setFutureExpenses(data.map(d => ({ ...d, amount: Number(d.amount), reminder_days: Array.isArray(d.reminder_days) ? (d.reminder_days as number[]) : [] })));
+      });
+  }, [user?.id]);
 
   const toggleCollapse = useCallback((id: string) => {
     setCollapsed(prev => {
@@ -498,6 +513,51 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
             </CardContent>
           </Card>
         ));
+
+      case 'future-expenses': {
+        const upcoming = futureExpenses.filter(e => {
+          const d = differenceInDays(new Date(e.expense_date + 'T00:00:00'), new Date());
+          return d >= 0;
+        }).slice(0, 5);
+        if (upcoming.length === 0) return null;
+        return wrapCollapsible(sectionId, idx, label, (
+          <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+            <CardHeader className="pb-2 cursor-pointer group/header" onClick={() => onNavigate('future-expenses')}>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base flex items-center gap-2"><Clock className="h-4 w-4 text-primary" /> Future Expenses</CardTitle>
+                <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/header:opacity-100 transition-opacity" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {upcoming.map(exp => {
+                  const daysUntil = differenceInDays(new Date(exp.expense_date + 'T00:00:00'), new Date());
+                  const currencyInfo = CURRENCIES.find(c => c.value === exp.currency) || CURRENCIES[0];
+                  return (
+                    <div key={exp.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors">
+                      <div className="flex items-center gap-3">
+                        <span className="text-lg">{exp.icon}</span>
+                        <div>
+                          <p className="text-sm font-medium">{exp.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {exp.category} · {new Date(exp.expense_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-mono font-semibold">{currencyInfo.symbol}{exp.amount.toFixed(2)}</span>
+                        <Badge variant={daysUntil <= 7 ? 'destructive' : 'secondary'} className="text-[10px] px-1.5">
+                          {daysUntil === 0 ? 'Today' : `${daysUntil}d`}
+                        </Badge>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        ));
+      }
 
       case 'debt-overview':
         return wrapCollapsible(sectionId, idx, label, (

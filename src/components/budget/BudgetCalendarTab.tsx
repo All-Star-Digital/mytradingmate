@@ -1,10 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect, useCallback } from 'react';
 import { useBudget } from '@/context/BudgetContext';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Clock, CreditCard, DollarSign, Landmark, RefreshCcw, X } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, addMonths, subMonths, differenceInDays, addWeeks, isToday, isSameMonth } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { CURRENCIES } from '@/types/budget';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import type { FutureExpense } from '@/components/budget/FutureExpensesTab';
 
 type PaymentEvent = {
   id: string;
@@ -13,7 +16,7 @@ type PaymentEvent = {
   amount: number;
   currency: string;
   icon: string;
-  type: 'recurring-payment' | 'subscription' | 'debt' | 'income';
+  type: 'recurring-payment' | 'subscription' | 'debt' | 'income' | 'future-expense';
   color: string;
   meta?: string;
 };
@@ -58,9 +61,19 @@ function getAllFuturePaymentDates(startDate: string, frequency: string, monthsAh
 
 export default function BudgetCalendarTab() {
   const { budgetCategories, subscriptions, debts, recurringIncomes } = useBudget();
+  const { user } = useAuth();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [filterType, setFilterType] = useState<string | null>(null);
+  const [futureExpenses, setFutureExpenses] = useState<FutureExpense[]>([]);
+
+  const fetchFutureExpenses = useCallback(async () => {
+    if (!user?.id) return;
+    const { data } = await supabase.from('budget_future_expenses').select('*').eq('user_id', user.id);
+    if (data) setFutureExpenses(data.map(d => ({ ...d, amount: Number(d.amount), reminder_days: Array.isArray(d.reminder_days) ? (d.reminder_days as number[]) : [] })));
+  }, [user?.id]);
+
+  useEffect(() => { fetchFutureExpenses(); }, [fetchFutureExpenses]);
 
   const allEvents = useMemo((): PaymentEvent[] => {
     const events: PaymentEvent[] = [];
@@ -129,8 +142,34 @@ export default function BudgetCalendarTab() {
         });
       });
 
+    // Future expenses
+    futureExpenses.forEach(exp => {
+      const date = parseLocalDate(exp.expense_date);
+      events.push({
+        id: `future-${exp.id}`,
+        date, title: exp.name, amount: exp.amount,
+        currency: exp.currency, icon: exp.icon,
+        type: 'future-expense', color: 'hsl(36, 90%, 55%)',
+        meta: `${exp.category}${exp.description ? ' · ' + exp.description : ''}`,
+      });
+      // Add reminder marker events
+      (exp.reminder_days || []).forEach(days => {
+        const reminderDate = new Date(date);
+        reminderDate.setDate(reminderDate.getDate() - days);
+        if (reminderDate >= new Date()) {
+          events.push({
+            id: `future-rem-${exp.id}-${days}`,
+            date: reminderDate, title: `⏰ ${exp.name} in ${days}d`,
+            amount: exp.amount, currency: exp.currency, icon: '🔔',
+            type: 'future-expense', color: 'hsl(36, 90%, 55%)',
+            meta: `Reminder: ${days} days before`,
+          });
+        }
+      });
+    });
+
     return events;
-  }, [budgetCategories, subscriptions, debts, recurringIncomes]);
+  }, [budgetCategories, subscriptions, debts, recurringIncomes, futureExpenses]);
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
@@ -170,14 +209,15 @@ export default function BudgetCalendarTab() {
       'subscription': monthEvents.filter(e => e.type === 'subscription').length,
       'debt': monthEvents.filter(e => e.type === 'debt').length,
       'income': monthEvents.filter(e => e.type === 'income').length,
+      'future-expense': monthEvents.filter(e => e.type === 'future-expense').length,
       total: monthEvents.length,
     };
   }, [allEvents, currentMonth]);
 
   const monthSummary = useMemo(() => {
     const monthEvents = allEvents.filter(e => isSameMonth(e.date, currentMonth));
-    const byType = { 'recurring-payment': 0, 'subscription': 0, 'debt': 0, 'income': 0 };
-    monthEvents.forEach(e => { byType[e.type] += e.amount; });
+    const byType: Record<string, number> = { 'recurring-payment': 0, 'subscription': 0, 'debt': 0, 'income': 0, 'future-expense': 0 };
+    monthEvents.forEach(e => { byType[e.type] = (byType[e.type] || 0) + e.amount; });
     return byType;
   }, [allEvents, currentMonth]);
 
@@ -191,7 +231,7 @@ export default function BudgetCalendarTab() {
   };
 
   const panelTitle = filterType
-    ? `${filterType === 'recurring-payment' ? 'Recurring Bills' : filterType === 'subscription' ? 'Subscriptions' : filterType === 'debt' ? 'Debt Payments' : 'Income'} — ${format(currentMonth, 'MMMM')}`
+    ? `${filterType === 'recurring-payment' ? 'Recurring Bills' : filterType === 'subscription' ? 'Subscriptions' : filterType === 'debt' ? 'Debt Payments' : filterType === 'future-expense' ? 'Future Expenses' : 'Income'} — ${format(currentMonth, 'MMMM')}`
     : selectedDate
       ? format(selectedDate, 'EEEE, MMMM d, yyyy')
       : 'Select a date';
@@ -239,7 +279,7 @@ export default function BudgetCalendarTab() {
       )}
 
       {/* Month Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         <div className="bg-card border border-border rounded-lg p-3">
           <div className="flex items-center gap-2 mb-1">
             <RefreshCcw className="w-4 h-4 text-destructive" />
@@ -260,6 +300,13 @@ export default function BudgetCalendarTab() {
             <span className="text-xs font-medium text-muted-foreground">Debt</span>
           </div>
           <p className="text-lg font-bold" style={{ color: 'hsl(0, 84%, 60%)' }}>${monthSummary['debt'].toFixed(2)}</p>
+        </div>
+        <div className="bg-card border border-border rounded-lg p-3">
+          <div className="flex items-center gap-2 mb-1">
+            <CalendarIcon className="w-4 h-4" style={{ color: 'hsl(36, 90%, 55%)' }} />
+            <span className="text-xs font-medium text-muted-foreground">Future</span>
+          </div>
+          <p className="text-lg font-bold" style={{ color: 'hsl(36, 90%, 55%)' }}>${(monthSummary['future-expense'] || 0).toFixed(2)}</p>
         </div>
         <div className="bg-card border border-border rounded-lg p-3">
           <div className="flex items-center gap-2 mb-1">
@@ -397,7 +444,7 @@ export default function BudgetCalendarTab() {
                             className="text-[10px] font-medium px-2 py-0.5 rounded capitalize"
                             style={{ background: `${e.color}20`, color: e.color }}
                           >
-                            {e.type === 'recurring-payment' ? 'Recurring Bill' : e.type === 'subscription' ? 'Subscription' : e.type === 'debt' ? 'Debt Payment' : 'Income'}
+                            {e.type === 'recurring-payment' ? 'Recurring Bill' : e.type === 'subscription' ? 'Subscription' : e.type === 'debt' ? 'Debt Payment' : e.type === 'future-expense' ? 'Future Expense' : 'Income'}
                           </span>
                           {!selectedDate && (
                             <span className="text-[10px] text-muted-foreground">
@@ -456,6 +503,16 @@ export default function BudgetCalendarTab() {
               >
                 <DollarSign className="w-3 h-3 text-profit" />
                 <span>{monthCounts['income']} income</span>
+              </button>
+              <button
+                onClick={() => handleFilterClick('future-expense')}
+                className={cn(
+                  "flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1.5 py-1 -mx-1",
+                  filterType === 'future-expense' && "text-foreground font-medium bg-muted/50"
+                )}
+              >
+                <CalendarIcon className="w-3 h-3" style={{ color: 'hsl(36, 90%, 55%)' }} />
+                <span>{monthCounts['future-expense'] || 0} future expenses</span>
               </button>
               <button
                 onClick={() => { setFilterType(null); setSelectedDate(null); }}
