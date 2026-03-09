@@ -3,7 +3,7 @@ import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
-import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity, Palette, UserPlus, Send, FileText, Film } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity, Palette, UserPlus, Send, FileText, Film, ShoppingCart } from "lucide-react";
 import { UserSuspendButton, UserCampaignBadges, AssignCampaignButton, AddUserDialog } from "@/components/admin/AdminUserManagement";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import AdminCardColorPicker from "@/components/admin/AdminCardColorPicker";
@@ -35,6 +35,7 @@ import PageManagerSection from "@/components/admin/PageManagerSection";
 import WrittenProcessesSection from "@/components/admin/WrittenProcessesSection";
 import AdminReceiptsSection from "@/components/admin/AdminReceiptsSection";
 import AdminVideosSection from "@/components/admin/AdminVideosSection";
+import FuturePurchasesSection from "@/components/admin/FuturePurchasesSection";
 
 interface UserRow {
   id: string;
@@ -110,7 +111,7 @@ const AdminDashboard = () => {
   const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder' | 'campaigns' | 'pages' | 'videos'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
   const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts' | 'messaging'>('menu');
-  const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals' | 'receipts'>('menu');
+  const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals' | 'receipts' | 'future-purchases'>('menu');
   const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access' | 'referrals'>('menu');
 
   // Card color customization
@@ -234,6 +235,7 @@ const AdminDashboard = () => {
       { label: 'Budget', icon: Receipt },
       { label: 'Business Goals', icon: Target },
       { label: 'Receipts & Invoices', icon: FileText },
+      { label: 'Future Purchases', icon: ShoppingCart },
     ],
     'revenue-access': [
       { label: 'Revenue & Tiers', icon: DollarSign },
@@ -313,10 +315,11 @@ const AdminDashboard = () => {
         return (
           <div className="animate-fade-in">
             {budgetSubView === 'menu' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl">
                 <SubCard cardKey="sub-budget" icon={Receipt} label="Budget" desc="Expenses, income, PayPal balance & payments" fallbackColor="from-green-500/20 to-green-500/5" fallbackIconColor="text-green-400" onClick={() => setBudgetSubView('budget')} />
                 <SubCard cardKey="sub-goals" icon={Target} label="Business Goals" desc="Track business objectives, milestones & KPIs" fallbackColor="from-teal-500/20 to-teal-500/5" fallbackIconColor="text-teal-400" onClick={() => setBudgetSubView('goals')} />
                 <SubCard cardKey="sub-receipts" icon={FileText} label="Receipts & Invoices" desc="View & manage all uploaded documents" fallbackColor="from-amber-500/20 to-amber-500/5" fallbackIconColor="text-amber-400" onClick={() => setBudgetSubView('receipts')} />
+                <SubCard cardKey="sub-future-purchases" icon={ShoppingCart} label="Future Purchases" desc="Plan & track upcoming purchases" fallbackColor="from-violet-500/20 to-violet-500/5" fallbackIconColor="text-violet-400" onClick={() => setBudgetSubView('future-purchases')} />
               </div>
             ) : (
               <div>
@@ -327,6 +330,8 @@ const AdminDashboard = () => {
                   loading ? null : <AdminBudgetSection users={users} />
                 ) : budgetSubView === 'receipts' ? (
                   <AdminReceiptsSection />
+                ) : budgetSubView === 'future-purchases' ? (
+                  <FuturePurchasesSection />
                 ) : (
                   <AdminBusinessGoalsSection />
                 )}
