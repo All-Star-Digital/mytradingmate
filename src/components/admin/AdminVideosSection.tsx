@@ -377,233 +377,188 @@ const AdminVideosSection = () => {
     return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
   }
 
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-bold text-foreground flex items-center gap-2">🎬 Video Library</h2>
-          <p className="text-xs text-muted-foreground">Upload & manage promo videos for sales, marketing & social media</p>
-        </div>
-        <button
-          onClick={importBundledVideos}
-          disabled={importing}
-          className="flex items-center gap-2 px-3 py-2 bg-primary/10 text-primary rounded-lg text-xs font-medium hover:bg-primary/20 disabled:opacity-50 transition-colors"
-        >
-          {importing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PackagePlus className="w-3.5 h-3.5" />}
-          {importing ? "Importing..." : "Import Promo Clips"}
-        </button>
-        <button
-          onClick={() => setShowSlideshow(prev => !prev)}
-          className="flex items-center gap-2 px-3 py-2 bg-accent/10 text-accent-foreground rounded-lg text-xs font-medium hover:bg-accent/20 transition-colors"
-        >
-          <Presentation className="w-3.5 h-3.5" />
-          {showSlideshow ? "Hide Slideshow" : "Promo Slideshow"}
-        </button>
-      </div>
-
-      {/* Promo Slideshow */}
-      {showSlideshow && (
-        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
-          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-            <Presentation className="w-4 h-4 text-primary" /> Promo Slideshow Preview
-          </h3>
-          <p className="text-xs text-muted-foreground">Auto-playing slideshow of all 7 promo screenshots. Press F for fullscreen, arrow keys to navigate.</p>
-          <PromoSlideshow autoPlay={true} showControls={true} loop={true} />
+  // Section header helper
+  const SectionHeader = ({ sectionKey, icon, title, count }: { sectionKey: SectionKey; icon: React.ReactNode; title: string; count?: number }) => (
+    <div className="flex items-center justify-between">
+      <button onClick={() => toggleCollapse(sectionKey)} className="flex items-center gap-2 flex-1 text-left">
+        {icon}
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+        {count !== undefined && <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded-full text-muted-foreground">{count}</span>}
+        {collapsed[sectionKey] ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" />}
+      </button>
+      {reorderMode && (
+        <div className="flex items-center gap-0.5 ml-2">
+          <button onClick={() => moveSection(sectionKey, -1)} className="p-1 text-muted-foreground hover:text-foreground transition-colors"><ArrowUp className="w-3.5 h-3.5" /></button>
+          <button onClick={() => moveSection(sectionKey, 1)} className="p-1 text-muted-foreground hover:text-foreground transition-colors"><ArrowDown className="w-3.5 h-3.5" /></button>
+          <GripVertical className="w-3.5 h-3.5 text-muted-foreground" />
         </div>
       )}
+    </div>
+  );
 
+  const slideshowVideos = videos.filter(v => v.category === "slideshow");
+  const musicTracks = videos.filter(v => v.mime_type === "audio/mpeg" || v.category === "music");
+  const videoItems = videos.filter(v => v.mime_type !== "audio/mpeg" && v.category !== "music" && v.mime_type !== "application/json" && v.category !== "slideshow");
+  const mixItems = videos.filter(v => v.mime_type === "application/json" && v.category === "mix");
 
-
-
-      {/* Saved Slideshows Section */}
-      {videos.filter(v => v.category === "slideshow").length > 0 && (
-        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
-          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-            <Presentation className="w-4 h-4 text-primary" /> Saved Slideshows
-          </h3>
-          <p className="text-xs text-muted-foreground">Exported slideshow videos saved to your library. Click to play, copy link to embed on any web page.</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {videos.filter(v => v.category === "slideshow").map(video => (
-              <div key={video.id} className="bg-muted/30 border border-border rounded-xl overflow-hidden">
-                <div className="relative aspect-video bg-black/80">
-                  {playingId === video.id ? (
-                    <video src={getPublicUrl(video.file_path)} controls autoPlay className="w-full h-full object-contain" onEnded={() => setPlayingId(null)} />
-                  ) : (
-                    <button onClick={() => setPlayingId(video.id)} className="w-full h-full flex items-center justify-center group">
-                      <video src={getPublicUrl(video.file_path)} className="w-full h-full object-contain pointer-events-none" muted preload="metadata" />
-                      <div className="absolute inset-0 bg-black/30 flex items-center justify-center group-hover:bg-black/20 transition-colors">
-                        <div className="w-14 h-14 rounded-full bg-primary/90 flex items-center justify-center group-hover:scale-110 transition-transform">
-                          <Play className="w-6 h-6 text-primary-foreground ml-0.5" />
-                        </div>
-                      </div>
-                    </button>
-                  )}
-                </div>
-                <div className="p-3 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      {editingId === video.id ? (
-                        <div className="flex items-center gap-1.5">
-                          <input value={editTitle} onChange={e => setEditTitle(e.target.value)} onKeyDown={e => { if (e.key === "Enter") confirmEdit(); if (e.key === "Escape") cancelEdit(); }} className="flex-1 bg-background border border-border rounded px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-primary" autoFocus />
-                          <button onClick={confirmEdit} className="p-1 text-green-500 hover:text-green-400"><Check className="w-3.5 h-3.5" /></button>
-                          <button onClick={cancelEdit} className="p-1 text-red-500 hover:text-red-400"><X className="w-3.5 h-3.5" /></button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1.5 group/title">
-                          <h4 className="font-semibold text-sm text-foreground truncate">{video.title || video.file_name}</h4>
-                          <button onClick={() => startEditing(video)} className="p-0.5 text-muted-foreground opacity-0 group-hover/title:opacity-100 hover:text-foreground transition-all" title="Rename"><Pencil className="w-3 h-3" /></button>
-                        </div>
-                      )}
-                      {video.description && editingId !== video.id && <p className="text-xs text-muted-foreground line-clamp-2">{video.description}</p>}
-                    </div>
-                    <span className="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-medium bg-primary/20 text-primary">Slideshow</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                    <span>{formatSize(video.file_size)} · {new Date(video.created_at).toLocaleDateString()}</span>
-                  </div>
-                  <div className="flex items-center gap-1 pt-1 border-t border-border">
-                    <button onClick={() => copyUrl(video.file_path)} title="Copy embed link" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1 text-xs"><Copy className="w-3.5 h-3.5" /><span className="hidden sm:inline">Embed Link</span></button>
-                    <a href={getPublicUrl(video.file_path)} download={video.file_name} title="Download" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"><Download className="w-3.5 h-3.5" /></a>
-                    <button onClick={() => toggleLock(video)} title={video.locked ? "Unlock" : "Lock"} className={cn("p-1.5 transition-colors", video.locked ? "text-yellow-400 hover:text-yellow-300" : "text-muted-foreground hover:text-foreground")}>{video.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}</button>
-                    <button onClick={() => deleteVideo(video)} title="Delete" className="p-1.5 text-muted-foreground hover:text-destructive transition-colors ml-auto"><Trash2 className="w-3.5 h-3.5" /></button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Upload form */}
-      <div className="bg-card border border-border rounded-xl p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-foreground">Upload New Video</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input
-            value={newTitle}
-            onChange={e => setNewTitle(e.target.value)}
-            placeholder="Video title (optional)"
-            className="bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-          />
-          <select
-            value={newCategory}
-            onChange={e => setNewCategory(e.target.value)}
-            className="bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-          >
-            {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-          </select>
-        </div>
-        <input
-          value={newDescription}
-          onChange={e => setNewDescription(e.target.value)}
-          placeholder="Description (optional)"
-          className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-        />
-        <div className="flex items-center gap-3">
-          <input
-            ref={fileRef}
-            type="file"
-            accept="video/*"
-            onChange={handleUpload}
-            className="hidden"
-          />
-          <button
-            onClick={() => fileRef.current?.click()}
-            disabled={uploading}
-            className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors"
-          >
-            {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-            {uploading ? "Uploading..." : "Choose & Upload Video"}
-          </button>
-          <span className="text-xs text-muted-foreground">Max 50 MB · MP4, WebM, MOV</span>
-        </div>
-      </div>
-
-      {/* Promo Exporter */}
-      <PromoExporter
-        musicTracks={videos
-          .filter(v => v.mime_type === "audio/mpeg" || v.category === "music")
-          .map(v => ({ id: v.id, title: v.title, file_path: v.file_path }))}
-        getPublicUrl={getPublicUrl}
-        onVideoSaved={fetchVideos}
-      />
-
-      {/* Music Generator */}
-      <div className="bg-card border border-border rounded-xl p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-          <Music className="w-4 h-4 text-primary" /> Generate Background Music
-        </h3>
-        <textarea
-          value={musicPrompt}
-          onChange={e => setMusicPrompt(e.target.value)}
-          placeholder="Describe the music style..."
-          rows={2}
-          className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
-        />
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <label className="text-xs text-muted-foreground">Duration:</label>
-            <select
-              value={musicDuration}
-              onChange={e => setMusicDuration(Number(e.target.value))}
-              className="bg-muted border border-border rounded-lg px-2 py-1.5 text-xs text-foreground"
-            >
-              <option value={10}>10s</option>
-              <option value={15}>15s</option>
-              <option value={20}>20s</option>
-              <option value={30}>30s</option>
-            </select>
-          </div>
-          <button
-            onClick={generateMusic}
-            disabled={generatingMusic || !musicPrompt.trim()}
-            className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors"
-          >
-            {generatingMusic ? <Loader2 className="w-4 h-4 animate-spin" /> : <Music className="w-4 h-4" />}
-            {generatingMusic ? "Generating..." : "Generate Music"}
-          </button>
-        </div>
-        {musicUrl && (
-          <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg border border-border">
-            <Volume2 className="w-5 h-5 text-primary shrink-0" />
-            <div className="flex-1 space-y-1.5">
-              <p className="text-xs font-medium text-foreground">Generated track · {musicDuration}s · MP3</p>
-              <audio controls src={musicUrl} className="w-full h-8" preload="auto" />
-            </div>
-            <button onClick={saveMusicToStorage} className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors shrink-0">
-              Save to Library
-            </button>
-          </div>
+  const sectionMap: Record<SectionKey, React.ReactNode> = {
+    slideshow: showSlideshow ? (
+      <div key="slideshow" className="bg-card border border-border rounded-xl p-4 space-y-3">
+        <SectionHeader sectionKey="slideshow" icon={<Presentation className="w-4 h-4 text-primary" />} title="Promo Slideshow Preview" />
+        {!collapsed["slideshow"] && (
+          <>
+            <p className="text-xs text-muted-foreground">Auto-playing slideshow of all 7 promo screenshots. Press F for fullscreen, arrow keys to navigate.</p>
+            <PromoSlideshow autoPlay={true} showControls={true} loop={true} />
+          </>
         )}
       </div>
+    ) : null,
 
-      {/* Saved Music Section */}
-      {videos.filter(v => v.mime_type === "audio/mpeg" || v.category === "music").length > 0 && (
-        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
-          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-            <Volume2 className="w-4 h-4 text-primary" /> Saved Music Tracks
-          </h3>
-          <p className="text-xs text-muted-foreground">Generated music tracks saved to your library</p>
-          <div className="grid grid-cols-1 gap-3">
-            {videos
-              .filter(v => v.mime_type === "audio/mpeg" || v.category === "music")
-              .map(track => (
+    savedSlideshows: slideshowVideos.length > 0 ? (
+      <div key="savedSlideshows" className="bg-card border border-border rounded-xl p-4 space-y-3">
+        <SectionHeader sectionKey="savedSlideshows" icon={<Presentation className="w-4 h-4 text-primary" />} title="Saved Slideshows" count={slideshowVideos.length} />
+        {!collapsed["savedSlideshows"] && (
+          <>
+            <p className="text-xs text-muted-foreground">Exported slideshow videos saved to your library. Click to play, copy link to embed on any web page.</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {slideshowVideos.map(video => (
+                <div key={video.id} className="bg-muted/30 border border-border rounded-xl overflow-hidden">
+                  <div className="relative aspect-video bg-black/80">
+                    {playingId === video.id ? (
+                      <video src={getPublicUrl(video.file_path)} controls autoPlay className="w-full h-full object-contain" onEnded={() => setPlayingId(null)} />
+                    ) : (
+                      <button onClick={() => setPlayingId(video.id)} className="w-full h-full flex items-center justify-center group">
+                        <video src={getPublicUrl(video.file_path)} className="w-full h-full object-contain pointer-events-none" muted preload="metadata" />
+                        <div className="absolute inset-0 bg-black/30 flex items-center justify-center group-hover:bg-black/20 transition-colors">
+                          <div className="w-14 h-14 rounded-full bg-primary/90 flex items-center justify-center group-hover:scale-110 transition-transform">
+                            <Play className="w-6 h-6 text-primary-foreground ml-0.5" />
+                          </div>
+                        </div>
+                      </button>
+                    )}
+                  </div>
+                  <div className="p-3 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        {editingId === video.id ? (
+                          <div className="flex items-center gap-1.5">
+                            <input value={editTitle} onChange={e => setEditTitle(e.target.value)} onKeyDown={e => { if (e.key === "Enter") confirmEdit(); if (e.key === "Escape") cancelEdit(); }} className="flex-1 bg-background border border-border rounded px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-primary" autoFocus />
+                            <button onClick={confirmEdit} className="p-1 text-green-500 hover:text-green-400"><Check className="w-3.5 h-3.5" /></button>
+                            <button onClick={cancelEdit} className="p-1 text-red-500 hover:text-red-400"><X className="w-3.5 h-3.5" /></button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5 group/title">
+                            <h4 className="font-semibold text-sm text-foreground truncate">{video.title || video.file_name}</h4>
+                            <button onClick={() => startEditing(video)} className="p-0.5 text-muted-foreground opacity-0 group-hover/title:opacity-100 hover:text-foreground transition-all" title="Rename"><Pencil className="w-3 h-3" /></button>
+                          </div>
+                        )}
+                        {video.description && editingId !== video.id && <p className="text-xs text-muted-foreground line-clamp-2">{video.description}</p>}
+                      </div>
+                      <span className="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-medium bg-primary/20 text-primary">Slideshow</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                      <span>{formatSize(video.file_size)} · {new Date(video.created_at).toLocaleDateString()}</span>
+                    </div>
+                    <div className="flex items-center gap-1 pt-1 border-t border-border">
+                      <button onClick={() => copyUrl(video.file_path)} title="Copy embed link" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1 text-xs"><Copy className="w-3.5 h-3.5" /><span className="hidden sm:inline">Embed Link</span></button>
+                      <a href={getPublicUrl(video.file_path)} download={video.file_name} title="Download" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"><Download className="w-3.5 h-3.5" /></a>
+                      <button onClick={() => toggleLock(video)} title={video.locked ? "Unlock" : "Lock"} className={cn("p-1.5 transition-colors", video.locked ? "text-yellow-400 hover:text-yellow-300" : "text-muted-foreground hover:text-foreground")}>{video.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}</button>
+                      <button onClick={() => deleteVideo(video)} title="Delete" className="p-1.5 text-muted-foreground hover:text-destructive transition-colors ml-auto"><Trash2 className="w-3.5 h-3.5" /></button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    ) : null,
+
+    upload: (
+      <div key="upload" className="bg-card border border-border rounded-xl p-4 space-y-3">
+        <SectionHeader sectionKey="upload" icon={<Upload className="w-4 h-4 text-primary" />} title="Upload New Video" />
+        {!collapsed["upload"] && (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Video title (optional)" className="bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50" />
+              <select value={newCategory} onChange={e => setNewCategory(e.target.value)} className="bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50">
+                {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+              </select>
+            </div>
+            <input value={newDescription} onChange={e => setNewDescription(e.target.value)} placeholder="Description (optional)" className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50" />
+            <div className="flex items-center gap-3">
+              <input ref={fileRef} type="file" accept="video/*" onChange={handleUpload} className="hidden" />
+              <button onClick={() => fileRef.current?.click()} disabled={uploading} className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
+                {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                {uploading ? "Uploading..." : "Choose & Upload Video"}
+              </button>
+              <span className="text-xs text-muted-foreground">Max 50 MB · MP4, WebM, MOV</span>
+            </div>
+          </>
+        )}
+      </div>
+    ),
+
+    exporter: (
+      <div key="exporter">
+        <PromoExporter
+          musicTracks={musicTracks.map(v => ({ id: v.id, title: v.title, file_path: v.file_path }))}
+          getPublicUrl={getPublicUrl}
+          onVideoSaved={fetchVideos}
+        />
+      </div>
+    ),
+
+    musicGen: (
+      <div key="musicGen" className="bg-card border border-border rounded-xl p-4 space-y-3">
+        <SectionHeader sectionKey="musicGen" icon={<Music className="w-4 h-4 text-primary" />} title="Generate Background Music" />
+        {!collapsed["musicGen"] && (
+          <>
+            <textarea value={musicPrompt} onChange={e => setMusicPrompt(e.target.value)} placeholder="Describe the music style..." rows={2} className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none" />
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                <label className="text-xs text-muted-foreground">Duration:</label>
+                <select value={musicDuration} onChange={e => setMusicDuration(Number(e.target.value))} className="bg-muted border border-border rounded-lg px-2 py-1.5 text-xs text-foreground">
+                  <option value={10}>10s</option><option value={15}>15s</option><option value={20}>20s</option><option value={30}>30s</option>
+                </select>
+              </div>
+              <button onClick={generateMusic} disabled={generatingMusic || !musicPrompt.trim()} className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
+                {generatingMusic ? <Loader2 className="w-4 h-4 animate-spin" /> : <Music className="w-4 h-4" />}
+                {generatingMusic ? "Generating..." : "Generate Music"}
+              </button>
+            </div>
+            {musicUrl && (
+              <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg border border-border">
+                <Volume2 className="w-5 h-5 text-primary shrink-0" />
+                <div className="flex-1 space-y-1.5">
+                  <p className="text-xs font-medium text-foreground">Generated track · {musicDuration}s · MP3</p>
+                  <audio controls src={musicUrl} className="w-full h-8" preload="auto" />
+                </div>
+                <button onClick={saveMusicToStorage} className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors shrink-0">Save to Library</button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    ),
+
+    savedMusic: musicTracks.length > 0 ? (
+      <div key="savedMusic" className="bg-card border border-border rounded-xl p-4 space-y-3">
+        <SectionHeader sectionKey="savedMusic" icon={<Volume2 className="w-4 h-4 text-primary" />} title="Saved Music Tracks" count={musicTracks.length} />
+        {!collapsed["savedMusic"] && (
+          <>
+            <p className="text-xs text-muted-foreground">Generated music tracks saved to your library</p>
+            <div className="grid grid-cols-1 gap-3">
+              {musicTracks.map(track => (
                 <div key={track.id} className="flex items-center gap-3 p-3 bg-muted/30 rounded-lg border border-border">
                   <button onClick={() => toggleSelect(track.id)} className="p-0.5 shrink-0 text-muted-foreground hover:text-primary transition-colors">
                     {selectedIds.has(track.id) ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4" />}
                   </button>
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                    <Music className="w-5 h-5 text-primary" />
-                  </div>
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0"><Music className="w-5 h-5 text-primary" /></div>
                   <div className="flex-1 min-w-0 space-y-1">
                     {editingId === track.id ? (
                       <div className="flex items-center gap-1.5">
-                        <input
-                          value={editTitle}
-                          onChange={e => setEditTitle(e.target.value)}
-                          onKeyDown={e => { if (e.key === "Enter") confirmEdit(); if (e.key === "Escape") cancelEdit(); }}
-                          className="flex-1 bg-background border border-border rounded px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-primary"
-                          autoFocus
-                        />
+                        <input value={editTitle} onChange={e => setEditTitle(e.target.value)} onKeyDown={e => { if (e.key === "Enter") confirmEdit(); if (e.key === "Escape") cancelEdit(); }} className="flex-1 bg-background border border-border rounded px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-primary" autoFocus />
                         <button onClick={confirmEdit} className="p-1 text-green-500 hover:text-green-400"><Check className="w-3.5 h-3.5" /></button>
                         <button onClick={cancelEdit} className="p-1 text-red-500 hover:text-red-400"><X className="w-3.5 h-3.5" /></button>
                       </div>
@@ -627,148 +582,161 @@ const AdminVideosSection = () => {
                   </div>
                 </div>
               ))}
-          </div>
-        </div>
-      )}
+            </div>
+          </>
+        )}
+      </div>
+    ) : null,
 
-      {/* Videos grid */}
-      {(() => {
-        const videoItems = videos.filter(v => v.mime_type !== "audio/mpeg" && v.category !== "music" && v.mime_type !== "application/json" && v.category !== "slideshow");
-        return videoItems.length === 0 ? (
-          <div className="text-center py-12 text-muted-foreground text-sm flex flex-col items-center gap-2">
-            <Film className="w-8 h-8 opacity-40" />
-            No videos yet. Upload one above.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {videoItems.map(video => (
-              <div key={video.id} className={cn("bg-card border rounded-xl overflow-hidden transition-colors", selectedIds.has(video.id) ? "border-primary ring-1 ring-primary/30" : "border-border")}>
-                <div className="relative aspect-video bg-black/80">
-                  {/* Select checkbox overlay */}
-                  <button
-                    onClick={(e) => { e.stopPropagation(); toggleSelect(video.id); }}
-                    className="absolute top-2 left-2 z-10 p-1 bg-black/60 rounded-md text-white hover:bg-black/80 transition-colors"
-                    title="Select for mix"
-                  >
-                    {selectedIds.has(video.id) ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4" />}
-                  </button>
-                  {playingId === video.id ? (
-                    <video src={getPublicUrl(video.file_path)} controls autoPlay className="w-full h-full object-contain" onEnded={() => setPlayingId(null)} />
-                  ) : (
-                    <button onClick={() => setPlayingId(video.id)} className="w-full h-full flex items-center justify-center group">
-                      <video src={getPublicUrl(video.file_path)} className="w-full h-full object-contain pointer-events-none" muted preload="metadata" />
-                      <div className="absolute inset-0 bg-black/30 flex items-center justify-center group-hover:bg-black/20 transition-colors">
-                        <div className="w-14 h-14 rounded-full bg-primary/90 flex items-center justify-center group-hover:scale-110 transition-transform">
-                          <Play className="w-6 h-6 text-primary-foreground ml-0.5" />
-                        </div>
-                      </div>
+    videos: (
+      <div key="videos" className="bg-card border border-border rounded-xl p-4 space-y-3">
+        <SectionHeader sectionKey="videos" icon={<Film className="w-4 h-4 text-primary" />} title="Videos" count={videoItems.length} />
+        {!collapsed["videos"] && (
+          videoItems.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground text-sm flex flex-col items-center gap-2">
+              <Film className="w-8 h-8 opacity-40" />
+              No videos yet. Upload one above.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {videoItems.map(video => (
+                <div key={video.id} className={cn("bg-card border rounded-xl overflow-hidden transition-colors", selectedIds.has(video.id) ? "border-primary ring-1 ring-primary/30" : "border-border")}>
+                  <div className="relative aspect-video bg-black/80">
+                    <button onClick={(e) => { e.stopPropagation(); toggleSelect(video.id); }} className="absolute top-2 left-2 z-10 p-1 bg-black/60 rounded-md text-white hover:bg-black/80 transition-colors" title="Select for mix">
+                      {selectedIds.has(video.id) ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4" />}
                     </button>
-                  )}
-                </div>
-                <div className="p-3 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      {editingId === video.id ? (
-                        <div className="flex items-center gap-1.5">
-                          <input
-                            value={editTitle}
-                            onChange={e => setEditTitle(e.target.value)}
-                            onKeyDown={e => { if (e.key === "Enter") confirmEdit(); if (e.key === "Escape") cancelEdit(); }}
-                            className="flex-1 bg-background border border-border rounded px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-primary"
-                            autoFocus
-                          />
-                          <button onClick={confirmEdit} className="p-1 text-green-500 hover:text-green-400"><Check className="w-3.5 h-3.5" /></button>
-                          <button onClick={cancelEdit} className="p-1 text-red-500 hover:text-red-400"><X className="w-3.5 h-3.5" /></button>
+                    {playingId === video.id ? (
+                      <video src={getPublicUrl(video.file_path)} controls autoPlay className="w-full h-full object-contain" onEnded={() => setPlayingId(null)} />
+                    ) : (
+                      <button onClick={() => setPlayingId(video.id)} className="w-full h-full flex items-center justify-center group">
+                        <video src={getPublicUrl(video.file_path)} className="w-full h-full object-contain pointer-events-none" muted preload="metadata" />
+                        <div className="absolute inset-0 bg-black/30 flex items-center justify-center group-hover:bg-black/20 transition-colors">
+                          <div className="w-14 h-14 rounded-full bg-primary/90 flex items-center justify-center group-hover:scale-110 transition-transform">
+                            <Play className="w-6 h-6 text-primary-foreground ml-0.5" />
+                          </div>
                         </div>
-                      ) : (
-                        <div className="flex items-center gap-1.5 group/title">
-                          <h4 className="font-semibold text-sm text-foreground truncate">{video.title || video.file_name}</h4>
-                          <button onClick={() => startEditing(video)} className="p-0.5 text-muted-foreground opacity-0 group-hover/title:opacity-100 hover:text-foreground transition-all" title="Rename"><Pencil className="w-3 h-3" /></button>
-                        </div>
-                      )}
-                      {video.description && editingId !== video.id && <p className="text-xs text-muted-foreground line-clamp-2">{video.description}</p>}
+                      </button>
+                    )}
+                  </div>
+                  <div className="p-3 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        {editingId === video.id ? (
+                          <div className="flex items-center gap-1.5">
+                            <input value={editTitle} onChange={e => setEditTitle(e.target.value)} onKeyDown={e => { if (e.key === "Enter") confirmEdit(); if (e.key === "Escape") cancelEdit(); }} className="flex-1 bg-background border border-border rounded px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-primary" autoFocus />
+                            <button onClick={confirmEdit} className="p-1 text-green-500 hover:text-green-400"><Check className="w-3.5 h-3.5" /></button>
+                            <button onClick={cancelEdit} className="p-1 text-red-500 hover:text-red-400"><X className="w-3.5 h-3.5" /></button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5 group/title">
+                            <h4 className="font-semibold text-sm text-foreground truncate">{video.title || video.file_name}</h4>
+                            <button onClick={() => startEditing(video)} className="p-0.5 text-muted-foreground opacity-0 group-hover/title:opacity-100 hover:text-foreground transition-all" title="Rename"><Pencil className="w-3 h-3" /></button>
+                          </div>
+                        )}
+                        {video.description && editingId !== video.id && <p className="text-xs text-muted-foreground line-clamp-2">{video.description}</p>}
+                      </div>
+                      <span className={cn("shrink-0 px-2 py-0.5 rounded-md text-[10px] font-medium",
+                        video.category === "promo" ? "bg-primary/20 text-primary" :
+                        video.category === "feature" ? "bg-blue-500/20 text-blue-400" :
+                        video.category === "social" ? "bg-pink-500/20 text-pink-400" :
+                        "bg-muted text-muted-foreground"
+                      )}>
+                        {CATEGORIES.find(c => c.value === video.category)?.label || video.category}
+                      </span>
                     </div>
-                    <span className={cn(
-                      "shrink-0 px-2 py-0.5 rounded-md text-[10px] font-medium",
-                      video.category === "promo" ? "bg-primary/20 text-primary" :
-                      video.category === "feature" ? "bg-blue-500/20 text-blue-400" :
-                      video.category === "social" ? "bg-pink-500/20 text-pink-400" :
-                      "bg-muted text-muted-foreground"
-                    )}>
-                      {CATEGORIES.find(c => c.value === video.category)?.label || video.category}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                    <span>{formatSize(video.file_size)} · {new Date(video.created_at).toLocaleDateString()}</span>
-                  </div>
-                  <div className="flex items-center gap-1 pt-1 border-t border-border">
-                    <button onClick={() => copyUrl(video.file_path)} title="Copy public URL" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"><Copy className="w-3.5 h-3.5" /></button>
-                    <a href={getPublicUrl(video.file_path)} download={video.file_name} title="Download" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"><Download className="w-3.5 h-3.5" /></a>
-                    <button onClick={() => toggleLock(video)} title={video.locked ? "Unlock" : "Lock"} className={cn("p-1.5 transition-colors", video.locked ? "text-yellow-400 hover:text-yellow-300" : "text-muted-foreground hover:text-foreground")}>{video.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}</button>
-                    <button onClick={() => deleteVideo(video)} title="Delete" className="p-1.5 text-muted-foreground hover:text-destructive transition-colors ml-auto"><Trash2 className="w-3.5 h-3.5" /></button>
+                    <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                      <span>{formatSize(video.file_size)} · {new Date(video.created_at).toLocaleDateString()}</span>
+                    </div>
+                    <div className="flex items-center gap-1 pt-1 border-t border-border">
+                      <button onClick={() => copyUrl(video.file_path)} title="Copy public URL" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"><Copy className="w-3.5 h-3.5" /></button>
+                      <a href={getPublicUrl(video.file_path)} download={video.file_name} title="Download" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"><Download className="w-3.5 h-3.5" /></a>
+                      <button onClick={() => toggleLock(video)} title={video.locked ? "Unlock" : "Lock"} className={cn("p-1.5 transition-colors", video.locked ? "text-yellow-400 hover:text-yellow-300" : "text-muted-foreground hover:text-foreground")}>{video.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}</button>
+                      <button onClick={() => deleteVideo(video)} title="Delete" className="p-1.5 text-muted-foreground hover:text-destructive transition-colors ml-auto"><Trash2 className="w-3.5 h-3.5" /></button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        );
-      })()}
+              ))}
+            </div>
+          )
+        )}
+      </div>
+    ),
 
-      {/* Saved Mixes */}
-      {videos.filter(v => v.mime_type === "application/json" && v.category === "mix").length > 0 && (
-        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
-          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-            <Layers className="w-4 h-4 text-primary" /> Saved Mixes
-          </h3>
-          <p className="text-xs text-muted-foreground">Click a mix to open the slideshow with its music pre-selected.</p>
-          <div className="grid gap-2">
-            {videos.filter(v => v.mime_type === "application/json" && v.category === "mix").map(mix => {
-              let items: any[] = [];
-              try { items = JSON.parse(mix.description || "[]"); } catch {}
-              const musicItem = items.find((i: any) => i.type === "music");
-              const videoCount = items.filter((i: any) => i.type === "video").length;
-              const musicCount = items.filter((i: any) => i.type === "music").length;
-              return (
-                <div
-                  key={mix.id}
-                  className="flex items-center justify-between gap-3 p-3 bg-muted/30 rounded-lg border border-border hover:border-primary/40 hover:bg-muted/50 transition-colors cursor-pointer"
-                  onClick={() => {
-                    setShowSlideshow(true);
-                    toast({ title: `Loaded mix: ${mix.title}`, description: musicItem ? `Music: ${musicItem.title}` : "No music track in this mix" });
-                  }}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                      <Layers className="w-4 h-4 text-primary" />
+    mixes: mixItems.length > 0 ? (
+      <div key="mixes" className="bg-card border border-border rounded-xl p-4 space-y-3">
+        <SectionHeader sectionKey="mixes" icon={<Layers className="w-4 h-4 text-primary" />} title="Saved Mixes" count={mixItems.length} />
+        {!collapsed["mixes"] && (
+          <>
+            <p className="text-xs text-muted-foreground">Click a mix to open the slideshow with its music pre-selected.</p>
+            <div className="grid gap-2">
+              {mixItems.map(mix => {
+                let items: any[] = [];
+                try { items = JSON.parse(mix.description || "[]"); } catch {}
+                const musicItem = items.find((i: any) => i.type === "music");
+                const videoCount = items.filter((i: any) => i.type === "video").length;
+                const musicCount = items.filter((i: any) => i.type === "music").length;
+                return (
+                  <div key={mix.id} className="flex items-center justify-between gap-3 p-3 bg-muted/30 rounded-lg border border-border hover:border-primary/40 hover:bg-muted/50 transition-colors cursor-pointer"
+                    onClick={() => { setShowSlideshow(true); toast({ title: `Loaded mix: ${mix.title}`, description: musicItem ? `Music: ${musicItem.title}` : "No music track in this mix" }); }}>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0"><Layers className="w-4 h-4 text-primary" /></div>
+                      <div className="min-w-0">
+                        {editingId === mix.id ? (
+                          <div className="flex items-center gap-1.5">
+                            <input value={editTitle} onChange={e => setEditTitle(e.target.value)} onKeyDown={e => { if (e.key === "Enter") confirmEdit(); if (e.key === "Escape") cancelEdit(); }} className="bg-background border border-border rounded px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-primary" autoFocus onClick={e => e.stopPropagation()} />
+                            <button onClick={e => { e.stopPropagation(); confirmEdit(); }} className="p-1 text-green-500"><Check className="w-3.5 h-3.5" /></button>
+                            <button onClick={e => { e.stopPropagation(); cancelEdit(); }} className="p-1 text-red-500"><X className="w-3.5 h-3.5" /></button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5 group/title">
+                            <h4 className="text-sm font-semibold text-foreground">{mix.title}</h4>
+                            <button onClick={e => { e.stopPropagation(); startEditing(mix); }} className="p-0.5 text-muted-foreground opacity-0 group-hover/title:opacity-100 hover:text-foreground transition-all"><Pencil className="w-3 h-3" /></button>
+                          </div>
+                        )}
+                        <p className="text-xs text-muted-foreground mt-0.5">{videoCount} video(s), {musicCount} music · {new Date(mix.created_at).toLocaleDateString()}</p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      {editingId === mix.id ? (
-                        <div className="flex items-center gap-1.5">
-                          <input value={editTitle} onChange={e => setEditTitle(e.target.value)} onKeyDown={e => { if (e.key === "Enter") confirmEdit(); if (e.key === "Escape") cancelEdit(); }} className="bg-background border border-border rounded px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-primary" autoFocus onClick={e => e.stopPropagation()} />
-                          <button onClick={e => { e.stopPropagation(); confirmEdit(); }} className="p-1 text-green-500"><Check className="w-3.5 h-3.5" /></button>
-                          <button onClick={e => { e.stopPropagation(); cancelEdit(); }} className="p-1 text-red-500"><X className="w-3.5 h-3.5" /></button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1.5 group/title">
-                          <h4 className="text-sm font-semibold text-foreground">{mix.title}</h4>
-                          <button onClick={e => { e.stopPropagation(); startEditing(mix); }} className="p-0.5 text-muted-foreground opacity-0 group-hover/title:opacity-100 hover:text-foreground transition-all"><Pencil className="w-3 h-3" /></button>
-                        </div>
-                      )}
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {videoCount} video(s), {musicCount} music · {new Date(mix.created_at).toLocaleDateString()}
-                      </p>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button onClick={e => { e.stopPropagation(); toggleLock(mix); }} className={cn("p-1 transition-colors", mix.locked ? "text-yellow-400" : "text-muted-foreground hover:text-foreground")}>{mix.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}</button>
+                      <button onClick={e => { e.stopPropagation(); deleteVideo(mix); }} className="p-1 text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button onClick={e => { e.stopPropagation(); toggleLock(mix); }} className={cn("p-1 transition-colors", mix.locked ? "text-yellow-400" : "text-muted-foreground hover:text-foreground")}>{mix.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}</button>
-                    <button onClick={e => { e.stopPropagation(); deleteVideo(mix); }} className="p-1 text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+    ) : null,
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h2 className="text-lg font-bold text-foreground flex items-center gap-2">🎬 Video Library</h2>
+          <p className="text-xs text-muted-foreground">Upload & manage promo videos for sales, marketing & social media</p>
         </div>
-      )}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setReorderMode(prev => !prev)}
+            className={cn("flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors", reorderMode ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}
+          >
+            <GripVertical className="w-3.5 h-3.5" />
+            {reorderMode ? "Done" : "Reorder"}
+          </button>
+          <button onClick={importBundledVideos} disabled={importing} className="flex items-center gap-2 px-3 py-2 bg-primary/10 text-primary rounded-lg text-xs font-medium hover:bg-primary/20 disabled:opacity-50 transition-colors">
+            {importing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PackagePlus className="w-3.5 h-3.5" />}
+            {importing ? "Importing..." : "Import Promo Clips"}
+          </button>
+          <button onClick={() => setShowSlideshow(prev => !prev)} className="flex items-center gap-2 px-3 py-2 bg-accent/10 text-accent-foreground rounded-lg text-xs font-medium hover:bg-accent/20 transition-colors">
+            <Presentation className="w-3.5 h-3.5" />
+            {showSlideshow ? "Hide Slideshow" : "Promo Slideshow"}
+          </button>
+        </div>
+      </div>
+
+      {sectionOrder.map(key => sectionMap[key]).filter(Boolean)}
 
       {/* Mix & Match floating panel */}
       {selectedIds.size > 0 && (
@@ -793,17 +761,8 @@ const AdminVideosSection = () => {
             ))}
           </div>
           <div className="flex items-center gap-2">
-            <input
-              value={mixName}
-              onChange={e => setMixName(e.target.value)}
-              placeholder="Mix name (optional)"
-              className="flex-1 bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-            <button
-              onClick={saveMix}
-              disabled={savingMix}
-              className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors"
-            >
+            <input value={mixName} onChange={e => setMixName(e.target.value)} placeholder="Mix name (optional)" className="flex-1 bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
+            <button onClick={saveMix} disabled={savingMix} className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
               {savingMix ? <Loader2 className="w-4 h-4 animate-spin" /> : <Layers className="w-4 h-4" />}
               Save Mix
             </button>
