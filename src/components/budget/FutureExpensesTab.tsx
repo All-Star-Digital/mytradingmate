@@ -345,8 +345,8 @@ export default function FutureExpensesTab() {
 
       <DeleteConfirmDialog
         open={deleteConfirm.isOpen}
-        onOpenChange={deleteConfirm.cancel}
-        onConfirm={() => { handleDelete(deleteConfirm.targetId!); deleteConfirm.cancel(); }}
+        onOpenChange={deleteConfirm.cancelDelete}
+        onConfirm={() => { deleteConfirm.confirmDelete(handleDelete); }}
         title="Delete Future Expense"
         description="Are you sure you want to delete this planned expense?"
       />
