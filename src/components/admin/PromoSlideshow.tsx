@@ -22,6 +22,19 @@ const DEFAULT_SLIDES = [
   { src: shot7, title: "Health & Wellness", duration: 4000 },
 ];
 
+const STORAGE_KEY = "promo_slide_titles";
+
+const loadSavedTitles = (): Record<number, string> => {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  } catch { return {}; }
+};
+
+const getInitialSlides = () => {
+  const saved = loadSavedTitles();
+  return DEFAULT_SLIDES.map((s, i) => saved[i] ? { ...s, title: saved[i] } : s);
+};
+
 interface PromoSlideshowProps {
   autoPlay?: boolean;
   showControls?: boolean;
