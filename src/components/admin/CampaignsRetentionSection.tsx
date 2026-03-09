@@ -112,13 +112,40 @@ const CampaignsRetentionSection = () => {
 
   const fetchAll = async () => {
     setLoading(true);
-    const [{ data: cats }, { data: camps }] = await Promise.all([
+    const [{ data: cats }, { data: camps }, { data: rules }] = await Promise.all([
       supabase.from("admin_campaign_categories").select("*").order("sort_order"),
       supabase.from("admin_campaigns").select("*").order("created_at", { ascending: false }),
+      supabase.from("email_send_rules" as any).select("*"),
     ]);
     if (cats) setCategories(cats as any);
     if (camps) setCampaigns((camps as any).map((c: any) => ({ ...c, steps: Array.isArray(c.steps) ? c.steps : [] })));
+    if (rules) {
+      const map: Record<string, any> = {};
+      (rules as any[]).forEach((r: any) => { map[r.campaign_id] = r; });
+      setEmailRules(map);
+    }
     setLoading(false);
+  };
+
+  const saveEmailRule = async (campaignId: string, rule: Partial<EmailSendRule>) => {
+    if (!user) return;
+    const existing = emailRules[campaignId];
+    const data = {
+      campaign_id: campaignId,
+      send_time: rule.send_time || '09:00',
+      cooldown_hours: rule.cooldown_hours ?? 24,
+      timezone_mode: rule.timezone_mode || 'recipient',
+      fixed_timezone: rule.fixed_timezone || 'UTC',
+      created_by: user.id,
+    };
+    if (existing?.id) {
+      await supabase.from("email_send_rules" as any).update(data as any).eq("id", existing.id);
+    } else {
+      const { data: inserted } = await supabase.from("email_send_rules" as any).insert(data as any).select("*").single();
+      if (inserted) (data as any).id = (inserted as any).id;
+    }
+    setEmailRules(prev => ({ ...prev, [campaignId]: { ...data, id: existing?.id || (data as any).id } as any }));
+    toast.success("Email rules saved ✅");
   };
 
   // ── Category CRUD ──
