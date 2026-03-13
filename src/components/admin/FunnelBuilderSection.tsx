@@ -199,6 +199,10 @@ const FunnelBuilderSection = () => {
           <h2 className="text-lg font-bold text-foreground flex items-center gap-2">🔗 Funnel Builder</h2>
           <p className="text-xs text-muted-foreground">Create campaign landing pages & funnels</p>
         </div>
+        <button onClick={() => setShowRecycleBin(!showRecycleBin)} className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors", showRecycleBin ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground hover:text-foreground")}>
+          <Archive className="w-3.5 h-3.5" />
+          Recycle Bin {deletedPages.length > 0 && `(${deletedPages.length})`}
+        </button>
       </div>
       {/* AI Generator */}
       <AIFunnelGenerator onCreated={fetchAll} />
