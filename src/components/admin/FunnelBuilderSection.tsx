@@ -252,24 +252,32 @@ const FunnelBuilderSection = () => {
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <a href={`/go/${page.slug}?test`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Test mode (no analytics)" className="p-1.5 text-yellow-500 hover:text-yellow-400 transition-colors">
-                            <FlaskConical className="w-3.5 h-3.5" />
-                          </a>
-                          <a href={`/go/${page.slug}`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Preview page" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
-                            <Eye className="w-3.5 h-3.5" />
-                          </a>
-                          <button onClick={() => copyPageUrl(page.slug)} title="Copy page URL" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors">
-                            <Copy className="w-3.5 h-3.5" />
-                          </button>
-                          <button onClick={() => copyUtmUrl(page)} title="Copy with UTM" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </button>
-                          <button onClick={() => togglePublish(page)} title={page.is_published ? "Unpublish" : "Publish"} className={cn("p-1.5 transition-colors", page.is_published ? "text-emerald-400 hover:text-emerald-300" : "text-muted-foreground hover:text-foreground")}>
-                            {page.is_published ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                          </button>
-                          <button onClick={() => setEditingPage(page.id)} className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
+                          {!(page.page_content as any)?.is_external_link ? (
+                            <>
+                              <a href={`/go/${page.slug}?test`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Test mode" className="p-1.5 text-yellow-500 hover:text-yellow-400 transition-colors">
+                                <FlaskConical className="w-3.5 h-3.5" />
+                              </a>
+                              <a href={`/go/${page.slug}`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Preview" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                                <Eye className="w-3.5 h-3.5" />
+                              </a>
+                              <button onClick={() => copyPageUrl(page.slug)} title="Copy URL" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors">
+                                <Copy className="w-3.5 h-3.5" />
+                              </button>
+                              <button onClick={() => copyUtmUrl(page)} title="Copy with UTM" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </button>
+                              <button onClick={() => togglePublish(page)} title={page.is_published ? "Unpublish" : "Publish"} className={cn("p-1.5 transition-colors", page.is_published ? "text-emerald-400 hover:text-emerald-300" : "text-muted-foreground hover:text-foreground")}>
+                                {page.is_published ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                              </button>
+                              <button onClick={() => setEditingPage(page.id)} className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                            </>
+                          ) : (
+                            <a href={(() => { const u = (page.page_content as any)?.external_url || ""; return u.startsWith("http") ? u : `https://${u}`; })()} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Open link" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          )}
                           <button onClick={() => deletePage(page.id)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
