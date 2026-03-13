@@ -236,6 +236,86 @@ const PageManagerSection = () => {
     return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
   }
 
+  // Funnel page content fields (dynamic based on page_content keys)
+  const FUNNEL_CONTENT_FIELDS = editingFunnel ? Object.keys(editContent).filter(k => typeof editContent[k] === "string" || typeof editContent[k] === "boolean").map(k => ({
+    key: k,
+    label: k.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()),
+    type: (typeof editContent[k] === "boolean" ? "boolean" : (String(editContent[k] || "").length > 80 ? "textarea" : "text")) as "text" | "textarea" | "boolean",
+  })) : [];
+
+  if (editingFunnel) {
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <div className="flex items-center justify-between">
+          <button onClick={() => setEditingFunnel(null)} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+            <ArrowLeft className="w-4 h-4" /> Back to Pages
+          </button>
+          <button onClick={handleSaveFunnel} disabled={saving || editingFunnel.locked} className="flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
+            <Save className="w-4 h-4" /> {saving ? "Saving..." : "Save Changes"}
+          </button>
+        </div>
+
+        <div className="bg-card border border-border rounded-xl p-5 space-y-4">
+          <h3 className="font-bold text-foreground flex items-center gap-2">
+            <Rocket className="w-4 h-4 text-primary" /> Funnel Page Settings
+          </h3>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Page Title</label>
+              <Input value={editTitle} onChange={e => setEditTitle(e.target.value)} className="h-9 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Slug (URL path)</label>
+              <Input value={`/go/${editingFunnel.slug}`} disabled className="h-9 text-sm font-mono opacity-60" />
+            </div>
+          </div>
+          <div className="flex items-center gap-4 text-xs text-muted-foreground">
+            <span>Template: <span className="font-medium text-foreground capitalize">{editingFunnel.template}</span></span>
+            <span>{editingFunnel.is_published ? "🟢 Published" : "🔴 Unpublished"}</span>
+          </div>
+        </div>
+
+        <div className="bg-card border border-border rounded-xl p-5 space-y-4">
+          <h3 className="font-bold text-foreground">Page Content</h3>
+          <div className="space-y-4">
+            {FUNNEL_CONTENT_FIELDS.map(field => {
+              const value = editContent[field.key];
+              if (field.type === "boolean") {
+                return (
+                  <div key={field.key} className="flex items-center justify-between py-1">
+                    <label className="text-sm text-foreground">{field.label}</label>
+                    <Switch
+                      checked={!!value}
+                      onCheckedChange={v => setEditContent(prev => ({ ...prev, [field.key]: v }))}
+                    />
+                  </div>
+                );
+              }
+              return (
+                <div key={field.key}>
+                  <label className="text-xs text-muted-foreground mb-1 block">{field.label}</label>
+                  {field.type === "textarea" ? (
+                    <Textarea
+                      value={value || ""}
+                      onChange={e => setEditContent(prev => ({ ...prev, [field.key]: e.target.value }))}
+                      className="text-sm min-h-[80px] resize-none"
+                    />
+                  ) : (
+                    <Input
+                      value={value || ""}
+                      onChange={e => setEditContent(prev => ({ ...prev, [field.key]: e.target.value }))}
+                      className="h-9 text-sm"
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (editingPage) {
     return (
       <div className="space-y-6 animate-fade-in">
