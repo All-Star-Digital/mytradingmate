@@ -939,7 +939,12 @@ const CampaignsRetentionSection = () => {
                                     <div className="min-w-0">
                                       <p className="text-sm font-medium text-foreground truncate">{step.title}</p>
                                       {step.message && <p className="text-[10px] text-muted-foreground line-clamp-1">{step.message}</p>}
-                                    </div>
+                                      {step.cta_url && (
+                                        <p className="text-[10px] text-primary font-medium flex items-center gap-1 mt-0.5">
+                                          <ArrowRight className="w-3 h-3" />
+                                          <span className="font-mono">{step.cta_url}</span>
+                                        </p>
+                                      )}
                                   </div>
                                   <div className="flex items-center gap-1 shrink-0">
                                     {step.confirmed ? (
