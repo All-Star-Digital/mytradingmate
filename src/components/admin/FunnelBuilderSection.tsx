@@ -112,6 +112,7 @@ const FunnelBuilderSection = () => {
     setNewPageSlug("");
     setNewPageTitle("");
     setNewPageTemplate("hero-cta");
+    setNewPageUrl("");
     toast({ title: "Page created" });
     fetchAll();
   };
