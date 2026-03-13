@@ -96,11 +96,8 @@ const FunnelBuilderSection = () => {
   const createPage = async (funnelId: string) => {
     if (!newPageTitle.trim() || !user) return;
     const hasExternalUrl = newPageUrl.trim().length > 0;
-    // If external URL provided, no slug needed — store as a direct link entry
-    const slug = hasExternalUrl
-      ? `link-${Date.now()}`
-      : newPageSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
-    if (!hasExternalUrl && !slug) return;
+    const slug = newPageSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-") || (hasExternalUrl ? `link-${Date.now()}` : "");
+    if (!slug) return;
     const { error } = await supabase.from("funnel_pages").insert({
       funnel_id: funnelId,
       created_by: user.id,
