@@ -221,7 +221,7 @@ const TrialSignupsSection = () => {
                 </thead>
                 <tbody>
                   {getFilteredUsers().map(u => {
-                    const status = trialStatus(u);
+                    const status = getTrialStatus(u);
                     return (
                       <tr key={u.id} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
                         <td className="py-2 px-4 text-foreground font-medium">{u.full_name || "—"}</td>
