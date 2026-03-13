@@ -92,11 +92,21 @@ const TrialSignupsSection = () => {
   };
 
   const stats = [
-    { label: "Total Signups", value: signups.length, icon: UserPlus, color: "text-primary" },
-    { label: "Active Trials", value: activeTrials.length, icon: Clock, color: "text-yellow-500" },
-    { label: "Expired", value: expiredTrials.length, icon: Users, color: "text-muted-foreground" },
-    { label: "Converted", value: converted.length, icon: CheckCircle, color: "text-accent" },
+    { label: "Total Signups", value: signups.length, icon: UserPlus, color: "text-primary", filterKey: "total" },
+    { label: "Active Trials", value: activeTrials.length, icon: Clock, color: "text-yellow-500", filterKey: "active" },
+    { label: "Expired", value: expiredTrials.length, icon: Users, color: "text-muted-foreground", filterKey: "expired" },
+    { label: "Converted", value: converted.length, icon: CheckCircle, color: "text-accent", filterKey: "converted" },
   ];
+
+  const getFilteredUsers = (): TrialSignup[] => {
+    switch (activeStatFilter) {
+      case "active": return activeTrials;
+      case "expired": return expiredTrials;
+      case "converted": return converted;
+      case "total": return signups;
+      default: return [];
+    }
+  };
 
   const triggerDripNow = async () => {
     setTriggeringDrip(true);
