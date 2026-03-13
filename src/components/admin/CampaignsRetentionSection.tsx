@@ -250,10 +250,10 @@ const CampaignsRetentionSection = () => {
   const saveStepEdit = async (idx: number) => {
     if (!openCampaign) return;
     const newSteps = [...openCampaign.steps];
-    newSteps[idx] = { ...newSteps[idx], title: stepTitle.trim(), message: stepMessage.trim(), day_number: stepDay, icon: stepIcon };
+    newSteps[idx] = { ...newSteps[idx], title: stepTitle.trim(), message: stepMessage.trim(), day_number: stepDay, icon: stepIcon, cta_url: stepCtaUrl.trim() || undefined };
     newSteps.sort((a, b) => a.day_number - b.day_number);
     await updateSteps(openCampaign.id, newSteps);
-    setEditingStepIdx(null); toast.success("Step updated");
+    setEditingStepIdx(null); setStepCtaUrl(""); toast.success("Step updated");
   };
 
   const deleteStep = async (idx: number) => {
