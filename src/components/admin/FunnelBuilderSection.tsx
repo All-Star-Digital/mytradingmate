@@ -244,7 +244,11 @@ const FunnelBuilderSection = () => {
                           <span className="text-xs font-mono text-muted-foreground w-5 text-center">{i + 1}</span>
                           <div>
                             <p className="text-sm font-medium text-foreground">{page.title}</p>
-                            <p className="text-xs text-muted-foreground font-mono">/go/{page.slug}</p>
+                            {(page.page_content as any)?.is_external_link ? (
+                              <p className="text-xs text-muted-foreground font-mono truncate max-w-[250px]">↗ {(page.page_content as any)?.external_url}</p>
+                            ) : (
+                              <p className="text-xs text-muted-foreground font-mono">/go/{page.slug}</p>
+                            )}
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5">
