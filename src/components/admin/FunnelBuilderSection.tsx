@@ -27,6 +27,7 @@ interface FunnelPage {
   sort_order: number;
   page_content: any;
   locked: boolean;
+  deleted_at: string | null;
 }
 
 const TEMPLATES = [
