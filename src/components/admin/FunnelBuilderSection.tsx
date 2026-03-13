@@ -47,6 +47,7 @@ const FunnelBuilderSection = () => {
   const [newPageSlug, setNewPageSlug] = useState("");
   const [newPageTitle, setNewPageTitle] = useState("");
   const [newPageTemplate, setNewPageTemplate] = useState("hero-cta");
+  const [newPageUrl, setNewPageUrl] = useState("");
 
   useEffect(() => { fetchAll(); }, []);
 
