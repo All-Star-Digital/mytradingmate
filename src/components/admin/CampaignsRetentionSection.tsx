@@ -1055,9 +1055,33 @@ const CampaignsRetentionSection = () => {
                             </div>
                             <Input value={stepTitle} onChange={e => setStepTitle(e.target.value)} placeholder="Step title" className="text-sm h-8" autoFocus />
                             <Textarea value={stepMessage} onChange={e => setStepMessage(e.target.value)} placeholder="Content / email body" className="text-sm min-h-[60px]" />
+                            {/* Funnel Page CTA Picker */}
+                            <div>
+                              <label className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mb-1 block">CTA Link (Funnel Page)</label>
+                              <select
+                                value={stepCtaUrl}
+                                onChange={e => setStepCtaUrl(e.target.value)}
+                                className="w-full h-8 text-xs rounded-md border border-input bg-background px-2"
+                              >
+                                <option value="">No CTA link</option>
+                                <option value="/sales">📄 /sales (Sales Page)</option>
+                                <option value="/auth">🔐 /auth (Sign Up)</option>
+                                <option value="/checkitout">👀 /checkitout (Check It Out)</option>
+                                {funnelPages.filter(p => p.template !== 'external-link').map(fp => (
+                                  <option key={fp.id} value={`/go/${fp.slug}`}>
+                                    {fp.is_published ? '🟢' : '🔴'} /go/{fp.slug} — {fp.title}
+                                  </option>
+                                ))}
+                                {funnelPages.filter(p => p.template === 'external-link').map(fp => (
+                                  <option key={fp.id} value={`/go/${fp.slug}`}>
+                                    🔗 {fp.title} (external)
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
                             <div className="flex gap-2">
                               <Button size="sm" onClick={addStep} className="gap-1 h-7 text-xs"><Plus className="w-3 h-3" /> Add Step</Button>
-                              <Button size="sm" variant="ghost" onClick={() => { setAddingStep(false); setStepTitle(""); setStepMessage(""); setStepIcon("📧"); }} className="h-7 text-xs">Cancel</Button>
+                              <Button size="sm" variant="ghost" onClick={() => { setAddingStep(false); setStepTitle(""); setStepMessage(""); setStepIcon("📧"); setStepCtaUrl(""); }} className="h-7 text-xs">Cancel</Button>
                             </div>
                           </div>
                         ) : (
