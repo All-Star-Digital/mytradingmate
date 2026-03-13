@@ -88,6 +88,10 @@ const CampaignsRetentionSection = () => {
   const [stepDay, setStepDay] = useState(1);
   const [addingStep, setAddingStep] = useState(false);
   const [stepIcon, setStepIcon] = useState("📧");
+  const [stepCtaUrl, setStepCtaUrl] = useState("");
+
+  // Funnel pages for CTA picker
+  const [funnelPages, setFunnelPages] = useState<FunnelPageOption[]>([]);
 
   // Edit campaign meta
   const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
