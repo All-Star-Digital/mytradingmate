@@ -89,19 +89,26 @@ const FunnelBuilderSection = () => {
   };
 
   const createPage = async (funnelId: string) => {
-    if (!newPageSlug.trim() || !newPageTitle.trim() || !user) return;
-    const slug = newPageSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
+    if (!newPageTitle.trim() || !user) return;
+    const hasExternalUrl = newPageUrl.trim().length > 0;
+    // If external URL provided, no slug needed — store as a direct link entry
+    const slug = hasExternalUrl
+      ? `link-${Date.now()}`
+      : newPageSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
+    if (!hasExternalUrl && !slug) return;
     const { error } = await supabase.from("funnel_pages").insert({
       funnel_id: funnelId,
       created_by: user.id,
       slug,
       title: newPageTitle.trim(),
-      template: newPageTemplate,
+      template: hasExternalUrl ? "external-link" : newPageTemplate,
       sort_order: pages.filter(p => p.funnel_id === funnelId).length,
+      is_published: hasExternalUrl,
       page_content: {
         cta_url: newPageUrl.trim() || "/auth",
         cta_text: "Get Started",
         external_url: newPageUrl.trim() || "",
+        is_external_link: hasExternalUrl,
       },
     } as any);
     if (error) {
@@ -113,7 +120,7 @@ const FunnelBuilderSection = () => {
     setNewPageTitle("");
     setNewPageTemplate("hero-cta");
     setNewPageUrl("");
-    toast({ title: "Page created" });
+    toast({ title: hasExternalUrl ? "Link added to funnel" : "Page created" });
     fetchAll();
   };
 
@@ -237,28 +244,40 @@ const FunnelBuilderSection = () => {
                           <span className="text-xs font-mono text-muted-foreground w-5 text-center">{i + 1}</span>
                           <div>
                             <p className="text-sm font-medium text-foreground">{page.title}</p>
-                            <p className="text-xs text-muted-foreground font-mono">/go/{page.slug}</p>
+                            {(page.page_content as any)?.is_external_link ? (
+                              <p className="text-xs text-muted-foreground font-mono truncate max-w-[250px]">↗ {(page.page_content as any)?.external_url}</p>
+                            ) : (
+                              <p className="text-xs text-muted-foreground font-mono">/go/{page.slug}</p>
+                            )}
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <a href={`/go/${page.slug}?test`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Test mode (no analytics)" className="p-1.5 text-yellow-500 hover:text-yellow-400 transition-colors">
-                            <FlaskConical className="w-3.5 h-3.5" />
-                          </a>
-                          <a href={`/go/${page.slug}`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Preview page" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
-                            <Eye className="w-3.5 h-3.5" />
-                          </a>
-                          <button onClick={() => copyPageUrl(page.slug)} title="Copy page URL" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors">
-                            <Copy className="w-3.5 h-3.5" />
-                          </button>
-                          <button onClick={() => copyUtmUrl(page)} title="Copy with UTM" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </button>
-                          <button onClick={() => togglePublish(page)} title={page.is_published ? "Unpublish" : "Publish"} className={cn("p-1.5 transition-colors", page.is_published ? "text-emerald-400 hover:text-emerald-300" : "text-muted-foreground hover:text-foreground")}>
-                            {page.is_published ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                          </button>
-                          <button onClick={() => setEditingPage(page.id)} className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
+                          {!(page.page_content as any)?.is_external_link ? (
+                            <>
+                              <a href={`/go/${page.slug}?test`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Test mode" className="p-1.5 text-yellow-500 hover:text-yellow-400 transition-colors">
+                                <FlaskConical className="w-3.5 h-3.5" />
+                              </a>
+                              <a href={`/go/${page.slug}`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Preview" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                                <Eye className="w-3.5 h-3.5" />
+                              </a>
+                              <button onClick={() => copyPageUrl(page.slug)} title="Copy URL" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors">
+                                <Copy className="w-3.5 h-3.5" />
+                              </button>
+                              <button onClick={() => copyUtmUrl(page)} title="Copy with UTM" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </button>
+                              <button onClick={() => togglePublish(page)} title={page.is_published ? "Unpublish" : "Publish"} className={cn("p-1.5 transition-colors", page.is_published ? "text-emerald-400 hover:text-emerald-300" : "text-muted-foreground hover:text-foreground")}>
+                                {page.is_published ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                              </button>
+                              <button onClick={() => setEditingPage(page.id)} className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                            </>
+                          ) : (
+                            <a href={(() => { const u = (page.page_content as any)?.external_url || ""; return u.startsWith("http") ? u : `https://${u}`; })()} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Open link" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          )}
                           <button onClick={() => deletePage(page.id)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -269,47 +288,51 @@ const FunnelBuilderSection = () => {
                     {/* Add page form */}
                     {addingPage === funnel.id ? (
                       <div className="bg-muted/20 border border-border rounded-lg p-3 space-y-3">
-                        <div className="grid grid-cols-2 gap-2">
-                          <input
-                            value={newPageTitle}
-                            onChange={e => {
-                              const title = e.target.value;
-                              setNewPageTitle(title);
-                              if (!newPageSlug || newPageSlug === newPageTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")) {
-                                setNewPageSlug(title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""));
-                              }
-                            }}
-                            placeholder="Page title"
-                            className="bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                          />
-                          <input
-                            value={newPageSlug}
-                            onChange={e => setNewPageSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
-                            placeholder="url-slug"
-                            className="bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                          />
-                        </div>
+                        <input
+                          value={newPageTitle}
+                          onChange={e => {
+                            const title = e.target.value;
+                            setNewPageTitle(title);
+                            if (!newPageSlug || newPageSlug === newPageTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")) {
+                              setNewPageSlug(title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""));
+                            }
+                          }}
+                          placeholder="Page title"
+                          className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        />
                         <input
                           value={newPageUrl}
                           onChange={e => setNewPageUrl(e.target.value)}
-                          placeholder="Destination URL (e.g. https://example.com or /auth)"
+                          placeholder="External URL (leave empty to create a funnel page)"
                           className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                         />
-                        <div className="grid grid-cols-3 gap-2">
-                          {TEMPLATES.map(t => (
-                            <button
-                              key={t.value}
-                              onClick={() => setNewPageTemplate(t.value)}
-                              className={cn("text-left p-2.5 rounded-lg border transition-all text-xs", newPageTemplate === t.value ? "border-primary bg-primary/10 text-foreground" : "border-border bg-muted/30 text-muted-foreground hover:border-primary/30")}
-                            >
-                              <p className="font-medium">{t.label}</p>
-                              <p className="text-[10px] mt-0.5 opacity-70">{t.desc}</p>
-                            </button>
-                          ))}
-                        </div>
+                        {newPageUrl.trim() ? (
+                          <p className="text-xs text-muted-foreground">↗ This will link directly to <span className="font-mono text-foreground">{newPageUrl.trim()}</span> — no new page slug will be created.</p>
+                        ) : (
+                          <>
+                            <input
+                              value={newPageSlug}
+                              onChange={e => setNewPageSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
+                              placeholder="url-slug"
+                              className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                            />
+                            <div className="grid grid-cols-3 gap-2">
+                              {TEMPLATES.map(t => (
+                                <button
+                                  key={t.value}
+                                  onClick={() => setNewPageTemplate(t.value)}
+                                  className={cn("text-left p-2.5 rounded-lg border transition-all text-xs", newPageTemplate === t.value ? "border-primary bg-primary/10 text-foreground" : "border-border bg-muted/30 text-muted-foreground hover:border-primary/30")}
+                                >
+                                  <p className="font-medium">{t.label}</p>
+                                  <p className="text-[10px] mt-0.5 opacity-70">{t.desc}</p>
+                                </button>
+                              ))}
+                            </div>
+                          </>
+                        )}
                         <div className="flex gap-2">
-                          <button onClick={() => createPage(funnel.id)} disabled={!newPageTitle.trim() || !newPageSlug.trim()} className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 disabled:opacity-50">
-                            Create Page
+                          <button onClick={() => createPage(funnel.id)} disabled={!newPageTitle.trim() || (!newPageUrl.trim() && !newPageSlug.trim())} className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 disabled:opacity-50">
+                            {newPageUrl.trim() ? "Add Link" : "Create Page"}
                           </button>
                           <button onClick={() => setAddingPage(null)} className="px-3 py-1.5 bg-muted text-muted-foreground rounded-lg text-xs hover:bg-muted/80">
                             Cancel
