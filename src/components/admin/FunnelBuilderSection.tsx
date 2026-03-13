@@ -300,6 +300,9 @@ const FunnelBuilderSection = () => {
                               <button onClick={() => setEditingPage(page.id)} className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
                                 <Edit2 className="w-3.5 h-3.5" />
                               </button>
+                              <button onClick={() => togglePageLock(page)} title={page.locked ? "Unlock" : "Lock"} className={cn("p-1.5 transition-colors", page.locked ? "text-yellow-500 hover:text-yellow-400" : "text-muted-foreground hover:text-foreground")}>
+                                {page.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                              </button>
                             </>
                           ) : (
                             <>
