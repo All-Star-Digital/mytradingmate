@@ -288,47 +288,51 @@ const FunnelBuilderSection = () => {
                     {/* Add page form */}
                     {addingPage === funnel.id ? (
                       <div className="bg-muted/20 border border-border rounded-lg p-3 space-y-3">
-                        <div className="grid grid-cols-2 gap-2">
-                          <input
-                            value={newPageTitle}
-                            onChange={e => {
-                              const title = e.target.value;
-                              setNewPageTitle(title);
-                              if (!newPageSlug || newPageSlug === newPageTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")) {
-                                setNewPageSlug(title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""));
-                              }
-                            }}
-                            placeholder="Page title"
-                            className="bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                          />
-                          <input
-                            value={newPageSlug}
-                            onChange={e => setNewPageSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
-                            placeholder="url-slug"
-                            className="bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                          />
-                        </div>
+                        <input
+                          value={newPageTitle}
+                          onChange={e => {
+                            const title = e.target.value;
+                            setNewPageTitle(title);
+                            if (!newPageSlug || newPageSlug === newPageTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")) {
+                              setNewPageSlug(title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""));
+                            }
+                          }}
+                          placeholder="Page title"
+                          className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        />
                         <input
                           value={newPageUrl}
                           onChange={e => setNewPageUrl(e.target.value)}
-                          placeholder="Destination URL (e.g. https://example.com or /auth)"
+                          placeholder="External URL (leave empty to create a funnel page)"
                           className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                         />
-                        <div className="grid grid-cols-3 gap-2">
-                          {TEMPLATES.map(t => (
-                            <button
-                              key={t.value}
-                              onClick={() => setNewPageTemplate(t.value)}
-                              className={cn("text-left p-2.5 rounded-lg border transition-all text-xs", newPageTemplate === t.value ? "border-primary bg-primary/10 text-foreground" : "border-border bg-muted/30 text-muted-foreground hover:border-primary/30")}
-                            >
-                              <p className="font-medium">{t.label}</p>
-                              <p className="text-[10px] mt-0.5 opacity-70">{t.desc}</p>
-                            </button>
-                          ))}
-                        </div>
+                        {newPageUrl.trim() ? (
+                          <p className="text-xs text-muted-foreground">↗ This will link directly to <span className="font-mono text-foreground">{newPageUrl.trim()}</span> — no new page slug will be created.</p>
+                        ) : (
+                          <>
+                            <input
+                              value={newPageSlug}
+                              onChange={e => setNewPageSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
+                              placeholder="url-slug"
+                              className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                            />
+                            <div className="grid grid-cols-3 gap-2">
+                              {TEMPLATES.map(t => (
+                                <button
+                                  key={t.value}
+                                  onClick={() => setNewPageTemplate(t.value)}
+                                  className={cn("text-left p-2.5 rounded-lg border transition-all text-xs", newPageTemplate === t.value ? "border-primary bg-primary/10 text-foreground" : "border-border bg-muted/30 text-muted-foreground hover:border-primary/30")}
+                                >
+                                  <p className="font-medium">{t.label}</p>
+                                  <p className="text-[10px] mt-0.5 opacity-70">{t.desc}</p>
+                                </button>
+                              ))}
+                            </div>
+                          </>
+                        )}
                         <div className="flex gap-2">
-                          <button onClick={() => createPage(funnel.id)} disabled={!newPageTitle.trim() || !newPageSlug.trim()} className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 disabled:opacity-50">
-                            Create Page
+                          <button onClick={() => createPage(funnel.id)} disabled={!newPageTitle.trim() || (!newPageUrl.trim() && !newPageSlug.trim())} className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 disabled:opacity-50">
+                            {newPageUrl.trim() ? "Add Link" : "Create Page"}
                           </button>
                           <button onClick={() => setAddingPage(null)} className="px-3 py-1.5 bg-muted text-muted-foreground rounded-lg text-xs hover:bg-muted/80">
                             Cancel
