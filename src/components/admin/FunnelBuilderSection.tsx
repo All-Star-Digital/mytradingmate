@@ -373,6 +373,57 @@ const FunnelBuilderSection = () => {
           })}
         </div>
       )}
+
+      {/* Recycle Bin */}
+      {showRecycleBin && (
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+              <Archive className="w-4 h-4" /> Recycle Bin
+            </h3>
+            {deletedPages.length > 0 && (
+              <button
+                onClick={async () => {
+                  if (!confirm("Permanently delete all items in the recycle bin?")) return;
+                  await Promise.all(deletedPages.map(p => supabase.from("funnel_pages").delete().eq("id", p.id)));
+                  toast({ title: "Recycle bin emptied" });
+                  fetchAll();
+                }}
+                className="text-xs text-destructive hover:text-destructive/80 transition-colors"
+              >
+                Empty Bin
+              </button>
+            )}
+          </div>
+          {deletedPages.length === 0 ? (
+            <p className="text-xs text-muted-foreground py-4 text-center">No deleted pages</p>
+          ) : (
+            <div className="space-y-2">
+              {deletedPages.map(page => {
+                const funnel = funnels.find(f => f.id === page.funnel_id);
+                return (
+                  <div key={page.id} className="flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2.5">
+                    <div>
+                      <p className="text-sm font-medium text-foreground">{page.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {funnel?.name || "Unknown funnel"} · Deleted {new Date(page.deleted_at!).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button onClick={() => restorePage(page.id)} title="Restore" className="p-1.5 text-primary hover:text-primary/80 transition-colors">
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </button>
+                      <button onClick={() => permanentlyDeletePage(page.id)} title="Delete permanently" className="p-1.5 text-muted-foreground hover:text-destructive transition-colors">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };
