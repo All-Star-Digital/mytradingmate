@@ -272,7 +272,13 @@ const FunnelBuilderSection = () => {
                         <div className="grid grid-cols-2 gap-2">
                           <input
                             value={newPageTitle}
-                            onChange={e => setNewPageTitle(e.target.value)}
+                            onChange={e => {
+                              const title = e.target.value;
+                              setNewPageTitle(title);
+                              if (!newPageSlug || newPageSlug === newPageTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")) {
+                                setNewPageSlug(title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""));
+                              }
+                            }}
                             placeholder="Page title"
                             className="bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                           />
