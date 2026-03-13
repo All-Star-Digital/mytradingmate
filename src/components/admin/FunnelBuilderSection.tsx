@@ -130,6 +130,8 @@ const FunnelBuilderSection = () => {
   };
 
   const deletePage = async (id: string) => {
+    const page = pages.find(p => p.id === id);
+    if (page?.locked) { toast({ title: "Page is locked", description: "Unlock it before deleting.", variant: "destructive" }); return; }
     if (!confirm("Move this page to the recycle bin?")) return;
     await supabase.from("funnel_pages").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
     toast({ title: "Page moved to recycle bin" });
