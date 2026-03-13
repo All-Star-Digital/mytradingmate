@@ -197,7 +197,7 @@ const CampaignsRetentionSection = () => {
     const { data } = await supabase.from("admin_campaigns").insert({
       name: newCampName.trim(), description: newCampDesc.trim(), category_id: newCampCatId, flow_type: newCampType, created_by: user.id, steps: [], icon: newCampIcon
     } as any).select("*").single();
-    if (data) { setCampaigns(prev => [{ ...(data as any), steps: [] }, ...prev]); setNewCampName(""); setNewCampDesc(""); setNewCampCatId(null); setNewCampIcon("📧"); setAddingCampaign(false); toast.success("Campaign created"); }
+    if (data) { setCampaigns(prev => [{ ...(data as any), steps: [] }, ...prev]); setOpenCampaignId((data as any).id); setNewCampName(""); setNewCampDesc(""); setNewCampCatId(null); setNewCampIcon("📧"); setAddingCampaign(false); toast.success("Campaign created — add your first step below"); }
   };
 
   const saveEditCampaign = async () => {
