@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket, FlaskConical } from "lucide-react";
+import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket, FlaskConical, RotateCcw, Archive } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import FunnelPageEditor from "./FunnelPageEditor";
@@ -27,6 +27,7 @@ interface FunnelPage {
   sort_order: number;
   page_content: any;
   locked: boolean;
+  deleted_at: string | null;
 }
 
 const TEMPLATES = [
@@ -39,9 +40,11 @@ const FunnelBuilderSection = () => {
   const { user } = useAuth();
   const [funnels, setFunnels] = useState<Funnel[]>([]);
   const [pages, setPages] = useState<FunnelPage[]>([]);
+  const [deletedPages, setDeletedPages] = useState<FunnelPage[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedFunnel, setExpandedFunnel] = useState<string | null>(null);
   const [editingPage, setEditingPage] = useState<string | null>(null);
+  const [showRecycleBin, setShowRecycleBin] = useState(false);
   const [newFunnelName, setNewFunnelName] = useState("");
   const [addingPage, setAddingPage] = useState<string | null>(null);
   const [newPageSlug, setNewPageSlug] = useState("");
@@ -57,8 +60,10 @@ const FunnelBuilderSection = () => {
       supabase.from("funnels").select("*").order("created_at", { ascending: false }),
       supabase.from("funnel_pages").select("*").order("sort_order"),
     ]);
+    const allPages = (pageRes.data as any[]) || [];
     setFunnels((funnelRes.data as any[]) || []);
-    setPages((pageRes.data as any[]) || []);
+    setPages(allPages.filter(p => !p.deleted_at));
+    setDeletedPages(allPages.filter(p => p.deleted_at));
     setLoading(false);
   };
 
@@ -125,9 +130,22 @@ const FunnelBuilderSection = () => {
   };
 
   const deletePage = async (id: string) => {
-    if (!confirm("Delete this page?")) return;
+    if (!confirm("Move this page to the recycle bin?")) return;
+    await supabase.from("funnel_pages").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
+    toast({ title: "Page moved to recycle bin" });
+    fetchAll();
+  };
+
+  const restorePage = async (id: string) => {
+    await supabase.from("funnel_pages").update({ deleted_at: null } as any).eq("id", id);
+    toast({ title: "Page restored" });
+    fetchAll();
+  };
+
+  const permanentlyDeletePage = async (id: string) => {
+    if (!confirm("Permanently delete this page? This cannot be undone.")) return;
     await supabase.from("funnel_pages").delete().eq("id", id);
-    toast({ title: "Page deleted" });
+    toast({ title: "Page permanently deleted" });
     fetchAll();
   };
 
@@ -181,6 +199,10 @@ const FunnelBuilderSection = () => {
           <h2 className="text-lg font-bold text-foreground flex items-center gap-2">🔗 Funnel Builder</h2>
           <p className="text-xs text-muted-foreground">Create campaign landing pages & funnels</p>
         </div>
+        <button onClick={() => setShowRecycleBin(!showRecycleBin)} className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors", showRecycleBin ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground hover:text-foreground")}>
+          <Archive className="w-3.5 h-3.5" />
+          Recycle Bin {deletedPages.length > 0 && `(${deletedPages.length})`}
+        </button>
       </div>
       {/* AI Generator */}
       <AIFunnelGenerator onCreated={fetchAll} />
@@ -349,6 +371,57 @@ const FunnelBuilderSection = () => {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Recycle Bin */}
+      {showRecycleBin && (
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+              <Archive className="w-4 h-4" /> Recycle Bin
+            </h3>
+            {deletedPages.length > 0 && (
+              <button
+                onClick={async () => {
+                  if (!confirm("Permanently delete all items in the recycle bin?")) return;
+                  await Promise.all(deletedPages.map(p => supabase.from("funnel_pages").delete().eq("id", p.id)));
+                  toast({ title: "Recycle bin emptied" });
+                  fetchAll();
+                }}
+                className="text-xs text-destructive hover:text-destructive/80 transition-colors"
+              >
+                Empty Bin
+              </button>
+            )}
+          </div>
+          {deletedPages.length === 0 ? (
+            <p className="text-xs text-muted-foreground py-4 text-center">No deleted pages</p>
+          ) : (
+            <div className="space-y-2">
+              {deletedPages.map(page => {
+                const funnel = funnels.find(f => f.id === page.funnel_id);
+                return (
+                  <div key={page.id} className="flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2.5">
+                    <div>
+                      <p className="text-sm font-medium text-foreground">{page.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {funnel?.name || "Unknown funnel"} · Deleted {new Date(page.deleted_at!).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button onClick={() => restorePage(page.id)} title="Restore" className="p-1.5 text-primary hover:text-primary/80 transition-colors">
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </button>
+                      <button onClick={() => permanentlyDeletePage(page.id)} title="Delete permanently" className="p-1.5 text-muted-foreground hover:text-destructive transition-colors">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>
