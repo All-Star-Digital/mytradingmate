@@ -98,6 +98,11 @@ const FunnelBuilderSection = () => {
       title: newPageTitle.trim(),
       template: newPageTemplate,
       sort_order: pages.filter(p => p.funnel_id === funnelId).length,
+      page_content: {
+        cta_url: newPageUrl.trim() || "/auth",
+        cta_text: "Get Started",
+        external_url: newPageUrl.trim() || "",
+      },
     } as any);
     if (error) {
       toast({ title: "Error", description: error.message.includes("unique") ? "Slug already in use" : error.message, variant: "destructive" });
