@@ -62,6 +62,7 @@ const PageManagerSection = () => {
   const [funnelPages, setFunnelPages] = useState<FunnelPage[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingPage, setEditingPage] = useState<StaticPage | null>(null);
+  const [editingFunnel, setEditingFunnel] = useState<FunnelPage | null>(null);
   const [editContent, setEditContent] = useState<Record<string, any>>({});
   const [editTitle, setEditTitle] = useState("");
   const [editDesc, setEditDesc] = useState("");
@@ -69,6 +70,7 @@ const PageManagerSection = () => {
   const [copySlug, setCopySlug] = useState("");
   const [copyTitle, setCopyTitle] = useState("");
   const [showCopyDialog, setShowCopyDialog] = useState<string | null>(null);
+  const [copySource, setCopySource] = useState<"static" | "funnel">("static");
   const [filter, setFilter] = useState<"all" | "static" | "funnel">("all");
 
   useEffect(() => { fetchPages(); }, []);
