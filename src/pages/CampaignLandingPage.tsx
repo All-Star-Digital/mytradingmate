@@ -69,14 +69,14 @@ const CampaignLandingPage = () => {
         setNotFound(true);
         setLoading(false);
       } else {
-        const content = data.page_content || {};
-        const externalUrl = content.external_url || "";
+        const content = (data.page_content || {}) as Record<string, any>;
+        const externalUrl = (content.external_url as string) || "";
         // If external_url is set and there's no real page content (headline/body), redirect directly
         if (externalUrl && !content.headline && !content.body) {
           const url = externalUrl.startsWith("http") ? externalUrl : `https://${externalUrl}`;
           if (!isTestMode) {
             try {
-              trackFunnelEvent("redirect", { page_slug: slug, target: url });
+              trackFunnelEvent("page_view", { page_slug: slug, target: url });
             } catch (_) {}
           }
           window.location.href = url;
