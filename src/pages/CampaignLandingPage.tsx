@@ -219,8 +219,7 @@ const CampaignLandingPage = () => {
                 boxShadow: canLaunch ? `0 8px 30px -6px ${accentColor}80` : undefined,
               }}
             >
-              <span className="inline-flex" style={{ filter: "drop-shadow(0 0 4px rgba(255,200,0,0.7))" }}>🚀</span>
-              Launch
+              {content.cta_text}
             </button>
           )}
         </div>
@@ -296,8 +295,7 @@ const CampaignLandingPage = () => {
                   boxShadow: canLaunch ? `0 10px 40px -8px ${accentColor}90` : undefined,
                 }}
               >
-                <span className="inline-flex text-2xl" style={{ filter: "drop-shadow(0 0 6px rgba(255,200,0,0.8))" }}>🚀</span>
-                Launch
+                {content.cta_text}
               </button>
             </div>
           )}
