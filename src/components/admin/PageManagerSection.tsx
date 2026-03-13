@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { Copy, Edit2, Eye, EyeOff, ExternalLink, Loader2, Lock, Plus, Save, Trash2, ArrowLeft, Unlock, X } from "lucide-react";
+import { Copy, Edit2, Eye, EyeOff, ExternalLink, Loader2, Lock, Plus, Save, Trash2, ArrowLeft, Unlock, X, Rocket } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,19 @@ interface StaticPage {
   updated_at: string;
 }
 
+interface FunnelPage {
+  id: string;
+  slug: string;
+  title: string;
+  template: string;
+  is_published: boolean;
+  locked: boolean;
+  page_content: Record<string, any>;
+  created_at: string;
+  deleted_at: string | null;
+}
+
+// ... keep existing code (CONTENT_FIELDS)
 const CONTENT_FIELDS: { key: string; label: string; type: "text" | "textarea" | "boolean" }[] = [
   { key: "hero_badge", label: "Hero Badge Text", type: "text" },
   { key: "hero_headline", label: "Hero Headline", type: "text" },
@@ -46,6 +59,7 @@ const CONTENT_FIELDS: { key: string; label: string; type: "text" | "textarea" | 
 
 const PageManagerSection = () => {
   const [pages, setPages] = useState<StaticPage[]>([]);
+  const [funnelPages, setFunnelPages] = useState<FunnelPage[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingPage, setEditingPage] = useState<StaticPage | null>(null);
   const [editContent, setEditContent] = useState<Record<string, any>>({});
@@ -55,13 +69,18 @@ const PageManagerSection = () => {
   const [copySlug, setCopySlug] = useState("");
   const [copyTitle, setCopyTitle] = useState("");
   const [showCopyDialog, setShowCopyDialog] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "static" | "funnel">("all");
 
   useEffect(() => { fetchPages(); }, []);
 
   const fetchPages = async () => {
     setLoading(true);
-    const { data } = await supabase.from("static_pages").select("*").order("created_at");
-    setPages((data as any[]) || []);
+    const [{ data: staticData }, { data: funnelData }] = await Promise.all([
+      supabase.from("static_pages").select("*").order("created_at"),
+      supabase.from("funnel_pages").select("*").is("deleted_at", null).order("sort_order"),
+    ]);
+    setPages((staticData as any[]) || []);
+    setFunnelPages((funnelData as any[]) || []);
     setLoading(false);
   };
 
@@ -105,6 +124,19 @@ const PageManagerSection = () => {
   const toggleLock = async (page: StaticPage) => {
     await supabase.from("static_pages").update({ locked: !page.locked } as any).eq("id", page.id);
     toast({ title: page.locked ? "Page unlocked" : "Page locked" });
+    fetchPages();
+  };
+
+  const toggleFunnelPublish = async (fp: FunnelPage) => {
+    if (fp.locked) { toast({ title: "Page is locked", variant: "destructive" }); return; }
+    await supabase.from("funnel_pages").update({ is_published: !fp.is_published } as any).eq("id", fp.id);
+    toast({ title: fp.is_published ? "Funnel page unpublished" : "Funnel page published" });
+    fetchPages();
+  };
+
+  const toggleFunnelLock = async (fp: FunnelPage) => {
+    await supabase.from("funnel_pages").update({ locked: !fp.locked } as any).eq("id", fp.id);
+    toast({ title: fp.locked ? "Funnel page unlocked" : "Funnel page locked" });
     fetchPages();
   };
 
@@ -217,15 +249,35 @@ const PageManagerSection = () => {
     );
   }
 
+  const showStatic = filter === "all" || filter === "static";
+  const showFunnel = filter === "all" || filter === "funnel";
+
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-lg font-bold text-foreground flex items-center gap-2">📄 Page Manager</h2>
-        <p className="text-xs text-muted-foreground">Edit, copy, and manage all static pages</p>
+        <p className="text-xs text-muted-foreground">Edit, copy, and manage all static & funnel pages</p>
+      </div>
+
+      {/* Filter tabs */}
+      <div className="flex items-center gap-2">
+        {(["all", "static", "funnel"] as const).map(f => (
+          <button
+            key={f}
+            onClick={() => setFilter(f)}
+            className={cn(
+              "px-3 py-1.5 rounded-full text-xs font-medium border transition-colors",
+              filter === f ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {f === "all" ? `All (${pages.length + funnelPages.length})` : f === "static" ? `📄 Static (${pages.length})` : `🚀 Funnel (${funnelPages.length})`}
+          </button>
+        ))}
       </div>
 
       <div className="space-y-3">
-        {pages.map(page => (
+        {/* Static pages */}
+        {showStatic && pages.map(page => (
           <div key={page.id} className="bg-card border border-border rounded-xl px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <span className={cn("w-2 h-2 rounded-full", page.is_active ? "bg-emerald-500" : "bg-muted-foreground/40")} />
@@ -233,6 +285,7 @@ const PageManagerSection = () => {
                 <h3 className="font-semibold text-foreground text-sm">{page.title}</h3>
                 <p className="text-xs text-muted-foreground font-mono">/{page.slug}</p>
               </div>
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground">Static</span>
             </div>
             <div className="flex items-center gap-1.5">
               <button onClick={() => toggleLock(page)} title={page.locked ? "Unlock" : "Lock"} className={cn("p-1.5 transition-colors", page.locked ? "text-amber-400 hover:text-amber-300" : "text-muted-foreground hover:text-foreground")}>
@@ -258,6 +311,52 @@ const PageManagerSection = () => {
             </div>
           </div>
         ))}
+
+        {/* Funnel pages */}
+        {showFunnel && funnelPages.map(fp => {
+          const isExternal = (fp.page_content as any)?.is_external_link;
+          return (
+            <div key={fp.id} className="bg-card border border-border rounded-xl px-4 py-3 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <span className={cn("w-2 h-2 rounded-full", fp.is_published ? "bg-emerald-500" : "bg-muted-foreground/40")} />
+                <div>
+                  <h3 className="font-semibold text-foreground text-sm">{fp.title}</h3>
+                  {isExternal ? (
+                    <p className="text-xs text-muted-foreground font-mono truncate max-w-[250px]">↗ {(fp.page_content as any)?.external_url}</p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground font-mono">/go/{fp.slug}</p>
+                  )}
+                </div>
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary flex items-center gap-1">
+                  <Rocket className="w-3 h-3" /> Funnel
+                </span>
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground capitalize">{fp.template}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button onClick={() => toggleFunnelLock(fp)} title={fp.locked ? "Unlock" : "Lock"} className={cn("p-1.5 transition-colors", fp.locked ? "text-amber-400 hover:text-amber-300" : "text-muted-foreground hover:text-foreground")}>
+                  {fp.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                </button>
+                {!isExternal && (
+                  <a href={`/go/${fp.slug}?test`} target="_blank" rel="noopener noreferrer" title="Preview (test mode)" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+                {isExternal && (fp.page_content as any)?.external_url && (
+                  <a href={(fp.page_content as any).external_url.startsWith("http") ? (fp.page_content as any).external_url : `https://${(fp.page_content as any).external_url}`} target="_blank" rel="noopener noreferrer" title="Open external link" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+                <button onClick={() => toggleFunnelPublish(fp)} title={fp.is_published ? "Unpublish" : "Publish"} className={cn("p-1.5 transition-colors", fp.locked ? "opacity-40 cursor-not-allowed" : "", fp.is_published ? "text-emerald-400 hover:text-emerald-300" : "text-muted-foreground hover:text-foreground")}>
+                  {fp.is_published ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+
+        {pages.length === 0 && funnelPages.length === 0 && (
+          <p className="text-center text-muted-foreground py-6 text-sm">No pages found.</p>
+        )}
       </div>
 
       {/* Copy dialog */}
