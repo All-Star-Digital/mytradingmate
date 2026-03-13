@@ -302,9 +302,25 @@ const FunnelBuilderSection = () => {
                               </button>
                             </>
                           ) : (
-                            <a href={(() => { const u = (page.page_content as any)?.external_url || ""; return u.startsWith("http") ? u : `https://${u}`; })()} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Open link" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
+                            <>
+                              <a href={(() => { const u = (page.page_content as any)?.external_url || ""; return u.startsWith("http") ? u : `https://${u}`; })()} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Preview link" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                                <Eye className="w-3.5 h-3.5" />
+                              </a>
+                              <button onClick={() => {
+                                const url = prompt("Edit destination URL:", (page.page_content as any)?.external_url || "");
+                                if (url !== null) {
+                                  supabase.from("funnel_pages").update({ page_content: { ...page.page_content, external_url: url, cta_url: url, is_external_link: true } } as any).eq("id", page.id).then(() => { toast({ title: "URL updated" }); fetchAll(); });
+                                }
+                              }} title="Edit URL" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button onClick={() => togglePublish(page)} title={page.is_published ? "Unpublish" : "Publish"} className={cn("p-1.5 transition-colors", page.is_published ? "text-emerald-400 hover:text-emerald-300" : "text-muted-foreground hover:text-foreground")}>
+                                {page.is_published ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                              </button>
+                              <button onClick={() => togglePageLock(page)} title={page.locked ? "Unlock" : "Lock"} className={cn("p-1.5 transition-colors", page.locked ? "text-yellow-500 hover:text-yellow-400" : "text-muted-foreground hover:text-foreground")}>
+                                {page.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                              </button>
+                            </>
                           )}
                           <button onClick={() => deletePage(page.id)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors">
                             <Trash2 className="w-3.5 h-3.5" />
