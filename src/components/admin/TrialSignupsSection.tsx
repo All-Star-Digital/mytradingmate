@@ -179,13 +179,67 @@ const TrialSignupsSection = () => {
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {stats.map((s) => (
-          <div key={s.label} className="bg-muted/50 rounded-lg p-3 text-center">
+          <button
+            key={s.label}
+            onClick={() => setActiveStatFilter(activeStatFilter === s.filterKey ? null : s.filterKey)}
+            className={cn(
+              "bg-muted/50 rounded-lg p-3 text-center transition-all cursor-pointer hover:ring-2 hover:ring-primary/30",
+              activeStatFilter === s.filterKey && "ring-2 ring-primary bg-primary/10"
+            )}
+          >
             <s.icon className={cn("w-5 h-5 mx-auto mb-1", s.color)} />
             <p className="text-xl font-bold text-foreground">{loading ? "—" : s.value}</p>
             <p className="text-xs text-muted-foreground">{s.label}</p>
-          </div>
+          </button>
         ))}
       </div>
+
+      {/* Filtered user list panel */}
+      {activeStatFilter && (
+        <div className="border border-border rounded-xl overflow-hidden animate-fade-in">
+          <div className="flex items-center justify-between px-4 py-2.5 bg-muted/40 border-b border-border">
+            <p className="text-sm font-semibold text-foreground">
+              {stats.find(s => s.filterKey === activeStatFilter)?.label} ({getFilteredUsers().length})
+            </p>
+            <button onClick={() => setActiveStatFilter(null)} className="text-muted-foreground hover:text-foreground">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          {getFilteredUsers().length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">No users in this category.</p>
+          ) : (
+            <div className="max-h-[280px] overflow-y-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border text-muted-foreground text-xs sticky top-0 bg-card">
+                    <th className="text-left py-2 px-4">Name</th>
+                    <th className="text-left py-2 px-4">Email</th>
+                    <th className="text-left py-2 px-4">Trial Start</th>
+                    <th className="text-left py-2 px-4">Trial End</th>
+                    <th className="text-left py-2 px-4">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {getFilteredUsers().map(u => {
+                    const status = trialStatus(u);
+                    return (
+                      <tr key={u.id} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
+                        <td className="py-2 px-4 text-foreground font-medium">{u.full_name || "—"}</td>
+                        <td className="py-2 px-4 text-foreground font-mono text-xs">{u.email}</td>
+                        <td className="py-2 px-4 text-muted-foreground text-xs whitespace-nowrap">{format(new Date(u.trial_start), "MMM d, yyyy")}</td>
+                        <td className="py-2 px-4 text-muted-foreground text-xs whitespace-nowrap">{format(new Date(u.trial_end), "MMM d, yyyy")}</td>
+                        <td className="py-2 px-4">
+                          <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold", status.color)}>{status.label}</span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Send Drip Now */}
       <div className="flex items-center gap-2">
