@@ -130,9 +130,22 @@ const FunnelBuilderSection = () => {
   };
 
   const deletePage = async (id: string) => {
-    if (!confirm("Delete this page?")) return;
+    if (!confirm("Move this page to the recycle bin?")) return;
+    await supabase.from("funnel_pages").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
+    toast({ title: "Page moved to recycle bin" });
+    fetchAll();
+  };
+
+  const restorePage = async (id: string) => {
+    await supabase.from("funnel_pages").update({ deleted_at: null } as any).eq("id", id);
+    toast({ title: "Page restored" });
+    fetchAll();
+  };
+
+  const permanentlyDeletePage = async (id: string) => {
+    if (!confirm("Permanently delete this page? This cannot be undone.")) return;
     await supabase.from("funnel_pages").delete().eq("id", id);
-    toast({ title: "Page deleted" });
+    toast({ title: "Page permanently deleted" });
     fetchAll();
   };
 
