@@ -62,6 +62,7 @@ const PageManagerSection = () => {
   const [funnelPages, setFunnelPages] = useState<FunnelPage[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingPage, setEditingPage] = useState<StaticPage | null>(null);
+  const [editingFunnel, setEditingFunnel] = useState<FunnelPage | null>(null);
   const [editContent, setEditContent] = useState<Record<string, any>>({});
   const [editTitle, setEditTitle] = useState("");
   const [editDesc, setEditDesc] = useState("");
@@ -69,6 +70,7 @@ const PageManagerSection = () => {
   const [copySlug, setCopySlug] = useState("");
   const [copyTitle, setCopyTitle] = useState("");
   const [showCopyDialog, setShowCopyDialog] = useState<string | null>(null);
+  const [copySource, setCopySource] = useState<"static" | "funnel">("static");
   const [filter, setFilter] = useState<"all" | "static" | "funnel">("all");
 
   useEffect(() => { fetchPages(); }, []);
@@ -140,20 +142,76 @@ const PageManagerSection = () => {
     fetchPages();
   };
 
+  // Funnel page editing
+  const startEditingFunnel = (fp: FunnelPage) => {
+    if (fp.locked) { toast({ title: "Page is locked", variant: "destructive" }); return; }
+    setEditingFunnel(fp);
+    setEditContent(fp.page_content || {});
+    setEditTitle(fp.title);
+  };
+
+  const handleSaveFunnel = async () => {
+    if (!editingFunnel) return;
+    setSaving(true);
+    const { error } = await supabase
+      .from("funnel_pages")
+      .update({
+        title: editTitle,
+        page_content: editContent,
+        updated_at: new Date().toISOString(),
+      } as any)
+      .eq("id", editingFunnel.id);
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Funnel page saved" });
+      setEditingFunnel(null);
+      fetchPages();
+    }
+    setSaving(false);
+  };
+
+  const deleteFunnelPage = async (fp: FunnelPage) => {
+    if (fp.locked) { toast({ title: "Page is locked", variant: "destructive" }); return; }
+    if (!confirm(`Move "${fp.title}" to recycle bin?`)) return;
+    await supabase.from("funnel_pages").update({ deleted_at: new Date().toISOString() } as any).eq("id", fp.id);
+    toast({ title: "Moved to recycle bin" });
+    fetchPages();
+  };
+
   const copyPage = async () => {
     if (!copySlug.trim() || !copyTitle.trim() || !showCopyDialog) return;
-    const source = pages.find(p => p.id === showCopyDialog);
-    if (!source) return;
     const slug = copySlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
-    const { error } = await supabase.from("static_pages").insert({
-      slug,
-      title: copyTitle.trim(),
-      description: source.description,
-      page_content: source.page_content,
-    } as any);
-    if (error) {
-      toast({ title: "Error", description: error.message.includes("unique") ? "Slug already exists" : error.message, variant: "destructive" });
-      return;
+
+    if (copySource === "funnel") {
+      const source = funnelPages.find(p => p.id === showCopyDialog);
+      if (!source) return;
+      const { error } = await supabase.from("funnel_pages").insert({
+        funnel_id: (source as any).funnel_id,
+        created_by: (source as any).created_by,
+        slug,
+        title: copyTitle.trim(),
+        template: source.template,
+        page_content: source.page_content,
+        sort_order: funnelPages.length,
+      } as any);
+      if (error) {
+        toast({ title: "Error", description: error.message.includes("unique") ? "Slug already in use" : error.message, variant: "destructive" });
+        return;
+      }
+    } else {
+      const source = pages.find(p => p.id === showCopyDialog);
+      if (!source) return;
+      const { error } = await supabase.from("static_pages").insert({
+        slug,
+        title: copyTitle.trim(),
+        description: source.description,
+        page_content: source.page_content,
+      } as any);
+      if (error) {
+        toast({ title: "Error", description: error.message.includes("unique") ? "Slug already exists" : error.message, variant: "destructive" });
+        return;
+      }
     }
     toast({ title: "Page copied" });
     setShowCopyDialog(null);
@@ -176,6 +234,86 @@ const PageManagerSection = () => {
 
   if (loading) {
     return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
+  }
+
+  // Funnel page content fields (dynamic based on page_content keys)
+  const FUNNEL_CONTENT_FIELDS = editingFunnel ? Object.keys(editContent).filter(k => typeof editContent[k] === "string" || typeof editContent[k] === "boolean").map(k => ({
+    key: k,
+    label: k.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()),
+    type: (typeof editContent[k] === "boolean" ? "boolean" : (String(editContent[k] || "").length > 80 ? "textarea" : "text")) as "text" | "textarea" | "boolean",
+  })) : [];
+
+  if (editingFunnel) {
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <div className="flex items-center justify-between">
+          <button onClick={() => setEditingFunnel(null)} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+            <ArrowLeft className="w-4 h-4" /> Back to Pages
+          </button>
+          <button onClick={handleSaveFunnel} disabled={saving || editingFunnel.locked} className="flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
+            <Save className="w-4 h-4" /> {saving ? "Saving..." : "Save Changes"}
+          </button>
+        </div>
+
+        <div className="bg-card border border-border rounded-xl p-5 space-y-4">
+          <h3 className="font-bold text-foreground flex items-center gap-2">
+            <Rocket className="w-4 h-4 text-primary" /> Funnel Page Settings
+          </h3>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Page Title</label>
+              <Input value={editTitle} onChange={e => setEditTitle(e.target.value)} className="h-9 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Slug (URL path)</label>
+              <Input value={`/go/${editingFunnel.slug}`} disabled className="h-9 text-sm font-mono opacity-60" />
+            </div>
+          </div>
+          <div className="flex items-center gap-4 text-xs text-muted-foreground">
+            <span>Template: <span className="font-medium text-foreground capitalize">{editingFunnel.template}</span></span>
+            <span>{editingFunnel.is_published ? "🟢 Published" : "🔴 Unpublished"}</span>
+          </div>
+        </div>
+
+        <div className="bg-card border border-border rounded-xl p-5 space-y-4">
+          <h3 className="font-bold text-foreground">Page Content</h3>
+          <div className="space-y-4">
+            {FUNNEL_CONTENT_FIELDS.map(field => {
+              const value = editContent[field.key];
+              if (field.type === "boolean") {
+                return (
+                  <div key={field.key} className="flex items-center justify-between py-1">
+                    <label className="text-sm text-foreground">{field.label}</label>
+                    <Switch
+                      checked={!!value}
+                      onCheckedChange={v => setEditContent(prev => ({ ...prev, [field.key]: v }))}
+                    />
+                  </div>
+                );
+              }
+              return (
+                <div key={field.key}>
+                  <label className="text-xs text-muted-foreground mb-1 block">{field.label}</label>
+                  {field.type === "textarea" ? (
+                    <Textarea
+                      value={value || ""}
+                      onChange={e => setEditContent(prev => ({ ...prev, [field.key]: e.target.value }))}
+                      className="text-sm min-h-[80px] resize-none"
+                    />
+                  ) : (
+                    <Input
+                      value={value || ""}
+                      onChange={e => setEditContent(prev => ({ ...prev, [field.key]: e.target.value }))}
+                      className="h-9 text-sm"
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (editingPage) {
@@ -297,7 +435,7 @@ const PageManagerSection = () => {
               <button onClick={() => toggleActive(page)} title={page.is_active ? "Deactivate" : "Activate"} className={cn("p-1.5 transition-colors", page.locked ? "opacity-40 cursor-not-allowed" : "", page.is_active ? "text-emerald-400 hover:text-emerald-300" : "text-muted-foreground hover:text-foreground")}>
                 {page.is_active ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
               </button>
-              <button onClick={() => { setShowCopyDialog(page.id); setCopyTitle(`${page.title} (Copy)`); setCopySlug(""); }} title="Duplicate page" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+              <button onClick={() => { setShowCopyDialog(page.id); setCopySource("static"); setCopyTitle(`${page.title} (Copy)`); setCopySlug(""); }} title="Duplicate page" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
                 <Copy className="w-3.5 h-3.5" />
               </button>
               <button onClick={() => startEditing(page)} title="Edit page" className={cn("p-1.5 text-muted-foreground hover:text-primary transition-colors", page.locked && "opacity-40 cursor-not-allowed")}>
@@ -349,6 +487,17 @@ const PageManagerSection = () => {
                 <button onClick={() => toggleFunnelPublish(fp)} title={fp.is_published ? "Unpublish" : "Publish"} className={cn("p-1.5 transition-colors", fp.locked ? "opacity-40 cursor-not-allowed" : "", fp.is_published ? "text-emerald-400 hover:text-emerald-300" : "text-muted-foreground hover:text-foreground")}>
                   {fp.is_published ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                 </button>
+                <button onClick={() => { setShowCopyDialog(fp.id); setCopySource("funnel"); setCopyTitle(`${fp.title} (Copy)`); setCopySlug(""); }} title="Duplicate" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                  <Copy className="w-3.5 h-3.5" />
+                </button>
+                <button onClick={() => startEditingFunnel(fp)} title="Edit page" className={cn("p-1.5 text-muted-foreground hover:text-primary transition-colors", fp.locked && "opacity-40 cursor-not-allowed")}>
+                  <Edit2 className="w-3.5 h-3.5" />
+                </button>
+                {!fp.locked && (
+                  <button onClick={() => deleteFunnelPage(fp)} title="Move to recycle bin" className="p-1.5 text-muted-foreground hover:text-destructive transition-colors">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           );
