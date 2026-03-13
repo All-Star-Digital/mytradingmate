@@ -31,6 +31,15 @@ interface CampaignStep {
   day_number: number;
   confirmed: boolean;
   icon?: string;
+  cta_url?: string;
+}
+
+interface FunnelPageOption {
+  id: string;
+  slug: string;
+  title: string;
+  template: string;
+  is_published: boolean;
 }
 
 interface Campaign {
@@ -79,6 +88,10 @@ const CampaignsRetentionSection = () => {
   const [stepDay, setStepDay] = useState(1);
   const [addingStep, setAddingStep] = useState(false);
   const [stepIcon, setStepIcon] = useState("📧");
+  const [stepCtaUrl, setStepCtaUrl] = useState("");
+
+  // Funnel pages for CTA picker
+  const [funnelPages, setFunnelPages] = useState<FunnelPageOption[]>([]);
 
   // Edit campaign meta
   const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
@@ -113,10 +126,11 @@ const CampaignsRetentionSection = () => {
 
   const fetchAll = async () => {
     setLoading(true);
-    const [{ data: cats }, { data: camps }, { data: rules }] = await Promise.all([
+    const [{ data: cats }, { data: camps }, { data: rules }, { data: pages }] = await Promise.all([
       supabase.from("admin_campaign_categories").select("*").order("sort_order"),
       supabase.from("admin_campaigns").select("*").order("created_at", { ascending: false }),
       supabase.from("email_send_rules" as any).select("*"),
+      supabase.from("funnel_pages").select("id, slug, title, template, is_published").is("deleted_at", null).order("sort_order"),
     ]);
     if (cats) setCategories(cats as any);
     if (camps) setCampaigns((camps as any).map((c: any) => ({ ...c, steps: Array.isArray(c.steps) ? c.steps : [] })));
@@ -125,6 +139,7 @@ const CampaignsRetentionSection = () => {
       (rules as any[]).forEach((r: any) => { map[r.campaign_id] = r; });
       setEmailRules(map);
     }
+    if (pages) setFunnelPages(pages as any);
     setLoading(false);
   };
 
@@ -225,20 +240,20 @@ const CampaignsRetentionSection = () => {
 
   const addStep = async () => {
     if (!openCampaign || !stepTitle.trim()) return;
-    const newStep: CampaignStep = { id: crypto.randomUUID(), title: stepTitle.trim(), message: stepMessage.trim(), day_number: stepDay, confirmed: false, icon: stepIcon };
+    const newStep: CampaignStep = { id: crypto.randomUUID(), title: stepTitle.trim(), message: stepMessage.trim(), day_number: stepDay, confirmed: false, icon: stepIcon, cta_url: stepCtaUrl.trim() || undefined };
     const newSteps = [...openCampaign.steps, newStep].sort((a, b) => a.day_number - b.day_number);
     await updateSteps(openCampaign.id, newSteps);
-    setStepTitle(""); setStepMessage(""); setStepDay(Math.max(...newSteps.map(s => s.day_number), 0) + 1); setStepIcon("📧"); setAddingStep(false);
+    setStepTitle(""); setStepMessage(""); setStepDay(Math.max(...newSteps.map(s => s.day_number), 0) + 1); setStepIcon("📧"); setStepCtaUrl(""); setAddingStep(false);
     toast.success("Step added");
   };
 
   const saveStepEdit = async (idx: number) => {
     if (!openCampaign) return;
     const newSteps = [...openCampaign.steps];
-    newSteps[idx] = { ...newSteps[idx], title: stepTitle.trim(), message: stepMessage.trim(), day_number: stepDay, icon: stepIcon };
+    newSteps[idx] = { ...newSteps[idx], title: stepTitle.trim(), message: stepMessage.trim(), day_number: stepDay, icon: stepIcon, cta_url: stepCtaUrl.trim() || undefined };
     newSteps.sort((a, b) => a.day_number - b.day_number);
     await updateSteps(openCampaign.id, newSteps);
-    setEditingStepIdx(null); toast.success("Step updated");
+    setEditingStepIdx(null); setStepCtaUrl(""); toast.success("Step updated");
   };
 
   const deleteStep = async (idx: number) => {
@@ -879,6 +894,38 @@ const CampaignsRetentionSection = () => {
                                 </div>
                                 <Input value={stepTitle} onChange={e => setStepTitle(e.target.value)} placeholder="Step title" className="text-sm h-8" />
                                 <Textarea value={stepMessage} onChange={e => setStepMessage(e.target.value)} placeholder="Content / email body" className="text-sm min-h-[80px]" />
+                                {/* Funnel Page CTA Picker */}
+                                <div>
+                                  <label className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mb-1 block">CTA Link (Funnel Page)</label>
+                                  <div className="flex items-center gap-2">
+                                    <select
+                                      value={stepCtaUrl}
+                                      onChange={e => setStepCtaUrl(e.target.value)}
+                                      className="flex-1 h-8 text-xs rounded-md border border-input bg-background px-2"
+                                    >
+                                      <option value="">No CTA link</option>
+                                      <option value="/sales">📄 /sales (Sales Page)</option>
+                                      <option value="/auth">🔐 /auth (Sign Up)</option>
+                                      <option value="/checkitout">👀 /checkitout (Check It Out)</option>
+                                      {funnelPages.filter(p => p.template !== 'external-link').map(fp => (
+                                        <option key={fp.id} value={`/go/${fp.slug}`}>
+                                          {fp.is_published ? '🟢' : '🔴'} /go/{fp.slug} — {fp.title}
+                                        </option>
+                                      ))}
+                                      {funnelPages.filter(p => p.template === 'external-link').map(fp => (
+                                        <option key={fp.id} value={`/go/${fp.slug}`}>
+                                          🔗 {fp.title} (external)
+                                        </option>
+                                      ))}
+                                    </select>
+                                    {stepCtaUrl && (
+                                      <button onClick={() => setStepCtaUrl("")} className="text-muted-foreground hover:text-destructive"><X className="w-3.5 h-3.5" /></button>
+                                    )}
+                                  </div>
+                                  {stepCtaUrl && (
+                                    <p className="text-[10px] text-muted-foreground mt-1">CTA will link to: <span className="font-mono text-foreground">{stepCtaUrl}</span></p>
+                                  )}
+                                </div>
                                 <div className="flex gap-2">
                                   <Button size="sm" onClick={() => saveStepEdit(idx)} className="gap-1 h-7 text-xs"><Save className="w-3 h-3" /> Save</Button>
                                   <Button size="sm" variant="ghost" onClick={() => setEditingStepIdx(null)} className="h-7 text-xs">Cancel</Button>
@@ -892,6 +939,12 @@ const CampaignsRetentionSection = () => {
                                     <div className="min-w-0">
                                       <p className="text-sm font-medium text-foreground truncate">{step.title}</p>
                                       {step.message && <p className="text-[10px] text-muted-foreground line-clamp-1">{step.message}</p>}
+                                      {step.cta_url && (
+                                        <p className="text-[10px] text-primary font-medium flex items-center gap-1 mt-0.5">
+                                          <ArrowRight className="w-3 h-3" />
+                                          <span className="font-mono">{step.cta_url}</span>
+                                        </p>
+                                      )}
                                     </div>
                                   </div>
                                   <div className="flex items-center gap-1 shrink-0">
@@ -905,7 +958,7 @@ const CampaignsRetentionSection = () => {
                                     {!camp.locked && (
                                       <>
                                         <button onClick={() => { setAiPromptStepId(step.id); setAiInstruction(lastAiInstruction); setAiPreview(null); }} className="p-1 hover:bg-muted rounded" title="AI Customize"><Sparkles className="w-3 h-3 text-primary" /></button>
-                                        <button onClick={() => { setEditingStepIdx(idx); setStepTitle(step.title); setStepMessage(step.message); setStepDay(step.day_number); setStepIcon(step.icon || '📧'); }} className="p-1 hover:bg-muted rounded"><Pencil className="w-3 h-3 text-muted-foreground" /></button>
+                                        <button onClick={() => { setEditingStepIdx(idx); setStepTitle(step.title); setStepMessage(step.message); setStepDay(step.day_number); setStepIcon(step.icon || '📧'); setStepCtaUrl(step.cta_url || ''); }} className="p-1 hover:bg-muted rounded"><Pencil className="w-3 h-3 text-muted-foreground" /></button>
                                         <button onClick={() => { setPendingDeleteFn(() => () => deleteStep(idx)); deleteConfirm.requestDelete(step.id); }} className="p-1 hover:bg-muted rounded"><Trash2 className="w-3 h-3 text-muted-foreground hover:text-destructive" /></button>
                                       </>
                                     )}
@@ -1002,9 +1055,33 @@ const CampaignsRetentionSection = () => {
                             </div>
                             <Input value={stepTitle} onChange={e => setStepTitle(e.target.value)} placeholder="Step title" className="text-sm h-8" autoFocus />
                             <Textarea value={stepMessage} onChange={e => setStepMessage(e.target.value)} placeholder="Content / email body" className="text-sm min-h-[60px]" />
+                            {/* Funnel Page CTA Picker */}
+                            <div>
+                              <label className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mb-1 block">CTA Link (Funnel Page)</label>
+                              <select
+                                value={stepCtaUrl}
+                                onChange={e => setStepCtaUrl(e.target.value)}
+                                className="w-full h-8 text-xs rounded-md border border-input bg-background px-2"
+                              >
+                                <option value="">No CTA link</option>
+                                <option value="/sales">📄 /sales (Sales Page)</option>
+                                <option value="/auth">🔐 /auth (Sign Up)</option>
+                                <option value="/checkitout">👀 /checkitout (Check It Out)</option>
+                                {funnelPages.filter(p => p.template !== 'external-link').map(fp => (
+                                  <option key={fp.id} value={`/go/${fp.slug}`}>
+                                    {fp.is_published ? '🟢' : '🔴'} /go/{fp.slug} — {fp.title}
+                                  </option>
+                                ))}
+                                {funnelPages.filter(p => p.template === 'external-link').map(fp => (
+                                  <option key={fp.id} value={`/go/${fp.slug}`}>
+                                    🔗 {fp.title} (external)
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
                             <div className="flex gap-2">
                               <Button size="sm" onClick={addStep} className="gap-1 h-7 text-xs"><Plus className="w-3 h-3" /> Add Step</Button>
-                              <Button size="sm" variant="ghost" onClick={() => { setAddingStep(false); setStepTitle(""); setStepMessage(""); setStepIcon("📧"); }} className="h-7 text-xs">Cancel</Button>
+                              <Button size="sm" variant="ghost" onClick={() => { setAddingStep(false); setStepTitle(""); setStepMessage(""); setStepIcon("📧"); setStepCtaUrl(""); }} className="h-7 text-xs">Cancel</Button>
                             </div>
                           </div>
                         ) : (
