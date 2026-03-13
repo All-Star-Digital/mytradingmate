@@ -352,16 +352,19 @@ const FunnelBuilderSection = () => {
                           placeholder="External URL (leave empty to create a funnel page)"
                           className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                         />
+                        <input
+                          value={newPageSlug}
+                          onChange={e => setNewPageSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
+                          placeholder="custom-url-slug (optional for links)"
+                          className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        />
+                        {newPageSlug.trim() && (
+                          <p className="text-[10px] text-muted-foreground">URL: <span className="font-mono text-foreground">/go/{newPageSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-")}</span></p>
+                        )}
                         {newPageUrl.trim() ? (
-                          <p className="text-xs text-muted-foreground">↗ This will link directly to <span className="font-mono text-foreground">{newPageUrl.trim()}</span> — no new page slug will be created.</p>
+                          <p className="text-xs text-muted-foreground">↗ This will link directly to <span className="font-mono text-foreground">{newPageUrl.trim()}</span></p>
                         ) : (
                           <>
-                            <input
-                              value={newPageSlug}
-                              onChange={e => setNewPageSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
-                              placeholder="url-slug"
-                              className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                            />
                             <div className="grid grid-cols-3 gap-2">
                               {TEMPLATES.map(t => (
                                 <button
