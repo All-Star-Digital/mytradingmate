@@ -47,6 +47,7 @@ const FunnelBuilderSection = () => {
   const [newPageSlug, setNewPageSlug] = useState("");
   const [newPageTitle, setNewPageTitle] = useState("");
   const [newPageTemplate, setNewPageTemplate] = useState("hero-cta");
+  const [newPageUrl, setNewPageUrl] = useState("");
 
   useEffect(() => { fetchAll(); }, []);
 
@@ -97,6 +98,11 @@ const FunnelBuilderSection = () => {
       title: newPageTitle.trim(),
       template: newPageTemplate,
       sort_order: pages.filter(p => p.funnel_id === funnelId).length,
+      page_content: {
+        cta_url: newPageUrl.trim() || "/auth",
+        cta_text: "Get Started",
+        external_url: newPageUrl.trim() || "",
+      },
     } as any);
     if (error) {
       toast({ title: "Error", description: error.message.includes("unique") ? "Slug already in use" : error.message, variant: "destructive" });
@@ -106,6 +112,7 @@ const FunnelBuilderSection = () => {
     setNewPageSlug("");
     setNewPageTitle("");
     setNewPageTemplate("hero-cta");
+    setNewPageUrl("");
     toast({ title: "Page created" });
     fetchAll();
   };
@@ -276,6 +283,12 @@ const FunnelBuilderSection = () => {
                             className="bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                           />
                         </div>
+                        <input
+                          value={newPageUrl}
+                          onChange={e => setNewPageUrl(e.target.value)}
+                          placeholder="Destination URL (e.g. https://example.com or /auth)"
+                          className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        />
                         <div className="grid grid-cols-3 gap-2">
                           {TEMPLATES.map(t => (
                             <button
