@@ -34,6 +34,7 @@ interface EmailLog {
 const TrialSignupsSection = () => {
   const [signups, setSignups] = useState<TrialSignup[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeStatFilter, setActiveStatFilter] = useState<string | null>(null);
 
   // Expanded row for email history
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
