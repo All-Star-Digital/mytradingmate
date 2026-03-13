@@ -31,6 +31,15 @@ interface CampaignStep {
   day_number: number;
   confirmed: boolean;
   icon?: string;
+  cta_url?: string;
+}
+
+interface FunnelPageOption {
+  id: string;
+  slug: string;
+  title: string;
+  template: string;
+  is_published: boolean;
 }
 
 interface Campaign {
