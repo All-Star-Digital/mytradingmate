@@ -40,9 +40,11 @@ const FunnelBuilderSection = () => {
   const { user } = useAuth();
   const [funnels, setFunnels] = useState<Funnel[]>([]);
   const [pages, setPages] = useState<FunnelPage[]>([]);
+  const [deletedPages, setDeletedPages] = useState<FunnelPage[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedFunnel, setExpandedFunnel] = useState<string | null>(null);
   const [editingPage, setEditingPage] = useState<string | null>(null);
+  const [showRecycleBin, setShowRecycleBin] = useState(false);
   const [newFunnelName, setNewFunnelName] = useState("");
   const [addingPage, setAddingPage] = useState<string | null>(null);
   const [newPageSlug, setNewPageSlug] = useState("");
