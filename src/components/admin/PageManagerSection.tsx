@@ -142,20 +142,76 @@ const PageManagerSection = () => {
     fetchPages();
   };
 
+  // Funnel page editing
+  const startEditingFunnel = (fp: FunnelPage) => {
+    if (fp.locked) { toast({ title: "Page is locked", variant: "destructive" }); return; }
+    setEditingFunnel(fp);
+    setEditContent(fp.page_content || {});
+    setEditTitle(fp.title);
+  };
+
+  const handleSaveFunnel = async () => {
+    if (!editingFunnel) return;
+    setSaving(true);
+    const { error } = await supabase
+      .from("funnel_pages")
+      .update({
+        title: editTitle,
+        page_content: editContent,
+        updated_at: new Date().toISOString(),
+      } as any)
+      .eq("id", editingFunnel.id);
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Funnel page saved" });
+      setEditingFunnel(null);
+      fetchPages();
+    }
+    setSaving(false);
+  };
+
+  const deleteFunnelPage = async (fp: FunnelPage) => {
+    if (fp.locked) { toast({ title: "Page is locked", variant: "destructive" }); return; }
+    if (!confirm(`Move "${fp.title}" to recycle bin?`)) return;
+    await supabase.from("funnel_pages").update({ deleted_at: new Date().toISOString() } as any).eq("id", fp.id);
+    toast({ title: "Moved to recycle bin" });
+    fetchPages();
+  };
+
   const copyPage = async () => {
     if (!copySlug.trim() || !copyTitle.trim() || !showCopyDialog) return;
-    const source = pages.find(p => p.id === showCopyDialog);
-    if (!source) return;
     const slug = copySlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
-    const { error } = await supabase.from("static_pages").insert({
-      slug,
-      title: copyTitle.trim(),
-      description: source.description,
-      page_content: source.page_content,
-    } as any);
-    if (error) {
-      toast({ title: "Error", description: error.message.includes("unique") ? "Slug already exists" : error.message, variant: "destructive" });
-      return;
+
+    if (copySource === "funnel") {
+      const source = funnelPages.find(p => p.id === showCopyDialog);
+      if (!source) return;
+      const { error } = await supabase.from("funnel_pages").insert({
+        funnel_id: (source as any).funnel_id,
+        created_by: (source as any).created_by,
+        slug,
+        title: copyTitle.trim(),
+        template: source.template,
+        page_content: source.page_content,
+        sort_order: funnelPages.length,
+      } as any);
+      if (error) {
+        toast({ title: "Error", description: error.message.includes("unique") ? "Slug already in use" : error.message, variant: "destructive" });
+        return;
+      }
+    } else {
+      const source = pages.find(p => p.id === showCopyDialog);
+      if (!source) return;
+      const { error } = await supabase.from("static_pages").insert({
+        slug,
+        title: copyTitle.trim(),
+        description: source.description,
+        page_content: source.page_content,
+      } as any);
+      if (error) {
+        toast({ title: "Error", description: error.message.includes("unique") ? "Slug already exists" : error.message, variant: "destructive" });
+        return;
+      }
     }
     toast({ title: "Page copied" });
     setShowCopyDialog(null);
