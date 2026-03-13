@@ -435,7 +435,7 @@ const PageManagerSection = () => {
               <button onClick={() => toggleActive(page)} title={page.is_active ? "Deactivate" : "Activate"} className={cn("p-1.5 transition-colors", page.locked ? "opacity-40 cursor-not-allowed" : "", page.is_active ? "text-emerald-400 hover:text-emerald-300" : "text-muted-foreground hover:text-foreground")}>
                 {page.is_active ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
               </button>
-              <button onClick={() => { setShowCopyDialog(page.id); setCopyTitle(`${page.title} (Copy)`); setCopySlug(""); }} title="Duplicate page" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+              <button onClick={() => { setShowCopyDialog(page.id); setCopySource("static"); setCopyTitle(`${page.title} (Copy)`); setCopySlug(""); }} title="Duplicate page" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
                 <Copy className="w-3.5 h-3.5" />
               </button>
               <button onClick={() => startEditing(page)} title="Edit page" className={cn("p-1.5 text-muted-foreground hover:text-primary transition-colors", page.locked && "opacity-40 cursor-not-allowed")}>
