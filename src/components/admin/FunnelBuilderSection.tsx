@@ -155,6 +155,12 @@ const FunnelBuilderSection = () => {
     fetchAll();
   };
 
+  const togglePageLock = async (page: FunnelPage) => {
+    await supabase.from("funnel_pages").update({ locked: !page.locked } as any).eq("id", page.id);
+    toast({ title: page.locked ? "Page unlocked" : "Page locked" });
+    fetchAll();
+  };
+
   const copyPageUrl = (slug: string) => {
     const url = `${window.location.origin}/go/${slug}`;
     navigator.clipboard.writeText(url);
