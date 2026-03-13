@@ -60,8 +60,10 @@ const FunnelBuilderSection = () => {
       supabase.from("funnels").select("*").order("created_at", { ascending: false }),
       supabase.from("funnel_pages").select("*").order("sort_order"),
     ]);
+    const allPages = (pageRes.data as any[]) || [];
     setFunnels((funnelRes.data as any[]) || []);
-    setPages((pageRes.data as any[]) || []);
+    setPages(allPages.filter(p => !p.deleted_at));
+    setDeletedPages(allPages.filter(p => p.deleted_at));
     setLoading(false);
   };
 
