@@ -487,6 +487,17 @@ const PageManagerSection = () => {
                 <button onClick={() => toggleFunnelPublish(fp)} title={fp.is_published ? "Unpublish" : "Publish"} className={cn("p-1.5 transition-colors", fp.locked ? "opacity-40 cursor-not-allowed" : "", fp.is_published ? "text-emerald-400 hover:text-emerald-300" : "text-muted-foreground hover:text-foreground")}>
                   {fp.is_published ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                 </button>
+                <button onClick={() => { setShowCopyDialog(fp.id); setCopySource("funnel"); setCopyTitle(`${fp.title} (Copy)`); setCopySlug(""); }} title="Duplicate" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                  <Copy className="w-3.5 h-3.5" />
+                </button>
+                <button onClick={() => startEditingFunnel(fp)} title="Edit page" className={cn("p-1.5 text-muted-foreground hover:text-primary transition-colors", fp.locked && "opacity-40 cursor-not-allowed")}>
+                  <Edit2 className="w-3.5 h-3.5" />
+                </button>
+                {!fp.locked && (
+                  <button onClick={() => deleteFunnelPage(fp)} title="Move to recycle bin" className="p-1.5 text-muted-foreground hover:text-destructive transition-colors">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           );
