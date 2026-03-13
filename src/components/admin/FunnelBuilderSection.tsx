@@ -89,19 +89,26 @@ const FunnelBuilderSection = () => {
   };
 
   const createPage = async (funnelId: string) => {
-    if (!newPageSlug.trim() || !newPageTitle.trim() || !user) return;
-    const slug = newPageSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
+    if (!newPageTitle.trim() || !user) return;
+    const hasExternalUrl = newPageUrl.trim().length > 0;
+    // If external URL provided, no slug needed — store as a direct link entry
+    const slug = hasExternalUrl
+      ? `link-${Date.now()}`
+      : newPageSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
+    if (!hasExternalUrl && !slug) return;
     const { error } = await supabase.from("funnel_pages").insert({
       funnel_id: funnelId,
       created_by: user.id,
       slug,
       title: newPageTitle.trim(),
-      template: newPageTemplate,
+      template: hasExternalUrl ? "external-link" : newPageTemplate,
       sort_order: pages.filter(p => p.funnel_id === funnelId).length,
+      is_published: hasExternalUrl,
       page_content: {
         cta_url: newPageUrl.trim() || "/auth",
         cta_text: "Get Started",
         external_url: newPageUrl.trim() || "",
+        is_external_link: hasExternalUrl,
       },
     } as any);
     if (error) {
@@ -113,7 +120,7 @@ const FunnelBuilderSection = () => {
     setNewPageTitle("");
     setNewPageTemplate("hero-cta");
     setNewPageUrl("");
-    toast({ title: "Page created" });
+    toast({ title: hasExternalUrl ? "Link added to funnel" : "Page created" });
     fetchAll();
   };
 
