@@ -67,10 +67,24 @@ const CampaignLandingPage = () => {
 
       if (!data || error) {
         setNotFound(true);
+        setLoading(false);
       } else {
+        const content = data.page_content || {};
+        const externalUrl = content.external_url || "";
+        // If external_url is set and there's no real page content (headline/body), redirect directly
+        if (externalUrl && !content.headline && !content.body) {
+          const url = externalUrl.startsWith("http") ? externalUrl : `https://${externalUrl}`;
+          if (!isTestMode) {
+            try {
+              trackFunnelEvent("redirect", { page_slug: slug, target: url });
+            } catch (_) {}
+          }
+          window.location.href = url;
+          return;
+        }
         setPage(data);
+        setLoading(false);
       }
-      setLoading(false);
     };
     fetchPage();
   }, [slug]);
