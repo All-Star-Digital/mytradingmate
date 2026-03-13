@@ -945,6 +945,7 @@ const CampaignsRetentionSection = () => {
                                           <span className="font-mono">{step.cta_url}</span>
                                         </p>
                                       )}
+                                    </div>
                                   </div>
                                   <div className="flex items-center gap-1 shrink-0">
                                     {step.confirmed ? (
