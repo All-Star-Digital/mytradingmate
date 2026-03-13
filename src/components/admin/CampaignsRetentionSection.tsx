@@ -240,10 +240,10 @@ const CampaignsRetentionSection = () => {
 
   const addStep = async () => {
     if (!openCampaign || !stepTitle.trim()) return;
-    const newStep: CampaignStep = { id: crypto.randomUUID(), title: stepTitle.trim(), message: stepMessage.trim(), day_number: stepDay, confirmed: false, icon: stepIcon };
+    const newStep: CampaignStep = { id: crypto.randomUUID(), title: stepTitle.trim(), message: stepMessage.trim(), day_number: stepDay, confirmed: false, icon: stepIcon, cta_url: stepCtaUrl.trim() || undefined };
     const newSteps = [...openCampaign.steps, newStep].sort((a, b) => a.day_number - b.day_number);
     await updateSteps(openCampaign.id, newSteps);
-    setStepTitle(""); setStepMessage(""); setStepDay(Math.max(...newSteps.map(s => s.day_number), 0) + 1); setStepIcon("📧"); setAddingStep(false);
+    setStepTitle(""); setStepMessage(""); setStepDay(Math.max(...newSteps.map(s => s.day_number), 0) + 1); setStepIcon("📧"); setStepCtaUrl(""); setAddingStep(false);
     toast.success("Step added");
   };
 
