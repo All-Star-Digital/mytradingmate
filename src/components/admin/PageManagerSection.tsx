@@ -261,7 +261,7 @@ const PageManagerSection = () => {
   const FUNNEL_CONTENT_FIELDS = editingFunnel ? Object.keys(editContent).filter(k => typeof editContent[k] === "string" || typeof editContent[k] === "boolean").map(k => ({
     key: k,
     label: k.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()),
-    type: (typeof editContent[k] === "boolean" ? "boolean" : (String(editContent[k] || "").length > 80 ? "textarea" : "text")) as "text" | "textarea" | "boolean",
+    type: (typeof editContent[k] === "boolean" ? "boolean" : (LINK_FIELD_KEYS.includes(k) || k.endsWith("_link") || k.endsWith("_url") ? "link" : (String(editContent[k] || "").length > 80 ? "textarea" : "text"))) as "text" | "textarea" | "boolean" | "link",
   })) : [];
 
   if (editingFunnel) {
