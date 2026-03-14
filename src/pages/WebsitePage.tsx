@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { initFunnelTracking, trackFunnelEvent } from "@/lib/funnelTracking";
+import { usePageContent } from "@/hooks/usePageContent";
 import {
   TrendingUp, CheckCircle, Star, ArrowRight,
   BarChart3, Calculator, Target, Wallet, BookOpen,
