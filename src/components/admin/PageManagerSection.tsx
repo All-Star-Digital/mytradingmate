@@ -76,6 +76,24 @@ const PageManagerSection = () => {
   const [copySource, setCopySource] = useState<"static" | "funnel">("static");
   const [filter, setFilter] = useState<"all" | "static" | "funnel">("all");
 
+  // Build link options from all pages
+  const linkOptions = useMemo(() => {
+    const options: { label: string; value: string }[] = [];
+    pages.forEach(p => {
+      options.push({ label: `📄 ${p.title} (/${p.slug})`, value: `/${p.slug}` });
+    });
+    funnelPages.forEach(fp => {
+      const isExt = (fp.page_content as any)?.is_external_link;
+      if (!isExt) {
+        options.push({ label: `🚀 ${fp.title} (/go/${fp.slug})`, value: `/go/${fp.slug}` });
+      }
+    });
+    // Common app routes
+    options.push({ label: "🔐 Login (/auth)", value: "/auth" });
+    options.push({ label: "🏠 Home (/)", value: "/" });
+    return options;
+  }, [pages, funnelPages]);
+
   useEffect(() => { fetchPages(); }, []);
 
   const fetchPages = async () => {
