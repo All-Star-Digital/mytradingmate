@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { Copy, Edit2, Eye, EyeOff, ExternalLink, Loader2, Lock, Plus, Save, Trash2, ArrowLeft, Unlock, X, Rocket } from "lucide-react";
@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface StaticPage {
   id: string;
@@ -32,15 +33,17 @@ interface FunnelPage {
 }
 
 // ... keep existing code (CONTENT_FIELDS)
-const CONTENT_FIELDS: { key: string; label: string; type: "text" | "textarea" | "boolean" }[] = [
+const LINK_FIELD_KEYS = ["primary_cta_link", "secondary_cta_link", "bottom_cta_link"];
+
+const CONTENT_FIELDS: { key: string; label: string; type: "text" | "textarea" | "boolean" | "link" }[] = [
   { key: "hero_badge", label: "Hero Badge Text", type: "text" },
   { key: "hero_headline", label: "Hero Headline", type: "text" },
   { key: "hero_headline_highlight", label: "Hero Highlight Word(s)", type: "text" },
   { key: "hero_subtitle", label: "Hero Subtitle", type: "textarea" },
   { key: "primary_cta_text", label: "Primary CTA Button Text", type: "text" },
-  { key: "primary_cta_link", label: "Primary CTA Link", type: "text" },
+  { key: "primary_cta_link", label: "Primary CTA Link", type: "link" },
   { key: "secondary_cta_text", label: "Secondary CTA Button Text", type: "text" },
-  { key: "secondary_cta_link", label: "Secondary CTA Link", type: "text" },
+  { key: "secondary_cta_link", label: "Secondary CTA Link", type: "link" },
   { key: "features_title", label: "Features Section Title", type: "text" },
   { key: "features_title_highlight", label: "Features Title Highlight", type: "text" },
   { key: "features_subtitle", label: "Features Subtitle", type: "text" },
@@ -51,7 +54,7 @@ const CONTENT_FIELDS: { key: string; label: string; type: "text" | "textarea" | 
   { key: "bottom_cta_title", label: "Bottom CTA Title", type: "text" },
   { key: "bottom_cta_subtitle", label: "Bottom CTA Subtitle", type: "text" },
   { key: "bottom_cta_button", label: "Bottom CTA Button Text", type: "text" },
-  { key: "bottom_cta_link", label: "Bottom CTA Link", type: "text" },
+  { key: "bottom_cta_link", label: "Bottom CTA Link", type: "link" },
   { key: "contact_email", label: "Contact Email (for enquiries)", type: "text" },
   { key: "social_proof_text", label: "Social Proof Quote", type: "textarea" },
   { key: "social_proof_author", label: "Social Proof Author", type: "text" },
@@ -72,6 +75,24 @@ const PageManagerSection = () => {
   const [showCopyDialog, setShowCopyDialog] = useState<string | null>(null);
   const [copySource, setCopySource] = useState<"static" | "funnel">("static");
   const [filter, setFilter] = useState<"all" | "static" | "funnel">("all");
+
+  // Build link options from all pages
+  const linkOptions = useMemo(() => {
+    const options: { label: string; value: string }[] = [];
+    pages.forEach(p => {
+      options.push({ label: `📄 ${p.title} (/${p.slug})`, value: `/${p.slug}` });
+    });
+    funnelPages.forEach(fp => {
+      const isExt = (fp.page_content as any)?.is_external_link;
+      if (!isExt) {
+        options.push({ label: `🚀 ${fp.title} (/go/${fp.slug})`, value: `/go/${fp.slug}` });
+      }
+    });
+    // Common app routes
+    options.push({ label: "🔐 Login (/auth)", value: "/auth" });
+    options.push({ label: "🏠 Home (/)", value: "/" });
+    return options;
+  }, [pages, funnelPages]);
 
   useEffect(() => { fetchPages(); }, []);
 
@@ -240,7 +261,7 @@ const PageManagerSection = () => {
   const FUNNEL_CONTENT_FIELDS = editingFunnel ? Object.keys(editContent).filter(k => typeof editContent[k] === "string" || typeof editContent[k] === "boolean").map(k => ({
     key: k,
     label: k.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()),
-    type: (typeof editContent[k] === "boolean" ? "boolean" : (String(editContent[k] || "").length > 80 ? "textarea" : "text")) as "text" | "textarea" | "boolean",
+    type: (typeof editContent[k] === "boolean" ? "boolean" : (LINK_FIELD_KEYS.includes(k) || k.endsWith("_link") || k.endsWith("_url") ? "link" : (String(editContent[k] || "").length > 80 ? "textarea" : "text"))) as "text" | "textarea" | "boolean" | "link",
   })) : [];
 
   if (editingFunnel) {
@@ -288,6 +309,41 @@ const PageManagerSection = () => {
                       checked={!!value}
                       onCheckedChange={v => setEditContent(prev => ({ ...prev, [field.key]: v }))}
                     />
+                  </div>
+                );
+              }
+              if (field.type === "link") {
+                const currentVal = value || "";
+                const isKnownLink = linkOptions.some(o => o.value === currentVal);
+                return (
+                  <div key={field.key}>
+                    <label className="text-xs text-muted-foreground mb-1 block">{field.label}</label>
+                    <div className="flex gap-2">
+                      <Select
+                        value={isKnownLink ? currentVal : "__custom__"}
+                        onValueChange={v => {
+                          if (v !== "__custom__") setEditContent(prev => ({ ...prev, [field.key]: v }));
+                        }}
+                      >
+                        <SelectTrigger className="h-9 text-sm flex-1">
+                          <SelectValue placeholder="Choose a page…" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {linkOptions.map(opt => (
+                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                          ))}
+                          <SelectItem value="__custom__">✏️ Custom URL</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    {(!isKnownLink || currentVal === "") && (
+                      <Input
+                        value={currentVal}
+                        onChange={e => setEditContent(prev => ({ ...prev, [field.key]: e.target.value }))}
+                        placeholder="/custom-path or https://..."
+                        className="h-9 text-sm mt-1.5 font-mono"
+                      />
+                    )}
                   </div>
                 );
               }
@@ -359,6 +415,41 @@ const PageManagerSection = () => {
                       checked={!!value}
                       onCheckedChange={v => setEditContent(prev => ({ ...prev, [field.key]: v }))}
                     />
+                  </div>
+                );
+              }
+              if (field.type === "link") {
+                const currentVal = value || "";
+                const isKnownLink = linkOptions.some(o => o.value === currentVal);
+                return (
+                  <div key={field.key}>
+                    <label className="text-xs text-muted-foreground mb-1 block">{field.label}</label>
+                    <div className="flex gap-2">
+                      <Select
+                        value={isKnownLink ? currentVal : "__custom__"}
+                        onValueChange={v => {
+                          if (v !== "__custom__") setEditContent(prev => ({ ...prev, [field.key]: v }));
+                        }}
+                      >
+                        <SelectTrigger className="h-9 text-sm flex-1">
+                          <SelectValue placeholder="Choose a page…" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {linkOptions.map(opt => (
+                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                          ))}
+                          <SelectItem value="__custom__">✏️ Custom URL</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    {(!isKnownLink || currentVal === "") && (
+                      <Input
+                        value={currentVal}
+                        onChange={e => setEditContent(prev => ({ ...prev, [field.key]: e.target.value }))}
+                        placeholder="/custom-path or https://..."
+                        className="h-9 text-sm mt-1.5 font-mono"
+                      />
+                    )}
                   </div>
                 );
               }
