@@ -160,10 +160,20 @@ const FunnelBuilderSection = () => {
     fetchAll();
   };
 
+  // Use published domain for shareable links
+  const getPublishedBaseUrl = () => {
+    const origin = window.location.origin;
+    // If on preview/localhost, use the published custom domain
+    if (origin.includes("preview") || origin.includes("localhost")) {
+      return "https://mytradingmate.lovable.app";
+    }
+    return origin;
+  };
+
   const copyPageUrl = (slug: string) => {
-    const url = `${window.location.origin}/go/${slug}`;
+    const url = `${getPublishedBaseUrl()}/go/${slug}`;
     navigator.clipboard.writeText(url);
-    toast({ title: "URL copied to clipboard" });
+    toast({ title: "Link copied!", description: url });
   };
 
   const copyUtmUrl = (page: FunnelPage) => {
@@ -174,10 +184,10 @@ const FunnelBuilderSection = () => {
     if (content.utm_campaign) params.set("utm_campaign", content.utm_campaign);
     if (content.utm_content) params.set("utm_content", content.utm_content);
     if (content.utm_term) params.set("utm_term", content.utm_term);
-    const base = `${window.location.origin}/go/${page.slug}`;
+    const base = `${getPublishedBaseUrl()}/go/${page.slug}`;
     const url = params.toString() ? `${base}?${params}` : base;
     navigator.clipboard.writeText(url);
-    toast({ title: "UTM URL copied" });
+    toast({ title: "UTM link copied!", description: url });
   };
 
   if (loading) {
@@ -269,6 +279,7 @@ const FunnelBuilderSection = () => {
                       <div key={page.id} className="flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2.5">
                         <div className="flex items-center gap-3">
                           <span className="text-xs font-mono text-muted-foreground w-5 text-center">{i + 1}</span>
+                        <div className="flex-1 min-w-0">
                           <div>
                             <p className="text-sm font-medium text-foreground">{page.title}</p>
                             {(page.page_content as any)?.is_external_link ? (
@@ -277,6 +288,22 @@ const FunnelBuilderSection = () => {
                               <p className="text-xs text-muted-foreground font-mono">/go/{page.slug}</p>
                             )}
                           </div>
+                          {/* Shareable link row */}
+                          {!(page.page_content as any)?.is_external_link && (
+                            <div className="flex items-center gap-1.5 mt-1.5 bg-card/60 border border-border rounded px-2 py-1 max-w-fit">
+                              <Globe className="w-3 h-3 text-primary shrink-0" />
+                              <span className="text-[10px] font-mono text-muted-foreground truncate max-w-[280px]">
+                                {getPublishedBaseUrl()}/go/{page.slug}
+                              </span>
+                              <button
+                                onClick={e => { e.stopPropagation(); copyPageUrl(page.slug); }}
+                                className="text-[10px] text-primary hover:text-primary/80 font-medium flex items-center gap-0.5 shrink-0"
+                              >
+                                <Copy className="w-3 h-3" /> Copy
+                              </button>
+                            </div>
+                          )}
+                        </div>
                         </div>
                         <div className="flex items-center gap-1.5">
                           {!(page.page_content as any)?.is_external_link ? (
@@ -359,7 +386,10 @@ const FunnelBuilderSection = () => {
                           className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                         />
                         {newPageSlug.trim() && (
-                          <p className="text-[10px] text-muted-foreground">URL: <span className="font-mono text-foreground">/go/{newPageSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-")}</span></p>
+                          <div className="flex items-center gap-1.5 bg-card/60 border border-border rounded px-2.5 py-1.5">
+                            <Globe className="w-3 h-3 text-primary shrink-0" />
+                            <span className="text-xs font-mono text-foreground">{getPublishedBaseUrl()}/go/{newPageSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-")}</span>
+                          </div>
                         )}
                         {newPageUrl.trim() ? (
                           <p className="text-xs text-muted-foreground">↗ This will link directly to <span className="font-mono text-foreground">{newPageUrl.trim()}</span></p>
