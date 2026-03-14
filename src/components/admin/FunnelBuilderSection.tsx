@@ -279,6 +279,7 @@ const FunnelBuilderSection = () => {
                       <div key={page.id} className="flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2.5">
                         <div className="flex items-center gap-3">
                           <span className="text-xs font-mono text-muted-foreground w-5 text-center">{i + 1}</span>
+                        <div className="flex-1 min-w-0">
                           <div>
                             <p className="text-sm font-medium text-foreground">{page.title}</p>
                             {(page.page_content as any)?.is_external_link ? (
@@ -287,6 +288,22 @@ const FunnelBuilderSection = () => {
                               <p className="text-xs text-muted-foreground font-mono">/go/{page.slug}</p>
                             )}
                           </div>
+                          {/* Shareable link row */}
+                          {!(page.page_content as any)?.is_external_link && (
+                            <div className="flex items-center gap-1.5 mt-1.5 bg-card/60 border border-border rounded px-2 py-1 max-w-fit">
+                              <Globe className="w-3 h-3 text-primary shrink-0" />
+                              <span className="text-[10px] font-mono text-muted-foreground truncate max-w-[280px]">
+                                {getPublishedBaseUrl()}/go/{page.slug}
+                              </span>
+                              <button
+                                onClick={e => { e.stopPropagation(); copyPageUrl(page.slug); }}
+                                className="text-[10px] text-primary hover:text-primary/80 font-medium flex items-center gap-0.5 shrink-0"
+                              >
+                                <Copy className="w-3 h-3" /> Copy
+                              </button>
+                            </div>
+                          )}
+                        </div>
                         </div>
                         <div className="flex items-center gap-1.5">
                           {!(page.page_content as any)?.is_external_link ? (
