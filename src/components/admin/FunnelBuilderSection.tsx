@@ -386,7 +386,10 @@ const FunnelBuilderSection = () => {
                           className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                         />
                         {newPageSlug.trim() && (
-                          <p className="text-[10px] text-muted-foreground">URL: <span className="font-mono text-foreground">/go/{newPageSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-")}</span></p>
+                          <div className="flex items-center gap-1.5 bg-card/60 border border-border rounded px-2.5 py-1.5">
+                            <Globe className="w-3 h-3 text-primary shrink-0" />
+                            <span className="text-xs font-mono text-foreground">{getPublishedBaseUrl()}/go/{newPageSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-")}</span>
+                          </div>
                         )}
                         {newPageUrl.trim() ? (
                           <p className="text-xs text-muted-foreground">↗ This will link directly to <span className="font-mono text-foreground">{newPageUrl.trim()}</span></p>
