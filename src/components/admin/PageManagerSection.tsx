@@ -383,6 +383,41 @@ const PageManagerSection = () => {
                   </div>
                 );
               }
+              if (field.type === "link") {
+                const currentVal = value || "";
+                const isKnownLink = linkOptions.some(o => o.value === currentVal);
+                return (
+                  <div key={field.key}>
+                    <label className="text-xs text-muted-foreground mb-1 block">{field.label}</label>
+                    <div className="flex gap-2">
+                      <Select
+                        value={isKnownLink ? currentVal : "__custom__"}
+                        onValueChange={v => {
+                          if (v !== "__custom__") setEditContent(prev => ({ ...prev, [field.key]: v }));
+                        }}
+                      >
+                        <SelectTrigger className="h-9 text-sm flex-1">
+                          <SelectValue placeholder="Choose a page…" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {linkOptions.map(opt => (
+                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                          ))}
+                          <SelectItem value="__custom__">✏️ Custom URL</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    {(!isKnownLink || currentVal === "") && (
+                      <Input
+                        value={currentVal}
+                        onChange={e => setEditContent(prev => ({ ...prev, [field.key]: e.target.value }))}
+                        placeholder="/custom-path or https://..."
+                        className="h-9 text-sm mt-1.5 font-mono"
+                      />
+                    )}
+                  </div>
+                );
+              }
               return (
                 <div key={field.key}>
                   <label className="text-xs text-muted-foreground mb-1 block">{field.label}</label>
