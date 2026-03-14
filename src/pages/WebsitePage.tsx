@@ -423,10 +423,10 @@ const WebsitePage = () => {
         <div className="max-w-lg mx-auto relative z-10">
           <div className="text-center mb-8">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-bold mb-4">
-              <Zap className="w-4 h-4" /> Stay In The Loop
+              <Zap className="w-4 h-4" /> {pc.bottom_cta_title}
             </div>
             <h2 className="text-3xl font-bold text-foreground mb-2">Subscribe to Our <span className="text-primary">Newsletter</span></h2>
-            <p className="text-muted-foreground">Get trading tips, product updates, and exclusive insights delivered to your inbox.</p>
+            <p className="text-muted-foreground">{pc.bottom_cta_subtitle}</p>
           </div>
 
           <div className="bg-card border border-border rounded-2xl p-6 shadow-xl shadow-primary/5">
