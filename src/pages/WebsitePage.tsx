@@ -472,7 +472,7 @@ const WebsitePage = () => {
                   disabled={nlLoading}
                   className="w-full py-3 bg-gradient-to-r from-primary to-accent text-primary-foreground rounded-xl text-sm font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-[1.01] disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                  {nlLoading ? "Subscribing..." : <><Send className="w-4 h-4" /> Subscribe to Newsletter</>}
+                  {nlLoading ? "Subscribing..." : <><Send className="w-4 h-4" /> {pc.bottom_cta_button || "Subscribe to Newsletter"}</>}
                 </button>
                 <p className="text-xs text-muted-foreground text-center">
                   Already have an account? <button type="button" onClick={() => navigate("/auth")} className="text-primary hover:underline font-medium">Sign In</button>
