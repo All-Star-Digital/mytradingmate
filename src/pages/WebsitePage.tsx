@@ -197,6 +197,30 @@ const WebsitePage = () => {
   const navigate = useNavigate();
   const [expandedFeature, setExpandedFeature] = useState<string | null>(null);
 
+  const pc = usePageContent("website", {
+    hero_badge: "Transformational Tools For Trading",
+    hero_headline: "Your Complete ",
+    hero_headline_highlight: "Trading Toolkit",
+    hero_subtitle: "Track trades, manage risk, plan goals, and grow your portfolio — all in one powerful, beautifully designed app.",
+    primary_cta_text: "Subscribe to Newsletter",
+    primary_cta_link: "#newsletter",
+    secondary_cta_text: "View Pricing",
+    secondary_cta_link: "#pricing",
+    features_title: "Everything You Need to ",
+    features_title_highlight: "Trade Smarter",
+    features_subtitle: "Click any feature to see a preview 👇",
+    show_pricing: true,
+    show_contact_form: true,
+    show_trial_form: false,
+    show_trial_banner: false,
+    bottom_cta_title: "Stay In The Loop",
+    bottom_cta_subtitle: "Get trading tips, feature updates, and exclusive insights — straight to your inbox.",
+    bottom_cta_button: "Subscribe to Newsletter",
+    bottom_cta_link: "#newsletter",
+    social_proof_text: "",
+    social_proof_author: "",
+  });
+
   // Newsletter state
   const [nlName, setNlName] = useState("");
   const [nlEmail, setNlEmail] = useState("");
