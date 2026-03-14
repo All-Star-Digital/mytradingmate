@@ -33,15 +33,17 @@ interface FunnelPage {
 }
 
 // ... keep existing code (CONTENT_FIELDS)
-const CONTENT_FIELDS: { key: string; label: string; type: "text" | "textarea" | "boolean" }[] = [
+const LINK_FIELD_KEYS = ["primary_cta_link", "secondary_cta_link", "bottom_cta_link"];
+
+const CONTENT_FIELDS: { key: string; label: string; type: "text" | "textarea" | "boolean" | "link" }[] = [
   { key: "hero_badge", label: "Hero Badge Text", type: "text" },
   { key: "hero_headline", label: "Hero Headline", type: "text" },
   { key: "hero_headline_highlight", label: "Hero Highlight Word(s)", type: "text" },
   { key: "hero_subtitle", label: "Hero Subtitle", type: "textarea" },
   { key: "primary_cta_text", label: "Primary CTA Button Text", type: "text" },
-  { key: "primary_cta_link", label: "Primary CTA Link", type: "text" },
+  { key: "primary_cta_link", label: "Primary CTA Link", type: "link" },
   { key: "secondary_cta_text", label: "Secondary CTA Button Text", type: "text" },
-  { key: "secondary_cta_link", label: "Secondary CTA Link", type: "text" },
+  { key: "secondary_cta_link", label: "Secondary CTA Link", type: "link" },
   { key: "features_title", label: "Features Section Title", type: "text" },
   { key: "features_title_highlight", label: "Features Title Highlight", type: "text" },
   { key: "features_subtitle", label: "Features Subtitle", type: "text" },
@@ -52,7 +54,7 @@ const CONTENT_FIELDS: { key: string; label: string; type: "text" | "textarea" | 
   { key: "bottom_cta_title", label: "Bottom CTA Title", type: "text" },
   { key: "bottom_cta_subtitle", label: "Bottom CTA Subtitle", type: "text" },
   { key: "bottom_cta_button", label: "Bottom CTA Button Text", type: "text" },
-  { key: "bottom_cta_link", label: "Bottom CTA Link", type: "text" },
+  { key: "bottom_cta_link", label: "Bottom CTA Link", type: "link" },
   { key: "contact_email", label: "Contact Email (for enquiries)", type: "text" },
   { key: "social_proof_text", label: "Social Proof Quote", type: "textarea" },
   { key: "social_proof_author", label: "Social Proof Author", type: "text" },
