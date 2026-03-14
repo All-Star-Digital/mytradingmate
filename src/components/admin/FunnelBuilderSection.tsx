@@ -160,10 +160,20 @@ const FunnelBuilderSection = () => {
     fetchAll();
   };
 
+  // Use published domain for shareable links
+  const getPublishedBaseUrl = () => {
+    const origin = window.location.origin;
+    // If on preview/localhost, use the published custom domain
+    if (origin.includes("preview") || origin.includes("localhost")) {
+      return "https://mytradingmate.lovable.app";
+    }
+    return origin;
+  };
+
   const copyPageUrl = (slug: string) => {
-    const url = `${window.location.origin}/go/${slug}`;
+    const url = `${getPublishedBaseUrl()}/go/${slug}`;
     navigator.clipboard.writeText(url);
-    toast({ title: "URL copied to clipboard" });
+    toast({ title: "Link copied!", description: url });
   };
 
   const copyUtmUrl = (page: FunnelPage) => {
@@ -174,10 +184,10 @@ const FunnelBuilderSection = () => {
     if (content.utm_campaign) params.set("utm_campaign", content.utm_campaign);
     if (content.utm_content) params.set("utm_content", content.utm_content);
     if (content.utm_term) params.set("utm_term", content.utm_term);
-    const base = `${window.location.origin}/go/${page.slug}`;
+    const base = `${getPublishedBaseUrl()}/go/${page.slug}`;
     const url = params.toString() ? `${base}?${params}` : base;
     navigator.clipboard.writeText(url);
-    toast({ title: "UTM URL copied" });
+    toast({ title: "UTM link copied!", description: url });
   };
 
   if (loading) {
