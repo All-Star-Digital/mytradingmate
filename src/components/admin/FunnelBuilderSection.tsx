@@ -162,12 +162,7 @@ const FunnelBuilderSection = () => {
 
   // Use published domain for shareable links
   const getPublishedBaseUrl = () => {
-    const origin = window.location.origin;
-    // If on preview/localhost, use the published custom domain
-    if (origin.includes("preview") || origin.includes("localhost")) {
-      return "https://mytradingmate.lovable.app";
-    }
-    return origin;
+    return "https://mytradingmate.app";
   };
 
   const copyPageUrl = (slug: string) => {
