@@ -345,7 +345,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
       }).eq("id", paypalBalance.id);
     }
     toast.success(`One-off payment: ${getCurrencySymbol(oneOffCurrency)}${amt}`);
-    setOneOffDesc(""); setOneOffAmount(""); setOneOffCurrency("USD"); setShowOneOffForm(false);
+    setOneOffDesc(""); setOneOffAmount(""); setOneOffCurrency("USD"); setShowOneOffForm(false); setOneOffPaidFrom("");
     fetchAll();
   };
 

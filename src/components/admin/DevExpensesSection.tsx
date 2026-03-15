@@ -483,7 +483,10 @@ const DevExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync }) => {
                 </span>
               )}
             </div>
-          </div>
+            </div>
+            <div>
+              <AdminAccountPicker value={paidFromAccount} onChange={setPaidFromAccount} />
+            </div>
           <div className="flex items-center gap-4">
             <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
               <input type="checkbox" checked={isRecurring} onChange={e => setIsRecurring(e.target.checked)} className="accent-primary" /> Recurring

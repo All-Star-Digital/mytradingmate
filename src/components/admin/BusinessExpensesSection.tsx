@@ -326,6 +326,7 @@ const BusinessExpensesSection: React.FC<Props> = ({ onSync }) => {
                 className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
             </div>
           </div>
+          <AdminAccountPicker value={paidFromAccount} onChange={setPaidFromAccount} />
 
           {/* Upload */}
           <div>

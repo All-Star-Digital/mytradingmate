@@ -474,6 +474,9 @@ const MarketingExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync })
                 </span>
               )}
             </div>
+            <div>
+              <AdminAccountPicker value={paidFromAccount} onChange={setPaidFromAccount} />
+            </div>
           </div>
           {/* Recurring toggle */}
           <div className="flex items-center gap-4">
