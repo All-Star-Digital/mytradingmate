@@ -105,7 +105,7 @@ const BusinessExpensesSection: React.FC<Props> = ({ onSync }) => {
   const resetForm = () => {
     setName(""); setAmount(""); setCurrency("USD"); setCategory("General"); setIcon("💼");
     setNotes(""); setExpenseDate(new Date()); setIsRecurring(false); setFrequency("once");
-    setReceiptNumber(""); setInvoiceNumber(""); setReceiptFile(null); setEditing(null); setShowForm(false);
+    setReceiptNumber(""); setInvoiceNumber(""); setReceiptFile(null); setEditing(null); setShowForm(false); setPaidFromAccount("");
   };
 
   const uploadReceipt = async (file: File, itemId: string): Promise<string> => {
