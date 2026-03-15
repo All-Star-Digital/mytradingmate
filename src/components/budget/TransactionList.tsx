@@ -124,6 +124,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
     setPersonId('');
     setNewCat(''); setShowNewCat(false);
     setTransferToAccountId('');
+    setReceivingAmount('');
     setTxMode('expense');
     if (!preselectedAccountId) setAccountId('');
     setConfirmOpen(false);
