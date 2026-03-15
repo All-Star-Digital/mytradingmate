@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { Plus, Trash2, Edit2, X, Check, Tag, Calendar as CalendarIcon, Upload, FileText, Eye, Lock, Unlock } from "lucide-react";
+import AdminAccountPicker from "./AdminAccountPicker";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
@@ -76,6 +77,7 @@ const DevExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync }) => {
   const [receiptNumFile, setReceiptNumFile] = useState<File | null>(null);
   const [invoiceNumFile, setInvoiceNumFile] = useState<File | null>(null);
   const [notesDocFile, setNotesDocFile] = useState<File | null>(null);
+  const [paidFromAccount, setPaidFromAccount] = useState("");
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const receiptNumFileRef = useRef<HTMLInputElement>(null);
@@ -116,7 +118,7 @@ const DevExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync }) => {
     setNotes(""); setExpenseDate(new Date()); setIsRecurring(false);
     setFrequency("monthly"); setReceiptNumber(""); setInvoiceNumber("");
     setReceiptFile(null); setReceiptNumFile(null); setInvoiceNumFile(null);
-    setNotesDocFile(null); setEditing(null); setShowForm(false);
+    setNotesDocFile(null); setEditing(null); setShowForm(false); setPaidFromAccount("");
   };
 
   const uploadReceipt = async (file: File, expenseId: string): Promise<string> => {
@@ -481,7 +483,10 @@ const DevExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync }) => {
                 </span>
               )}
             </div>
-          </div>
+            </div>
+            <div>
+              <AdminAccountPicker value={paidFromAccount} onChange={setPaidFromAccount} />
+            </div>
           <div className="flex items-center gap-4">
             <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
               <input type="checkbox" checked={isRecurring} onChange={e => setIsRecurring(e.target.checked)} className="accent-primary" /> Recurring

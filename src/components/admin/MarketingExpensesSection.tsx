@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { Plus, Trash2, Edit2, X, Tag, Calendar as CalendarIcon, Upload, FileText, Eye, Lock, Unlock } from "lucide-react";
+import AdminAccountPicker from "./AdminAccountPicker";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
@@ -76,6 +77,7 @@ const MarketingExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync })
   const [invoiceNumFile, setInvoiceNumFile] = useState<File | null>(null);
   const [notesDocFile, setNotesDocFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [paidFromAccount, setPaidFromAccount] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const receiptNumFileRef = useRef<HTMLInputElement>(null);
   const invoiceNumFileRef = useRef<HTMLInputElement>(null);
@@ -114,7 +116,7 @@ const MarketingExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync })
     setNotes(""); setExpenseDate(new Date()); setIsRecurring(false);
     setFrequency("monthly"); setReceiptNumber(""); setInvoiceNumber("");
     setReceiptFile(null); setReceiptNumFile(null); setInvoiceNumFile(null);
-    setNotesDocFile(null); setEditing(null); setShowForm(false);
+    setNotesDocFile(null); setEditing(null); setShowForm(false); setPaidFromAccount("");
   };
 
   const uploadFile = async (file: File, expenseId: string): Promise<string> => {
@@ -471,6 +473,9 @@ const MarketingExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync })
                   <button onClick={() => setNotesDocFile(null)} className="text-muted-foreground hover:text-destructive"><X className="w-3 h-3" /></button>
                 </span>
               )}
+            </div>
+            <div>
+              <AdminAccountPicker value={paidFromAccount} onChange={setPaidFromAccount} />
             </div>
           </div>
           {/* Recurring toggle */}

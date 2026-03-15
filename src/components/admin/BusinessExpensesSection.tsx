@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { Plus, Trash2, Edit2, X, Check, Tag, Calendar as CalendarIcon, Upload, FileText, Eye, Lock, Unlock } from "lucide-react";
+import AdminAccountPicker from "./AdminAccountPicker";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
@@ -60,6 +61,7 @@ const BusinessExpensesSection: React.FC<Props> = ({ onSync }) => {
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [paidFromAccount, setPaidFromAccount] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [showCatForm, setShowCatForm] = useState(false);
@@ -103,7 +105,7 @@ const BusinessExpensesSection: React.FC<Props> = ({ onSync }) => {
   const resetForm = () => {
     setName(""); setAmount(""); setCurrency("USD"); setCategory("General"); setIcon("💼");
     setNotes(""); setExpenseDate(new Date()); setIsRecurring(false); setFrequency("once");
-    setReceiptNumber(""); setInvoiceNumber(""); setReceiptFile(null); setEditing(null); setShowForm(false);
+    setReceiptNumber(""); setInvoiceNumber(""); setReceiptFile(null); setEditing(null); setShowForm(false); setPaidFromAccount("");
   };
 
   const uploadReceipt = async (file: File, itemId: string): Promise<string> => {
@@ -324,6 +326,7 @@ const BusinessExpensesSection: React.FC<Props> = ({ onSync }) => {
                 className="w-full mt-1 px-3 py-2 text-sm bg-muted border border-border rounded-lg text-foreground font-mono" />
             </div>
           </div>
+          <AdminAccountPicker value={paidFromAccount} onChange={setPaidFromAccount} />
 
           {/* Upload */}
           <div>

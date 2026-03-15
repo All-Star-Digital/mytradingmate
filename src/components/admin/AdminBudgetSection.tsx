@@ -7,6 +7,7 @@ import {
   Plus, Trash2, DollarSign, Calendar, Check, CreditCard, TrendingUp, TrendingDown,
   Wallet, RefreshCw, Edit2, X, Bell, AlertTriangle, Lock, Unlock, Upload, FileText, Eye, Search, Star
 } from "lucide-react";
+import AdminAccountPicker from "./AdminAccountPicker";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { format, addDays, addWeeks, addMonths, addQuarters, addYears, differenceInDays, isPast, isToday } from "date-fns";
@@ -166,6 +167,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const [expDocFiles, setExpDocFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const docInputRef = useRef<HTMLInputElement>(null);
+  const [expPaidFrom, setExpPaidFrom] = useState("");
+  const [oneOffPaidFrom, setOneOffPaidFrom] = useState("");
 
   // Income form
   const [incSource, setIncSource] = useState("Subscription");
@@ -239,7 +242,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     setExpName(""); setExpAmount(""); setExpCurrency("USD"); setExpCategory("General"); setExpIcon("💸");
     setExpFrequency("monthly"); setExpDate(format(new Date(), "yyyy-MM-dd"));
     setExpIsRecurring(true); setExpNotes(""); setEditingExpense(null); setShowExpenseForm(false);
-    setExpDocFiles([]);
+    setExpDocFiles([]); setExpPaidFrom("");
   };
 
   const uploadDocuments = async (files: File[], expenseId: string): Promise<string[]> => {
@@ -342,7 +345,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
       }).eq("id", paypalBalance.id);
     }
     toast.success(`One-off payment: ${getCurrencySymbol(oneOffCurrency)}${amt}`);
-    setOneOffDesc(""); setOneOffAmount(""); setOneOffCurrency("USD"); setShowOneOffForm(false);
+    setOneOffDesc(""); setOneOffAmount(""); setOneOffCurrency("USD"); setShowOneOffForm(false); setOneOffPaidFrom("");
     fetchAll();
   };
 
@@ -582,6 +585,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     </div>
                   </div>
                 </div>
+                <AdminAccountPicker value={expPaidFrom} onChange={setExpPaidFrom} />
                 <div className="flex items-center gap-3">
                   <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
                     <input type="checkbox" checked={expIsRecurring} onChange={e => setExpIsRecurring(e.target.checked)}
@@ -687,6 +691,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     </div>
                   </div>
                 </div>
+                <AdminAccountPicker value={oneOffPaidFrom} onChange={setOneOffPaidFrom} />
                 <div className="flex gap-2">
                   <button onClick={handleOneOffPayment}
                     className="px-4 py-2 rounded-lg text-sm bg-amber-600 text-white hover:bg-amber-700 transition-colors font-medium">
