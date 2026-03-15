@@ -517,18 +517,37 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
                     <span className="text-muted-foreground">Type</span>
                     <span className="font-medium text-[hsl(270,60%,65%)]">Account Transfer</span>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Amount</span>
-                    <span className="font-mono font-semibold">{CURRENCIES.find(c => c.value === (accounts.find(a => a.id === accountId)?.currency || 'USD'))?.symbol}{amount}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">From</span>
-                    <span>{(() => { const a = accounts.find(x => x.id === accountId); return a ? `${a.icon} ${a.name}` : ''; })()}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">To</span>
-                    <span>{(() => { const a = accounts.find(x => x.id === transferToAccountId); return a ? `${a.icon} ${a.name}` : ''; })()}</span>
-                  </div>
+                  {(() => {
+                    const fromAcc = accounts.find(a => a.id === accountId);
+                    const toAcc = accounts.find(a => a.id === transferToAccountId);
+                    const fromCur = fromAcc?.currency || 'USD';
+                    const toCur = toAcc?.currency || 'USD';
+                    const fromSym = CURRENCIES.find(c => c.value === fromCur)?.symbol || '$';
+                    const toSym = CURRENCIES.find(c => c.value === toCur)?.symbol || '$';
+                    const isCrossCurrency = fromCur !== toCur;
+                    return (
+                      <>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Sending</span>
+                          <span className="font-mono font-semibold">{fromSym}{amount} {fromCur}</span>
+                        </div>
+                        {isCrossCurrency && receivingAmount && (
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Receiving</span>
+                            <span className="font-mono font-semibold">{toSym}{receivingAmount} {toCur}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">From</span>
+                          <span>{fromAcc ? `${fromAcc.icon} ${fromAcc.name}` : ''}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">To</span>
+                          <span>{toAcc ? `${toAcc.icon} ${toAcc.name}` : ''}</span>
+                        </div>
+                      </>
+                    );
+                  })()}
                   {description && (
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Description</span>
