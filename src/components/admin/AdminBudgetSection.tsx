@@ -242,7 +242,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     setExpName(""); setExpAmount(""); setExpCurrency("USD"); setExpCategory("General"); setExpIcon("💸");
     setExpFrequency("monthly"); setExpDate(format(new Date(), "yyyy-MM-dd"));
     setExpIsRecurring(true); setExpNotes(""); setEditingExpense(null); setShowExpenseForm(false);
-    setExpDocFiles([]);
+    setExpDocFiles([]); setExpPaidFrom("");
   };
 
   const uploadDocuments = async (files: File[], expenseId: string): Promise<string[]> => {
