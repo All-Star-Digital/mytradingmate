@@ -33,6 +33,7 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
   const [newCat, setNewCat] = useState('');
   const [showNewCat, setShowNewCat] = useState(false);
   const [transferToAccountId, setTransferToAccountId] = useState('');
+  const [receivingAmount, setReceivingAmount] = useState('');
 
   const defaultCategories = type === 'income' ? [...INCOME_CATEGORIES, ...incomeCategories] : [...EXPENSE_CATEGORIES];
   const budgetCatNames = budgetCategories.map(c => c.name);
@@ -54,6 +55,7 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
     setNewCat('');
     setShowNewCat(false);
     setTransferToAccountId('');
+    setReceivingAmount('');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -70,8 +72,11 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
     if (txMode === 'transfer') {
       const fromAcc = accounts.find(a => a.id === accountId);
       const toAcc = accounts.find(a => a.id === transferToAccountId);
-      transferFunds(accountId, transferToAccountId, parseFloat(amount), description || undefined, undefined, undefined, date);
-      const sym = CURRENCIES.find(c => c.value === (fromAcc?.currency || 'USD'))?.symbol || '$';
+      const fromCur = fromAcc?.currency || 'USD';
+      const toCur = toAcc?.currency || 'USD';
+      const converted = fromCur !== toCur && receivingAmount ? parseFloat(receivingAmount) : undefined;
+      transferFunds(accountId, transferToAccountId, parseFloat(amount), description || undefined, undefined, converted, date);
+      const sym = CURRENCIES.find(c => c.value === fromCur)?.symbol || '$';
       toast({
         title: '🔄 Transfer completed',
         description: `${sym}${parseFloat(amount).toFixed(2)} → ${toAcc?.name || 'account'}`,
@@ -163,6 +168,23 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
                     </SelectContent>
                   </Select>
                 </div>
+                {(() => {
+                  const fromAcc = accounts.find(a => a.id === accountId);
+                  const toAcc = accounts.find(a => a.id === transferToAccountId);
+                  const fromCur = fromAcc?.currency || 'USD';
+                  const toCur = toAcc?.currency || 'USD';
+                  if (fromCur !== toCur && accountId && transferToAccountId) {
+                    const toCurSym = CURRENCIES.find(c => c.value === toCur)?.symbol || toCur;
+                    return (
+                      <div className="space-y-2">
+                        <Label>Receiving Amount ({toCurSym} {toCur})</Label>
+                        <Input type="number" step="0.01" min="0" placeholder={`Amount in ${toCur}`} value={receivingAmount} onChange={e => setReceivingAmount(e.target.value)} required />
+                        <p className="text-xs text-muted-foreground">Enter the exact amount the destination account will receive</p>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
                 <div className="space-y-2">
                   <Label>Description (optional)</Label>
                   <Input placeholder="e.g. Savings top-up" value={description} onChange={e => setDescription(e.target.value)} />
@@ -171,9 +193,18 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
                   <Label>Date</Label>
                   <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
                 </div>
-                <Button type="submit" className="w-full gap-2" disabled={!amount || !accountId || !transferToAccountId || accountId === transferToAccountId}>
-                  <ArrowRightLeft className="h-4 w-4" /> Review Transfer
-                </Button>
+                {(() => {
+                  const fromAcc = accounts.find(a => a.id === accountId);
+                  const toAcc = accounts.find(a => a.id === transferToAccountId);
+                  const fromCur = fromAcc?.currency || 'USD';
+                  const toCur = toAcc?.currency || 'USD';
+                  const needsReceiving = fromCur !== toCur && accountId && transferToAccountId;
+                  return (
+                    <Button type="submit" className="w-full gap-2" disabled={!amount || !accountId || !transferToAccountId || accountId === transferToAccountId || (needsReceiving && !receivingAmount)}>
+                      <ArrowRightLeft className="h-4 w-4" /> Review Transfer
+                    </Button>
+                  );
+                })()}
               </>
             ) : (
               <>
@@ -245,18 +276,37 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
                     <span className="text-muted-foreground">Type</span>
                     <span className="font-medium text-[hsl(270,60%,65%)]">Account Transfer</span>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Amount</span>
-                    <span className="font-mono font-semibold">{CURRENCIES.find(c => c.value === (accounts.find(a => a.id === accountId)?.currency || 'USD'))?.symbol}{amount}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">From</span>
-                    <span>{(() => { const a = accounts.find(x => x.id === accountId); return a ? `${a.icon} ${a.name}` : ''; })()}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">To</span>
-                    <span>{(() => { const a = accounts.find(x => x.id === transferToAccountId); return a ? `${a.icon} ${a.name}` : ''; })()}</span>
-                  </div>
+                  {(() => {
+                    const fromAcc = accounts.find(a => a.id === accountId);
+                    const toAcc = accounts.find(a => a.id === transferToAccountId);
+                    const fromCur = fromAcc?.currency || 'USD';
+                    const toCur = toAcc?.currency || 'USD';
+                    const fromSym = CURRENCIES.find(c => c.value === fromCur)?.symbol || '$';
+                    const toSym = CURRENCIES.find(c => c.value === toCur)?.symbol || '$';
+                    const isCrossCurrency = fromCur !== toCur;
+                    return (
+                      <>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Sending</span>
+                          <span className="font-mono font-semibold">{fromSym}{amount} {fromCur}</span>
+                        </div>
+                        {isCrossCurrency && receivingAmount && (
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Receiving</span>
+                            <span className="font-mono font-semibold">{toSym}{receivingAmount} {toCur}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">From</span>
+                          <span>{fromAcc ? `${fromAcc.icon} ${fromAcc.name}` : ''}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">To</span>
+                          <span>{toAcc ? `${toAcc.icon} ${toAcc.name}` : ''}</span>
+                        </div>
+                      </>
+                    );
+                  })()}
                   {description && (
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Description</span>
