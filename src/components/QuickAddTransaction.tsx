@@ -55,6 +55,7 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
     setNewCat('');
     setShowNewCat(false);
     setTransferToAccountId('');
+    setReceivingAmount('');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
