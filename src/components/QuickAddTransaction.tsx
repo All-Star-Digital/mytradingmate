@@ -168,6 +168,23 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
                     </SelectContent>
                   </Select>
                 </div>
+                {(() => {
+                  const fromAcc = accounts.find(a => a.id === accountId);
+                  const toAcc = accounts.find(a => a.id === transferToAccountId);
+                  const fromCur = fromAcc?.currency || 'USD';
+                  const toCur = toAcc?.currency || 'USD';
+                  if (fromCur !== toCur && accountId && transferToAccountId) {
+                    const toCurSym = CURRENCIES.find(c => c.value === toCur)?.symbol || toCur;
+                    return (
+                      <div className="space-y-2">
+                        <Label>Receiving Amount ({toCurSym} {toCur})</Label>
+                        <Input type="number" step="0.01" min="0" placeholder={`Amount in ${toCur}`} value={receivingAmount} onChange={e => setReceivingAmount(e.target.value)} required />
+                        <p className="text-xs text-muted-foreground">Enter the exact amount the destination account will receive</p>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
                 <div className="space-y-2">
                   <Label>Description (optional)</Label>
                   <Input placeholder="e.g. Savings top-up" value={description} onChange={e => setDescription(e.target.value)} />
@@ -176,9 +193,18 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
                   <Label>Date</Label>
                   <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
                 </div>
-                <Button type="submit" className="w-full gap-2" disabled={!amount || !accountId || !transferToAccountId || accountId === transferToAccountId}>
-                  <ArrowRightLeft className="h-4 w-4" /> Review Transfer
-                </Button>
+                {(() => {
+                  const fromAcc = accounts.find(a => a.id === accountId);
+                  const toAcc = accounts.find(a => a.id === transferToAccountId);
+                  const fromCur = fromAcc?.currency || 'USD';
+                  const toCur = toAcc?.currency || 'USD';
+                  const needsReceiving = fromCur !== toCur && accountId && transferToAccountId;
+                  return (
+                    <Button type="submit" className="w-full gap-2" disabled={!amount || !accountId || !transferToAccountId || accountId === transferToAccountId || (needsReceiving && !receivingAmount)}>
+                      <ArrowRightLeft className="h-4 w-4" /> Review Transfer
+                    </Button>
+                  );
+                })()}
               </>
             ) : (
               <>
