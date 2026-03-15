@@ -585,6 +585,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     </div>
                   </div>
                 </div>
+                <AdminAccountPicker value={expPaidFrom} onChange={setExpPaidFrom} />
                 <div className="flex items-center gap-3">
                   <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
                     <input type="checkbox" checked={expIsRecurring} onChange={e => setExpIsRecurring(e.target.checked)}
