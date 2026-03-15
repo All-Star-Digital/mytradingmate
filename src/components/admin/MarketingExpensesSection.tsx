@@ -77,6 +77,7 @@ const MarketingExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync })
   const [invoiceNumFile, setInvoiceNumFile] = useState<File | null>(null);
   const [notesDocFile, setNotesDocFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [paidFromAccount, setPaidFromAccount] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const receiptNumFileRef = useRef<HTMLInputElement>(null);
   const invoiceNumFileRef = useRef<HTMLInputElement>(null);
