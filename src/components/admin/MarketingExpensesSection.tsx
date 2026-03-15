@@ -116,7 +116,7 @@ const MarketingExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync })
     setNotes(""); setExpenseDate(new Date()); setIsRecurring(false);
     setFrequency("monthly"); setReceiptNumber(""); setInvoiceNumber("");
     setReceiptFile(null); setReceiptNumFile(null); setInvoiceNumFile(null);
-    setNotesDocFile(null); setEditing(null); setShowForm(false);
+    setNotesDocFile(null); setEditing(null); setShowForm(false); setPaidFromAccount("");
   };
 
   const uploadFile = async (file: File, expenseId: string): Promise<string> => {
