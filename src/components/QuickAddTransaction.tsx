@@ -33,6 +33,7 @@ function QuickAddForm({ open, onOpenChange, initialType = 'expense' }: { open: b
   const [newCat, setNewCat] = useState('');
   const [showNewCat, setShowNewCat] = useState(false);
   const [transferToAccountId, setTransferToAccountId] = useState('');
+  const [receivingAmount, setReceivingAmount] = useState('');
 
   const defaultCategories = type === 'income' ? [...INCOME_CATEGORIES, ...incomeCategories] : [...EXPENSE_CATEGORIES];
   const budgetCatNames = budgetCategories.map(c => c.name);
