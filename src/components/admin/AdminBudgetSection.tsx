@@ -691,6 +691,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     </div>
                   </div>
                 </div>
+                <AdminAccountPicker value={oneOffPaidFrom} onChange={setOneOffPaidFrom} />
                 <div className="flex gap-2">
                   <button onClick={handleOneOffPayment}
                     className="px-4 py-2 rounded-lg text-sm bg-amber-600 text-white hover:bg-amber-700 transition-colors font-medium">
