@@ -60,6 +60,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
   // Transfer-specific state
   const [transferToAccountId, setTransferToAccountId] = useState('');
+  const [receivingAmount, setReceivingAmount] = useState('');
 
   // Edit state
   const [editId, setEditId] = useState<string | null>(null);
