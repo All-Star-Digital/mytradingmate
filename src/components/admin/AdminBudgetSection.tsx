@@ -167,6 +167,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const [expDocFiles, setExpDocFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const docInputRef = useRef<HTMLInputElement>(null);
+  const [expPaidFrom, setExpPaidFrom] = useState("");
+  const [oneOffPaidFrom, setOneOffPaidFrom] = useState("");
 
   // Income form
   const [incSource, setIncSource] = useState("Subscription");
