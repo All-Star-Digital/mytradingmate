@@ -678,20 +678,13 @@ export default function BudgetTab({ autoAddTransaction = false, onNavigateToAcco
                       const toAcc = accounts.find(a => a.id === transferTo);
                       const fromCur = fromAcc?.currency || 'USD';
                       const toCur = toAcc?.currency || 'USD';
-                      if (fromCur !== toCur && transferFrom && transferTo && transferAmount) {
+                      if (fromCur !== toCur && transferFrom && transferTo) {
+                        const toCurSym = CURRENCIES.find(c => c.value === toCur)?.symbol || toCur;
                         return (
-                          <div className="p-3 rounded-lg bg-muted/50 space-y-2">
-                            <p className="text-xs font-medium text-muted-foreground">💱 Currency Conversion: {fromCur} → {toCur}</p>
-                            {convertedAmount !== null ? (
-                              <p className="text-sm font-mono font-semibold">{formatCurrency(parseFloat(transferAmount))} {fromCur} = {formatCurrency(convertedAmount)} {toCur}</p>
-                            ) : (
-                              <Button type="button" variant="outline" size="sm" className="text-xs" disabled={isConverting} onClick={async () => {
-                                setIsConverting(true);
-                                const result = await convertCurrency(parseFloat(transferAmount), fromCur, toCur);
-                                setConvertedAmount(result);
-                                setIsConverting(false);
-                              }}>{isConverting ? 'Converting...' : 'Get Live Rate'}</Button>
-                            )}
+                          <div className="space-y-2">
+                            <Label>Receiving Amount ({toCurSym} {toCur})</Label>
+                            <Input type="number" step="0.01" min="0" placeholder={`Amount in ${toCur}`} value={convertedAmount !== null ? String(convertedAmount) : ''} onChange={e => setConvertedAmount(e.target.value ? parseFloat(e.target.value) : null)} required />
+                            <p className="text-xs text-muted-foreground">Enter the exact amount the destination account will receive</p>
                           </div>
                         );
                       }
