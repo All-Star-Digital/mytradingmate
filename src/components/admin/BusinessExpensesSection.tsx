@@ -61,6 +61,7 @@ const BusinessExpensesSection: React.FC<Props> = ({ onSync }) => {
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [paidFromAccount, setPaidFromAccount] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [showCatForm, setShowCatForm] = useState(false);
