@@ -101,7 +101,12 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
 
   const confirmTransaction = () => {
     if (txMode === 'transfer') {
-      transferFunds(accountId, transferToAccountId, parseFloat(amount), description || undefined, undefined, undefined, date);
+      const fromAcc = accounts.find(a => a.id === accountId);
+      const toAcc = accounts.find(a => a.id === transferToAccountId);
+      const fromCur = fromAcc?.currency || 'USD';
+      const toCur = toAcc?.currency || 'USD';
+      const converted = fromCur !== toCur && receivingAmount ? parseFloat(receivingAmount) : undefined;
+      transferFunds(accountId, transferToAccountId, parseFloat(amount), description || undefined, undefined, converted, date);
     } else {
       addTransaction({ type, amount: parseFloat(amount), category, description, date, accountId: accountId || undefined, currency, personId: personId && personId !== 'none' ? personId : undefined });
       if (isRecurring && type === 'expense') {
