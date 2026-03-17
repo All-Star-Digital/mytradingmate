@@ -108,7 +108,12 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
   };
 
   useEffect(() => {
-    const hasEditableContent = Boolean(content.headline || content.subheadline || content.body || (content.extra_sections || []).length);
+    const hasEditableContent = Boolean(
+      (typeof content.headline === "string" && content.headline.trim()) ||
+      (typeof content.subheadline === "string" && content.subheadline.trim()) ||
+      (typeof content.body === "string" && content.body.trim()) ||
+      (content.extra_sections || []).length,
+    );
     if (template !== "external-link" || hasEditableContent) return;
 
     const linkedSlug = extractLinkedSlug(content.external_url || content.cta_url);
@@ -141,13 +146,25 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
 
       if (!sourceContent || cancelled) return;
 
-      setContent((prev: Record<string, any>) => ({
-        ...sourceContent,
-        ...prev,
-        is_external_link: false,
-        external_url: prev.external_url || prev.cta_url || "",
-        cta_url: sourceContent.cta_url || prev.cta_url || "/sales",
-      }));
+      setContent((prev: Record<string, any>) => {
+        const fallbackUrl = prev.external_url || prev.cta_url || "/sales";
+        const normalizedContent = normalizeLinkedContent(sourceContent as Record<string, any>, fallbackUrl);
+
+        return {
+          ...normalizedContent,
+          ...prev,
+          headline: prev.headline || normalizedContent.headline,
+          subheadline: prev.subheadline || normalizedContent.subheadline,
+          body: prev.body || normalizedContent.body,
+          cta_text: prev.cta_text || normalizedContent.cta_text,
+          cta_url: prev.cta_url || normalizedContent.cta_url,
+          hero_color: prev.hero_color || normalizedContent.hero_color,
+          features: Array.isArray(prev.features) && prev.features.length > 0 ? prev.features : normalizedContent.features,
+          extra_sections: Array.isArray(prev.extra_sections) && prev.extra_sections.length > 0 ? prev.extra_sections : normalizedContent.extra_sections,
+          is_external_link: false,
+          external_url: prev.external_url || fallbackUrl,
+        };
+      });
       setFeatures(Array.isArray(sourceContent.features) ? sourceContent.features : []);
       setTemplate("hero-cta");
       if (sourceTitle && title === page.title) setTitle(sourceTitle);
