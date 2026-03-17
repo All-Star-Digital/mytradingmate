@@ -59,7 +59,19 @@ const FunnelVisualEditor = ({ content, features, onContentChange, onFeaturesChan
     return base;
   };
 
-  const [blockOrder, setBlockOrder] = useState<BlockItem[]>(buildBlocks());
+  const [blockOrder, setBlockOrder] = useState<BlockItem[]>(() => {
+    const blocks = buildBlocks();
+    const savedOrder: string[] | undefined = content.block_order;
+    if (savedOrder && Array.isArray(savedOrder)) {
+      const sorted = savedOrder
+        .map(id => blocks.find(b => b.id === id))
+        .filter(Boolean) as BlockItem[];
+      // Add any new blocks not in saved order
+      blocks.forEach(b => { if (!sorted.find(s => s.id === b.id)) sorted.push(b); });
+      return sorted;
+    }
+    return blocks;
+  });
   const [editingBlock, setEditingBlock] = useState<string | null>(null);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
@@ -69,7 +81,16 @@ const FunnelVisualEditor = ({ content, features, onContentChange, onFeaturesChan
   // Sync block order when extra sections change
   const currentBlocks = buildBlocks();
   if (currentBlocks.length !== blockOrder.length) {
-    setBlockOrder(currentBlocks);
+    const savedOrder: string[] | undefined = content.block_order;
+    if (savedOrder && Array.isArray(savedOrder)) {
+      const sorted = savedOrder
+        .map(id => currentBlocks.find(b => b.id === id))
+        .filter(Boolean) as BlockItem[];
+      currentBlocks.forEach(b => { if (!sorted.find(s => s.id === b.id)) sorted.push(b); });
+      setBlockOrder(sorted);
+    } else {
+      setBlockOrder(currentBlocks);
+    }
   }
 
   const handleBlockDragStart = (idx: number) => setDragIdx(idx);
