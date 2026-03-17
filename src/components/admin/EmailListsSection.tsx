@@ -24,13 +24,13 @@ const EmailListsSection = () => {
 
   const fetchSubscribers = async () => {
     setLoading(true);
-    let query = supabase
-      .from("newsletter_subscribers")
+    let query = (supabase
+      .from("newsletter_subscribers") as any)
       .select("*")
       .order("subscribed_at", { ascending: false });
 
     if (activeList === "captured_leads") {
-      query = query.eq("source" as any, "funnel_landing");
+      query = query.eq("source", "funnel_landing");
     }
 
     const { data } = await query;
