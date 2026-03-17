@@ -346,8 +346,16 @@ const FunnelBuilderSection = () => {
             const isExpanded = expandedFunnel === funnel.id;
             return (
               <div key={funnel.id} className="bg-card border border-border rounded-xl overflow-hidden">
-                {/* Funnel header */}
-                <div className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-muted/30 transition-colors" onClick={() => setExpandedFunnel(isExpanded ? null : funnel.id)}>
+                <div
+                  className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-muted/30 transition-colors"
+                  onClick={() => setExpandedFunnel(isExpanded ? null : funnel.id)}
+                  onDragOver={e => {
+                    if (draggedPageId) {
+                      e.preventDefault();
+                      if (!isExpanded) setExpandedFunnel(funnel.id);
+                    }
+                  }}
+                >
                   <div className="flex items-center gap-3">
                     <span className="text-lg">{funnel.icon}</span>
                     <div>
