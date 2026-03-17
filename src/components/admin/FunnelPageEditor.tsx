@@ -160,20 +160,32 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
           </div>
 
           <div>
-            <Label>Headline</Label>
+            <div className="flex items-center justify-between">
+              <Label>Headline</Label>
+              <InlineEmojiButton onInsert={emoji => updateContent("headline", (content.headline || "") + emoji)} />
+            </div>
             <Input value={content.headline || ""} onChange={e => updateContent("headline", e.target.value)} placeholder="Your bold headline here..." />
           </div>
           <div>
-            <Label>Subheadline</Label>
+            <div className="flex items-center justify-between">
+              <Label>Subheadline</Label>
+              <InlineEmojiButton onInsert={emoji => updateContent("subheadline", (content.subheadline || "") + emoji)} />
+            </div>
             <Input value={content.subheadline || ""} onChange={e => updateContent("subheadline", e.target.value)} placeholder="Supporting text below the headline..." />
           </div>
           <div>
-            <Label>Body Text</Label>
+            <div className="flex items-center justify-between">
+              <Label>Body Text</Label>
+              <InlineEmojiButton onInsert={emoji => updateContent("body", (content.body || "") + emoji)} />
+            </div>
             <Textarea value={content.body || ""} onChange={e => updateContent("body", e.target.value)} placeholder="Main content for the page..." rows={5} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>CTA Button Text</Label>
+              <div className="flex items-center justify-between">
+                <Label>CTA Button Text</Label>
+                <InlineEmojiButton onInsert={emoji => updateContent("cta_text", (content.cta_text || "Start Free Trial") + emoji)} />
+              </div>
               <Input value={content.cta_text || "Start Free Trial"} onChange={e => updateContent("cta_text", e.target.value)} />
             </div>
             <div>
@@ -182,8 +194,11 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
             </div>
           </div>
           <div>
-            <Label>Hero Accent Color (HSL)</Label>
-            <Input value={content.hero_color || "hsl(217, 91%, 60%)"} onChange={e => updateContent("hero_color", e.target.value)} placeholder="hsl(217, 91%, 60%)" />
+            <Label>Hero Accent Color</Label>
+            <HeroColorPicker
+              value={content.hero_color || "hsl(217, 91%, 60%)"}
+              onChange={color => updateContent("hero_color", color)}
+            />
           </div>
         </TabsContent>
 
