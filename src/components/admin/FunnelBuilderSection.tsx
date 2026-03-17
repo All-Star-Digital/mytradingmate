@@ -377,15 +377,15 @@ const FunnelBuilderSection = () => {
                       <div
                         key={page.id}
                         draggable
-                        onDragStart={() => handlePageDragStart(i)}
-                        onDragOver={e => handlePageDragOver(e, i)}
-                        onDrop={() => handlePageDrop(funnel.id, funnelPages, i)}
-                        onDragEnd={() => { setPageDragIdx(null); setPageDragOverIdx(null); }}
+                        onDragStart={e => handlePageDragStart(e, page.id)}
+                        onDragOver={e => handlePageDragOver(e, funnel.id, i)}
+                        onDrop={() => handlePageDrop(funnel.id, i)}
+                        onDragEnd={() => { setDraggedPageId(null); setDragOverTarget(null); }}
                         className={cn(
                           "flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2.5 transition-all",
-                          pageDragOverIdx === i && "border-2 border-dashed border-primary bg-primary/5",
-                          pageDragIdx === i && "opacity-40",
-                          pageDragIdx === null && "border-2 border-transparent"
+                          dragOverTarget?.funnelId === funnel.id && dragOverTarget?.index === i && "border-2 border-dashed border-primary bg-primary/5",
+                          draggedPageId === page.id && "opacity-40",
+                          draggedPageId !== page.id && !(dragOverTarget?.funnelId === funnel.id && dragOverTarget?.index === i) && "border-2 border-transparent"
                         )}
                       >
                         <div className="flex items-center gap-3">
