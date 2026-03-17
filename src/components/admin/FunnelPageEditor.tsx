@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowLeft, Save, Eye, ExternalLink, Copy, Bold } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -10,6 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AIPageEditAssistant from "./AIPageEditAssistant";
+import InlineEmojiButton from "./InlineEmojiButton";
+import HeroColorPicker from "./HeroColorPicker";
 
 interface FunnelPage {
   id: string;
