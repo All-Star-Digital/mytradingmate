@@ -53,6 +53,30 @@ const extractLinkedSlug = (value?: string) => {
   }
 };
 
+const normalizeLinkedContent = (sourceContent: Record<string, any>, fallbackUrl: string) => {
+  const rawCtaUrl = sourceContent.cta_url || sourceContent.primary_cta_link || sourceContent.bottom_cta_link || fallbackUrl || "/sales";
+  const normalizedCtaUrl = typeof rawCtaUrl === "string" && rawCtaUrl.startsWith("#")
+    ? (fallbackUrl || "/sales")
+    : rawCtaUrl;
+
+  return {
+    headline: sourceContent.headline || sourceContent.hero_headline || "",
+    subheadline: sourceContent.subheadline || sourceContent.hero_subtitle || "",
+    body: sourceContent.body || sourceContent.features_subtitle || "",
+    cta_text: sourceContent.cta_text || sourceContent.primary_cta_text || sourceContent.bottom_cta_button || "Start Free Trial",
+    cta_url: normalizedCtaUrl || "/auth",
+    hero_color: sourceContent.hero_color || "hsl(217, 91%, 60%)",
+    features: Array.isArray(sourceContent.features) ? sourceContent.features : [],
+    extra_sections: Array.isArray(sourceContent.extra_sections) ? sourceContent.extra_sections : [],
+    block_order: Array.isArray(sourceContent.block_order) ? sourceContent.block_order : undefined,
+    utm_source: sourceContent.utm_source,
+    utm_medium: sourceContent.utm_medium,
+    utm_campaign: sourceContent.utm_campaign,
+    utm_content: sourceContent.utm_content,
+    utm_term: sourceContent.utm_term,
+  };
+};
+
 const FunnelPageEditor = ({ page, onBack }: Props) => {
   const [content, setContent] = useState<any>(page.page_content || {});
   const [title, setTitle] = useState(page.title);
@@ -84,7 +108,12 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
   };
 
   useEffect(() => {
-    const hasEditableContent = Boolean(content.headline || content.subheadline || content.body || (content.extra_sections || []).length);
+    const hasEditableContent = Boolean(
+      (typeof content.headline === "string" && content.headline.trim()) ||
+      (typeof content.subheadline === "string" && content.subheadline.trim()) ||
+      (typeof content.body === "string" && content.body.trim()) ||
+      (content.extra_sections || []).length,
+    );
     if (template !== "external-link" || hasEditableContent) return;
 
     const linkedSlug = extractLinkedSlug(content.external_url || content.cta_url);
@@ -117,13 +146,25 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
 
       if (!sourceContent || cancelled) return;
 
-      setContent((prev: Record<string, any>) => ({
-        ...sourceContent,
-        ...prev,
-        is_external_link: false,
-        external_url: prev.external_url || prev.cta_url || "",
-        cta_url: sourceContent.cta_url || prev.cta_url || "/sales",
-      }));
+      setContent((prev: Record<string, any>) => {
+        const fallbackUrl = prev.external_url || prev.cta_url || "/sales";
+        const normalizedContent = normalizeLinkedContent(sourceContent as Record<string, any>, fallbackUrl);
+
+        return {
+          ...normalizedContent,
+          ...prev,
+          headline: prev.headline || normalizedContent.headline,
+          subheadline: prev.subheadline || normalizedContent.subheadline,
+          body: prev.body || normalizedContent.body,
+          cta_text: prev.cta_text || normalizedContent.cta_text,
+          cta_url: prev.cta_url || normalizedContent.cta_url,
+          hero_color: prev.hero_color || normalizedContent.hero_color,
+          features: Array.isArray(prev.features) && prev.features.length > 0 ? prev.features : normalizedContent.features,
+          extra_sections: Array.isArray(prev.extra_sections) && prev.extra_sections.length > 0 ? prev.extra_sections : normalizedContent.extra_sections,
+          is_external_link: false,
+          external_url: prev.external_url || fallbackUrl,
+        };
+      });
       setFeatures(Array.isArray(sourceContent.features) ? sourceContent.features : []);
       setTemplate("hero-cta");
       if (sourceTitle && title === page.title) setTitle(sourceTitle);
