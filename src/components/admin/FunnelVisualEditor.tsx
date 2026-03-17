@@ -80,6 +80,8 @@ const FunnelVisualEditor = ({ content, features, onContentChange, onFeaturesChan
     const [moved] = newOrder.splice(dragIdx, 1);
     newOrder.splice(idx, 0, moved);
     setBlockOrder(newOrder);
+    // Persist the block order to content so it saves to DB
+    onContentChange("block_order", newOrder.map(b => b.id));
     setDragIdx(null);
     setDragOverIdx(null);
   };
