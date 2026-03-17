@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import TrialSignupsSection from "./TrialSignupsSection";
 import EmailLogsSection from "./EmailLogsSection";
-import DroppedLeadsSection from "./DroppedLeadsSection";
+
 import BudgetEmojiPicker from "@/components/budget/BudgetEmojiPicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
