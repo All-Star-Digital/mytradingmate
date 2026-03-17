@@ -51,6 +51,29 @@ const FunnelBuilderSection = () => {
   const [newPageTitle, setNewPageTitle] = useState("");
   const [newPageTemplate, setNewPageTemplate] = useState("hero-cta");
   const [newPageUrl, setNewPageUrl] = useState("");
+  const [pageDragIdx, setPageDragIdx] = useState<number | null>(null);
+  const [pageDragOverIdx, setPageDragOverIdx] = useState<number | null>(null);
+
+  const handlePageDragStart = (idx: number) => setPageDragIdx(idx);
+  const handlePageDragOver = (e: React.DragEvent, idx: number) => {
+    e.preventDefault();
+    setPageDragOverIdx(idx);
+  };
+  const handlePageDrop = async (funnelId: string, funnelPages: FunnelPage[], idx: number) => {
+    if (pageDragIdx === null || pageDragIdx === idx) { setPageDragIdx(null); setPageDragOverIdx(null); return; }
+    const newOrder = [...funnelPages];
+    const [moved] = newOrder.splice(pageDragIdx, 1);
+    newOrder.splice(idx, 0, moved);
+    // Update sort_order for all pages in this funnel
+    const updates = newOrder.map((p, i) =>
+      supabase.from("funnel_pages").update({ sort_order: i } as any).eq("id", p.id)
+    );
+    await Promise.all(updates);
+    setPageDragIdx(null);
+    setPageDragOverIdx(null);
+    toast({ title: "Page order updated" });
+    fetchAll();
+  };
 
   useEffect(() => { fetchAll(); }, []);
 
