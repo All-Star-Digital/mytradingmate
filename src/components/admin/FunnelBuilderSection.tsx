@@ -53,6 +53,8 @@ const FunnelBuilderSection = () => {
   const [newPageUrl, setNewPageUrl] = useState("");
   const [pageDragIdx, setPageDragIdx] = useState<number | null>(null);
   const [pageDragOverIdx, setPageDragOverIdx] = useState<number | null>(null);
+  const [editingUrlPageId, setEditingUrlPageId] = useState<string | null>(null);
+  const [inlineUrl, setInlineUrl] = useState("");
 
   const handlePageDragStart = (idx: number) => setPageDragIdx(idx);
   const handlePageDragOver = (e: React.DragEvent, idx: number) => {
@@ -180,6 +182,23 @@ const FunnelBuilderSection = () => {
   const togglePageLock = async (page: FunnelPage) => {
     await supabase.from("funnel_pages").update({ locked: !page.locked } as any).eq("id", page.id);
     toast({ title: page.locked ? "Page unlocked" : "Page locked" });
+    fetchAll();
+  };
+
+  const saveInlineUrl = async (page: FunnelPage) => {
+    const url = inlineUrl.trim();
+    const updatedContent = {
+      ...page.page_content,
+      external_url: url || "",
+      cta_url: url || (page.page_content as any)?.cta_url || "/auth",
+      is_external_link: !!url,
+    };
+    const updatePayload: any = { page_content: updatedContent };
+    if (url) updatePayload.template = "external-link";
+    await supabase.from("funnel_pages").update(updatePayload).eq("id", page.id);
+    toast({ title: url ? "Destination URL saved" : "URL removed" });
+    setEditingUrlPageId(null);
+    setInlineUrl("");
     fetchAll();
   };
 
@@ -337,9 +356,47 @@ const FunnelBuilderSection = () => {
                               </button>
                             </div>
                           )}
+                          {/* Inline URL editor */}
+                          {editingUrlPageId === page.id && (
+                            <div className="flex items-center gap-2 mt-2" onClick={e => e.stopPropagation()}>
+                              <input
+                                value={inlineUrl}
+                                onChange={e => setInlineUrl(e.target.value)}
+                                placeholder="Paste destination URL (e.g. /sales or https://...)"
+                                className="flex-1 bg-muted border border-border rounded px-2.5 py-1.5 text-xs font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                                autoFocus
+                                onKeyDown={e => {
+                                  if (e.key === "Enter") saveInlineUrl(page);
+                                  if (e.key === "Escape") { setEditingUrlPageId(null); setInlineUrl(""); }
+                                }}
+                              />
+                              <button onClick={() => saveInlineUrl(page)} className="px-2.5 py-1.5 bg-primary text-primary-foreground rounded text-xs font-medium hover:bg-primary/90">
+                                Save
+                              </button>
+                              <button onClick={() => { setEditingUrlPageId(null); setInlineUrl(""); }} className="px-2.5 py-1.5 bg-muted text-muted-foreground rounded text-xs hover:bg-muted/80">
+                                Cancel
+                              </button>
+                            </div>
+                          )}
                         </div>
                         </div>
                         <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={e => {
+                              e.stopPropagation();
+                              if (editingUrlPageId === page.id) {
+                                setEditingUrlPageId(null);
+                                setInlineUrl("");
+                              } else {
+                                setEditingUrlPageId(page.id);
+                                setInlineUrl((page.page_content as any)?.external_url || "");
+                              }
+                            }}
+                            title="Set destination URL"
+                            className={cn("p-1.5 transition-colors", editingUrlPageId === page.id ? "text-primary" : "text-muted-foreground hover:text-primary")}
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </button>
                           {!(page.page_content as any)?.is_external_link ? (
                             <>
                               <a href={`/go/${page.slug}?test`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Test mode" className="p-1.5 text-yellow-500 hover:text-yellow-400 transition-colors">
@@ -350,9 +407,6 @@ const FunnelBuilderSection = () => {
                               </a>
                               <button onClick={() => copyPageUrl(page.slug)} title="Copy URL" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors">
                                 <Copy className="w-3.5 h-3.5" />
-                              </button>
-                              <button onClick={() => copyUtmUrl(page)} title="Copy with UTM" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
-                                <ExternalLink className="w-3.5 h-3.5" />
                               </button>
                               <button onClick={() => togglePublish(page)} title={page.is_published ? "Unpublish" : "Publish"} className={cn("p-1.5 transition-colors", page.is_published ? "text-emerald-400 hover:text-emerald-300" : "text-muted-foreground hover:text-foreground")}>
                                 {page.is_published ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
@@ -371,14 +425,6 @@ const FunnelBuilderSection = () => {
                               </a>
                               <button onClick={() => setEditingPage(page.id)} title="Edit page" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
                                 <Edit2 className="w-3.5 h-3.5" />
-                              </button>
-                              <button onClick={() => {
-                                const url = prompt("Edit destination URL:", (page.page_content as any)?.external_url || "");
-                                if (url !== null) {
-                                  supabase.from("funnel_pages").update({ page_content: { ...page.page_content, external_url: url, cta_url: url, is_external_link: true } } as any).eq("id", page.id).then(() => { toast({ title: "URL updated" }); fetchAll(); });
-                                }
-                              }} title="Edit URL" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
-                                <ExternalLink className="w-3.5 h-3.5" />
                               </button>
                               <button onClick={() => togglePublish(page)} title={page.is_published ? "Unpublish" : "Publish"} className={cn("p-1.5 transition-colors", page.is_published ? "text-emerald-400 hover:text-emerald-300" : "text-muted-foreground hover:text-foreground")}>
                                 {page.is_published ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
