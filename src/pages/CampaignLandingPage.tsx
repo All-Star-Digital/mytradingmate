@@ -173,6 +173,13 @@ const CampaignLandingPage = () => {
           {content.body && (
             <p style={{ fontFamily: bodyFont, fontSize: bodySize, fontWeight: bodyBold ? 700 : 400 }} className="text-muted-foreground leading-relaxed whitespace-pre-line">{content.body}</p>
           )}
+          {/* Extra text sections */}
+          {((content as any).extra_sections || []).map((section: any, i: number) => {
+            const sSizeMap: Record<string, string> = { xs: "0.75rem", sm: "0.875rem", base: "1rem", lg: "1.125rem", xl: "1.25rem", "2xl": "1.5rem" };
+            return section.text ? (
+              <p key={section.id || i} style={{ fontFamily: section.font || bodyFont, fontSize: sSizeMap[section.size || "base"] || "1rem", fontWeight: section.bold ? 700 : 400 }} className="text-muted-foreground leading-relaxed whitespace-pre-line">{section.text}</p>
+            ) : null;
+          })}
           {/* Lead Capture */}
           {!leadCaptured && (
             <div className="bg-card/60 backdrop-blur-sm border border-border rounded-2xl p-6 space-y-4 max-w-md mx-auto shadow-lg" style={{ borderColor: `${accentColor}33` }}>

@@ -191,6 +191,70 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
             </div>
             <Textarea value={content.body || ""} onChange={e => updateContent("body", e.target.value)} placeholder="Main content for the page..." rows={5} />
           </div>
+
+          {/* Extra sections */}
+          {(content.extra_sections || []).map((section: any, i: number) => (
+            <div key={section.id || i} className="bg-muted/20 border border-border rounded-lg p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs">Extra Section {i + 1}</Label>
+                <div className="flex items-center gap-1">
+                  <InlineEmojiButton onInsert={emoji => {
+                    const updated = [...(content.extra_sections || [])];
+                    updated[i] = { ...updated[i], text: (updated[i].text || "") + emoji };
+                    updateContent("extra_sections", updated);
+                  }} />
+                  <button onClick={() => updateContent("extra_sections", (content.extra_sections || []).filter((_: any, idx: number) => idx !== i))} className="p-1 text-muted-foreground hover:text-destructive transition-colors">
+                    <span className="text-xs">✕</span>
+                  </button>
+                </div>
+              </div>
+              <Textarea value={section.text || ""} onChange={e => {
+                const updated = [...(content.extra_sections || [])];
+                updated[i] = { ...updated[i], text: e.target.value };
+                updateContent("extra_sections", updated);
+              }} placeholder="Additional text section..." rows={3} />
+              <div className="flex items-center gap-2 flex-wrap">
+                <Select value={section.font || "Inter"} onValueChange={v => {
+                  const updated = [...(content.extra_sections || [])];
+                  updated[i] = { ...updated[i], font: v };
+                  updateContent("extra_sections", updated);
+                }}>
+                  <SelectTrigger className="h-8 text-xs w-32"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {["Inter", "JetBrains Mono", "Georgia", "Playfair Display", "Oswald", "Raleway", "Merriweather", "Roboto Slab", "Montserrat", "Poppins"].map(f => (
+                      <SelectItem key={f} value={f}><span style={{ fontFamily: f }}>{f}</span></SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={section.size || "base"} onValueChange={v => {
+                  const updated = [...(content.extra_sections || [])];
+                  updated[i] = { ...updated[i], size: v };
+                  updateContent("extra_sections", updated);
+                }}>
+                  <SelectTrigger className="h-8 text-xs w-20"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {[{ value: "xs", label: "XS" }, { value: "sm", label: "SM" }, { value: "base", label: "Base" }, { value: "lg", label: "LG" }, { value: "xl", label: "XL" }].map(s => (
+                      <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <button onClick={() => {
+                  const updated = [...(content.extra_sections || [])];
+                  updated[i] = { ...updated[i], bold: !updated[i].bold };
+                  updateContent("extra_sections", updated);
+                }} className={cn("h-8 px-2.5 rounded text-xs font-bold border transition-colors", section.bold ? "bg-primary text-primary-foreground border-primary" : "bg-muted text-muted-foreground border-border")}>
+                  B
+                </button>
+              </div>
+            </div>
+          ))}
+          <button onClick={() => {
+            const newSection = { id: crypto.randomUUID(), text: "", font: "Inter", size: "base", bold: false };
+            updateContent("extra_sections", [...(content.extra_sections || []), newSection]);
+          }} className="text-xs text-primary hover:text-primary/80 transition-colors flex items-center gap-1">
+            + Add Text Section
+          </button>
+
           <div className="grid grid-cols-2 gap-4">
             <div>
               <div className="flex items-center justify-between">
