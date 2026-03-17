@@ -52,29 +52,56 @@ const FunnelBuilderSection = () => {
   const [newPageTitle, setNewPageTitle] = useState("");
   const [newPageTemplate, setNewPageTemplate] = useState("hero-cta");
   const [newPageUrl, setNewPageUrl] = useState("");
-  const [pageDragIdx, setPageDragIdx] = useState<number | null>(null);
-  const [pageDragOverIdx, setPageDragOverIdx] = useState<number | null>(null);
+  const [draggedPageId, setDraggedPageId] = useState<string | null>(null);
+  const [dragOverTarget, setDragOverTarget] = useState<{ funnelId: string; index: number } | null>(null);
   const [editingUrlPageId, setEditingUrlPageId] = useState<string | null>(null);
   const [inlineUrl, setInlineUrl] = useState("");
 
-  const handlePageDragStart = (idx: number) => setPageDragIdx(idx);
-  const handlePageDragOver = (e: React.DragEvent, idx: number) => {
-    e.preventDefault();
-    setPageDragOverIdx(idx);
+  const handlePageDragStart = (e: React.DragEvent, pageId: string) => {
+    setDraggedPageId(pageId);
+    e.dataTransfer.effectAllowed = "move";
   };
-  const handlePageDrop = async (funnelId: string, funnelPages: FunnelPage[], idx: number) => {
-    if (pageDragIdx === null || pageDragIdx === idx) { setPageDragIdx(null); setPageDragOverIdx(null); return; }
-    const newOrder = [...funnelPages];
-    const [moved] = newOrder.splice(pageDragIdx, 1);
-    newOrder.splice(idx, 0, moved);
-    // Update sort_order for all pages in this funnel
-    const updates = newOrder.map((p, i) =>
-      supabase.from("funnel_pages").update({ sort_order: i } as any).eq("id", p.id)
-    );
+  const handlePageDragOver = (e: React.DragEvent, funnelId: string, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDragOverTarget({ funnelId, index });
+  };
+  const handleFunnelDragOver = (e: React.DragEvent, funnelId: string, pageCount: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDragOverTarget({ funnelId, index: pageCount });
+  };
+  const handlePageDrop = async (targetFunnelId: string, targetIndex: number) => {
+    if (!draggedPageId) { setDraggedPageId(null); setDragOverTarget(null); return; }
+    const draggedPage = pages.find(p => p.id === draggedPageId);
+    if (!draggedPage) { setDraggedPageId(null); setDragOverTarget(null); return; }
+
+    const sourceFunnelId = draggedPage.funnel_id;
+    const isCrossFunnel = sourceFunnelId !== targetFunnelId;
+
+    // Build new target funnel page list with the dragged page inserted
+    const targetPages = pages.filter(p => p.funnel_id === targetFunnelId && p.id !== draggedPageId);
+    targetPages.splice(targetIndex, 0, draggedPage);
+
+    // Update target funnel sort_order + funnel_id for dragged page
+    const updates = targetPages.map((p, i) => {
+      const payload: any = { sort_order: i };
+      if (p.id === draggedPageId) payload.funnel_id = targetFunnelId;
+      return supabase.from("funnel_pages").update(payload).eq("id", p.id);
+    });
+
+    // If cross-funnel, re-index source funnel
+    if (isCrossFunnel) {
+      const sourcePages = pages.filter(p => p.funnel_id === sourceFunnelId && p.id !== draggedPageId);
+      sourcePages.forEach((p, i) => {
+        updates.push(supabase.from("funnel_pages").update({ sort_order: i } as any).eq("id", p.id));
+      });
+    }
+
     await Promise.all(updates);
-    setPageDragIdx(null);
-    setPageDragOverIdx(null);
-    toast({ title: "Page order updated" });
+    setDraggedPageId(null);
+    setDragOverTarget(null);
+    toast({ title: isCrossFunnel ? "Page moved to funnel" : "Page order updated" });
     fetchAll();
   };
 
@@ -319,8 +346,16 @@ const FunnelBuilderSection = () => {
             const isExpanded = expandedFunnel === funnel.id;
             return (
               <div key={funnel.id} className="bg-card border border-border rounded-xl overflow-hidden">
-                {/* Funnel header */}
-                <div className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-muted/30 transition-colors" onClick={() => setExpandedFunnel(isExpanded ? null : funnel.id)}>
+                <div
+                  className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-muted/30 transition-colors"
+                  onClick={() => setExpandedFunnel(isExpanded ? null : funnel.id)}
+                  onDragOver={e => {
+                    if (draggedPageId) {
+                      e.preventDefault();
+                      if (!isExpanded) setExpandedFunnel(funnel.id);
+                    }
+                  }}
+                >
                   <div className="flex items-center gap-3">
                     <span className="text-lg">{funnel.icon}</span>
                     <div>
@@ -350,15 +385,15 @@ const FunnelBuilderSection = () => {
                       <div
                         key={page.id}
                         draggable
-                        onDragStart={() => handlePageDragStart(i)}
-                        onDragOver={e => handlePageDragOver(e, i)}
-                        onDrop={() => handlePageDrop(funnel.id, funnelPages, i)}
-                        onDragEnd={() => { setPageDragIdx(null); setPageDragOverIdx(null); }}
+                        onDragStart={e => handlePageDragStart(e, page.id)}
+                        onDragOver={e => handlePageDragOver(e, funnel.id, i)}
+                        onDrop={() => handlePageDrop(funnel.id, i)}
+                        onDragEnd={() => { setDraggedPageId(null); setDragOverTarget(null); }}
                         className={cn(
                           "flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2.5 transition-all",
-                          pageDragOverIdx === i && "border-2 border-dashed border-primary bg-primary/5",
-                          pageDragIdx === i && "opacity-40",
-                          pageDragIdx === null && "border-2 border-transparent"
+                          dragOverTarget?.funnelId === funnel.id && dragOverTarget?.index === i && "border-2 border-dashed border-primary bg-primary/5",
+                          draggedPageId === page.id && "opacity-40",
+                          draggedPageId !== page.id && !(dragOverTarget?.funnelId === funnel.id && dragOverTarget?.index === i) && "border-2 border-transparent"
                         )}
                       >
                         <div className="flex items-center gap-3">
@@ -474,6 +509,22 @@ const FunnelBuilderSection = () => {
                         </div>
                       </div>
                     ))}
+
+                    {/* Cross-funnel drop zone */}
+                    {draggedPageId && (
+                      <div
+                        onDragOver={e => handleFunnelDragOver(e, funnel.id, funnelPages.length)}
+                        onDrop={() => handlePageDrop(funnel.id, funnelPages.length)}
+                        className={cn(
+                          "border-2 border-dashed rounded-lg px-3 py-3 text-center text-xs text-muted-foreground transition-all",
+                          dragOverTarget?.funnelId === funnel.id && dragOverTarget?.index === funnelPages.length
+                            ? "border-primary bg-primary/5 text-primary"
+                            : "border-border"
+                        )}
+                      >
+                        Drop page here
+                      </div>
+                    )}
 
                     {/* Add page form */}
                     {addingPage === funnel.id ? (
