@@ -502,6 +502,22 @@ const FunnelBuilderSection = () => {
                       </div>
                     ))}
 
+                    {/* Cross-funnel drop zone */}
+                    {draggedPageId && (
+                      <div
+                        onDragOver={e => handleFunnelDragOver(e, funnel.id, funnelPages.length)}
+                        onDrop={() => handlePageDrop(funnel.id, funnelPages.length)}
+                        className={cn(
+                          "border-2 border-dashed rounded-lg px-3 py-3 text-center text-xs text-muted-foreground transition-all",
+                          dragOverTarget?.funnelId === funnel.id && dragOverTarget?.index === funnelPages.length
+                            ? "border-primary bg-primary/5 text-primary"
+                            : "border-border"
+                        )}
+                      >
+                        Drop page here
+                      </div>
+                    )}
+
                     {/* Add page form */}
                     {addingPage === funnel.id ? (
                       <div className="bg-muted/20 border border-border rounded-lg p-3 space-y-3">
