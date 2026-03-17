@@ -234,6 +234,95 @@ const CampaignLandingPage = () => {
     );
   }
 
+  // Render a content block by type
+  const renderBlock = (blockId: string, key: number) => {
+    if (blockId === "headline" && content.headline) {
+      return (
+        <h1 key={key} style={{ fontFamily: headlineFont, fontSize: headlineSize, fontWeight: headlineBold ? 800 : 400 }} className="text-foreground leading-tight">
+          {content.headline}
+        </h1>
+      );
+    }
+    if (blockId === "subheadline" && content.subheadline) {
+      return (
+        <p key={key} style={{ fontFamily: bodyFont, fontSize: subheadlineSize, fontWeight: subheadlineBold ? 700 : 400 }} className="text-muted-foreground max-w-2xl mx-auto">{content.subheadline}</p>
+      );
+    }
+    if (blockId === "body" && content.body) {
+      return (
+        <p key={key} style={{ fontFamily: bodyFont, fontSize: bodySize, fontWeight: bodyBold ? 700 : 400 }} className="text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{content.body}</p>
+      );
+    }
+    if (blockId.startsWith("extra_")) {
+      const sections = (content as any).extra_sections || [];
+      const sectionId = blockId.replace("extra_", "");
+      const section = sections.find((s: any) => s.id === sectionId);
+      if (section?.text) {
+        const sSizeMap: Record<string, string> = { xs: "0.75rem", sm: "0.875rem", base: "1rem", lg: "1.125rem", xl: "1.25rem", "2xl": "1.5rem" };
+        return (
+          <p key={key} style={{ fontFamily: section.font || bodyFont, fontSize: sSizeMap[section.size || "base"] || "1rem", fontWeight: section.bold ? 700 : 400 }} className="text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{section.text}</p>
+        );
+      }
+    }
+    if (blockId === "cta" && content.cta_text && !leadCaptured) {
+      return (
+        <div key={key}>
+          {/* Lead Capture */}
+          <div className="bg-card/70 backdrop-blur-sm border rounded-2xl p-6 md:p-8 space-y-5 max-w-md mx-auto shadow-2xl mb-6" style={{ borderColor: `${accentColor}40`, boxShadow: `0 20px 60px -15px ${accentColor}25` }}>
+            <div className="flex items-center justify-center gap-2 font-bold text-base" style={{ color: accentColor }}>
+              <Sparkles className="w-5 h-5" />
+              Get Instant Access
+            </div>
+            <div className="space-y-3">
+              <div className="relative group">
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
+                <input type="text" placeholder="Enter First Name" value={leadName} onChange={e => setLeadName(e.target.value)} className="w-full h-12 rounded-xl border border-border bg-background pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent transition-all" style={{ "--tw-ring-color": `${accentColor}66` } as any} />
+              </div>
+              <div className="relative group">
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
+                <input type="email" placeholder="Enter Best Email" value={leadEmail} onChange={e => setLeadEmail(e.target.value)} className="w-full h-12 rounded-xl border border-border bg-background pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent transition-all" style={{ "--tw-ring-color": `${accentColor}66` } as any} />
+              </div>
+            </div>
+            <p className="text-[10px] text-muted-foreground">🔒 Your info is safe. No spam, ever.</p>
+          </div>
+          <button onClick={handleLeadSubmit} disabled={!canLaunch} className={cn("inline-flex items-center gap-2 px-10 py-4 rounded-xl text-white font-bold text-lg shadow-lg transition-all hover:scale-105 hover:shadow-xl", !canLaunch ? "opacity-50 cursor-not-allowed" : "animate-pulse-subtle")} style={{ backgroundColor: accentColor, boxShadow: canLaunch ? `0 10px 40px -8px ${accentColor}90` : undefined }}>
+            {content.cta_text}
+          </button>
+        </div>
+      );
+    }
+    if (blockId === "features" && content.features && content.features.length > 0) {
+      return (
+        <div key={key} className="w-full max-w-5xl mx-auto px-6 py-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {content.features.map((feat: any, i: number) => (
+              <div key={i} className="bg-card border border-border rounded-xl p-6 hover:shadow-lg transition-all hover:-translate-y-1 group" style={{ borderColor: `${accentColor}20` }}>
+                <span className="text-3xl mb-3 block group-hover:scale-110 transition-transform">{feat.icon}</span>
+                <h3 className="font-bold text-foreground mb-2">{feat.title}</h3>
+                <p className="text-sm text-muted-foreground">{feat.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  // Determine block order
+  const blockOrder: string[] = (content as any).block_order || (() => {
+    const defaultOrder = ["headline", "subheadline", "body"];
+    ((content as any).extra_sections || []).forEach((s: any) => defaultOrder.push(`extra_${s.id}`));
+    defaultOrder.push("cta", "features");
+    return defaultOrder;
+  })();
+
+  // Separate hero blocks from features (features render outside the hero section)
+  const heroBlocks = blockOrder.filter(id => id !== "features" && id !== "color");
+  const hasFeatures = blockOrder.includes("features");
+  const featuresIndex = blockOrder.indexOf("features");
+  const featuresBeforeCta = featuresIndex !== -1 && featuresIndex < blockOrder.indexOf("cta");
+
   // hero-cta and features-grid share the same hero
   return (
     <div className="min-h-screen bg-background">
@@ -243,93 +332,9 @@ const CampaignLandingPage = () => {
         <div className="absolute inset-0 opacity-15" style={{ background: `radial-gradient(ellipse at 50% 20%, ${accentColor}, transparent 60%)` }} />
         <div className="absolute top-0 left-0 w-full h-full opacity-5" style={{ backgroundImage: `linear-gradient(${accentColor}22 1px, transparent 1px), linear-gradient(90deg, ${accentColor}22 1px, transparent 1px)`, backgroundSize: '40px 40px' }} />
         <div className="relative max-w-3xl text-center space-y-6 z-10">
-          {content.headline && (
-            <h1 style={{ fontFamily: headlineFont, fontSize: headlineSize, fontWeight: headlineBold ? 800 : 400 }} className="text-foreground leading-tight">
-              {content.headline}
-            </h1>
-          )}
-          {content.subheadline && (
-            <p style={{ fontFamily: bodyFont, fontSize: subheadlineSize, fontWeight: subheadlineBold ? 700 : 400 }} className="text-muted-foreground max-w-2xl mx-auto">{content.subheadline}</p>
-          )}
-          {content.body && (
-            <p style={{ fontFamily: bodyFont, fontSize: bodySize, fontWeight: bodyBold ? 700 : 400 }} className="text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{content.body}</p>
-          )}
-          {/* Extra text sections */}
-          {((content as any).extra_sections || []).map((section: any, i: number) => {
-            const sSizeMap: Record<string, string> = { xs: "0.75rem", sm: "0.875rem", base: "1rem", lg: "1.125rem", xl: "1.25rem", "2xl": "1.5rem" };
-            return section.text ? (
-              <p key={section.id || i} style={{ fontFamily: section.font || bodyFont, fontSize: sSizeMap[section.size || "base"] || "1rem", fontWeight: section.bold ? 700 : 400 }} className="text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{section.text}</p>
-            ) : null;
-          })}
-          {/* Lead Capture */}
-          {!leadCaptured && (
-            <div className="bg-card/70 backdrop-blur-sm border rounded-2xl p-6 md:p-8 space-y-5 max-w-md mx-auto shadow-2xl" style={{ borderColor: `${accentColor}40`, boxShadow: `0 20px 60px -15px ${accentColor}25` }}>
-              <div className="flex items-center justify-center gap-2 font-bold text-base" style={{ color: accentColor }}>
-                <Sparkles className="w-5 h-5" />
-                Get Instant Access
-              </div>
-              <div className="space-y-3">
-                <div className="relative group">
-                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
-                  <input
-                    type="text"
-                    placeholder="Enter First Name"
-                    value={leadName}
-                    onChange={e => setLeadName(e.target.value)}
-                    className="w-full h-12 rounded-xl border border-border bg-background pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent transition-all"
-                    style={{ "--tw-ring-color": `${accentColor}66` } as any}
-                  />
-                </div>
-                <div className="relative group">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
-                  <input
-                    type="email"
-                    placeholder="Enter Best Email"
-                    value={leadEmail}
-                    onChange={e => setLeadEmail(e.target.value)}
-                    className="w-full h-12 rounded-xl border border-border bg-background pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent transition-all"
-                    style={{ "--tw-ring-color": `${accentColor}66` } as any}
-                  />
-                </div>
-              </div>
-              <p className="text-[10px] text-muted-foreground">🔒 Your info is safe. No spam, ever.</p>
-            </div>
-          )}
-          {content.cta_text && !leadCaptured && (
-            <div>
-              <button
-                onClick={handleLeadSubmit}
-                disabled={!canLaunch}
-                className={cn(
-                  "inline-flex items-center gap-2 px-10 py-4 rounded-xl text-white font-bold text-lg shadow-lg transition-all hover:scale-105 hover:shadow-xl",
-                  !canLaunch ? "opacity-50 cursor-not-allowed" : "animate-pulse-subtle"
-                )}
-                style={{
-                  backgroundColor: accentColor,
-                  boxShadow: canLaunch ? `0 10px 40px -8px ${accentColor}90` : undefined,
-                }}
-              >
-                {content.cta_text}
-              </button>
-            </div>
-          )}
+          {blockOrder.filter(id => id !== "color").map((id, i) => renderBlock(id, i))}
         </div>
       </section>
-
-      {/* Features grid */}
-      {content.features && content.features.length > 0 && (
-        <section className="px-6 py-16 max-w-5xl mx-auto">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {content.features.map((feat, i) => (
-              <div key={i} className="bg-card border border-border rounded-xl p-6 hover:shadow-lg transition-all hover:-translate-y-1 group" style={{ borderColor: `${accentColor}20` }}>
-                <span className="text-3xl mb-3 block group-hover:scale-110 transition-transform">{feat.icon}</span>
-                <h3 className="font-bold text-foreground mb-2">{feat.title}</h3>
-                <p className="text-sm text-muted-foreground">{feat.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
 
       {/* Footer */}
       <footer className="px-6 py-8 text-center border-t border-border">
