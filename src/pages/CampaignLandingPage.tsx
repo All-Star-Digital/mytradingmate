@@ -36,23 +36,29 @@ const CampaignLandingPage = () => {
 
   const handleLeadSubmit = () => {
     if (!canLaunch) return;
-    // Fire analytics in background (don't await or set state before navigating)
+    const trimmedName = leadName.trim();
+    const trimmedEmail = leadEmail.trim().toLowerCase();
+    // Fire analytics + mailing list insert in background
     if (!isTestMode) {
       try {
-        trackFunnelEvent("hero_cta_click", { page_slug: slug, lead_name: leadName.trim(), lead_email: leadEmail.trim() });
+        trackFunnelEvent("hero_cta_click", { page_slug: slug, lead_name: trimmedName, lead_email: trimmedEmail });
+        // Add to mailing list (newsletter_subscribers)
+        supabase.from("newsletter_subscribers" as any)
+          .insert({ full_name: trimmedName, email: trimmedEmail, source: "funnel_landing" } as any)
+          .then(() => {});
+        // Log funnel event
         supabase.from("funnel_events" as any).insert({
           event_type: "newsletter_signup",
           session_id: sessionStorage.getItem("mtm_session_id") || "",
           visitor_id: localStorage.getItem("mtm_visitor_id") || "",
           referrer: document.referrer || "",
           page_url: window.location.pathname,
-          metadata: { name: leadName.trim(), email: leadEmail.trim(), source: "funnel_landing" },
+          metadata: { name: trimmedName, email: trimmedEmail, source: "funnel_landing" },
         } as any).then(() => {});
       } catch (err) {
         console.error("Analytics error:", err);
       }
     }
-    // Navigate immediately — no state change to avoid flash
     navigate("/sales");
   };
 
