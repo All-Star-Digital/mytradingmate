@@ -303,9 +303,15 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
           <p className="text-xs text-muted-foreground">Add feature cards that appear on the landing page.</p>
           {features.map((feat, i) => (
             <div key={i} className="flex items-start gap-2 bg-muted/30 border border-border rounded-lg p-3">
-              <Input value={feat.icon} onChange={e => updateFeature(i, "icon", e.target.value)} className="w-14 text-center" placeholder="🚀" />
+              <div className="flex flex-col items-center gap-1">
+                <Input value={feat.icon} onChange={e => updateFeature(i, "icon", e.target.value)} className="w-14 text-center" placeholder="🚀" />
+                <InlineEmojiButton onInsert={emoji => updateFeature(i, "icon", emoji)} />
+              </div>
               <div className="flex-1 space-y-2">
-                <Input value={feat.title} onChange={e => updateFeature(i, "title", e.target.value)} placeholder="Feature title" />
+                <div className="flex items-center gap-1">
+                  <Input value={feat.title} onChange={e => updateFeature(i, "title", e.target.value)} placeholder="Feature title" className="flex-1" />
+                  <InlineEmojiButton onInsert={emoji => updateFeature(i, "title", feat.title + emoji)} />
+                </div>
                 <Input value={feat.desc} onChange={e => updateFeature(i, "desc", e.target.value)} placeholder="Short description" />
               </div>
               <button onClick={() => removeFeature(i)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors mt-1">✕</button>
