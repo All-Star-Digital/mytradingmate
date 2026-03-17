@@ -143,6 +143,18 @@ const FunnelBuilderSection = () => {
       toast({ title: "Error", description: error.message.includes("unique") ? "Slug already in use" : error.message, variant: "destructive" });
       return;
     }
+    // Auto-backup to static_pages (Page Manager)
+    syncFunnelToStaticPage({
+      slug,
+      title: newPageTitle.trim(),
+      template: hasExternalUrl ? "external-link" : newPageTemplate,
+      page_content: {
+        cta_url: newPageUrl.trim() || "/auth",
+        cta_text: "Get Started",
+        external_url: newPageUrl.trim() || "",
+        is_external_link: hasExternalUrl,
+      },
+    });
     setAddingPage(null);
     setNewPageSlug("");
     setNewPageTitle("");
