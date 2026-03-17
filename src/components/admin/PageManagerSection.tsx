@@ -506,15 +506,21 @@ const PageManagerSection = () => {
 
       <div className="space-y-3">
         {/* Static pages */}
-        {showStatic && pages.map(page => (
-          <div key={page.id} className="bg-card border border-border rounded-xl px-4 py-3 flex items-center justify-between">
+        {showStatic && pages.map(page => {
+          const isBackup = page.slug.startsWith("funnel-backup-");
+          return (
+          <div key={page.id} className={cn("bg-card border border-border rounded-xl px-4 py-3 flex items-center justify-between", isBackup && "border-amber-500/30 bg-amber-500/5")}>
             <div className="flex items-center gap-3">
               <span className={cn("w-2 h-2 rounded-full", page.is_active ? "bg-emerald-500" : "bg-muted-foreground/40")} />
               <div>
                 <h3 className="font-semibold text-foreground text-sm">{page.title}</h3>
                 <p className="text-xs text-muted-foreground font-mono">/{page.slug}</p>
               </div>
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground">Static</span>
+              {isBackup ? (
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/20 text-amber-400">🔒 Backup</span>
+              ) : (
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground">Static</span>
+              )}
             </div>
             <div className="flex items-center gap-1.5">
               <button onClick={() => toggleLock(page)} title={page.locked ? "Unlock" : "Lock"} className={cn("p-1.5 transition-colors", page.locked ? "text-amber-400 hover:text-amber-300" : "text-muted-foreground hover:text-foreground")}>
@@ -539,7 +545,8 @@ const PageManagerSection = () => {
               )}
             </div>
           </div>
-        ))}
+          );
+        })}
 
         {/* Funnel pages */}
         {showFunnel && funnelPages.map(fp => {
