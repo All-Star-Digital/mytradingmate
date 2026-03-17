@@ -13,6 +13,7 @@ import AIPageEditAssistant from "./AIPageEditAssistant";
 import InlineEmojiButton from "./InlineEmojiButton";
 import HeroColorPicker from "./HeroColorPicker";
 import FunnelVisualEditor from "./FunnelVisualEditor";
+import { syncFunnelToStaticPage } from "@/lib/syncFunnelToStaticPage";
 
 interface FunnelPage {
   id: string;

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import FunnelPageEditor from "./FunnelPageEditor";
 import AIFunnelGenerator from "./AIFunnelGenerator";
+import { syncFunnelToStaticPage } from "@/lib/syncFunnelToStaticPage";
 
 interface Funnel {
   id: string;
