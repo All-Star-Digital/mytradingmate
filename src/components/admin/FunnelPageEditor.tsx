@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowLeft, Save, Eye, ExternalLink, Copy, Bold } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -10,6 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AIPageEditAssistant from "./AIPageEditAssistant";
+import InlineEmojiButton from "./InlineEmojiButton";
+import HeroColorPicker from "./HeroColorPicker";
 
 interface FunnelPage {
   id: string;
@@ -158,20 +160,32 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
           </div>
 
           <div>
-            <Label>Headline</Label>
+            <div className="flex items-center justify-between">
+              <Label>Headline</Label>
+              <InlineEmojiButton onInsert={emoji => updateContent("headline", (content.headline || "") + emoji)} />
+            </div>
             <Input value={content.headline || ""} onChange={e => updateContent("headline", e.target.value)} placeholder="Your bold headline here..." />
           </div>
           <div>
-            <Label>Subheadline</Label>
+            <div className="flex items-center justify-between">
+              <Label>Subheadline</Label>
+              <InlineEmojiButton onInsert={emoji => updateContent("subheadline", (content.subheadline || "") + emoji)} />
+            </div>
             <Input value={content.subheadline || ""} onChange={e => updateContent("subheadline", e.target.value)} placeholder="Supporting text below the headline..." />
           </div>
           <div>
-            <Label>Body Text</Label>
+            <div className="flex items-center justify-between">
+              <Label>Body Text</Label>
+              <InlineEmojiButton onInsert={emoji => updateContent("body", (content.body || "") + emoji)} />
+            </div>
             <Textarea value={content.body || ""} onChange={e => updateContent("body", e.target.value)} placeholder="Main content for the page..." rows={5} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>CTA Button Text</Label>
+              <div className="flex items-center justify-between">
+                <Label>CTA Button Text</Label>
+                <InlineEmojiButton onInsert={emoji => updateContent("cta_text", (content.cta_text || "Start Free Trial") + emoji)} />
+              </div>
               <Input value={content.cta_text || "Start Free Trial"} onChange={e => updateContent("cta_text", e.target.value)} />
             </div>
             <div>
@@ -180,8 +194,11 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
             </div>
           </div>
           <div>
-            <Label>Hero Accent Color (HSL)</Label>
-            <Input value={content.hero_color || "hsl(217, 91%, 60%)"} onChange={e => updateContent("hero_color", e.target.value)} placeholder="hsl(217, 91%, 60%)" />
+            <Label>Hero Accent Color</Label>
+            <HeroColorPicker
+              value={content.hero_color || "hsl(217, 91%, 60%)"}
+              onChange={color => updateContent("hero_color", color)}
+            />
           </div>
         </TabsContent>
 
@@ -286,9 +303,15 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
           <p className="text-xs text-muted-foreground">Add feature cards that appear on the landing page.</p>
           {features.map((feat, i) => (
             <div key={i} className="flex items-start gap-2 bg-muted/30 border border-border rounded-lg p-3">
-              <Input value={feat.icon} onChange={e => updateFeature(i, "icon", e.target.value)} className="w-14 text-center" placeholder="🚀" />
+              <div className="flex flex-col items-center gap-1">
+                <Input value={feat.icon} onChange={e => updateFeature(i, "icon", e.target.value)} className="w-14 text-center" placeholder="🚀" />
+                <InlineEmojiButton onInsert={emoji => updateFeature(i, "icon", emoji)} />
+              </div>
               <div className="flex-1 space-y-2">
-                <Input value={feat.title} onChange={e => updateFeature(i, "title", e.target.value)} placeholder="Feature title" />
+                <div className="flex items-center gap-1">
+                  <Input value={feat.title} onChange={e => updateFeature(i, "title", e.target.value)} placeholder="Feature title" className="flex-1" />
+                  <InlineEmojiButton onInsert={emoji => updateFeature(i, "title", feat.title + emoji)} />
+                </div>
                 <Input value={feat.desc} onChange={e => updateFeature(i, "desc", e.target.value)} placeholder="Short description" />
               </div>
               <button onClick={() => removeFeature(i)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors mt-1">✕</button>
