@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket, FlaskConical, RotateCcw, Archive } from "lucide-react";
+import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket, FlaskConical, RotateCcw, Archive, GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import FunnelPageEditor from "./FunnelPageEditor";
@@ -51,6 +51,29 @@ const FunnelBuilderSection = () => {
   const [newPageTitle, setNewPageTitle] = useState("");
   const [newPageTemplate, setNewPageTemplate] = useState("hero-cta");
   const [newPageUrl, setNewPageUrl] = useState("");
+  const [pageDragIdx, setPageDragIdx] = useState<number | null>(null);
+  const [pageDragOverIdx, setPageDragOverIdx] = useState<number | null>(null);
+
+  const handlePageDragStart = (idx: number) => setPageDragIdx(idx);
+  const handlePageDragOver = (e: React.DragEvent, idx: number) => {
+    e.preventDefault();
+    setPageDragOverIdx(idx);
+  };
+  const handlePageDrop = async (funnelId: string, funnelPages: FunnelPage[], idx: number) => {
+    if (pageDragIdx === null || pageDragIdx === idx) { setPageDragIdx(null); setPageDragOverIdx(null); return; }
+    const newOrder = [...funnelPages];
+    const [moved] = newOrder.splice(pageDragIdx, 1);
+    newOrder.splice(idx, 0, moved);
+    // Update sort_order for all pages in this funnel
+    const updates = newOrder.map((p, i) =>
+      supabase.from("funnel_pages").update({ sort_order: i } as any).eq("id", p.id)
+    );
+    await Promise.all(updates);
+    setPageDragIdx(null);
+    setPageDragOverIdx(null);
+    toast({ title: "Page order updated" });
+    fetchAll();
+  };
 
   useEffect(() => { fetchAll(); }, []);
 
@@ -271,8 +294,24 @@ const FunnelBuilderSection = () => {
                   <div className="border-t border-border px-4 py-4 space-y-3">
                     {/* Pages */}
                     {funnelPages.map((page, i) => (
-                      <div key={page.id} className="flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2.5">
+                      <div
+                        key={page.id}
+                        draggable
+                        onDragStart={() => handlePageDragStart(i)}
+                        onDragOver={e => handlePageDragOver(e, i)}
+                        onDrop={() => handlePageDrop(funnel.id, funnelPages, i)}
+                        onDragEnd={() => { setPageDragIdx(null); setPageDragOverIdx(null); }}
+                        className={cn(
+                          "flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2.5 transition-all",
+                          pageDragOverIdx === i && "border-2 border-dashed border-primary bg-primary/5",
+                          pageDragIdx === i && "opacity-40",
+                          pageDragIdx === null && "border-2 border-transparent"
+                        )}
+                      >
                         <div className="flex items-center gap-3">
+                          <div className="cursor-grab active:cursor-grabbing flex items-center">
+                            <GripVertical className="w-4 h-4 text-muted-foreground/50" />
+                          </div>
                           <span className="text-xs font-mono text-muted-foreground w-5 text-center">{i + 1}</span>
                         <div className="flex-1 min-w-0">
                           <div>
