@@ -210,6 +210,13 @@ const FunnelBuilderSection = () => {
     if (url) updatePayload.template = "external-link";
     await supabase.from("funnel_pages").update(updatePayload).eq("id", page.id);
     toast({ title: url ? "Destination URL saved" : "URL removed" });
+    // Sync backup
+    syncFunnelToStaticPage({
+      slug: page.slug,
+      title: page.title,
+      template: url ? "external-link" : page.template,
+      page_content: updatedContent,
+    });
     setEditingUrlPageId(null);
     setInlineUrl("");
     fetchAll();
