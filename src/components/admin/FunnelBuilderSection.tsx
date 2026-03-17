@@ -271,10 +271,24 @@ const FunnelBuilderSection = () => {
           <h2 className="text-lg font-bold text-foreground flex items-center gap-2">🔗 Funnel Builder</h2>
           <p className="text-xs text-muted-foreground">Create campaign landing pages & funnels</p>
         </div>
-        <button onClick={() => setShowRecycleBin(!showRecycleBin)} className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors", showRecycleBin ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground hover:text-foreground")}>
-          <Archive className="w-3.5 h-3.5" />
-          Recycle Bin {deletedPages.length > 0 && `(${deletedPages.length})`}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={async () => {
+              for (const p of pages) {
+                await syncFunnelToStaticPage({ slug: p.slug, title: p.title, template: p.template, page_content: p.page_content });
+              }
+              toast({ title: `${pages.length} funnel pages synced to Page Manager` });
+            }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-muted text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <Save className="w-3.5 h-3.5" />
+            Sync All Backups
+          </button>
+          <button onClick={() => setShowRecycleBin(!showRecycleBin)} className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors", showRecycleBin ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground hover:text-foreground")}>
+            <Archive className="w-3.5 h-3.5" />
+            Recycle Bin {deletedPages.length > 0 && `(${deletedPages.length})`}
+          </button>
+        </div>
       </div>
       {/* AI Generator */}
       <AIFunnelGenerator onCreated={fetchAll} />
