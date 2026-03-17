@@ -31,51 +31,6 @@ interface Props {
   onBack: () => void;
 }
 
-const extractLinkedSlug = (value?: string) => {
-  if (!value?.trim()) return "";
-
-  try {
-    const raw = value.trim();
-    const normalized = raw.startsWith("http://") || raw.startsWith("https://")
-      ? raw
-      : raw.startsWith("/")
-        ? `https://example.com${raw}`
-        : `https://${raw}`;
-
-    const url = new URL(normalized);
-    const parts = url.pathname.split("/").filter(Boolean);
-    if (parts.length === 0) return "";
-
-    if (parts[0] === "go" && parts[1]) return parts[1].toLowerCase();
-    return parts[0].toLowerCase();
-  } catch {
-    return "";
-  }
-};
-
-const normalizeLinkedContent = (sourceContent: Record<string, any>, fallbackUrl: string) => {
-  const rawCtaUrl = sourceContent.cta_url || sourceContent.primary_cta_link || sourceContent.bottom_cta_link || fallbackUrl || "/sales";
-  const normalizedCtaUrl = typeof rawCtaUrl === "string" && rawCtaUrl.startsWith("#")
-    ? (fallbackUrl || "/sales")
-    : rawCtaUrl;
-
-  return {
-    headline: sourceContent.headline || sourceContent.hero_headline || "",
-    subheadline: sourceContent.subheadline || sourceContent.hero_subtitle || "",
-    body: sourceContent.body || sourceContent.features_subtitle || "",
-    cta_text: sourceContent.cta_text || sourceContent.primary_cta_text || sourceContent.bottom_cta_button || "Start Free Trial",
-    cta_url: normalizedCtaUrl || "/auth",
-    hero_color: sourceContent.hero_color || "hsl(217, 91%, 60%)",
-    features: Array.isArray(sourceContent.features) ? sourceContent.features : [],
-    extra_sections: Array.isArray(sourceContent.extra_sections) ? sourceContent.extra_sections : [],
-    block_order: Array.isArray(sourceContent.block_order) ? sourceContent.block_order : undefined,
-    utm_source: sourceContent.utm_source,
-    utm_medium: sourceContent.utm_medium,
-    utm_campaign: sourceContent.utm_campaign,
-    utm_content: sourceContent.utm_content,
-    utm_term: sourceContent.utm_term,
-  };
-};
 
 const FunnelPageEditor = ({ page, onBack }: Props) => {
   const [content, setContent] = useState<any>(page.page_content || {});
