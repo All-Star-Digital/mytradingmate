@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AIPageEditAssistant from "./AIPageEditAssistant";
 import InlineEmojiButton from "./InlineEmojiButton";
 import HeroColorPicker from "./HeroColorPicker";
+import FunnelVisualEditor from "./FunnelVisualEditor";
 
 interface FunnelPage {
   id: string;
