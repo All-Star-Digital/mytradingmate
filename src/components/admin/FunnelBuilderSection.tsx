@@ -53,6 +53,8 @@ const FunnelBuilderSection = () => {
   const [newPageUrl, setNewPageUrl] = useState("");
   const [pageDragIdx, setPageDragIdx] = useState<number | null>(null);
   const [pageDragOverIdx, setPageDragOverIdx] = useState<number | null>(null);
+  const [editingUrlPageId, setEditingUrlPageId] = useState<string | null>(null);
+  const [inlineUrl, setInlineUrl] = useState("");
 
   const handlePageDragStart = (idx: number) => setPageDragIdx(idx);
   const handlePageDragOver = (e: React.DragEvent, idx: number) => {
