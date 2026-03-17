@@ -185,6 +185,23 @@ const FunnelBuilderSection = () => {
     fetchAll();
   };
 
+  const saveInlineUrl = async (page: FunnelPage) => {
+    const url = inlineUrl.trim();
+    const updatedContent = {
+      ...page.page_content,
+      external_url: url || "",
+      cta_url: url || (page.page_content as any)?.cta_url || "/auth",
+      is_external_link: !!url,
+    };
+    const updatePayload: any = { page_content: updatedContent };
+    if (url) updatePayload.template = "external-link";
+    await supabase.from("funnel_pages").update(updatePayload).eq("id", page.id);
+    toast({ title: url ? "Destination URL saved" : "URL removed" });
+    setEditingUrlPageId(null);
+    setInlineUrl("");
+    fetchAll();
+  };
+
   // Use published domain for shareable links
   const getPublishedBaseUrl = () => {
     return "https://mytradingmate.app";
