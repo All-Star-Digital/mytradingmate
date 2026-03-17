@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowLeft, Save, Eye, ExternalLink, Copy, Bold } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -31,6 +31,28 @@ interface Props {
   onBack: () => void;
 }
 
+const extractLinkedSlug = (value?: string) => {
+  if (!value?.trim()) return "";
+
+  try {
+    const raw = value.trim();
+    const normalized = raw.startsWith("http://") || raw.startsWith("https://")
+      ? raw
+      : raw.startsWith("/")
+        ? `https://example.com${raw}`
+        : `https://${raw}`;
+
+    const url = new URL(normalized);
+    const parts = url.pathname.split("/").filter(Boolean);
+    if (parts.length === 0) return "";
+
+    if (parts[0] === "go" && parts[1]) return parts[1].toLowerCase();
+    return parts[0].toLowerCase();
+  } catch {
+    return "";
+  }
+};
+
 const FunnelPageEditor = ({ page, onBack }: Props) => {
   const [content, setContent] = useState<any>(page.page_content || {});
   const [title, setTitle] = useState(page.title);
@@ -60,6 +82,60 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
     setContent(newContent);
     if (updates.features) setFeatures(updates.features);
   };
+
+  useEffect(() => {
+    const hasEditableContent = Boolean(content.headline || content.subheadline || content.body || (content.extra_sections || []).length);
+    if (template !== "external-link" || hasEditableContent) return;
+
+    const linkedSlug = extractLinkedSlug(content.external_url || content.cta_url);
+    if (!linkedSlug) return;
+
+    let cancelled = false;
+
+    const loadLinkedPageContent = async () => {
+      const { data: staticPage } = await supabase
+        .from("static_pages")
+        .select("title, page_content")
+        .eq("slug", linkedSlug)
+        .eq("is_active", true)
+        .maybeSingle();
+
+      let sourceTitle = staticPage?.title as string | undefined;
+      let sourceContent = (staticPage?.page_content || null) as Record<string, any> | null;
+
+      if (!sourceContent) {
+        const { data: funnelPage } = await supabase
+          .from("funnel_pages")
+          .select("title, page_content")
+          .eq("slug", linkedSlug)
+          .is("deleted_at", null)
+          .maybeSingle();
+
+        sourceTitle = funnelPage?.title;
+        sourceContent = (funnelPage?.page_content || null) as Record<string, any> | null;
+      }
+
+      if (!sourceContent || cancelled) return;
+
+      setContent((prev: Record<string, any>) => ({
+        ...sourceContent,
+        ...prev,
+        is_external_link: false,
+        external_url: prev.external_url || prev.cta_url || "",
+        cta_url: sourceContent.cta_url || prev.cta_url || "/sales",
+      }));
+      setFeatures(Array.isArray(sourceContent.features) ? sourceContent.features : []);
+      setTemplate("hero-cta");
+      if (sourceTitle && title === page.title) setTitle(sourceTitle);
+      toast({ title: "Linked page content loaded", description: `Imported content from ${linkedSlug} so you can edit it here.` });
+    };
+
+    loadLinkedPageContent();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [template, content.headline, content.subheadline, content.body, content.extra_sections, content.external_url, content.cta_url, title, page.title]);
 
   const save = async () => {
     setSaving(true);
