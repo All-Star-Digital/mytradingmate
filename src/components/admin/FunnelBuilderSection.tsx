@@ -294,8 +294,24 @@ const FunnelBuilderSection = () => {
                   <div className="border-t border-border px-4 py-4 space-y-3">
                     {/* Pages */}
                     {funnelPages.map((page, i) => (
-                      <div key={page.id} className="flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2.5">
+                      <div
+                        key={page.id}
+                        draggable
+                        onDragStart={() => handlePageDragStart(i)}
+                        onDragOver={e => handlePageDragOver(e, i)}
+                        onDrop={() => handlePageDrop(funnel.id, funnelPages, i)}
+                        onDragEnd={() => { setPageDragIdx(null); setPageDragOverIdx(null); }}
+                        className={cn(
+                          "flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2.5 transition-all",
+                          pageDragOverIdx === i && "border-2 border-dashed border-primary bg-primary/5",
+                          pageDragIdx === i && "opacity-40",
+                          pageDragIdx === null && "border-2 border-transparent"
+                        )}
+                      >
                         <div className="flex items-center gap-3">
+                          <div className="cursor-grab active:cursor-grabbing flex items-center">
+                            <GripVertical className="w-4 h-4 text-muted-foreground/50" />
+                          </div>
                           <span className="text-xs font-mono text-muted-foreground w-5 text-center">{i + 1}</span>
                         <div className="flex-1 min-w-0">
                           <div>
