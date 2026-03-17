@@ -317,11 +317,6 @@ const CampaignLandingPage = () => {
     return defaultOrder;
   })();
 
-  // Separate hero blocks from features (features render outside the hero section)
-  const heroBlocks = blockOrder.filter(id => id !== "features" && id !== "color");
-  const hasFeatures = blockOrder.includes("features");
-  const featuresIndex = blockOrder.indexOf("features");
-  const featuresBeforeCta = featuresIndex !== -1 && featuresIndex < blockOrder.indexOf("cta");
 
   // hero-cta and features-grid share the same hero
   return (
