@@ -75,6 +75,13 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
     if (error) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } else {
+      // Auto-backup to static_pages (Page Manager)
+      syncFunnelToStaticPage({
+        slug: slug.toLowerCase().replace(/[^a-z0-9-]/g, "-"),
+        title,
+        template,
+        page_content: updatedContent,
+      });
       toast({ title: "Page saved" });
     }
     setSaving(false);
