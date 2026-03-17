@@ -39,7 +39,7 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
   const [saving, setSaving] = useState(false);
   const [features, setFeatures] = useState<{ icon: string; title: string; desc: string }[]>(content.features || []);
 
-  const updateContent = (key: string, value: string) => {
+  const updateContent = (key: string, value: any) => {
     setContent((prev: any) => ({ ...prev, [key]: value }));
   };
 
