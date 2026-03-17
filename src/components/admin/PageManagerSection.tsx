@@ -545,7 +545,8 @@ const PageManagerSection = () => {
               )}
             </div>
           </div>
-        ))}
+          );
+        })}
 
         {/* Funnel pages */}
         {showFunnel && funnelPages.map(fp => {
