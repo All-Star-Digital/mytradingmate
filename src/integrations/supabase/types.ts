@@ -3147,6 +3147,7 @@ export type Database = {
           full_name: string
           id: string
           is_active: boolean
+          source: string
           subscribed_at: string
         }
         Insert: {
@@ -3154,6 +3155,7 @@ export type Database = {
           full_name?: string
           id?: string
           is_active?: boolean
+          source?: string
           subscribed_at?: string
         }
         Update: {
@@ -3161,6 +3163,7 @@ export type Database = {
           full_name?: string
           id?: string
           is_active?: boolean
+          source?: string
           subscribed_at?: string
         }
         Relationships: []

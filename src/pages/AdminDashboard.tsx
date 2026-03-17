@@ -36,6 +36,7 @@ import WrittenProcessesSection from "@/components/admin/WrittenProcessesSection"
 import AdminReceiptsSection from "@/components/admin/AdminReceiptsSection";
 import AdminVideosSection from "@/components/admin/AdminVideosSection";
 import FuturePurchasesSection from "@/components/admin/FuturePurchasesSection";
+import EmailListsSection from "@/components/admin/EmailListsSection";
 
 interface UserRow {
   id: string;
@@ -108,7 +109,7 @@ const AdminDashboard = () => {
     return (localStorage.getItem('admin-view-mode') as 'list' | 'cards') || 'list';
   });
   const [activeCard, setActiveCard] = useState<string | null>(null);
-  const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder' | 'campaigns' | 'pages' | 'videos'>('menu');
+  const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder' | 'campaigns' | 'pages' | 'videos' | 'email-lists'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
   const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts' | 'messaging'>('menu');
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals' | 'receipts' | 'future-purchases'>('menu');
@@ -399,13 +400,14 @@ const AdminDashboard = () => {
                 <SubCard cardKey="sub-funnel-analytics" icon={TrendingDown} label="Funnel Analytics" desc="Page views, signups, conversions & campaigns" fallbackColor="from-sky-500/20 to-sky-500/5" fallbackIconColor="text-sky-400" onClick={() => setFunnelSubView('analytics')} />
                 <SubCard cardKey="sub-campaigns" icon={Megaphone} label="Campaigns & Retention" desc="Email flows, drip sequences & retention" fallbackColor="from-lime-500/20 to-lime-500/5" fallbackIconColor="text-lime-400" onClick={() => setFunnelSubView('campaigns')} />
                 <SubCard cardKey="sub-videos" icon={Film} label="Video Library" desc="Promo videos for sales & social media" fallbackColor="from-rose-500/20 to-rose-500/5" fallbackIconColor="text-rose-400" onClick={() => setFunnelSubView('videos')} />
+                <SubCard cardKey="sub-email-lists" icon={Mail} label="Email Lists" desc="Captured leads & mailing list subscribers" fallbackColor="from-amber-500/20 to-amber-500/5" fallbackIconColor="text-amber-400" onClick={() => setFunnelSubView('email-lists')} />
               </div>
             ) : (
               <div>
                 <button onClick={() => setFunnelSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
                   <ArrowLeft className="w-4 h-4" /> Back to Funnels & Campaigns
                 </button>
-                {funnelSubView === 'pages' ? <PageManagerSection /> : funnelSubView === 'analytics' ? <FunnelAnalytics /> : funnelSubView === 'builder' ? <FunnelBuilderSection /> : funnelSubView === 'videos' ? <AdminVideosSection /> : <CampaignsRetentionSection />}
+                {funnelSubView === 'pages' ? <PageManagerSection /> : funnelSubView === 'analytics' ? <FunnelAnalytics /> : funnelSubView === 'builder' ? <FunnelBuilderSection /> : funnelSubView === 'videos' ? <AdminVideosSection /> : funnelSubView === 'email-lists' ? <EmailListsSection /> : <CampaignsRetentionSection />}
               </div>
             )}
           </div>
