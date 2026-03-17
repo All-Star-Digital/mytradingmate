@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { GripVertical, Check, Plus, Trash2, Move, Type } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -79,19 +79,23 @@ const FunnelVisualEditor = ({ content, features, onContentChange, onFeaturesChan
   const [featDragOverIdx, setFeatDragOverIdx] = useState<number | null>(null);
 
   // Sync block order when extra sections change
-  const currentBlocks = buildBlocks();
-  if (currentBlocks.length !== blockOrder.length) {
-    const savedOrder: string[] | undefined = content.block_order;
-    if (savedOrder && Array.isArray(savedOrder)) {
-      const sorted = savedOrder
-        .map(id => currentBlocks.find(b => b.id === id))
-        .filter(Boolean) as BlockItem[];
-      currentBlocks.forEach(b => { if (!sorted.find(s => s.id === b.id)) sorted.push(b); });
-      setBlockOrder(sorted);
-    } else {
-      setBlockOrder(currentBlocks);
+  const prevExtraLenRef = useRef(extraSections.length);
+  useEffect(() => {
+    if (extraSections.length !== prevExtraLenRef.current) {
+      prevExtraLenRef.current = extraSections.length;
+      const currentBlocks = buildBlocks();
+      const savedOrder: string[] | undefined = content.block_order;
+      if (savedOrder && Array.isArray(savedOrder)) {
+        const sorted = savedOrder
+          .map(id => currentBlocks.find(b => b.id === id))
+          .filter(Boolean) as BlockItem[];
+        currentBlocks.forEach(b => { if (!sorted.find(s => s.id === b.id)) sorted.push(b); });
+        setBlockOrder(sorted);
+      } else {
+        setBlockOrder(currentBlocks);
+      }
     }
-  }
+  }, [extraSections.length]);
 
   const handleBlockDragStart = (idx: number) => setDragIdx(idx);
   const handleBlockDragOver = (e: React.DragEvent, idx: number) => { e.preventDefault(); setDragOverIdx(idx); };
