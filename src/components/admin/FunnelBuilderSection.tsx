@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket, FlaskConical, RotateCcw, Archive } from "lucide-react";
+import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket, FlaskConical, RotateCcw, Archive, GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import FunnelPageEditor from "./FunnelPageEditor";

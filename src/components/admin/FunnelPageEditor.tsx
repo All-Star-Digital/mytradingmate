@@ -127,8 +127,9 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
         </div>
       </div>
 
-      <Tabs defaultValue="ai-assist" className="w-full">
+      <Tabs defaultValue="visual" className="w-full">
         <TabsList className="w-full flex-wrap">
+          <TabsTrigger value="visual" className="flex-1">🎨 Visual Editor</TabsTrigger>
           <TabsTrigger value="ai-assist" className="flex-1">✨ AI Assist</TabsTrigger>
           <TabsTrigger value="content" className="flex-1">Content</TabsTrigger>
           <TabsTrigger value="typography" className="flex-1">🔤 Typography</TabsTrigger>
@@ -136,6 +137,15 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
           <TabsTrigger value="utm" className="flex-1">UTM & Tracking</TabsTrigger>
           <TabsTrigger value="settings" className="flex-1">Settings</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="visual" className="mt-4">
+          <FunnelVisualEditor
+            content={content}
+            features={features}
+            onContentChange={updateContent}
+            onFeaturesChange={setFeatures}
+          />
+        </TabsContent>
 
         <TabsContent value="ai-assist" className="mt-4">
           <AIPageEditAssistant
