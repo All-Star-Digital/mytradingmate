@@ -3,13 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { initFunnelTracking, trackFunnelEvent } from "@/lib/funnelTracking";
 import { usePageContent } from "@/hooks/usePageContent";
+import { useAuth } from "@/hooks/useAuth";
 import {
   TrendingUp, CheckCircle, Star, ArrowRight,
   BarChart3, Calculator, Target, Wallet, BookOpen,
-  ChevronDown, Mail, User, Zap, Send
+  ChevronDown, Mail, User, Zap, Send, LogIn, Shield, Eye, EyeOff
 } from "lucide-react";
 import { TIER_PRICING, TIER_FEATURES, type PaidTier } from "@/lib/tierConfig";
 import { cn } from "@/lib/utils";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 /* ─── Mock Feature Previews (same as sales page) ─── */
 const DashboardPreview = () => (
@@ -195,7 +197,28 @@ const FEATURE_SHOWCASES = [
 
 const WebsitePage = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [expandedFeature, setExpandedFeature] = useState<string | null>(null);
+  const [showSignIn, setShowSignIn] = useState(false);
+  const [signInEmail, setSignInEmail] = useState("");
+  const [signInPassword, setSignInPassword] = useState("");
+  const [signInLoading, setSignInLoading] = useState(false);
+  const [signInError, setSignInError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+
+  const handleSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSignInLoading(true);
+    setSignInError("");
+    const { error } = await supabase.auth.signInWithPassword({ email: signInEmail.trim(), password: signInPassword });
+    if (error) {
+      setSignInError(error.message);
+      setSignInLoading(false);
+      return;
+    }
+    setSignInLoading(false);
+    navigate("/");
+  };
 
   const pc = usePageContent("website", {
     hero_badge: "Transformational Tools For Trading",
@@ -273,6 +296,84 @@ const WebsitePage = () => {
 
   return (
     <div className="min-h-screen bg-background overflow-x-hidden">
+      {/* Top Nav Bar */}
+      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
+        <div className="max-w-6xl mx-auto flex items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-primary" />
+            <span className="font-bold text-foreground text-lg">My Trading Mate</span>
+          </div>
+          {user ? (
+            <button
+              onClick={() => navigate("/")}
+              className="px-5 py-2 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-lg text-sm font-semibold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2"
+            >
+              <LogIn className="w-4 h-4" /> Go to App
+            </button>
+          ) : (
+            <button
+              onClick={() => setShowSignIn(true)}
+              className="px-5 py-2 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-lg text-sm font-semibold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2"
+            >
+              <LogIn className="w-4 h-4" /> Sign In
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Sign In Dialog */}
+      <Dialog open={showSignIn} onOpenChange={setShowSignIn}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl">
+              <TrendingUp className="w-5 h-5 text-primary" /> Sign In to My Trading Mate
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSignIn} className="space-y-4 pt-2">
+            <div>
+              <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5"><Mail className="w-3.5 h-3.5" /> Email</label>
+              <input
+                type="email"
+                required
+                value={signInEmail}
+                onChange={e => setSignInEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full h-11 rounded-lg border border-border bg-background px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+              />
+            </div>
+            <div>
+              <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5"><Shield className="w-3.5 h-3.5" /> Password</label>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  value={signInPassword}
+                  onChange={e => setSignInPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="w-full h-11 rounded-lg border border-border bg-background px-4 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                />
+                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+            {signInError && <p className="text-sm text-destructive">{signInError}</p>}
+            <button
+              type="submit"
+              disabled={signInLoading}
+              className="w-full h-11 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-lg font-semibold hover:shadow-lg hover:shadow-primary/25 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {signInLoading ? "Signing in…" : <><LogIn className="w-4 h-4" /> Sign In</>}
+            </button>
+            <div className="text-center">
+              <button type="button" onClick={() => { setShowSignIn(false); navigate("/reset-password"); }} className="text-xs text-muted-foreground hover:text-primary transition-colors">
+                Forgot your password?
+              </button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       {/* Hero */}
       <section className="relative py-20 px-4 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-accent/10" />
