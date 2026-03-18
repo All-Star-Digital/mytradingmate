@@ -2205,6 +2205,7 @@ export type Database = {
       email_send_logs: {
         Row: {
           created_at: string
+          email_body: string | null
           email_category: string
           error_message: string
           id: string
@@ -2217,6 +2218,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          email_body?: string | null
           email_category?: string
           error_message?: string
           id?: string
@@ -2229,6 +2231,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          email_body?: string | null
           email_category?: string
           error_message?: string
           id?: string
