@@ -265,9 +265,12 @@ const CreateEmailsSection = () => {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs text-muted-foreground">Subject Line</label>
-                <button onClick={handleCopySubject} className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">
-                  <Copy className="w-3 h-3" /> Copy
-                </button>
+                <div className="flex items-center gap-1">
+                  <InlineEmojiButton onInsert={(emoji) => setSubject(prev => prev + emoji)} />
+                  <button onClick={handleCopySubject} className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">
+                    <Copy className="w-3 h-3" /> Copy
+                  </button>
+                </div>
               </div>
               <input
                 type="text"
