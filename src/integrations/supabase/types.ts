@@ -341,6 +341,125 @@ export type Database = {
           },
         ]
       }
+      admin_contact_activities: {
+        Row: {
+          activity_type: string
+          body: string
+          contact_id: string
+          created_at: string
+          created_by: string
+          id: string
+          metadata: Json
+          subject: string
+        }
+        Insert: {
+          activity_type?: string
+          body?: string
+          contact_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          metadata?: Json
+          subject?: string
+        }
+        Update: {
+          activity_type?: string
+          body?: string
+          contact_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          metadata?: Json
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_contact_activities_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "admin_contacts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_contact_categories: {
+        Row: {
+          color: string
+          created_at: string
+          created_by: string
+          icon: string
+          id: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          created_by: string
+          icon?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          created_by?: string
+          icon?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      admin_contacts: {
+        Row: {
+          avatar_color: string
+          business_name: string
+          categories: Json
+          created_at: string
+          created_by: string
+          email: string
+          first_name: string
+          id: string
+          last_name: string
+          notes: string
+          phone: string
+          updated_at: string
+          website: string
+        }
+        Insert: {
+          avatar_color?: string
+          business_name?: string
+          categories?: Json
+          created_at?: string
+          created_by: string
+          email?: string
+          first_name?: string
+          id?: string
+          last_name?: string
+          notes?: string
+          phone?: string
+          updated_at?: string
+          website?: string
+        }
+        Update: {
+          avatar_color?: string
+          business_name?: string
+          categories?: Json
+          created_at?: string
+          created_by?: string
+          email?: string
+          first_name?: string
+          id?: string
+          last_name?: string
+          notes?: string
+          phone?: string
+          updated_at?: string
+          website?: string
+        }
+        Relationships: []
+      }
       admin_dev_categories: {
         Row: {
           created_at: string
