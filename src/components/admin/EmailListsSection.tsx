@@ -63,6 +63,8 @@ const EmailListsSection = () => {
   const lists: { key: ListTab; label: string; icon: string }[] = [
     { key: "captured_leads", label: "Captured Leads", icon: "🎯" },
     { key: "all", label: "All Subscribers", icon: "📧" },
+    { key: "verification_sent", label: "Verification Sent", icon: "📨" },
+    { key: "verification_verified", label: "Verification Verified", icon: "✅" },
     { key: "dropped_leads", label: "Dropped Leads", icon: "🚪" },
   ];
 
