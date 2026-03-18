@@ -60,7 +60,7 @@ const FunnelSignupForm = ({ accentColor, ctaText = "Create My Account & Launch ð
         <div className="text-5xl mb-4">ðŸŽ‰</div>
         <h3 className="text-xl font-bold text-foreground mb-2">You're Almost There!</h3>
         <p className="text-muted-foreground text-sm">{success}</p>
-        <button onClick={() => navigate("/auth")} className="mt-6 px-6 py-2.5 rounded-xl font-medium text-white hover:opacity-90 transition-opacity" style={{ backgroundColor: accentColor }}>
+        <button onClick={() => navigate("/website")} className="mt-6 px-6 py-2.5 rounded-xl font-medium text-white hover:opacity-90 transition-opacity" style={{ backgroundColor: accentColor }}>
           Go to Sign In
         </button>
       </div>
