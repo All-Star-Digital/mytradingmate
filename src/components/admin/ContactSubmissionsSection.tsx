@@ -57,7 +57,6 @@ const CATEGORY_CONFIG: Record<string, { label: string; icon: any; color: string 
   bug_report: { label: "🚨 Bug Reports", icon: AlertTriangle, color: "text-destructive" },
   feature_suggestion: { label: "💡 Feature Suggestions", icon: Lightbulb, color: "text-yellow-500" },
   become_referrer: { label: "🤝 Referrer Requests", icon: Users, color: "text-primary" },
-  other: { label: "✉️ Other Enquiries", icon: MessageCircle, color: "text-muted-foreground" },
 };
 
 const STATUS_OPTIONS = [
