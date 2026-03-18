@@ -14,7 +14,7 @@ const PAYPAL_BASE = IS_PRODUCTION
   : "https://api-m.sandbox.paypal.com";
 
 const TIER_PRICING: Record<string, Record<string, number>> = {
-  bronze:   { monthly: 4.99, quarterly: 13.47, yearly: 47.90 },
+  bronze:   { monthly: 4.99, quarterly: 14.97, yearly: 59.88 },
   silver:   { monthly: 9.99, quarterly: 26.97, yearly: 95.90 },
   gold:     { monthly: 14.99, quarterly: 40.47, yearly: 143.90 },
   platinum: { monthly: 24.99, quarterly: 67.47, yearly: 199.92 },
@@ -24,6 +24,11 @@ const CYCLE_DAYS: Record<string, number> = {
   monthly: 30,
   quarterly: 90,
   yearly: 365,
+};
+
+// Bronze yearly gets 2 bonus months (14 months total)
+const BONUS_CYCLE_DAYS: Record<string, Record<string, number>> = {
+  bronze: { yearly: 425 },
 };
 
 async function getAccessToken(): Promise<string> {
