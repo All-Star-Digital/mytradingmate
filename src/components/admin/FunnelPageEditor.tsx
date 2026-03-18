@@ -167,7 +167,29 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
   const [features, setFeatures] = useState<{ icon: string; title: string; desc: string }[]>(content.features || []);
   const [hiddenSections, setHiddenSections] = useState<string[]>(content.hidden_sections || []);
 
+  // Undo history
+  const historyRef = useRef<{ content: any; features: any }[]>([]);
+  const [canUndo, setCanUndo] = useState(false);
+
+  const pushHistory = useCallback(() => {
+    historyRef.current.push({ content: JSON.parse(JSON.stringify(content)), features: JSON.parse(JSON.stringify(features)) });
+    if (historyRef.current.length > 50) historyRef.current.shift();
+    setCanUndo(true);
+  }, [content, features]);
+
+  const handleUndo = () => {
+    const prev = historyRef.current.pop();
+    if (prev) {
+      setContent(prev.content);
+      setFeatures(prev.features);
+      setHiddenSections(prev.content.hidden_sections || []);
+      toast({ title: "Undone", description: "Reverted to previous state" });
+    }
+    setCanUndo(historyRef.current.length > 0);
+  };
+
   const toggleHiddenSection = (key: string) => {
+    pushHistory();
     setHiddenSections(prev => {
       const next = prev.includes(key) ? prev.filter(s => s !== key) : [...prev, key];
       updateContent("hidden_sections", next);
@@ -176,6 +198,11 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
   };
 
   const updateContent = (key: string, value: any) => {
+    pushHistory();
+    setContent((prev: any) => ({ ...prev, [key]: value }));
+  };
+
+  const updateContentSilent = (key: string, value: any) => {
     setContent((prev: any) => ({ ...prev, [key]: value }));
   };
 
