@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, Save, Eye, ExternalLink, Copy, Bold, EyeOff, Clipboard } from "lucide-react";
+import { ArrowLeft, Save, Eye, ExternalLink, Copy, Bold, EyeOff, Clipboard, Undo2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
@@ -167,7 +167,33 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
   const [features, setFeatures] = useState<{ icon: string; title: string; desc: string }[]>(content.features || []);
   const [hiddenSections, setHiddenSections] = useState<string[]>(content.hidden_sections || []);
 
+  // Undo history
+  const historyRef = useRef<{ content: any; features: any }[]>([]);
+  const lastPushRef = useRef<number>(0);
+  const [canUndo, setCanUndo] = useState(false);
+
+  const pushHistory = useCallback(() => {
+    const now = Date.now();
+    if (now - lastPushRef.current < 500) return; // debounce rapid changes
+    lastPushRef.current = now;
+    historyRef.current.push({ content: JSON.parse(JSON.stringify(content)), features: JSON.parse(JSON.stringify(features)) });
+    if (historyRef.current.length > 50) historyRef.current.shift();
+    setCanUndo(true);
+  }, [content, features]);
+
+  const handleUndo = () => {
+    const prev = historyRef.current.pop();
+    if (prev) {
+      setContent(prev.content);
+      setFeatures(prev.features);
+      setHiddenSections(prev.content.hidden_sections || []);
+      toast({ title: "Undone", description: "Reverted to previous state" });
+    }
+    setCanUndo(historyRef.current.length > 0);
+  };
+
   const toggleHiddenSection = (key: string) => {
+    pushHistory();
     setHiddenSections(prev => {
       const next = prev.includes(key) ? prev.filter(s => s !== key) : [...prev, key];
       updateContent("hidden_sections", next);
@@ -176,6 +202,11 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
   };
 
   const updateContent = (key: string, value: any) => {
+    pushHistory();
+    setContent((prev: any) => ({ ...prev, [key]: value }));
+  };
+
+  const updateContentSilent = (key: string, value: any) => {
     setContent((prev: any) => ({ ...prev, [key]: value }));
   };
 
@@ -261,6 +292,9 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <button onClick={handleUndo} disabled={!canUndo} className="flex items-center gap-1.5 px-3 py-1.5 bg-muted text-muted-foreground rounded-lg text-xs hover:text-foreground disabled:opacity-30 transition-colors" title="Undo last change">
+            <Undo2 className="w-3.5 h-3.5" /> Undo
+          </button>
           <a href={previewUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 bg-muted text-muted-foreground rounded-lg text-xs hover:text-foreground transition-colors">
             <Eye className="w-3.5 h-3.5" /> Preview
           </a>
@@ -384,61 +418,63 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
           </div>
 
           {/* Extra sections */}
-          {(content.extra_sections || []).map((section: any, i: number) => (
-            <div key={section.id || i} className="bg-muted/20 border border-border rounded-lg p-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs">Extra Section {i + 1}</Label>
-                <div className="flex items-center gap-1">
-                  <InlineEmojiButton onInsert={emoji => {
-                    const updated = [...(content.extra_sections || [])];
-                    updated[i] = { ...updated[i], text: (updated[i].text || "") + emoji };
-                    updateContent("extra_sections", updated);
-                  }} />
-                  <button onClick={() => updateContent("extra_sections", (content.extra_sections || []).filter((_: any, idx: number) => idx !== i))} className="p-1 text-muted-foreground hover:text-destructive transition-colors">
-                    <span className="text-xs">✕</span>
+          {(content.extra_sections || []).map((section: any, i: number) => {
+            const updateSection = (updates: Record<string, any>) => {
+              pushHistory();
+              const updated = [...(content.extra_sections || [])];
+              updated[i] = { ...updated[i], ...updates };
+              updateContentSilent("extra_sections", updated);
+            };
+            const sectionStyleUpdate = (key: string, value: any) => {
+              // Keys come as prefix_color, prefix_effect, prefix_custom_size - extract suffix
+              const suffix = key.replace(`extra_${i}_`, "");
+              updateSection({ [suffix]: value });
+            };
+            // Build a virtual content object for TextStyleControls
+            const sectionStyleContent: any = {
+              [`extra_${i}_color`]: section.color || "",
+              [`extra_${i}_effect`]: section.effect || "none",
+              [`extra_${i}_custom_size`]: section.custom_size || "",
+            };
+            return (
+              <div key={section.id || i} className="bg-muted/20 border border-border rounded-lg p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs">Extra Section {i + 1}</Label>
+                  <div className="flex items-center gap-1">
+                    {section.text && <CopyBtn text={section.text} label={`Section ${i + 1}`} />}
+                    <SectionToggle sectionKey={`extra_section_${i}`} hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+                    <InlineEmojiButton onInsert={emoji => updateSection({ text: (section.text || "") + emoji })} />
+                    <button onClick={() => updateContent("extra_sections", (content.extra_sections || []).filter((_: any, idx: number) => idx !== i))} className="p-1 text-muted-foreground hover:text-destructive transition-colors">
+                      <span className="text-xs">✕</span>
+                    </button>
+                  </div>
+                </div>
+                <Textarea value={section.text || ""} onChange={e => updateSection({ text: e.target.value })} placeholder="Additional text section..." rows={3} />
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Select value={section.font || "Inter"} onValueChange={v => updateSection({ font: v })}>
+                    <SelectTrigger className="h-8 text-xs w-32"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {["Inter", "JetBrains Mono", "Georgia", "Playfair Display", "Oswald", "Raleway", "Merriweather", "Roboto Slab", "Montserrat", "Poppins"].map(f => (
+                        <SelectItem key={f} value={f}><span style={{ fontFamily: f }}>{f}</span></SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select value={section.size || "base"} onValueChange={v => updateSection({ size: v })}>
+                    <SelectTrigger className="h-8 text-xs w-20"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {[{ value: "xs", label: "XS" }, { value: "sm", label: "SM" }, { value: "base", label: "Base" }, { value: "lg", label: "LG" }, { value: "xl", label: "XL" }].map(s => (
+                        <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <button onClick={() => updateSection({ bold: !section.bold })} className={cn("h-8 px-2.5 rounded text-xs font-bold border transition-colors", section.bold ? "bg-primary text-primary-foreground border-primary" : "bg-muted text-muted-foreground border-border")}>
+                    B
                   </button>
                 </div>
+                <TextStyleControls prefix={`extra_${i}`} content={sectionStyleContent} updateContent={sectionStyleUpdate} />
               </div>
-              <Textarea value={section.text || ""} onChange={e => {
-                const updated = [...(content.extra_sections || [])];
-                updated[i] = { ...updated[i], text: e.target.value };
-                updateContent("extra_sections", updated);
-              }} placeholder="Additional text section..." rows={3} />
-              <div className="flex items-center gap-2 flex-wrap">
-                <Select value={section.font || "Inter"} onValueChange={v => {
-                  const updated = [...(content.extra_sections || [])];
-                  updated[i] = { ...updated[i], font: v };
-                  updateContent("extra_sections", updated);
-                }}>
-                  <SelectTrigger className="h-8 text-xs w-32"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {["Inter", "JetBrains Mono", "Georgia", "Playfair Display", "Oswald", "Raleway", "Merriweather", "Roboto Slab", "Montserrat", "Poppins"].map(f => (
-                      <SelectItem key={f} value={f}><span style={{ fontFamily: f }}>{f}</span></SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select value={section.size || "base"} onValueChange={v => {
-                  const updated = [...(content.extra_sections || [])];
-                  updated[i] = { ...updated[i], size: v };
-                  updateContent("extra_sections", updated);
-                }}>
-                  <SelectTrigger className="h-8 text-xs w-20"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {[{ value: "xs", label: "XS" }, { value: "sm", label: "SM" }, { value: "base", label: "Base" }, { value: "lg", label: "LG" }, { value: "xl", label: "XL" }].map(s => (
-                      <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <button onClick={() => {
-                  const updated = [...(content.extra_sections || [])];
-                  updated[i] = { ...updated[i], bold: !updated[i].bold };
-                  updateContent("extra_sections", updated);
-                }} className={cn("h-8 px-2.5 rounded text-xs font-bold border transition-colors", section.bold ? "bg-primary text-primary-foreground border-primary" : "bg-muted text-muted-foreground border-border")}>
-                  B
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
           <button onClick={() => {
             const newSection = { id: crypto.randomUUID(), text: "", font: "Inter", size: "base", bold: false };
             updateContent("extra_sections", [...(content.extra_sections || []), newSection]);

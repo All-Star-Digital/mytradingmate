@@ -177,6 +177,33 @@ const CampaignLandingPage = () => {
     return style;
   };
 
+  const buildExtraSectionStyle = (section: any, baseFont: string, sSizeMap: Record<string, string>, accent: string): React.CSSProperties => {
+    const fontSize = section.custom_size || sSizeMap[section.size || "base"] || "1rem";
+    const color = section.color || undefined;
+    const effect = section.effect || "none";
+    const style: React.CSSProperties = {
+      fontFamily: section.font || baseFont,
+      fontSize,
+      fontWeight: section.bold ? 700 : 400,
+    };
+    if (color) style.color = color;
+    if (effect === "italic") style.fontStyle = "italic";
+    if (effect === "uppercase") style.textTransform = "uppercase";
+    if (effect === "glow") style.textShadow = `0 0 20px ${color || accent}, 0 0 40px ${color || accent}60`;
+    if (effect === "shadow") style.textShadow = "2px 2px 8px rgba(0,0,0,0.5)";
+    if (effect === "gradient") {
+      style.background = `linear-gradient(135deg, ${color || accent}, ${accent})`;
+      style.WebkitBackgroundClip = "text";
+      style.WebkitTextFillColor = "transparent";
+    }
+    if (effect === "underline") style.textDecoration = "underline";
+    if (effect === "outline") {
+      style.WebkitTextStroke = "1px currentColor";
+      style.WebkitTextFillColor = "transparent";
+    }
+    return style;
+  };
+
   const handleCtaClick = () => {
     if (!isTestMode) trackFunnelEvent("hero_cta_click", { page_slug: slug, template });
   };
@@ -212,9 +239,11 @@ const CampaignLandingPage = () => {
           )}
           {/* Extra text sections */}
           {((content as any).extra_sections || []).map((section: any, i: number) => {
+            if (hiddenSections.includes(`extra_section_${i}`)) return null;
             const sSizeMap: Record<string, string> = { xs: "0.75rem", sm: "0.875rem", base: "1rem", lg: "1.125rem", xl: "1.25rem", "2xl": "1.5rem" };
+            const style = buildExtraSectionStyle(section, bodyFont, sSizeMap, accentColor);
             return section.text ? (
-              <p key={section.id || i} style={{ fontFamily: section.font || bodyFont, fontSize: sSizeMap[section.size || "base"] || "1rem", fontWeight: section.bold ? 700 : 400 }} className="text-muted-foreground leading-relaxed whitespace-pre-line">{section.text}</p>
+              <p key={section.id || i} style={style} className="text-muted-foreground leading-relaxed whitespace-pre-line">{section.text}</p>
             ) : null;
           })}
           {/* Lead Capture */}
@@ -296,10 +325,13 @@ const CampaignLandingPage = () => {
       const sections = (content as any).extra_sections || [];
       const sectionId = blockId.replace("extra_", "");
       const section = sections.find((s: any) => s.id === sectionId);
+      const sectionIdx = sections.indexOf(section);
+      if (hiddenSections.includes(`extra_section_${sectionIdx}`)) return null;
       if (section?.text) {
         const sSizeMap: Record<string, string> = { xs: "0.75rem", sm: "0.875rem", base: "1rem", lg: "1.125rem", xl: "1.25rem", "2xl": "1.5rem" };
+        const style = buildExtraSectionStyle(section, bodyFont, sSizeMap, accentColor);
         return (
-          <p key={key} style={{ fontFamily: section.font || bodyFont, fontSize: sSizeMap[section.size || "base"] || "1rem", fontWeight: section.bold ? 700 : 400 }} className="text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{section.text}</p>
+          <p key={key} style={style} className="text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{section.text}</p>
         );
       }
     }
