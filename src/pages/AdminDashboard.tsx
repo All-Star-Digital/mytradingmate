@@ -249,6 +249,7 @@ const AdminDashboard = () => {
     { key: 'funnels', icon: Globe, label: 'Funnels & Campaigns', desc: 'Landing pages, analytics, email flows & retention', color: 'from-sky-500/20 to-sky-500/5', iconColor: 'text-sky-400' },
     { key: 'contact-submissions', icon: MessageCircle, label: 'Contact Submissions', desc: 'Bug reports, suggestions & enquiries', color: 'from-violet-500/20 to-violet-500/5', iconColor: 'text-violet-400' },
     { key: 'content', icon: BookOpen, label: 'Content', desc: 'FAQs & upcoming feature announcements', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
+    { key: 'contacts', icon: Contact, label: 'Contacts', desc: 'Business contacts, referrers, marketers & CRM', color: 'from-pink-500/20 to-pink-500/5', iconColor: 'text-pink-400' },
     { key: 'written-processes', icon: FileText, label: 'Written Processes', desc: 'Step-by-step guides & SOPs for admin operations', color: 'from-amber-500/20 to-amber-500/5', iconColor: 'text-amber-400' },
   ];
 
