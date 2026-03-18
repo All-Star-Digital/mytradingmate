@@ -415,7 +415,93 @@ const WebsitePage = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Hero */}
+      {/* Contact Us Dialog */}
+      <Dialog open={showContact} onOpenChange={setShowContact}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl">
+              <MessageSquare className="w-5 h-5 text-primary" /> Contact Us
+            </DialogTitle>
+          </DialogHeader>
+          {contactSuccess ? (
+            <div className="text-center py-8 animate-fade-in">
+              <div className="text-5xl mb-4">✅</div>
+              <h3 className="text-xl font-bold text-foreground mb-2">Message Sent!</h3>
+              <p className="text-muted-foreground">Thank you for reaching out. We'll get back to you as soon as possible.</p>
+            </div>
+          ) : (
+            <form onSubmit={handleContactSubmit} className="space-y-4 pt-2">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5" /> First Name <span className="text-destructive">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={contactFirst}
+                    onChange={e => setContactFirst(e.target.value)}
+                    placeholder="John"
+                    maxLength={50}
+                    className="w-full h-11 rounded-lg border border-border bg-background px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5" /> Last Name <span className="text-destructive">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={contactLast}
+                    onChange={e => setContactLast(e.target.value)}
+                    placeholder="Doe"
+                    maxLength={50}
+                    className="w-full h-11 rounded-lg border border-border bg-background px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5" /> Email <span className="text-destructive">*</span>
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={contactEmail}
+                  onChange={e => setContactEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  maxLength={255}
+                  className="w-full h-11 rounded-lg border border-border bg-background px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                />
+              </div>
+              <div>
+                <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                  <MessageSquare className="w-3.5 h-3.5" /> Message <span className="text-destructive">*</span>
+                </label>
+                <textarea
+                  required
+                  value={contactMessage}
+                  onChange={e => setContactMessage(e.target.value)}
+                  placeholder="How can we help you?"
+                  maxLength={2000}
+                  rows={4}
+                  className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
+                />
+              </div>
+              {contactError && <p className="text-sm text-destructive">{contactError}</p>}
+              <button
+                type="submit"
+                disabled={contactLoading}
+                className="w-full h-11 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-lg font-semibold hover:shadow-lg hover:shadow-primary/25 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {contactLoading ? <><Loader2 className="w-4 h-4 animate-spin" /> Sending...</> : <><Send className="w-4 h-4" /> Send Message</>}
+              </button>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
       <section className="relative py-20 px-4 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-accent/10" />
         <div className="absolute top-20 left-10 w-72 h-72 bg-primary/20 rounded-full blur-[100px] animate-pulse" />
