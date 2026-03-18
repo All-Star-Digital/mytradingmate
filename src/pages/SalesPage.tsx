@@ -268,7 +268,7 @@ const SalesPage = () => {
     bottom_cta_title: "Start Your Trading Journey Today",
     bottom_cta_subtitle: "Join traders who are already using My Trading Mate to track, plan, and grow.",
     bottom_cta_button: "Start Your Free Trial",
-    bottom_cta_link: "#trial-signup",
+    bottom_cta_link: "/go/welcome-setup",
     social_proof_text: "\"The most comprehensive trading tool I have ever used. No more spreadsheets for me. The trade journal and the risk calculators are worth the price alone.\"",
     social_proof_author: "— Active Trader",
   });
