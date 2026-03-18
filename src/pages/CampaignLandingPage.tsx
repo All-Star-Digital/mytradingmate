@@ -298,10 +298,13 @@ const CampaignLandingPage = () => {
       const sections = (content as any).extra_sections || [];
       const sectionId = blockId.replace("extra_", "");
       const section = sections.find((s: any) => s.id === sectionId);
+      const sectionIdx = sections.indexOf(section);
+      if (hiddenSections.includes(`extra_section_${sectionIdx}`)) return null;
       if (section?.text) {
         const sSizeMap: Record<string, string> = { xs: "0.75rem", sm: "0.875rem", base: "1rem", lg: "1.125rem", xl: "1.25rem", "2xl": "1.5rem" };
+        const style = buildExtraSectionStyle(section, bodyFont, sSizeMap, accentColor);
         return (
-          <p key={key} style={{ fontFamily: section.font || bodyFont, fontSize: sSizeMap[section.size || "base"] || "1rem", fontWeight: section.bold ? 700 : 400 }} className="text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{section.text}</p>
+          <p key={key} style={style} className="text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{section.text}</p>
         );
       }
     }
