@@ -216,7 +216,17 @@ const SubscribeNowPage = () => {
           const Icon = TIER_ICONS[tier];
           const price = TIER_PRICING[tier][billingCycle];
           const isCurrentTier = currentTier === tier;
+          const isUpgrade = currentTier !== 'free' && !isCurrentTier && tierLevel(tier as SubscriptionTier) > tierLevel(currentTier);
+          const isDowngrade = currentTier !== 'free' && !isCurrentTier && tierLevel(tier as SubscriptionTier) < tierLevel(currentTier);
           const isPopular = tier === 'gold';
+
+          const buttonLabel = isCurrentTier
+            ? 'Current Plan'
+            : isUpgrade
+              ? 'Upgrade Now'
+              : isDowngrade
+                ? 'Subscribe Now'
+                : 'Subscribe Now';
 
           return (
             <Card
