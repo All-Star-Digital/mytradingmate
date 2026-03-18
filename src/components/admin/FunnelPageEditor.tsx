@@ -198,6 +198,34 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
         </TabsContent>
 
         <TabsContent value="content" className="space-y-4 mt-4">
+          {/* Visibility Controls */}
+          <div className="bg-muted/20 border border-border rounded-lg p-3 space-y-2">
+            <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Section Visibility (hidden sections won't show on the live page)</p>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { key: "headline", label: "Headline" },
+                { key: "subheadline", label: "Subheadline" },
+                { key: "body", label: "Body" },
+                { key: "cta", label: "CTA / Form" },
+                { key: "features", label: "Features" },
+                { key: "pricing", label: "Pricing" },
+              ].map(s => (
+                <button
+                  key={s.key}
+                  onClick={() => toggleHiddenSection(s.key)}
+                  className={cn(
+                    "flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-medium border transition-all",
+                    hiddenSections.includes(s.key)
+                      ? "border-destructive/50 bg-destructive/10 text-destructive line-through"
+                      : "border-border bg-muted/30 text-foreground"
+                  )}
+                >
+                  {hiddenSections.includes(s.key) ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label>Page Title</Label>
