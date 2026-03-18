@@ -269,6 +269,7 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
                 {content.body && <CopyBtn text={content.body} label="Body" />}
                 <SectionToggle sectionKey="body" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
                 <InlineEmojiButton onInsert={emoji => updateContent("body", (content.body || "") + emoji)} />
+              </div>
             </div>
             <Textarea value={content.body || ""} onChange={e => updateContent("body", e.target.value)} placeholder="Main content for the page..." rows={5} />
           </div>
