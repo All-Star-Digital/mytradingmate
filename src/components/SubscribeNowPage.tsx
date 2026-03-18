@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useSubscriptionTier } from "@/hooks/useSubscriptionTier";
 import {
   TIER_PRICING, TIER_FEATURES, TIER_BG_COLORS, TIER_LABELS,
+  tierLevel,
   type SubscriptionTier, type PaidTier,
 } from "@/lib/tierConfig";
 
