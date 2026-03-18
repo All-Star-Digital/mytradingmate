@@ -5,6 +5,7 @@ import { initFunnelTracking, trackFunnelEvent } from "@/lib/funnelTracking";
 import { Loader2, Rocket, User, Mail, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import FunnelSignupForm from "@/components/FunnelSignupForm";
 
 interface PageContent {
   headline: string;
