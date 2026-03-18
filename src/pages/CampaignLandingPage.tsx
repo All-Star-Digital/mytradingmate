@@ -62,7 +62,8 @@ const CampaignLandingPage = () => {
       }
     }
     const params = new URLSearchParams({ name: trimmedName, email: trimmedEmail });
-    navigate(`/go/welcome-setup?${params.toString()}`);
+    // Route through Page 2 (info-pricing) before Page 3 (welcome-setup)
+    navigate(`/info-pricing?${params.toString()}`);
   };
 
   useEffect(() => {

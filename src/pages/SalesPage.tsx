@@ -536,7 +536,7 @@ const SalesPage = () => {
           <h2 className="text-3xl font-bold text-foreground mb-3">{pc.bottom_cta_title || "Start Your Trading Journey Today"}</h2>
           <p className="text-muted-foreground mb-8">{pc.bottom_cta_subtitle || "Join traders who are already using My Trading Mate to track, plan, and grow."}</p>
           <button
-            onClick={() => { trackFunnelEvent("hero_cta_click"); navigate(pc.bottom_cta_link || "/go/welcome-setup"); }}
+            onClick={() => { trackFunnelEvent("hero_cta_click"); const funnelParams = new URLSearchParams(window.location.search); const targetLink = pc.bottom_cta_link || "/go/welcome-setup"; const qs = funnelParams.toString(); navigate(qs ? `${targetLink}?${qs}` : targetLink); }}
             className="px-8 py-3.5 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-xl text-lg font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2 mx-auto"
           >
             <Rocket className="w-5 h-5" /> {pc.bottom_cta_button || "Start Your Free Trial"} <ArrowRight className="w-5 h-5" />
