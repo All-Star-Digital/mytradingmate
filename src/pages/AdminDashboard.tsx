@@ -37,6 +37,7 @@ import AdminReceiptsSection from "@/components/admin/AdminReceiptsSection";
 import AdminVideosSection from "@/components/admin/AdminVideosSection";
 import FuturePurchasesSection from "@/components/admin/FuturePurchasesSection";
 import EmailListsSection from "@/components/admin/EmailListsSection";
+import EmailVerificationSection from "@/components/admin/EmailVerificationSection";
 
 interface UserRow {
   id: string;
@@ -155,7 +156,7 @@ const AdminDashboard = () => {
     </button>
   );
 
-  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'funnels', 'content', 'revenue-access', 'contact-submissions', 'written-processes'];
+  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'funnels', 'emails', 'content', 'revenue-access', 'contact-submissions', 'written-processes'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder, reorderByDrag } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
   const dragHappenedRef = React.useRef(false);
@@ -220,6 +221,7 @@ const AdminDashboard = () => {
     { key: 'budget-goals', icon: Receipt, label: 'Budget & Goals', desc: 'Expenses, income, payments & business objectives', color: 'from-green-500/20 to-green-500/5', iconColor: 'text-green-400' },
     { key: 'revenue-access', icon: DollarSign, label: 'Revenue & Access', desc: 'Subscription revenue, tiers, referrals & feature access control', color: 'from-emerald-500/20 to-emerald-500/5', iconColor: 'text-emerald-400' },
     { key: 'funnels', icon: Globe, label: 'Funnels & Campaigns', desc: 'Landing pages, analytics, email flows & retention', color: 'from-sky-500/20 to-sky-500/5', iconColor: 'text-sky-400' },
+    { key: 'emails', icon: Mail, label: 'Emails', desc: 'Email verification tracking & verified users', color: 'from-pink-500/20 to-pink-500/5', iconColor: 'text-pink-400' },
     { key: 'contact-submissions', icon: MessageCircle, label: 'Contact Submissions', desc: 'Bug reports, suggestions & enquiries', color: 'from-violet-500/20 to-violet-500/5', iconColor: 'text-violet-400' },
     { key: 'content', icon: BookOpen, label: 'Content', desc: 'FAQs & upcoming feature announcements', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
     { key: 'written-processes', icon: FileText, label: 'Written Processes', desc: 'Step-by-step guides & SOPs for admin operations', color: 'from-amber-500/20 to-amber-500/5', iconColor: 'text-amber-400' },
@@ -432,6 +434,8 @@ const AdminDashboard = () => {
         );
       case 'contact-submissions':
         return <ContactSubmissionsSection />;
+      case 'emails':
+        return <EmailVerificationSection />;
       case 'written-processes':
         return <WrittenProcessesSection />;
       case 'faqs':
