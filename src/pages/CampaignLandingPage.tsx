@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { initFunnelTracking, trackFunnelEvent } from "@/lib/funnelTracking";
-import { Loader2, Rocket, User, Mail, Sparkles } from "lucide-react";
+import { Loader2, Rocket, User, Mail, Sparkles, CheckCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import FunnelSignupForm from "@/components/FunnelSignupForm";
+import { TIER_PRICING, TIER_FEATURES, type PaidTier } from "@/lib/tierConfig";
 
 interface PageContent {
   headline: string;
@@ -316,6 +317,49 @@ const CampaignLandingPage = () => {
                 <span className="text-3xl mb-3 block group-hover:scale-110 transition-transform">{feat.icon}</span>
                 <h3 className="font-bold text-foreground mb-2">{feat.title}</h3>
                 <p className="text-sm text-muted-foreground">{feat.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+    if (blockId === "pricing") {
+      const tiers: { key: PaidTier; gradient: string; icon: string; popular?: boolean }[] = [
+        { key: "bronze", gradient: "from-amber-600 to-amber-800", icon: "🥉" },
+        { key: "silver", gradient: "from-slate-400 to-slate-600", icon: "🥈" },
+        { key: "gold", gradient: "from-yellow-400 to-amber-600", icon: "🥇", popular: true },
+        { key: "platinum", gradient: "from-violet-500 to-purple-700", icon: "💎" },
+      ];
+      return (
+        <div key={key} className="w-full max-w-6xl mx-auto px-4 py-10">
+          <h2 className="text-2xl font-bold text-foreground text-center mb-2">Simple & <span style={{ color: accentColor }}>Transparent Pricing</span></h2>
+          <p className="text-center text-muted-foreground mb-8 text-sm">All Prices In USD. No Lock-In Contracts. Cancel Anytime.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {tiers.map((t) => (
+              <div key={t.key} className={cn("relative rounded-2xl border overflow-hidden transition-all hover:scale-[1.02] hover:shadow-xl", t.popular ? "border-yellow-500/50 shadow-lg ring-2 ring-yellow-500/20" : t.key === "platinum" ? "border-violet-400/50 shadow-lg" : "border-border")}>
+                {t.popular && <div className="absolute top-3 right-3 z-10 px-2.5 py-0.5 rounded-full bg-yellow-500 text-[10px] font-bold text-black">POPULAR</div>}
+                {t.key === "platinum" && <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-violet-500 to-purple-600" />}
+                <div className={cn("p-5 bg-gradient-to-br text-white", t.gradient)}>
+                  <div className="text-2xl mb-1">{t.icon}</div>
+                  <h3 className="text-lg font-bold capitalize">{t.key}</h3>
+                  <div className="mt-2">
+                    <span className="text-3xl font-extrabold">${TIER_PRICING[t.key].monthly}</span>
+                    <span className="text-sm opacity-80">/month</span>
+                  </div>
+                  <div className="mt-1 text-xs opacity-80">or ${TIER_PRICING[t.key].quarterly}/qtr • ${TIER_PRICING[t.key].yearly}/yr</div>
+                  {t.key === "gold" && <span className="inline-block mt-1.5 px-1.5 py-0.5 rounded-full bg-white/20 text-[9px] font-bold">1 MONTH FREE (yearly)</span>}
+                  {t.key === "platinum" && <span className="inline-block mt-1.5 px-1.5 py-0.5 rounded-full bg-white/20 text-[9px] font-bold">2 MONTHS FREE (yearly)</span>}
+                </div>
+                <div className="p-4 bg-card">
+                  <ul className="space-y-2">
+                    {TIER_FEATURES[t.key].map((feat) => (
+                      <li key={feat} className="flex items-start gap-2 text-xs text-foreground">
+                        <CheckCircle className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" />
+                        <span>{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             ))}
           </div>
