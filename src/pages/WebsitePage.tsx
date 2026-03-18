@@ -197,7 +197,28 @@ const FEATURE_SHOWCASES = [
 
 const WebsitePage = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [expandedFeature, setExpandedFeature] = useState<string | null>(null);
+  const [showSignIn, setShowSignIn] = useState(false);
+  const [signInEmail, setSignInEmail] = useState("");
+  const [signInPassword, setSignInPassword] = useState("");
+  const [signInLoading, setSignInLoading] = useState(false);
+  const [signInError, setSignInError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+
+  const handleSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSignInLoading(true);
+    setSignInError("");
+    const { error } = await supabase.auth.signInWithPassword({ email: signInEmail.trim(), password: signInPassword });
+    if (error) {
+      setSignInError(error.message);
+      setSignInLoading(false);
+      return;
+    }
+    setSignInLoading(false);
+    navigate("/");
+  };
 
   const pc = usePageContent("website", {
     hero_badge: "Transformational Tools For Trading",
