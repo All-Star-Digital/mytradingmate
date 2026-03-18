@@ -380,7 +380,6 @@ const CampaignLandingPage = () => {
     defaultOrder.push("cta", "features");
     return defaultOrder;
   })();
-  const hiddenSections: string[] = (content as any).hidden_sections || [];
 
   // hero-cta and features-grid share the same hero
   return (
