@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
       adminClient.from("trading_accounts").select("user_id"),
       adminClient.from("strategies").select("user_id"),
       adminClient.from("goal_areas").select("user_id"),
-      adminClient.from("profiles").select("user_id, display_name, default_currency, preferred_assets, is_premium, subscription_tier, billing_cycle, subscription_started_at, subscription_expires_at, email_reminders, email_weekly_summary, email_support_replies, email_welcome, email_drip_campaign, gender, date_of_birth"),
+      adminClient.from("profiles").select("user_id, display_name, default_currency, preferred_assets, is_premium, subscription_tier, billing_cycle, subscription_started_at, subscription_expires_at, email_reminders, email_weekly_summary, email_support_replies, email_welcome, email_drip_campaign, gender, date_of_birth, user_category, category_expires_at"),
     ]);
 
     const allUsers = usersRes.data?.users || [];
