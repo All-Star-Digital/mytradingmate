@@ -1028,6 +1028,37 @@ const CampaignsRetentionSection = () => {
                       </div>
                     )}
 
+                    {/* Save & Copy All */}
+                    {camp.steps.length > 0 && (
+                      <div className="flex gap-2 flex-wrap pt-1">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={async () => {
+                            await supabase.from("admin_campaigns").update({ steps: camp.steps as any } as any).eq("id", camp.id);
+                            toast.success("Campaign saved ✅");
+                          }}
+                          className="gap-1.5 h-8 text-xs"
+                        >
+                          <Save className="w-3.5 h-3.5" /> Save Campaign
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            const allEmails = camp.steps
+                              .map((s, i) => `--- Step ${i + 1} (Day ${s.day_number}) ---\nSubject: ${s.title}\n\n${s.message}${s.cta_url ? `\n\nCTA: ${s.cta_url}` : ''}`)
+                              .join('\n\n');
+                            navigator.clipboard.writeText(allEmails);
+                            toast.success(`All ${camp.steps.length} emails copied to clipboard ✅`);
+                          }}
+                          className="gap-1.5 h-8 text-xs"
+                        >
+                          <Copy className="w-3.5 h-3.5" /> Copy All Emails
+                        </Button>
+                      </div>
+                    )}
+
                     {/* Add step */}
                     {!camp.locked && (
                       <>
