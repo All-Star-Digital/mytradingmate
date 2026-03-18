@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 import {
   Users, Plus, Search, Phone, Mail, Globe, Building2,
   ChevronDown, ArrowLeft, Send, Pencil, Trash2, Clock,
-  StickyNote, PhoneCall, MailOpen, Video, Calendar, Tag, X, Save, Loader2
+  StickyNote, PhoneCall, MailOpen, Video, Calendar, Tag, X, Save, Loader2,
+  Lock, Unlock, FileUp, Paperclip, Download, File as FileIcon, CalendarPlus
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import { format, formatDistanceToNow } from "date-fns";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarUI } from "@/components/ui/calendar";
 
 interface Contact {
   id: string;
@@ -28,6 +31,7 @@ interface Contact {
   categories: string[];
   notes: string;
   avatar_color: string;
+  locked: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -56,6 +60,7 @@ const ACTIVITY_TYPES = [
   { value: "phone_call", label: "Phone Call", icon: PhoneCall, color: "text-emerald-500" },
   { value: "meeting", label: "Meeting", icon: Video, color: "text-violet-500" },
   { value: "task", label: "Task", icon: Calendar, color: "text-rose-500" },
+  { value: "appointment", label: "Appointment", icon: CalendarPlus, color: "text-cyan-500" },
 ];
 
 const AVATAR_COLORS = [
@@ -67,7 +72,6 @@ const AdminContacts = () => {
   const { user } = useAuth();
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState<string | null>(null);
@@ -91,6 +95,16 @@ const AdminContacts = () => {
   const [activitySubject, setActivitySubject] = useState("");
   const [activityBody, setActivityBody] = useState("");
   const [addingActivity, setAddingActivity] = useState(false);
+
+  // Appointment fields
+  const [appointmentDate, setAppointmentDate] = useState<Date | undefined>(undefined);
+  const [appointmentTime, setAppointmentTime] = useState("09:00");
+  const [appointmentDateOpen, setAppointmentDateOpen] = useState(false);
+
+  // File uploads
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [contactFiles, setContactFiles] = useState<{ name: string; path: string; created_at: string }[]>([]);
 
   // Category management
   const [catDialogOpen, setCatDialogOpen] = useState(false);
@@ -121,6 +135,19 @@ const AdminContacts = () => {
       .order("created_at", { ascending: false });
     setContactActivities((data as any) || []);
     setLoadingActivities(false);
+  };
+
+  const fetchContactFiles = async (contactId: string) => {
+    const { data } = await supabase.storage.from("contact-documents").list(`${contactId}/`, {
+      sortBy: { column: "created_at", order: "desc" },
+    });
+    setContactFiles(
+      (data || []).map(f => ({
+        name: f.name,
+        path: `${contactId}/${f.name}`,
+        created_at: f.created_at || "",
+      }))
+    );
   };
 
   const openAddForm = () => {
@@ -175,6 +202,8 @@ const AdminContacts = () => {
   };
 
   const deleteContact = async (id: string) => {
+    const contact = contacts.find(c => c.id === id);
+    if (contact?.locked) { toast.error("Contact is locked. Unlock to delete."); return; }
     if (!confirm("Delete this contact and all their activities?")) return;
     await supabase.from("admin_contacts" as any).delete().eq("id", id);
     toast.success("Contact deleted");
@@ -182,37 +211,125 @@ const AdminContacts = () => {
     fetchData();
   };
 
+  const toggleLock = async (c: Contact, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    const newLocked = !c.locked;
+    await supabase.from("admin_contacts" as any).update({ locked: newLocked } as any).eq("id", c.id);
+    toast.success(newLocked ? "Contact locked" : "Contact unlocked");
+    setContacts(prev => prev.map(ct => ct.id === c.id ? { ...ct, locked: newLocked } : ct));
+    if (selectedContact?.id === c.id) setSelectedContact({ ...c, locked: newLocked });
+  };
+
   const selectContact = (c: Contact) => {
     setSelectedContact(c);
     setActivityType("note");
     setActivitySubject("");
     setActivityBody("");
+    setAppointmentDate(undefined);
+    setAppointmentTime("09:00");
     fetchContactActivities(c.id);
+    fetchContactFiles(c.id);
   };
 
   const addActivity = async () => {
     if (!user || !selectedContact || !activityBody.trim()) return;
+    if (selectedContact.locked) { toast.error("Contact is locked"); return; }
     setAddingActivity(true);
+
+    const metadata: Record<string, any> = {};
+
+    // For appointments, also create an admin_events entry
+    if (activityType === "appointment" && appointmentDate) {
+      const dateStr = format(appointmentDate, "yyyy-MM-dd");
+      const eventDateTime = `${dateStr}T${appointmentTime}:00`;
+      metadata.appointment_date = eventDateTime;
+
+      // Create calendar event
+      await supabase.from("admin_events" as any).insert({
+        created_by: user.id,
+        title: activitySubject.trim() || `Appointment: ${selectedContact.first_name} ${selectedContact.last_name}`,
+        description: activityBody.trim(),
+        event_date: eventDateTime,
+        category: "appointment",
+        icon: "📅",
+        color: "#06b6d4",
+        reminder_days_before: 1,
+        reminder_days: JSON.stringify([1, 3]),
+      } as any);
+    }
+
     const { error } = await supabase.from("admin_contact_activities" as any).insert({
       contact_id: selectedContact.id,
       created_by: user.id,
       activity_type: activityType,
       subject: activitySubject.trim(),
       body: activityBody.trim(),
+      metadata,
     } as any);
     if (error) toast.error("Failed to add");
     else {
-      toast.success("Activity logged");
+      toast.success(activityType === "appointment" ? "Appointment scheduled & added to calendar" : "Activity logged");
       setActivitySubject("");
       setActivityBody("");
+      setAppointmentDate(undefined);
+      setAppointmentTime("09:00");
       fetchContactActivities(selectedContact.id);
     }
     setAddingActivity(false);
   };
 
   const deleteActivity = async (actId: string) => {
+    if (selectedContact?.locked) { toast.error("Contact is locked"); return; }
     await supabase.from("admin_contact_activities" as any).delete().eq("id", actId);
     if (selectedContact) fetchContactActivities(selectedContact.id);
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files?.length || !selectedContact || !user) return;
+    if (selectedContact.locked) { toast.error("Contact is locked"); return; }
+    setUploading(true);
+
+    for (const file of Array.from(e.target.files)) {
+      const safeName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+      const { error } = await supabase.storage
+        .from("contact-documents")
+        .upload(`${selectedContact.id}/${safeName}`, file);
+      if (error) toast.error(`Failed to upload ${file.name}`);
+      else {
+        // Log upload as activity
+        await supabase.from("admin_contact_activities" as any).insert({
+          contact_id: selectedContact.id,
+          created_by: user.id,
+          activity_type: "note",
+          subject: `Document uploaded: ${file.name}`,
+          body: `File "${file.name}" was uploaded.`,
+          metadata: { file_path: `${selectedContact.id}/${safeName}`, file_name: file.name },
+        } as any);
+      }
+    }
+    toast.success("File(s) uploaded");
+    fetchContactFiles(selectedContact.id);
+    fetchContactActivities(selectedContact.id);
+    setUploading(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const downloadFile = async (path: string, name: string) => {
+    const { data, error } = await supabase.storage.from("contact-documents").download(path);
+    if (error || !data) { toast.error("Download failed"); return; }
+    const url = URL.createObjectURL(data);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const deleteFile = async (path: string) => {
+    if (selectedContact?.locked) { toast.error("Contact is locked"); return; }
+    await supabase.storage.from("contact-documents").remove([path]);
+    toast.success("File deleted");
+    if (selectedContact) fetchContactFiles(selectedContact.id);
   };
 
   const addCategory = async () => {
@@ -273,7 +390,10 @@ const AdminContacts = () => {
             {getInitials(c)}
           </div>
           <div className="flex-1 min-w-0">
-            <h2 className="text-xl font-bold text-foreground">{c.first_name} {c.last_name}</h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-xl font-bold text-foreground">{c.first_name} {c.last_name}</h2>
+              {c.locked && <Lock className="w-4 h-4 text-amber-500" />}
+            </div>
             {c.business_name && <p className="text-sm text-muted-foreground flex items-center gap-1.5 mt-0.5"><Building2 className="w-3.5 h-3.5" />{c.business_name}</p>}
             <div className="flex flex-wrap gap-1.5 mt-2">
               {c.categories.map(cat => {
@@ -293,9 +413,63 @@ const AdminContacts = () => {
             {c.notes && <p className="text-xs text-muted-foreground mt-2 bg-muted/30 rounded-lg p-2">{c.notes}</p>}
           </div>
           <div className="flex gap-2 shrink-0">
-            <Button size="sm" variant="outline" onClick={() => openEditForm(c)} className="gap-1.5 text-xs"><Pencil className="w-3 h-3" /> Edit</Button>
+            <Button size="sm" variant="outline" onClick={() => toggleLock(c)} className="gap-1.5 text-xs">
+              {c.locked ? <Lock className="w-3 h-3 text-amber-500" /> : <Unlock className="w-3 h-3" />}
+              {c.locked ? "Unlock" : "Lock"}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => { if (c.locked) { toast.error("Unlock to edit"); return; } openEditForm(c); }} className="gap-1.5 text-xs"><Pencil className="w-3 h-3" /> Edit</Button>
             <Button size="sm" variant="ghost" onClick={() => deleteContact(c.id)} className="text-destructive text-xs"><Trash2 className="w-3 h-3" /></Button>
           </div>
+        </div>
+
+        {/* Documents section */}
+        <div className="bg-card border border-border rounded-2xl p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+              <Paperclip className="w-4 h-4 text-primary" /> Documents & Contracts
+            </h3>
+            <div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                onChange={handleFileUpload}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading || c.locked}
+                className="gap-1.5 text-xs"
+              >
+                {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileUp className="w-3.5 h-3.5" />}
+                Upload
+              </Button>
+            </div>
+          </div>
+          {contactFiles.length === 0 ? (
+            <p className="text-xs text-muted-foreground text-center py-4">No documents uploaded yet.</p>
+          ) : (
+            <div className="space-y-1.5">
+              {contactFiles.map(f => (
+                <div key={f.path} className="flex items-center justify-between px-3 py-2 rounded-lg bg-muted/30 border border-border/30 group">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FileIcon className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                    <span className="text-xs text-foreground truncate">{f.name.replace(/^\d+_/, "")}</span>
+                  </div>
+                  <div className="flex gap-1.5 shrink-0">
+                    <button onClick={() => downloadFile(f.path, f.name.replace(/^\d+_/, ""))} className="text-muted-foreground hover:text-primary transition-colors">
+                      <Download className="w-3 h-3" />
+                    </button>
+                    <button onClick={() => deleteFile(f.path)} className="text-muted-foreground hover:text-destructive transition-colors opacity-0 group-hover:opacity-100">
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Add activity */}
@@ -317,10 +491,46 @@ const AdminContacts = () => {
               </button>
             ))}
           </div>
+
+          {/* Appointment date/time picker */}
+          {activityType === "appointment" && (
+            <div className="flex gap-3 items-end">
+              <div className="flex-1">
+                <label className="text-xs text-muted-foreground mb-1 block">Date *</label>
+                <Popover open={appointmentDateOpen} onOpenChange={setAppointmentDateOpen}>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className={cn("w-full justify-start text-left h-8 text-xs", !appointmentDate && "text-muted-foreground")}>
+                      <Calendar className="w-3.5 h-3.5 mr-1.5" />
+                      {appointmentDate ? format(appointmentDate, "PPP") : "Pick a date"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <CalendarUI
+                      mode="single"
+                      selected={appointmentDate}
+                      onSelect={(d) => { setAppointmentDate(d); setAppointmentDateOpen(false); }}
+                      initialFocus
+                      className={cn("p-3 pointer-events-auto")}
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+              <div className="w-28">
+                <label className="text-xs text-muted-foreground mb-1 block">Time</label>
+                <Input
+                  type="time"
+                  value={appointmentTime}
+                  onChange={e => setAppointmentTime(e.target.value)}
+                  className="h-8 text-xs"
+                />
+              </div>
+            </div>
+          )}
+
           <Input
             value={activitySubject}
             onChange={e => setActivitySubject(e.target.value)}
-            placeholder="Subject (optional)..."
+            placeholder={activityType === "appointment" ? "Appointment title..." : "Subject (optional)..."}
             className="h-8 text-xs"
           />
           <Textarea
@@ -329,9 +539,14 @@ const AdminContacts = () => {
             placeholder={`Add ${ACTIVITY_TYPES.find(a => a.value === activityType)?.label.toLowerCase()} details...`}
             className="text-xs min-h-[80px] resize-none"
           />
-          <Button size="sm" onClick={addActivity} disabled={addingActivity || !activityBody.trim()} className="gap-1.5 text-xs">
+          <Button
+            size="sm"
+            onClick={addActivity}
+            disabled={addingActivity || !activityBody.trim() || (activityType === "appointment" && !appointmentDate) || c.locked}
+            className="gap-1.5 text-xs"
+          >
             {addingActivity ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-            Log {ACTIVITY_TYPES.find(a => a.value === activityType)?.label}
+            {activityType === "appointment" ? "Schedule Appointment" : `Log ${ACTIVITY_TYPES.find(a => a.value === activityType)?.label}`}
           </Button>
         </div>
 
@@ -349,7 +564,6 @@ const AdminContacts = () => {
             </div>
           ) : (
             <div className="relative">
-              {/* Vertical line */}
               <div className="absolute left-5 top-0 bottom-0 w-px bg-border" />
               <div className="space-y-3">
                 {contactActivities.map(act => {
@@ -366,6 +580,16 @@ const AdminContacts = () => {
                               <Badge variant="outline" className="text-[9px] py-0 gap-0.5">
                                 <typeConfig.icon className={cn("w-2.5 h-2.5", typeConfig.color)} /> {typeConfig.label}
                               </Badge>
+                              {act.metadata?.appointment_date && (
+                                <Badge variant="secondary" className="text-[9px] py-0 gap-0.5 bg-cyan-500/15 text-cyan-500">
+                                  <CalendarPlus className="w-2.5 h-2.5" /> {format(new Date(act.metadata.appointment_date), "MMM d, yyyy · h:mm a")}
+                                </Badge>
+                              )}
+                              {act.metadata?.file_name && (
+                                <Badge variant="secondary" className="text-[9px] py-0 gap-0.5">
+                                  <Paperclip className="w-2.5 h-2.5" /> {act.metadata.file_name}
+                                </Badge>
+                              )}
                               <span className="text-[10px] text-muted-foreground flex items-center gap-1">
                                 <Clock className="w-2.5 h-2.5" />
                                 {format(new Date(act.created_at), "MMM d, yyyy · h:mm a")}
@@ -454,39 +678,55 @@ const AdminContacts = () => {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {filteredContacts.map(c => (
-            <button
+            <div
               key={c.id}
-              onClick={() => selectContact(c)}
-              className="text-left bg-card border border-border rounded-xl p-4 hover:border-primary/30 hover:shadow-md transition-all group"
+              className="text-left bg-card border border-border rounded-xl p-4 hover:border-primary/30 hover:shadow-md transition-all group relative"
             >
-              <div className="flex items-start gap-3">
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-bold shrink-0"
-                  style={{ backgroundColor: c.avatar_color || "#6366f1" }}
-                >
-                  {getInitials(c)}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-foreground text-sm truncate">{c.first_name} {c.last_name}</p>
-                  {c.business_name && <p className="text-xs text-muted-foreground truncate">{c.business_name}</p>}
-                  <div className="flex flex-wrap gap-1 mt-1.5">
-                    {c.categories.slice(0, 3).map(cat => {
-                      const catObj = categories.find(cc => cc.name === cat);
-                      return (
-                        <Badge key={cat} variant="outline" className="text-[9px] py-0" style={catObj?.color ? { borderColor: `${catObj.color}40`, color: catObj.color } : {}}>
-                          {catObj?.icon} {cat}
-                        </Badge>
-                      );
-                    })}
-                    {c.categories.length > 3 && <Badge variant="outline" className="text-[9px] py-0">+{c.categories.length - 3}</Badge>}
+              {/* Lock button on card */}
+              <button
+                onClick={(e) => toggleLock(c, e)}
+                className="absolute top-2.5 right-2.5 p-1 rounded-md hover:bg-muted/50 transition-colors opacity-0 group-hover:opacity-100 z-10"
+                title={c.locked ? "Unlock contact" : "Lock contact"}
+              >
+                {c.locked
+                  ? <Lock className="w-3 h-3 text-amber-500" />
+                  : <Unlock className="w-3 h-3 text-muted-foreground" />
+                }
+              </button>
+
+              <button onClick={() => selectContact(c)} className="text-left w-full">
+                <div className="flex items-start gap-3">
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-bold shrink-0"
+                    style={{ backgroundColor: c.avatar_color || "#6366f1" }}
+                  >
+                    {getInitials(c)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <p className="font-semibold text-foreground text-sm truncate">{c.first_name} {c.last_name}</p>
+                      {c.locked && <Lock className="w-3 h-3 text-amber-500 shrink-0" />}
+                    </div>
+                    {c.business_name && <p className="text-xs text-muted-foreground truncate">{c.business_name}</p>}
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {c.categories.slice(0, 3).map(cat => {
+                        const catObj = categories.find(cc => cc.name === cat);
+                        return (
+                          <Badge key={cat} variant="outline" className="text-[9px] py-0" style={catObj?.color ? { borderColor: `${catObj.color}40`, color: catObj.color } : {}}>
+                            {catObj?.icon} {cat}
+                          </Badge>
+                        );
+                      })}
+                      {c.categories.length > 3 && <Badge variant="outline" className="text-[9px] py-0">+{c.categories.length - 3}</Badge>}
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-3 mt-3 text-[10px] text-muted-foreground">
-                {c.email && <span className="flex items-center gap-0.5 truncate"><Mail className="w-2.5 h-2.5" />{c.email}</span>}
-                {c.phone && <span className="flex items-center gap-0.5 shrink-0"><Phone className="w-2.5 h-2.5" />{c.phone}</span>}
-              </div>
-            </button>
+                <div className="flex items-center gap-3 mt-3 text-[10px] text-muted-foreground">
+                  {c.email && <span className="flex items-center gap-0.5 truncate"><Mail className="w-2.5 h-2.5" />{c.email}</span>}
+                  {c.phone && <span className="flex items-center gap-0.5 shrink-0"><Phone className="w-2.5 h-2.5" />{c.phone}</span>}
+                </div>
+              </button>
+            </div>
           ))}
         </div>
       )}
