@@ -34,6 +34,10 @@ const EmailListsSection = () => {
 
     if (activeList === "captured_leads") {
       query = query.eq("source", "funnel_landing");
+    } else if (activeList === "verification_sent") {
+      query = query.eq("source", "verification_sent");
+    } else if (activeList === "verification_verified") {
+      query = query.eq("source", "verification_verified");
     }
 
     const { data } = await query;
