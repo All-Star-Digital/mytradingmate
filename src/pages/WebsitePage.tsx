@@ -216,7 +216,38 @@ const WebsitePage = () => {
   const [contactError, setContactError] = useState("");
   const [contactSuccess, setContactSuccess] = useState(false);
 
-  const handleSignIn = async (e: React.FormEvent) => {
+  const handleContactSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setContactLoading(true);
+    setContactError("");
+    const first = contactFirst.trim();
+    const last = contactLast.trim();
+    const email = contactEmail.trim();
+    const msg = contactMessage.trim();
+    if (first.length < 2) { setContactError("Please enter your first name."); setContactLoading(false); return; }
+    if (last.length < 2) { setContactError("Please enter your last name."); setContactLoading(false); return; }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setContactError("Please enter a valid email."); setContactLoading(false); return; }
+    if (msg.length < 10) { setContactError("Message must be at least 10 characters."); setContactLoading(false); return; }
+
+    try {
+      const res = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/website-contact`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+          body: JSON.stringify({ firstName: first, lastName: last, email, message: msg }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to send");
+      setContactSuccess(true);
+      trackFunnelEvent("hero_cta_click", { action: "website_contact", source: "website" });
+    } catch (err: any) {
+      setContactError(err.message || "Something went wrong.");
+    }
+    setContactLoading(false);
+  };
+
     e.preventDefault();
     setSignInLoading(true);
     setSignInError("");
