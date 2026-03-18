@@ -287,7 +287,7 @@ export default function RevenueSection({ users, onUserTierChange }: RevenueSecti
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
               <Gift className="w-4 h-4 text-emerald-500" />
-              No Charge Users
+              No Charge / Admin Users
               <Badge className="text-[10px] bg-emerald-500/15 text-emerald-500">{analysis.noChargeUsers.length}</Badge>
             </CardTitle>
           </CardHeader>
