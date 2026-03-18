@@ -33,7 +33,7 @@ export type PaidTier = 'bronze' | 'silver' | 'gold' | 'platinum';
 export const TIER_PRICING: Record<PaidTier, { monthly: number; quarterly: number; yearly: number }> = {
   bronze: { monthly: 4.99, quarterly: 14.97, yearly: 59.88 },
   silver: { monthly: 9.99, quarterly: 29.97, yearly: 119.88 },
-  gold: { monthly: 14.99, quarterly: 40.47, yearly: 143.90 },
+  gold: { monthly: 14.99, quarterly: 44.97, yearly: 179.88 },
   platinum: { monthly: 24.99, quarterly: 67.47, yearly: 199.92 },
 };
 

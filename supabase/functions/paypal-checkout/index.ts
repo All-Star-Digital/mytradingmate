@@ -16,7 +16,7 @@ const PAYPAL_BASE = IS_PRODUCTION
 const TIER_PRICING: Record<string, Record<string, number>> = {
   bronze:   { monthly: 4.99, quarterly: 14.97, yearly: 59.88 },
   silver:   { monthly: 9.99, quarterly: 29.97, yearly: 119.88 },
-  gold:     { monthly: 14.99, quarterly: 40.47, yearly: 143.90 },
+  gold:     { monthly: 14.99, quarterly: 44.97, yearly: 179.88 },
   platinum: { monthly: 24.99, quarterly: 67.47, yearly: 199.92 },
 };
 
@@ -24,6 +24,11 @@ const CYCLE_DAYS: Record<string, number> = {
   monthly: 30,
   quarterly: 90,
   yearly: 365,
+};
+
+// Bonus days for yearly subscriptions: gold gets 1 free month (13 months total)
+const BONUS_CYCLE_DAYS: Record<string, Record<string, number>> = {
+  gold: { yearly: 395 },
 };
 
 async function getAccessToken(): Promise<string> {
@@ -156,7 +161,7 @@ Deno.serve(async (req) => {
       }
       const validTier = tier;
       const cycle = billingCycle && CYCLE_DAYS[billingCycle] ? billingCycle : 'monthly';
-        const cycleDays = CYCLE_DAYS[cycle] || 30;
+        const cycleDays = BONUS_CYCLE_DAYS[validTier]?.[cycle] || CYCLE_DAYS[cycle] || 30;
         const now = new Date();
         const expiresAt = new Date(now.getTime() + cycleDays * 24 * 60 * 60 * 1000);
 
