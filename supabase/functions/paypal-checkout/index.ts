@@ -161,7 +161,7 @@ Deno.serve(async (req) => {
       }
       const validTier = tier;
       const cycle = billingCycle && CYCLE_DAYS[billingCycle] ? billingCycle : 'monthly';
-        const cycleDays = CYCLE_DAYS[cycle] || 30;
+        const cycleDays = BONUS_CYCLE_DAYS[validTier]?.[cycle] || CYCLE_DAYS[cycle] || 30;
         const now = new Date();
         const expiresAt = new Date(now.getTime() + cycleDays * 24 * 60 * 60 * 1000);
 
