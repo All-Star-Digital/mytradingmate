@@ -38,6 +38,7 @@ import AdminVideosSection from "@/components/admin/AdminVideosSection";
 import FuturePurchasesSection from "@/components/admin/FuturePurchasesSection";
 import EmailListsSection from "@/components/admin/EmailListsSection";
 import EmailVerificationSection from "@/components/admin/EmailVerificationSection";
+import AllEmailCopiesSection from "@/components/admin/AllEmailCopiesSection";
 
 interface UserRow {
   id: string;
