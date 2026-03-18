@@ -122,8 +122,24 @@ const AdminDashboard = () => {
   const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts' | 'messaging'>('menu');
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals' | 'receipts' | 'future-purchases'>('menu');
   const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access' | 'referrals'>('menu');
+  const deleteConfirm = useDeleteConfirm();
+  const [deletingUser, setDeletingUser] = useState(false);
 
-  // Card color customization
+  const handleDeleteUser = async (userId: string) => {
+    setDeletingUser(true);
+    try {
+      const { error } = await supabase.functions.invoke("admin-delete-user", {
+        body: { targetUserId: userId },
+      });
+      if (error) throw error;
+      setUsers(prev => prev.filter(u => u.id !== userId));
+      toast.success("User deleted successfully");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete user");
+    }
+    setDeletingUser(false);
+  };
+
   const [cardColors, setCardColors] = useState<Record<string, string>>(() => {
     try {
       return JSON.parse(localStorage.getItem('admin-card-colors') || '{}');
