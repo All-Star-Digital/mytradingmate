@@ -45,6 +45,11 @@ const FunnelSignupForm = ({ accentColor, ctaText = "Create My Account & Launch ð
     if (authData.user) {
       await supabase.from("profiles").update({ display_name: fullName }).eq("user_id", authData.user.id);
       await supabase.from("trial_signups").insert({ user_id: authData.user.id, full_name: fullName, email: email.trim(), phone: phone.trim(), country_code: countryCode } as any);
+      // Save to email lists as "verification_sent"
+      await supabase.from("newsletter_subscribers" as any).upsert(
+        { full_name: fullName, email: email.trim().toLowerCase(), source: "verification_sent", is_active: true } as any,
+        { onConflict: "email" }
+      );
       if (!isTestMode) {
         trackFunnelEvent("trial_signup_complete", { user_id: authData.user.id, page_slug: slug });
       }
