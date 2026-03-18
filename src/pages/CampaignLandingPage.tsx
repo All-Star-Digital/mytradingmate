@@ -243,8 +243,11 @@ const CampaignLandingPage = () => {
     );
   }
 
+  const hiddenSections: string[] = (content as any).hidden_sections || [];
+
   // Render a content block by type
   const renderBlock = (blockId: string, key: number) => {
+    if (hiddenSections.includes(blockId)) return null;
     if (blockId === "headline" && content.headline) {
       return (
         <h1 key={key} style={{ fontFamily: headlineFont, fontSize: headlineSize, fontWeight: headlineBold ? 800 : 400 }} className="text-foreground leading-tight">
