@@ -223,7 +223,7 @@ const CampaignLandingPage = () => {
               </div>
             </div>
           )}
-          {content.cta_text && !leadCaptured && (
+          {content.cta_text && !leadCaptured && !hiddenSections.includes("cta") && (
             <button
               onClick={handleLeadSubmit}
               disabled={!canLaunch}
