@@ -207,6 +207,14 @@ const WebsitePage = () => {
   const [signInLoading, setSignInLoading] = useState(false);
   const [signInError, setSignInError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showContact, setShowContact] = useState(false);
+  const [contactFirst, setContactFirst] = useState("");
+  const [contactLast, setContactLast] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactMessage, setContactMessage] = useState("");
+  const [contactLoading, setContactLoading] = useState(false);
+  const [contactError, setContactError] = useState("");
+  const [contactSuccess, setContactSuccess] = useState(false);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
