@@ -83,7 +83,7 @@ const CampaignLandingPage = () => {
         const externalUrl = (content.external_url as string) || "";
         // If external_url is set and there's no real page content (headline/body), redirect directly
         if (externalUrl && !content.headline && !content.body) {
-          const url = externalUrl.startsWith("http") ? externalUrl : `https://${externalUrl}`;
+          const url = externalUrl.startsWith("http") ? externalUrl : (externalUrl.startsWith("/") ? externalUrl : `https://${externalUrl}`);
           if (!isTestMode) {
             try {
               trackFunnelEvent("page_view", { page_slug: slug, target: url });
