@@ -451,47 +451,106 @@ const WebsitePage = () => {
           <h2 className="text-3xl font-bold text-foreground text-center mb-4">
             Simple & <span className="text-primary">Transparent Pricing</span>
           </h2>
-          <p className="text-center text-muted-foreground mb-10">All Prices Are In USD. NO Lock In Contracts & Cancel At Anytime.</p>
+          <p className="text-center text-muted-foreground mb-4">All Prices Are In USD. NO Lock In Contracts & Cancel At Anytime.</p>
+
+          {/* Billing cycle toggle */}
+          <div className="flex items-center justify-center gap-2 mb-10">
+            {(["monthly", "quarterly", "yearly"] as const).map((cycle) => (
+              <button
+                key={cycle}
+                onClick={() => setBillingCycle(cycle)}
+                className={cn(
+                  "px-4 py-2 rounded-lg text-sm font-medium transition-all capitalize",
+                  billingCycle === cycle
+                    ? "bg-primary text-primary-foreground shadow-md"
+                    : "bg-muted text-muted-foreground hover:bg-muted/80"
+                )}
+              >
+                {cycle}
+              </button>
+            ))}
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {tiers.map((t, i) => (
-              <div
-                key={t.key}
-                className={cn(
-                  "relative rounded-2xl border overflow-hidden transition-all hover:scale-[1.02] hover:shadow-xl animate-fade-in",
-                  t.popular ? "border-yellow-500/50 shadow-lg shadow-yellow-500/10 ring-2 ring-yellow-500/20" : t.key === "platinum" ? "border-violet-400/50 shadow-lg shadow-violet-500/10" : "border-border"
-                )}
-                style={{ animationDelay: `${i * 0.1}s` }}
-              >
-                {t.popular && (
-                  <div className="absolute top-3 right-3 z-10 px-2.5 py-0.5 rounded-full bg-yellow-500 text-[10px] font-bold text-black">POPULAR</div>
-                )}
-                {t.key === "platinum" && (
-                  <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-violet-500 to-purple-600" />
-                )}
-                <div className={cn("p-6 bg-gradient-to-br", t.gradient, "text-white")}>
-                  <div className="text-2xl mb-1">{t.icon}</div>
-                  <h3 className="text-xl font-bold capitalize">{t.key}</h3>
-                  <div className="mt-3">
-                    <span className="text-3xl font-extrabold">${TIER_PRICING[t.key].monthly}</span>
-                    <span className="text-sm opacity-80">/month</span>
+            {tiers.map((t, i) => {
+              const price = TIER_PRICING[t.key][billingCycle];
+              const monthlyEquiv = billingCycle === "monthly" ? price : billingCycle === "quarterly" ? +(price / 3).toFixed(2) : +(price / 12).toFixed(2);
+              const bonusMonths = t.key === "gold" && billingCycle === "yearly" ? 1 : t.key === "platinum" && billingCycle === "yearly" ? 2 : 0;
+              const rebillMonths = t.key === "gold" ? 13 : t.key === "platinum" ? 14 : 12;
+
+              return (
+                <div
+                  key={t.key}
+                  className={cn(
+                    "relative rounded-2xl border overflow-hidden transition-all hover:scale-[1.02] hover:shadow-xl animate-fade-in flex flex-col",
+                    t.popular ? "border-yellow-500/50 shadow-lg shadow-yellow-500/10 ring-2 ring-yellow-500/20" : t.key === "platinum" ? "border-violet-400/50 shadow-lg shadow-violet-500/10" : "border-border"
+                  )}
+                  style={{ animationDelay: `${i * 0.1}s` }}
+                >
+                  {t.popular && (
+                    <div className="absolute top-3 right-3 z-10 px-2.5 py-0.5 rounded-full bg-yellow-500 text-[10px] font-bold text-black">POPULAR</div>
+                  )}
+                  {t.key === "platinum" && (
+                    <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-violet-500 to-purple-600" />
+                  )}
+                  {bonusMonths > 0 && (
+                    <div className="absolute top-3 left-3 z-10 px-2.5 py-0.5 rounded-full bg-emerald-500 text-[10px] font-bold text-white animate-pulse">
+                      🎁 {bonusMonths} MONTH{bonusMonths > 1 ? "S" : ""} FREE
+                    </div>
+                  )}
+                  <div className={cn("p-6 bg-gradient-to-br", t.gradient, "text-white")}>
+                    <div className="text-2xl mb-1">{t.icon}</div>
+                    <h3 className="text-xl font-bold capitalize">{t.key}</h3>
+                    <div className="mt-3">
+                      <span className="text-3xl font-extrabold">${price.toFixed(2)}</span>
+                      <span className="text-sm opacity-80">/{billingCycle === "monthly" ? "mo" : billingCycle === "quarterly" ? "qtr" : "yr"}</span>
+                    </div>
+                    {billingCycle !== "monthly" && (
+                      <div className="mt-1 text-xs opacity-80">
+                        ≈ ${monthlyEquiv.toFixed(2)}/mo
+                      </div>
+                    )}
+                    {billingCycle === "yearly" && (t.key === "gold" || t.key === "platinum") && (
+                      <div className="mt-1.5 text-xs font-semibold opacity-90">
+                        Rebilled in {rebillMonths} months
+                      </div>
+                    )}
                   </div>
-                  <div className="mt-1 text-xs opacity-80">
-                    or ${TIER_PRICING[t.key].quarterly}/qtr • ${TIER_PRICING[t.key].yearly}/yr
+                  <div className="p-5 bg-card flex-1">
+                    <ul className="space-y-2.5">
+                      {TIER_FEATURES[t.key].map((feat) => (
+                        <li key={feat} className="flex items-start gap-2 text-sm text-foreground">
+                          <CheckCircle className="w-4 h-4 text-accent mt-0.5 shrink-0" />
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="p-5 pt-0 bg-card">
+                    <button
+                      onClick={() => {
+                        trackFunnelEvent("subscription_started", { tier: t.key, billing_cycle: billingCycle, source: "website" });
+                        if (user) {
+                          navigate("/?subscribe=" + t.key);
+                        } else {
+                          setShowSignIn(true);
+                        }
+                      }}
+                      className={cn(
+                        "w-full py-3 rounded-xl text-sm font-bold transition-all hover:scale-[1.02] hover:shadow-lg flex items-center justify-center gap-2",
+                        t.popular
+                          ? "bg-yellow-500 text-black hover:shadow-yellow-500/25"
+                          : t.key === "platinum"
+                          ? "bg-gradient-to-r from-violet-500 to-purple-600 text-white hover:shadow-violet-500/25"
+                          : "bg-gradient-to-r from-primary to-primary/80 text-primary-foreground hover:shadow-primary/25"
+                      )}
+                    >
+                      <Zap className="w-4 h-4" /> Subscribe Now
+                    </button>
                   </div>
                 </div>
-                <div className="p-5 bg-card">
-                  <ul className="space-y-2.5">
-                    {TIER_FEATURES[t.key].map((feat) => (
-                      <li key={feat} className="flex items-start gap-2 text-sm text-foreground">
-                        <CheckCircle className="w-4 h-4 text-accent mt-0.5 shrink-0" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
