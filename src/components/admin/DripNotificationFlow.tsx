@@ -349,7 +349,10 @@ const DripNotificationFlow = () => {
                         <Input value={reviewEditTitle} onChange={e => setReviewEditTitle(e.target.value)} className="text-sm h-9" />
                       </div>
                       <div>
-                        <label className="text-xs text-muted-foreground mb-1 block">Email Body</label>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-xs text-muted-foreground">Email Body</label>
+                          <InlineEmojiButton onInsert={(emoji) => setReviewEditMessage(prev => prev + emoji)} />
+                        </div>
                         <Textarea value={reviewEditMessage} onChange={e => setReviewEditMessage(e.target.value)} className="text-sm min-h-[100px]" />
                       </div>
                       <div className="flex gap-2">
