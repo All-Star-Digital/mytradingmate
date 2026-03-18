@@ -300,6 +300,9 @@ const FunnelAnalytics = () => {
         </div>
       )}
 
+      {/* Email Verification Breakdown */}
+      <EmailVerificationBreakdown />
+
       {/* Marketing Contacts & UTM Generator */}
       <MarketingContacts />
     </div>
