@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   Megaphone, ChevronDown, Plus, Pencil, Save, Trash2, X, Lock, Unlock,
   Rocket, CheckCircle2, Circle, Eye, Edit2, ArrowRight, FolderPlus, Folder,
-  ToggleLeft, ToggleRight, GripVertical, UserPlus, Clock, Users, Sparkles, Loader2, Mail, UserX, Timer, Globe, Copy, ClipboardCheck
+  ToggleLeft, ToggleRight, GripVertical, UserPlus, Clock, Users, Sparkles, Loader2, Mail, UserX, Timer, Globe, Copy, ClipboardCheck, Download
 } from "lucide-react";
 import TrialSignupsSection from "./TrialSignupsSection";
 import EmailLogsSection from "./EmailLogsSection";
@@ -108,6 +108,12 @@ const CampaignsRetentionSection = () => {
 
   // Filter
   const [filterCatId, setFilterCatId] = useState<string | null>(null);
+
+  // Import from drip flow
+  const [showDripImport, setShowDripImport] = useState(false);
+  const [dripMessages, setDripMessages] = useState<{ id: string; day_number: number; title: string; message: string }[]>([]);
+  const [loadingDrip, setLoadingDrip] = useState(false);
+  const [selectedDripIds, setSelectedDripIds] = useState<Set<string>>(new Set());
 
   // AI customization
   const [aiPromptStepId, setAiPromptStepId] = useState<string | null>(null);
@@ -236,6 +242,33 @@ const CampaignsRetentionSection = () => {
   const updateSteps = async (campaignId: string, steps: CampaignStep[]) => {
     await supabase.from("admin_campaigns").update({ steps: steps as any } as any).eq("id", campaignId);
     setCampaigns(prev => prev.map(c => c.id === campaignId ? { ...c, steps } : c));
+  };
+
+  const fetchDripMessages = async () => {
+    setLoadingDrip(true);
+    const { data } = await supabase.from("drip_messages" as any).select("id, day_number, title, message").order("day_number");
+    if (data) setDripMessages(data as any);
+    setLoadingDrip(false);
+  };
+
+  const importDripToSteps = async (campaignId: string) => {
+    const camp = campaigns.find(c => c.id === campaignId);
+    if (!camp) return;
+    const toImport = dripMessages.filter(d => selectedDripIds.has(d.id));
+    if (toImport.length === 0) { toast.error("Select at least one email to import"); return; }
+    const newSteps: CampaignStep[] = toImport.map(d => ({
+      id: crypto.randomUUID(),
+      title: d.title,
+      message: d.message,
+      day_number: d.day_number,
+      confirmed: false,
+      icon: "📧",
+    }));
+    const merged = [...camp.steps, ...newSteps].sort((a, b) => a.day_number - b.day_number);
+    await updateSteps(campaignId, merged);
+    toast.success(`Imported ${toImport.length} email(s) into campaign ✅`);
+    setShowDripImport(false);
+    setSelectedDripIds(new Set());
   };
 
   const addStep = async () => {
@@ -1101,9 +1134,87 @@ const CampaignsRetentionSection = () => {
                             </div>
                           </div>
                         ) : (
-                          <button onClick={() => { setAddingStep(true); setStepDay(Math.max(...(camp.steps.map(s => s.day_number)), 0) + 1); }} className="w-full py-2 border border-dashed border-border rounded-lg text-xs text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors flex items-center justify-center gap-1">
-                            <Plus className="w-3.5 h-3.5" /> Add Step
-                          </button>
+                          <div className="flex gap-2">
+                            <button onClick={() => { setAddingStep(true); setStepDay(Math.max(...(camp.steps.map(s => s.day_number)), 0) + 1); }} className="flex-1 py-2 border border-dashed border-border rounded-lg text-xs text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors flex items-center justify-center gap-1">
+                              <Plus className="w-3.5 h-3.5" /> Add Step
+                            </button>
+                            <button
+                              onClick={() => { setShowDripImport(true); fetchDripMessages(); }}
+                              className="flex-1 py-2 border border-dashed border-primary/30 rounded-lg text-xs text-primary hover:bg-primary/5 transition-colors flex items-center justify-center gap-1"
+                            >
+                              <Download className="w-3.5 h-3.5" /> Import from Drip Flow
+                            </button>
+                          </div>
+                        )}
+
+                        {/* Drip Import Picker */}
+                        {showDripImport && (
+                          <div className="border border-primary/30 rounded-lg p-3 bg-primary/5 space-y-3 animate-fade-in">
+                            <div className="flex items-center justify-between">
+                              <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                                <Download className="w-3.5 h-3.5 text-primary" /> Import from Trial Notification Flow
+                              </p>
+                              <button onClick={() => { setShowDripImport(false); setSelectedDripIds(new Set()); }} className="text-muted-foreground hover:text-foreground">
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
+                            {loadingDrip ? (
+                              <p className="text-xs text-muted-foreground text-center py-3">Loading drip emails...</p>
+                            ) : dripMessages.length === 0 ? (
+                              <p className="text-xs text-muted-foreground text-center py-3">No drip emails found</p>
+                            ) : (
+                              <>
+                                <div className="flex items-center gap-2 mb-1">
+                                  <button
+                                    onClick={() => {
+                                      if (selectedDripIds.size === dripMessages.length) setSelectedDripIds(new Set());
+                                      else setSelectedDripIds(new Set(dripMessages.map(d => d.id)));
+                                    }}
+                                    className="text-[10px] text-primary hover:underline"
+                                  >
+                                    {selectedDripIds.size === dripMessages.length ? "Deselect all" : "Select all"}
+                                  </button>
+                                  <span className="text-[10px] text-muted-foreground">{selectedDripIds.size} selected</span>
+                                </div>
+                                <div className="space-y-1.5 max-h-[250px] overflow-y-auto">
+                                  {dripMessages.map(d => (
+                                    <button
+                                      key={d.id}
+                                      onClick={() => {
+                                        const next = new Set(selectedDripIds);
+                                        if (next.has(d.id)) next.delete(d.id); else next.add(d.id);
+                                        setSelectedDripIds(next);
+                                      }}
+                                      className={cn(
+                                        "w-full text-left flex items-start gap-2.5 p-2.5 rounded-md border transition-colors",
+                                        selectedDripIds.has(d.id) ? "border-primary bg-primary/10" : "border-border bg-card hover:border-primary/30"
+                                      )}
+                                    >
+                                      <div className="flex items-center justify-center w-7 h-7 rounded-full bg-primary/10 text-primary text-[10px] font-bold shrink-0 mt-0.5">
+                                        {d.day_number}
+                                      </div>
+                                      <div className="min-w-0 flex-1">
+                                        <p className="text-xs font-medium text-foreground truncate">{d.title}</p>
+                                        <p className="text-[10px] text-muted-foreground line-clamp-1">{d.message}</p>
+                                      </div>
+                                      {selectedDripIds.has(d.id) && <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />}
+                                    </button>
+                                  ))}
+                                </div>
+                                <div className="flex gap-2">
+                                  <Button
+                                    size="sm"
+                                    onClick={() => importDripToSteps(camp.id)}
+                                    disabled={selectedDripIds.size === 0}
+                                    className="gap-1.5 h-8 text-xs"
+                                  >
+                                    <Download className="w-3.5 h-3.5" /> Import {selectedDripIds.size > 0 ? `${selectedDripIds.size} Email(s)` : ''}
+                                  </Button>
+                                  <Button size="sm" variant="ghost" onClick={() => { setShowDripImport(false); setSelectedDripIds(new Set()); }} className="h-8 text-xs">Cancel</Button>
+                                </div>
+                              </>
+                            )}
+                          </div>
                         )}
                       </>
                     )}
