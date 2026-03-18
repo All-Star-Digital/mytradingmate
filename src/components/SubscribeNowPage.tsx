@@ -17,8 +17,8 @@ type BillingCycle = 'monthly' | 'quarterly' | 'yearly';
 
 const CYCLE_LABELS: Record<BillingCycle, string> = {
   monthly: 'Monthly',
-  quarterly: 'Quarterly (10% off)',
-  yearly: 'Yearly (20% off)',
+  quarterly: 'Quarterly',
+  yearly: 'Yearly',
 };
 
 const TIER_ICONS: Record<string, typeof Crown> = {
