@@ -109,6 +109,12 @@ const CampaignsRetentionSection = () => {
   // Filter
   const [filterCatId, setFilterCatId] = useState<string | null>(null);
 
+  // Import from drip flow
+  const [showDripImport, setShowDripImport] = useState(false);
+  const [dripMessages, setDripMessages] = useState<{ id: string; day_number: number; title: string; message: string }[]>([]);
+  const [loadingDrip, setLoadingDrip] = useState(false);
+  const [selectedDripIds, setSelectedDripIds] = useState<Set<string>>(new Set());
+
   // AI customization
   const [aiPromptStepId, setAiPromptStepId] = useState<string | null>(null);
   const [aiInstruction, setAiInstruction] = useState("");
