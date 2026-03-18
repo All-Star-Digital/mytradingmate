@@ -3245,6 +3245,7 @@ export type Database = {
         Row: {
           avatar_url: string
           billing_cycle: string
+          category_expires_at: string | null
           created_at: string
           date_of_birth: string | null
           default_currency: string
@@ -3266,11 +3267,13 @@ export type Database = {
           subscription_started_at: string | null
           subscription_tier: string
           timezone: string
+          user_category: string
           user_id: string
         }
         Insert: {
           avatar_url?: string
           billing_cycle?: string
+          category_expires_at?: string | null
           created_at?: string
           date_of_birth?: string | null
           default_currency?: string
@@ -3292,11 +3295,13 @@ export type Database = {
           subscription_started_at?: string | null
           subscription_tier?: string
           timezone?: string
+          user_category?: string
           user_id: string
         }
         Update: {
           avatar_url?: string
           billing_cycle?: string
+          category_expires_at?: string | null
           created_at?: string
           date_of_birth?: string | null
           default_currency?: string
@@ -3318,6 +3323,7 @@ export type Database = {
           subscription_started_at?: string | null
           subscription_tier?: string
           timezone?: string
+          user_category?: string
           user_id?: string
         }
         Relationships: []

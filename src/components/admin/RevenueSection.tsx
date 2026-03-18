@@ -154,7 +154,7 @@ export default function RevenueSection({ users, onUserTierChange }: RevenueSecti
         <div className="bg-card border border-border rounded-xl p-4">
           <Gift className="w-5 h-5 text-emerald-500 mb-2" />
           <p className="text-2xl font-bold text-foreground">{analysis.noChargeUsers.length}</p>
-          <p className="text-xs text-muted-foreground">No Charge Users</p>
+          <p className="text-xs text-muted-foreground">Admin Users</p>
         </div>
         <div className="bg-card border border-border rounded-xl p-4">
           <AlertTriangle className="w-5 h-5 text-destructive mb-2" />
@@ -220,7 +220,7 @@ export default function RevenueSection({ users, onUserTierChange }: RevenueSecti
             {/* No Charge row */}
             <div className="flex items-center justify-between p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/20">
               <div className="flex items-center gap-3">
-                <Badge className="text-xs font-bold uppercase bg-emerald-500/15 text-emerald-500">No Charge</Badge>
+                <Badge className="text-xs font-bold uppercase bg-emerald-500/15 text-emerald-500">Admin</Badge>
                 <span className="text-sm text-muted-foreground">{analysis.noChargeUsers.length} user{analysis.noChargeUsers.length !== 1 ? 's' : ''}</span>
               </div>
               <p className="font-mono text-sm font-bold text-emerald-500">$0.00<span className="text-muted-foreground font-normal">/mo</span></p>
@@ -287,7 +287,7 @@ export default function RevenueSection({ users, onUserTierChange }: RevenueSecti
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
               <Gift className="w-4 h-4 text-emerald-500" />
-              No Charge Users
+              No Charge / Admin Users
               <Badge className="text-[10px] bg-emerald-500/15 text-emerald-500">{analysis.noChargeUsers.length}</Badge>
             </CardTitle>
           </CardHeader>
@@ -344,7 +344,7 @@ export default function RevenueSection({ users, onUserTierChange }: RevenueSecti
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="no_charge">⭐ No Charge</SelectItem>
+                        <SelectItem value="no_charge">⭐ Admin</SelectItem>
                         <SelectItem value="bronze">Bronze</SelectItem>
                         <SelectItem value="silver">Silver</SelectItem>
                         <SelectItem value="gold">Gold</SelectItem>

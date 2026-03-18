@@ -8,7 +8,7 @@ export const TIER_LABELS: Record<SubscriptionTier, string> = {
   silver: 'Silver',
   gold: 'Gold',
   platinum: 'Platinum',
-  no_charge: 'No Charge',
+  no_charge: 'Admin',
 };
 
 export const TIER_COLORS: Record<SubscriptionTier, string> = {
