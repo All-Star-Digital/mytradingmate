@@ -235,7 +235,7 @@ const AdminDashboard = () => {
     setUsersSubView('menu');
     setBudgetSubView('menu');
     setRevenueSubView('menu');
-    setBudgetSubView('menu');
+    setContactSubView('menu');
   };
 
   const CARD_MENU_ITEMS = [
