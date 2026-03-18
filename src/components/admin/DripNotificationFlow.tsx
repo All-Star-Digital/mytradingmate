@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Bell, ChevronDown, Lock, Unlock, Pencil, Plus, Save, Trash2, X, ToggleLeft, ToggleRight, Rocket, CheckCircle2, Circle, Eye, Edit2, ArrowRight, Sparkles, Loader2, BellRing, Copy } from "lucide-react";
+import InlineEmojiButton from "@/components/admin/InlineEmojiButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -348,7 +349,10 @@ const DripNotificationFlow = () => {
                         <Input value={reviewEditTitle} onChange={e => setReviewEditTitle(e.target.value)} className="text-sm h-9" />
                       </div>
                       <div>
-                        <label className="text-xs text-muted-foreground mb-1 block">Email Body</label>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-xs text-muted-foreground">Email Body</label>
+                          <InlineEmojiButton onInsert={(emoji) => setReviewEditMessage(prev => prev + emoji)} />
+                        </div>
                         <Textarea value={reviewEditMessage} onChange={e => setReviewEditMessage(e.target.value)} className="text-sm min-h-[100px]" />
                       </div>
                       <div className="flex gap-2">
@@ -615,6 +619,10 @@ const DripNotificationFlow = () => {
                             <Input type="number" min={1} value={editDay} onChange={e => setEditDay(parseInt(e.target.value) || 1)} className="w-20 h-8 text-sm" />
                           </div>
                           <Input value={editTitle} onChange={e => setEditTitle(e.target.value)} placeholder="Title" className="text-sm h-8" />
+                          <div className="flex items-center justify-between">
+                            <label className="text-xs text-muted-foreground">Message</label>
+                            <InlineEmojiButton onInsert={(emoji) => setEditMessage(prev => prev + emoji)} />
+                          </div>
                           <Textarea value={editMessage} onChange={e => setEditMessage(e.target.value)} placeholder="Message" className="text-sm min-h-[60px]" />
                           <div className="flex gap-2">
                             <Button size="sm" onClick={saveEdit} className="gap-1.5 h-7 text-xs">
