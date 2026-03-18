@@ -929,6 +929,17 @@ const CampaignsRetentionSection = () => {
                                         <CheckCircle2 className="w-3 h-3" /> Confirm
                                       </Button>
                                     )}
+                                    <button
+                                      onClick={() => {
+                                        const emailText = `Subject: ${step.title}\n\n${step.message}${step.cta_url ? `\n\nCTA: ${step.cta_url}` : ''}`;
+                                        navigator.clipboard.writeText(emailText);
+                                        toast.success("Email copied to clipboard ✅");
+                                      }}
+                                      className="p-1 hover:bg-muted rounded"
+                                      title="Copy email"
+                                    >
+                                      <Copy className="w-3 h-3 text-muted-foreground hover:text-primary" />
+                                    </button>
                                     {!camp.locked && (
                                       <>
                                         <button onClick={() => { setAiPromptStepId(step.id); setAiInstruction(lastAiInstruction); setAiPreview(null); }} className="p-1 hover:bg-muted rounded" title="AI Customize"><Sparkles className="w-3 h-3 text-primary" /></button>
