@@ -60,7 +60,8 @@ const CampaignLandingPage = () => {
         console.error("Analytics error:", err);
       }
     }
-    navigate("/sales");
+    const params = new URLSearchParams({ name: trimmedName, email: trimmedEmail });
+    navigate(`/go/welcome-setup?${params.toString()}`);
   };
 
   useEffect(() => {
