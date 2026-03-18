@@ -138,6 +138,7 @@ export const TIER_FEATURES: Record<PaidTier, string[]> = {
   ],
   gold: [
     'Everything in Silver',
+    'Unlimited Trading Accounts',
     'DCA Calculator',
     'My Accounts & Capital Management',
     'Account Sharing (View & Edit)',
@@ -147,6 +148,7 @@ export const TIER_FEATURES: Record<PaidTier, string[]> = {
   ],
   platinum: [
     'Everything in Gold',
+    'Unlimited Trading Accounts',
     'All Calculators (Staking, Asset Value)',
     'Options Trading in Journal',
     'Create Strategies',
