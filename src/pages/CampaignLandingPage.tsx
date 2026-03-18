@@ -244,7 +244,6 @@ const CampaignLandingPage = () => {
     );
   }
 
-  const hiddenSections: string[] = (content as any).hidden_sections || [];
 
   // Render a content block by type
   const renderBlock = (blockId: string, key: number) => {
