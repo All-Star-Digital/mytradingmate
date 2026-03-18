@@ -31,6 +31,7 @@ const App = () => (
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/sales" element={<SalesPage />} />
+              <Route path="/info-pricing" element={<SalesPage />} />
               <Route path="/checkitout" element={<CheckItOutPage />} />
               <Route path="/website" element={<WebsitePage />} />
               <Route path="/go/:slug" element={<CampaignLandingPage />} />
