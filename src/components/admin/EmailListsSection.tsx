@@ -16,7 +16,7 @@ interface Subscriber {
   subscribed_at: string;
 }
 
-type ListTab = "captured_leads" | "all" | "dropped_leads";
+type ListTab = "captured_leads" | "all" | "dropped_leads" | "verification_sent" | "verification_verified";
 
 const EmailListsSection = () => {
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
