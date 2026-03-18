@@ -182,7 +182,7 @@ const AdminDashboard = () => {
     </button>
   );
 
-  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'funnels', 'content', 'revenue-access', 'contact-submissions', 'written-processes'];
+  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'funnels', 'content', 'revenue-access', 'contact-submissions', 'contacts', 'written-processes'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder, reorderByDrag } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
   const dragHappenedRef = React.useRef(false);
