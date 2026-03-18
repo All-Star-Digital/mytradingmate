@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, Save, Eye, ExternalLink, Copy, Bold } from "lucide-react";
+import { ArrowLeft, Save, Eye, ExternalLink, Copy, Bold, EyeOff, Clipboard } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,30 @@ import InlineEmojiButton from "./InlineEmojiButton";
 import HeroColorPicker from "./HeroColorPicker";
 import FunnelVisualEditor from "./FunnelVisualEditor";
 import { syncFunnelToStaticPage } from "@/lib/syncFunnelToStaticPage";
+
+const copyToClipboard = (text: string, label: string) => {
+  navigator.clipboard.writeText(text);
+  toast({ title: `${label} copied to clipboard` });
+};
+
+const CopyBtn = ({ text, label }: { text: string; label: string }) => (
+  <button onClick={() => copyToClipboard(text, label)} className="p-1 text-muted-foreground hover:text-primary transition-colors" title={`Copy ${label}`}>
+    <Clipboard className="w-3.5 h-3.5" />
+  </button>
+);
+
+const SectionToggle = ({ sectionKey, hiddenSections, onToggle }: { sectionKey: string; hiddenSections: string[]; onToggle: (key: string) => void }) => {
+  const isHidden = hiddenSections.includes(sectionKey);
+  return (
+    <button
+      onClick={() => onToggle(sectionKey)}
+      className={cn("p-1 transition-colors", isHidden ? "text-destructive hover:text-destructive/80" : "text-muted-foreground hover:text-foreground")}
+      title={isHidden ? `Show ${sectionKey} on live page` : `Hide ${sectionKey} on live page`}
+    >
+      <EyeOff className="w-3.5 h-3.5" />
+    </button>
+  );
+};
 
 interface FunnelPage {
   id: string;
