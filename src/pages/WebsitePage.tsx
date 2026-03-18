@@ -12,7 +12,6 @@ import {
 import { TIER_PRICING, TIER_FEATURES, type PaidTier } from "@/lib/tierConfig";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
 
 /* ─── Mock Feature Previews (same as sales page) ─── */
 const DashboardPreview = () => (
