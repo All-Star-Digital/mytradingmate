@@ -353,9 +353,9 @@ const DripNotificationFlow = () => {
                       <div>
                         <div className="flex items-center justify-between mb-1">
                           <label className="text-xs text-muted-foreground">Email Body</label>
-                          <InlineEmojiButton onInsert={(emoji) => setReviewEditMessage(prev => prev + emoji)} />
+                          <InlineEmojiButton onInsert={(emoji) => setReviewEditMessage(prev => prev + emoji)} textareaRef={reviewEditMessageRef} stateSetter={setReviewEditMessage} />
                         </div>
-                        <Textarea value={reviewEditMessage} onChange={e => setReviewEditMessage(e.target.value)} className="text-sm min-h-[100px]" />
+                        <Textarea ref={reviewEditMessageRef} value={reviewEditMessage} onChange={e => setReviewEditMessage(e.target.value)} className="text-sm min-h-[100px]" />
                       </div>
                       <div className="flex gap-2">
                         <Button size="sm" onClick={() => saveReviewEdit(reviewStep)} className="gap-1.5 h-8 text-xs">
