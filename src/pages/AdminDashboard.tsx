@@ -460,7 +460,25 @@ const AdminDashboard = () => {
           </div>
         );
       case 'contact-submissions':
-        return <ContactSubmissionsSection />;
+        return (
+          <div className="animate-fade-in">
+            {contactSubView === 'menu' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
+                <SubCard cardKey="sub-contact-submissions" icon={MessageCircle} label="Contact Submissions" desc="Bug reports, suggestions & enquiries" fallbackColor="from-violet-500/20 to-violet-500/5" fallbackIconColor="text-violet-400" onClick={() => setContactSubView('submissions')} />
+                <SubCard cardKey="sub-contact-messaging" icon={Send} label="In-App Messages" desc="Send messages to individual users or broadcast to all" fallbackColor="from-indigo-500/20 to-indigo-500/5" fallbackIconColor="text-indigo-400" onClick={() => setContactSubView('messaging')} />
+              </div>
+            ) : (
+              <div>
+                <button onClick={() => setContactSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
+                  <ArrowLeft className="w-4 h-4" /> Back to Contact Submissions
+                </button>
+                {contactSubView === 'submissions' ? <ContactSubmissionsSection /> : (
+                  <AdminMessaging users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName }))} />
+                )}
+              </div>
+            )}
+          </div>
+        );
       case 'written-processes':
         return <WrittenProcessesSection />;
       case 'faqs':
