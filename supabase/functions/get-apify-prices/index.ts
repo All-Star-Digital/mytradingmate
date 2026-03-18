@@ -69,6 +69,23 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Admin role check — Apify is a paid API, restrict to admins
+    const adminClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+    const { data: roleData } = await adminClient
+      .from("user_roles").select("role")
+      .eq("user_id", userData.user.id)
+      .eq("role", "admin")
+      .maybeSingle();
+    if (!roleData) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden: admin only" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const apifyToken = Deno.env.get("APIFY_API_TOKEN");
     if (!apifyToken) {
       return new Response(
