@@ -43,6 +43,7 @@ import EmailListsSection from "@/components/admin/EmailListsSection";
 import EmailVerificationSection from "@/components/admin/EmailVerificationSection";
 import AllEmailCopiesSection from "@/components/admin/AllEmailCopiesSection";
 import CreateEmailsSection from "@/components/admin/CreateEmailsSection";
+import EmailSupportSection from "@/components/admin/EmailSupportSection";
 
 interface UserRow {
   id: string;
@@ -120,7 +121,7 @@ const AdminDashboard = () => {
   const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder' | 'campaigns' | 'pages' | 'videos' | 'email-lists' | 'email-verification' | 'all-emails' | 'create-emails'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
   const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts'>('menu');
-  const [contactSubView, setContactSubView] = useState<'menu' | 'submissions' | 'messaging'>('menu');
+  const [contactSubView, setContactSubView] = useState<'menu' | 'submissions' | 'messaging' | 'email-support'>('menu');
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals' | 'receipts' | 'future-purchases'>('menu');
   const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access' | 'referrals'>('menu');
   const deleteConfirm = useDeleteConfirm();
@@ -260,6 +261,7 @@ const AdminDashboard = () => {
     'contact-submissions': [
       { label: 'Contact Submissions', icon: MessageCircle },
       { label: 'In-App Messages', icon: Send },
+      { label: 'Email Support', icon: Mail },
     ],
     'budget-goals': [
       { label: 'Budget', icon: Receipt },
@@ -463,16 +465,17 @@ const AdminDashboard = () => {
         return (
           <div className="animate-fade-in">
             {contactSubView === 'menu' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
-                <SubCard cardKey="sub-contact-submissions" icon={MessageCircle} label="Contact Submissions" desc="Bug reports, suggestions & enquiries" fallbackColor="from-violet-500/20 to-violet-500/5" fallbackIconColor="text-violet-400" onClick={() => setContactSubView('submissions')} />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl">
+                <SubCard cardKey="sub-contact-submissions" icon={MessageCircle} label="Contact Submissions" desc="Bug reports, suggestions & referrer requests" fallbackColor="from-violet-500/20 to-violet-500/5" fallbackIconColor="text-violet-400" onClick={() => setContactSubView('submissions')} />
                 <SubCard cardKey="sub-contact-messaging" icon={Send} label="In-App Messages" desc="Send messages to individual users or broadcast to all" fallbackColor="from-indigo-500/20 to-indigo-500/5" fallbackIconColor="text-indigo-400" onClick={() => setContactSubView('messaging')} />
+                <SubCard cardKey="sub-email-support" icon={Mail} label="Email Support" desc="Emails to support@mytradingmate.app & website enquiries" fallbackColor="from-rose-500/20 to-rose-500/5" fallbackIconColor="text-rose-400" onClick={() => setContactSubView('email-support')} />
               </div>
             ) : (
               <div>
                 <button onClick={() => setContactSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
                   <ArrowLeft className="w-4 h-4" /> Back to Contact Submissions
                 </button>
-                {contactSubView === 'submissions' ? <ContactSubmissionsSection /> : (
+                {contactSubView === 'submissions' ? <ContactSubmissionsSection /> : contactSubView === 'email-support' ? <EmailSupportSection /> : (
                   <AdminMessaging users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName }))} />
                 )}
               </div>
