@@ -64,6 +64,15 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
   const [template, setTemplate] = useState(page.template);
   const [saving, setSaving] = useState(false);
   const [features, setFeatures] = useState<{ icon: string; title: string; desc: string }[]>(content.features || []);
+  const [hiddenSections, setHiddenSections] = useState<string[]>(content.hidden_sections || []);
+
+  const toggleHiddenSection = (key: string) => {
+    setHiddenSections(prev => {
+      const next = prev.includes(key) ? prev.filter(s => s !== key) : [...prev, key];
+      updateContent("hidden_sections", next);
+      return next;
+    });
+  };
 
   const updateContent = (key: string, value: any) => {
     setContent((prev: any) => ({ ...prev, [key]: value }));
