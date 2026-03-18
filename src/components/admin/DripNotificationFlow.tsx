@@ -508,6 +508,18 @@ const DripNotificationFlow = () => {
                           <Button size="sm" variant="outline" onClick={() => { setAiPromptIdx(reviewStep); setAiInstruction(lastAiInstruction); setAiPreview(null); }} className="gap-1.5 h-8 text-xs border-primary/30 text-primary hover:bg-primary/10">
                             <Sparkles className="w-3.5 h-3.5" /> AI Customize
                           </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              const emailText = `Subject: ${currentReviewMsg.title}\n\n${currentReviewMsg.message}`;
+                              navigator.clipboard.writeText(emailText);
+                              toast.success("Email copied to clipboard ✅");
+                            }}
+                            className="gap-1.5 h-8 text-xs"
+                          >
+                            <Copy className="w-3.5 h-3.5" /> Copy Email
+                          </Button>
                         </div>
                         <div className="flex gap-2">
                           {reviewStep > 0 && (
