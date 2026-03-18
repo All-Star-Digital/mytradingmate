@@ -464,7 +464,23 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
         </TabsContent>
 
         <TabsContent value="features" className="space-y-4 mt-4">
-          <p className="text-xs text-muted-foreground">Add feature cards that appear on the landing page.</p>
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">Add feature cards that appear on the landing page.</p>
+            <div className="flex items-center gap-2">
+              {features.length > 0 && (
+                <button
+                  onClick={() => {
+                    const text = features.map(f => `${f.icon} ${f.title}: ${f.desc}`).join("\n");
+                    copyToClipboard(text, "All features");
+                  }}
+                  className="flex items-center gap-1 px-2 py-1 text-[10px] text-muted-foreground hover:text-primary border border-border rounded-md transition-colors"
+                >
+                  <Clipboard className="w-3 h-3" /> Copy All
+                </button>
+              )}
+              <SectionToggle sectionKey="features" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+            </div>
+          </div>
           {features.map((feat, i) => (
             <div key={i} className="flex items-start gap-2 bg-muted/30 border border-border rounded-lg p-3">
               <div className="flex flex-col items-center gap-1">
@@ -478,7 +494,16 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
                 </div>
                 <Input value={feat.desc} onChange={e => updateFeature(i, "desc", e.target.value)} placeholder="Short description" />
               </div>
-              <button onClick={() => removeFeature(i)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors mt-1">✕</button>
+              <div className="flex flex-col gap-1 mt-1">
+                <button
+                  onClick={() => copyToClipboard(`${feat.icon} ${feat.title}: ${feat.desc}`, `Feature ${i + 1}`)}
+                  className="p-1.5 text-muted-foreground hover:text-primary transition-colors"
+                  title="Copy feature"
+                >
+                  <Clipboard className="w-3.5 h-3.5" />
+                </button>
+                <button onClick={() => removeFeature(i)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors">✕</button>
+              </div>
             </div>
           ))}
           <button onClick={addFeature} className="text-xs text-primary hover:text-primary/80 transition-colors">+ Add Feature</button>
