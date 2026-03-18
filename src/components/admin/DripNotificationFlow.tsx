@@ -26,6 +26,7 @@ const DripNotificationFlow = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editMessage, setEditMessage] = useState("");
+  const editMessageRef = useRef<HTMLTextAreaElement>(null);
   const [editDay, setEditDay] = useState(1);
   const [addMode, setAddMode] = useState(false);
   const [newTitle, setNewTitle] = useState("");

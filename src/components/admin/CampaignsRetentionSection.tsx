@@ -88,6 +88,7 @@ const CampaignsRetentionSection = () => {
   const [stepMessage, setStepMessage] = useState("");
   const [stepDay, setStepDay] = useState(1);
   const [addingStep, setAddingStep] = useState(false);
+  const stepMessageRef = useRef<HTMLTextAreaElement>(null);
   const [stepIcon, setStepIcon] = useState("📧");
   const [stepCtaUrl, setStepCtaUrl] = useState("");
 
