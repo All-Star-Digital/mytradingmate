@@ -29,6 +29,7 @@ const CYCLE_DAYS: Record<string, number> = {
 // Bonus days for yearly subscriptions: gold gets 1 free month (13 months total)
 const BONUS_CYCLE_DAYS: Record<string, Record<string, number>> = {
   gold: { yearly: 395 },
+  platinum: { yearly: 425 },
 };
 
 async function getAccessToken(): Promise<string> {
