@@ -148,6 +148,7 @@ const CampaignLandingPage = () => {
   const headlineBold = (content as any).headline_bold === undefined || (content as any).headline_bold === "true" || (content as any).headline_bold === true;
   const subheadlineBold = (content as any).subheadline_bold === "true" || (content as any).subheadline_bold === true;
   const bodyBold = (content as any).body_bold === "true" || (content as any).body_bold === true;
+  const hiddenSections: string[] = (content as any).hidden_sections || [];
 
   const handleCtaClick = () => {
     if (!isTestMode) trackFunnelEvent("hero_cta_click", { page_slug: slug, template });
@@ -173,13 +174,13 @@ const CampaignLandingPage = () => {
         {isTestMode && <div className="fixed top-0 left-0 right-0 z-50 bg-yellow-500 text-black text-center text-xs font-bold py-1">🧪 TEST MODE — Analytics disabled</div>}
         <div className="absolute inset-0 opacity-5" style={{ background: `radial-gradient(ellipse at 50% 30%, ${accentColor}, transparent 60%)` }} />
         <div className="max-w-xl w-full text-center space-y-6 relative z-10">
-          {content.headline && (
+          {content.headline && !hiddenSections.includes("headline") && (
             <h1 style={{ fontFamily: headlineFont, fontSize: headlineSize, fontWeight: headlineBold ? 800 : 400 }} className="text-foreground leading-tight">{content.headline}</h1>
           )}
-          {content.subheadline && (
+          {content.subheadline && !hiddenSections.includes("subheadline") && (
             <p style={{ fontFamily: bodyFont, fontSize: subheadlineSize, fontWeight: subheadlineBold ? 700 : 400 }} className="text-muted-foreground">{content.subheadline}</p>
           )}
-          {content.body && (
+          {content.body && !hiddenSections.includes("body") && (
             <p style={{ fontFamily: bodyFont, fontSize: bodySize, fontWeight: bodyBold ? 700 : 400 }} className="text-muted-foreground leading-relaxed whitespace-pre-line">{content.body}</p>
           )}
           {/* Extra text sections */}
@@ -190,7 +191,7 @@ const CampaignLandingPage = () => {
             ) : null;
           })}
           {/* Lead Capture */}
-          {!leadCaptured && (
+          {!leadCaptured && !hiddenSections.includes("cta") && (
             <div className="bg-card/60 backdrop-blur-sm border border-border rounded-2xl p-6 space-y-4 max-w-md mx-auto shadow-lg" style={{ borderColor: `${accentColor}33` }}>
               <div className="flex items-center justify-center gap-2 text-sm font-semibold" style={{ color: accentColor }}>
                 <Sparkles className="w-4 h-4" />
@@ -222,7 +223,7 @@ const CampaignLandingPage = () => {
               </div>
             </div>
           )}
-          {content.cta_text && !leadCaptured && (
+          {content.cta_text && !leadCaptured && !hiddenSections.includes("cta") && (
             <button
               onClick={handleLeadSubmit}
               disabled={!canLaunch}
@@ -243,8 +244,10 @@ const CampaignLandingPage = () => {
     );
   }
 
+
   // Render a content block by type
   const renderBlock = (blockId: string, key: number) => {
+    if (hiddenSections.includes(blockId)) return null;
     if (blockId === "headline" && content.headline) {
       return (
         <h1 key={key} style={{ fontFamily: headlineFont, fontSize: headlineSize, fontWeight: headlineBold ? 800 : 400 }} className="text-foreground leading-tight">
@@ -376,7 +379,6 @@ const CampaignLandingPage = () => {
     defaultOrder.push("cta", "features");
     return defaultOrder;
   })();
-
 
   // hero-cta and features-grid share the same hero
   return (

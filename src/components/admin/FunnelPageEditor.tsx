@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, Save, Eye, ExternalLink, Copy, Bold } from "lucide-react";
+import { ArrowLeft, Save, Eye, ExternalLink, Copy, Bold, EyeOff, Clipboard } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,30 @@ import InlineEmojiButton from "./InlineEmojiButton";
 import HeroColorPicker from "./HeroColorPicker";
 import FunnelVisualEditor from "./FunnelVisualEditor";
 import { syncFunnelToStaticPage } from "@/lib/syncFunnelToStaticPage";
+
+const copyToClipboard = (text: string, label: string) => {
+  navigator.clipboard.writeText(text);
+  toast({ title: `${label} copied to clipboard` });
+};
+
+const CopyBtn = ({ text, label }: { text: string; label: string }) => (
+  <button onClick={() => copyToClipboard(text, label)} className="p-1 text-muted-foreground hover:text-primary transition-colors" title={`Copy ${label}`}>
+    <Clipboard className="w-3.5 h-3.5" />
+  </button>
+);
+
+const SectionToggle = ({ sectionKey, hiddenSections, onToggle }: { sectionKey: string; hiddenSections: string[]; onToggle: (key: string) => void }) => {
+  const isHidden = hiddenSections.includes(sectionKey);
+  return (
+    <button
+      onClick={() => onToggle(sectionKey)}
+      className={cn("p-1 transition-colors", isHidden ? "text-destructive hover:text-destructive/80" : "text-muted-foreground hover:text-foreground")}
+      title={isHidden ? `Show ${sectionKey} on live page` : `Hide ${sectionKey} on live page`}
+    >
+      <EyeOff className="w-3.5 h-3.5" />
+    </button>
+  );
+};
 
 interface FunnelPage {
   id: string;
@@ -40,6 +64,15 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
   const [template, setTemplate] = useState(page.template);
   const [saving, setSaving] = useState(false);
   const [features, setFeatures] = useState<{ icon: string; title: string; desc: string }[]>(content.features || []);
+  const [hiddenSections, setHiddenSections] = useState<string[]>(content.hidden_sections || []);
+
+  const toggleHiddenSection = (key: string) => {
+    setHiddenSections(prev => {
+      const next = prev.includes(key) ? prev.filter(s => s !== key) : [...prev, key];
+      updateContent("hidden_sections", next);
+      return next;
+    });
+  };
 
   const updateContent = (key: string, value: any) => {
     setContent((prev: any) => ({ ...prev, [key]: value }));
@@ -165,6 +198,34 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
         </TabsContent>
 
         <TabsContent value="content" className="space-y-4 mt-4">
+          {/* Visibility Controls */}
+          <div className="bg-muted/20 border border-border rounded-lg p-3 space-y-2">
+            <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Section Visibility (hidden sections won't show on the live page)</p>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { key: "headline", label: "Headline" },
+                { key: "subheadline", label: "Subheadline" },
+                { key: "body", label: "Body" },
+                { key: "cta", label: "CTA / Form" },
+                { key: "features", label: "Features" },
+                { key: "pricing", label: "Pricing" },
+              ].map(s => (
+                <button
+                  key={s.key}
+                  onClick={() => toggleHiddenSection(s.key)}
+                  className={cn(
+                    "flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-medium border transition-all",
+                    hiddenSections.includes(s.key)
+                      ? "border-destructive/50 bg-destructive/10 text-destructive line-through"
+                      : "border-border bg-muted/30 text-foreground"
+                  )}
+                >
+                  {hiddenSections.includes(s.key) ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label>Page Title</Label>
@@ -181,22 +242,34 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
 
           <div>
             <div className="flex items-center justify-between">
-              <Label>Headline</Label>
-              <InlineEmojiButton onInsert={emoji => updateContent("headline", (content.headline || "") + emoji)} />
+              <Label className={cn(hiddenSections.includes("headline") && "line-through text-muted-foreground")}>Headline</Label>
+              <div className="flex items-center gap-1">
+                {content.headline && <CopyBtn text={content.headline} label="Headline" />}
+                <SectionToggle sectionKey="headline" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+                <InlineEmojiButton onInsert={emoji => updateContent("headline", (content.headline || "") + emoji)} />
+              </div>
             </div>
             <Input value={content.headline || ""} onChange={e => updateContent("headline", e.target.value)} placeholder="Your bold headline here..." />
           </div>
           <div>
             <div className="flex items-center justify-between">
-              <Label>Subheadline</Label>
-              <InlineEmojiButton onInsert={emoji => updateContent("subheadline", (content.subheadline || "") + emoji)} />
+              <Label className={cn(hiddenSections.includes("subheadline") && "line-through text-muted-foreground")}>Subheadline</Label>
+              <div className="flex items-center gap-1">
+                {content.subheadline && <CopyBtn text={content.subheadline} label="Subheadline" />}
+                <SectionToggle sectionKey="subheadline" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+                <InlineEmojiButton onInsert={emoji => updateContent("subheadline", (content.subheadline || "") + emoji)} />
+              </div>
             </div>
             <Input value={content.subheadline || ""} onChange={e => updateContent("subheadline", e.target.value)} placeholder="Supporting text below the headline..." />
           </div>
           <div>
             <div className="flex items-center justify-between">
-              <Label>Body Text</Label>
-              <InlineEmojiButton onInsert={emoji => updateContent("body", (content.body || "") + emoji)} />
+              <Label className={cn(hiddenSections.includes("body") && "line-through text-muted-foreground")}>Body Text</Label>
+              <div className="flex items-center gap-1">
+                {content.body && <CopyBtn text={content.body} label="Body" />}
+                <SectionToggle sectionKey="body" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+                <InlineEmojiButton onInsert={emoji => updateContent("body", (content.body || "") + emoji)} />
+              </div>
             </div>
             <Textarea value={content.body || ""} onChange={e => updateContent("body", e.target.value)} placeholder="Main content for the page..." rows={5} />
           </div>
@@ -267,13 +340,20 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <div className="flex items-center justify-between">
-                <Label>CTA Button Text</Label>
-                <InlineEmojiButton onInsert={emoji => updateContent("cta_text", (content.cta_text || "Start Free Trial") + emoji)} />
+                <Label className={cn(hiddenSections.includes("cta") && "line-through text-muted-foreground")}>CTA Button Text</Label>
+                <div className="flex items-center gap-1">
+                  {content.cta_text && <CopyBtn text={content.cta_text} label="CTA Text" />}
+                  <SectionToggle sectionKey="cta" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+                  <InlineEmojiButton onInsert={emoji => updateContent("cta_text", (content.cta_text || "Start Free Trial") + emoji)} />
+                </div>
               </div>
               <Input value={content.cta_text || "Start Free Trial"} onChange={e => updateContent("cta_text", e.target.value)} />
             </div>
             <div>
-              <Label>CTA Button URL</Label>
+              <div className="flex items-center justify-between">
+                <Label>CTA Button URL</Label>
+                {content.cta_url && <CopyBtn text={content.cta_url} label="CTA URL" />}
+              </div>
               <Input value={content.cta_url || "/auth"} onChange={e => updateContent("cta_url", e.target.value)} />
             </div>
           </div>
@@ -384,7 +464,23 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
         </TabsContent>
 
         <TabsContent value="features" className="space-y-4 mt-4">
-          <p className="text-xs text-muted-foreground">Add feature cards that appear on the landing page.</p>
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">Add feature cards that appear on the landing page.</p>
+            <div className="flex items-center gap-2">
+              {features.length > 0 && (
+                <button
+                  onClick={() => {
+                    const text = features.map(f => `${f.icon} ${f.title}: ${f.desc}`).join("\n");
+                    copyToClipboard(text, "All features");
+                  }}
+                  className="flex items-center gap-1 px-2 py-1 text-[10px] text-muted-foreground hover:text-primary border border-border rounded-md transition-colors"
+                >
+                  <Clipboard className="w-3 h-3" /> Copy All
+                </button>
+              )}
+              <SectionToggle sectionKey="features" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+            </div>
+          </div>
           {features.map((feat, i) => (
             <div key={i} className="flex items-start gap-2 bg-muted/30 border border-border rounded-lg p-3">
               <div className="flex flex-col items-center gap-1">
@@ -398,7 +494,16 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
                 </div>
                 <Input value={feat.desc} onChange={e => updateFeature(i, "desc", e.target.value)} placeholder="Short description" />
               </div>
-              <button onClick={() => removeFeature(i)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors mt-1">✕</button>
+              <div className="flex flex-col gap-1 mt-1">
+                <button
+                  onClick={() => copyToClipboard(`${feat.icon} ${feat.title}: ${feat.desc}`, `Feature ${i + 1}`)}
+                  className="p-1.5 text-muted-foreground hover:text-primary transition-colors"
+                  title="Copy feature"
+                >
+                  <Clipboard className="w-3.5 h-3.5" />
+                </button>
+                <button onClick={() => removeFeature(i)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors">✕</button>
+              </div>
             </div>
           ))}
           <button onClick={addFeature} className="text-xs text-primary hover:text-primary/80 transition-colors">+ Add Feature</button>
