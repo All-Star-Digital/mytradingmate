@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Bell, ChevronDown, Lock, Unlock, Pencil, Plus, Save, Trash2, X, ToggleLeft, ToggleRight, Rocket, CheckCircle2, Circle, Eye, Edit2, ArrowRight, Sparkles, Loader2, BellRing, Copy } from "lucide-react";
 import InlineEmojiButton from "@/components/admin/InlineEmojiButton";
