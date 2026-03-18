@@ -837,6 +837,57 @@ const AdminDashboard = () => {
                                 </select>
                                 {togglingPremium === u.id && <span className="text-xs text-muted-foreground">Updating...</span>}
                               </div>
+                              {/* User Category */}
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs text-muted-foreground">Category:</span>
+                                <select
+                                  value={u.userCategory || ''}
+                                  onChange={async (e) => {
+                                    e.stopPropagation();
+                                    const newCat = e.target.value;
+                                    await supabase.from("profiles" as any).update({ user_category: newCat } as any).eq("user_id", u.id);
+                                    setUsers(prev => prev.map(usr => usr.id === u.id ? { ...usr, userCategory: newCat } : usr));
+                                    toast.success(`Category updated to ${newCat || 'None'}`);
+                                  }}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="px-2 py-1 rounded-md text-xs font-bold bg-muted border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                                >
+                                  <option value="">None</option>
+                                  <option value="beta_tester">🧪 Beta Tester</option>
+                                  <option value="referrer">🤝 Referrer</option>
+                                </select>
+                              </div>
+                              {/* Category expiry */}
+                              {u.userCategory && (
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs text-muted-foreground">Access until:</span>
+                                  <select
+                                    value={u.categoryExpiresAt ? 'custom' : 'suspended'}
+                                    onChange={async (e) => {
+                                      e.stopPropagation();
+                                      let expiresAt: string | null = null;
+                                      if (e.target.value !== 'suspended') {
+                                        const months = parseInt(e.target.value);
+                                        const d = new Date();
+                                        d.setMonth(d.getMonth() + months);
+                                        expiresAt = d.toISOString();
+                                      }
+                                      await supabase.from("profiles" as any).update({ category_expires_at: expiresAt } as any).eq("user_id", u.id);
+                                      setUsers(prev => prev.map(usr => usr.id === u.id ? { ...usr, categoryExpiresAt: expiresAt } : usr));
+                                      toast.success(expiresAt ? `Access set for ${e.target.value} months` : 'Set to until suspended');
+                                    }}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="px-2 py-1 rounded-md text-xs font-bold bg-muted border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                                  >
+                                    <option value="suspended">Until Suspended</option>
+                                    <option value="1">1 Month</option>
+                                    <option value="3">3 Months</option>
+                                    <option value="6">6 Months</option>
+                                    <option value="12">12 Months</option>
+                                    {u.categoryExpiresAt && <option value="custom">Custom: {new Date(u.categoryExpiresAt).toLocaleDateString()}</option>}
+                                  </select>
+                                </div>
+                              )}
                               {u.currency && (
                                 <span className="px-2 py-1 rounded-md bg-muted border border-border text-muted-foreground text-xs">
                                   Currency: <span className="text-foreground font-medium">{u.currency}</span>
