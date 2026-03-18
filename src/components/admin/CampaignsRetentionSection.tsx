@@ -7,6 +7,7 @@ import {
   ToggleLeft, ToggleRight, GripVertical, UserPlus, Clock, Users, Sparkles, Loader2, Mail, UserX, Timer, Globe, Copy, ClipboardCheck, Download
 } from "lucide-react";
 import TrialSignupsSection from "./TrialSignupsSection";
+import InlineEmojiButton from "@/components/admin/InlineEmojiButton";
 import EmailLogsSection from "./EmailLogsSection";
 
 import BudgetEmojiPicker from "@/components/budget/BudgetEmojiPicker";
@@ -900,6 +901,10 @@ const CampaignsRetentionSection = () => {
                                   <Input type="number" min={1} value={stepDay} onChange={e => setStepDay(parseInt(e.target.value) || 1)} className="w-16 h-7 text-xs" />
                                 </div>
                                 <Input value={stepTitle} onChange={e => setStepTitle(e.target.value)} placeholder="Step title" className="text-sm h-8" />
+                                <div className="flex items-center justify-between">
+                                  <label className="text-xs text-muted-foreground">Content / email body</label>
+                                  <InlineEmojiButton onInsert={(emoji) => setStepMessage(prev => prev + emoji)} />
+                                </div>
                                 <Textarea value={stepMessage} onChange={e => setStepMessage(e.target.value)} placeholder="Content / email body" className="text-sm min-h-[80px]" />
                                 {/* Funnel Page CTA Picker */}
                                 <div>
@@ -1103,6 +1108,10 @@ const CampaignsRetentionSection = () => {
                               <Input type="number" min={1} value={stepDay} onChange={e => setStepDay(parseInt(e.target.value) || 1)} className="w-16 h-7 text-xs" />
                             </div>
                             <Input value={stepTitle} onChange={e => setStepTitle(e.target.value)} placeholder="Step title" className="text-sm h-8" autoFocus />
+                            <div className="flex items-center justify-between">
+                              <label className="text-xs text-muted-foreground">Content / email body</label>
+                              <InlineEmojiButton onInsert={(emoji) => setStepMessage(prev => prev + emoji)} />
+                            </div>
                             <Textarea value={stepMessage} onChange={e => setStepMessage(e.target.value)} placeholder="Content / email body" className="text-sm min-h-[60px]" />
                             {/* Funnel Page CTA Picker */}
                             <div>
