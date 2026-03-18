@@ -1111,9 +1111,9 @@ const CampaignsRetentionSection = () => {
                             <Input value={stepTitle} onChange={e => setStepTitle(e.target.value)} placeholder="Step title" className="text-sm h-8" autoFocus />
                             <div className="flex items-center justify-between">
                               <label className="text-xs text-muted-foreground">Content / email body</label>
-                              <InlineEmojiButton onInsert={(emoji) => setStepMessage(prev => prev + emoji)} />
+                              <InlineEmojiButton onInsert={(emoji) => setStepMessage(prev => prev + emoji)} textareaRef={stepMessageRef} stateSetter={setStepMessage} />
                             </div>
-                            <Textarea value={stepMessage} onChange={e => setStepMessage(e.target.value)} placeholder="Content / email body" className="text-sm min-h-[60px]" />
+                            <Textarea ref={stepMessageRef} value={stepMessage} onChange={e => setStepMessage(e.target.value)} placeholder="Content / email body" className="text-sm min-h-[60px]" />
                             {/* Funnel Page CTA Picker */}
                             <div>
                               <label className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mb-1 block">CTA Link (Funnel Page)</label>
