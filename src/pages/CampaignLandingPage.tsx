@@ -272,6 +272,14 @@ const CampaignLandingPage = () => {
       }
     }
     if (blockId === "cta" && content.cta_text && !leadCaptured) {
+      const formType = (content as any).form_type;
+      if (formType === "trial_signup") {
+        return (
+          <div key={key}>
+            <FunnelSignupForm accentColor={accentColor} ctaText={content.cta_text} slug={slug} isTestMode={isTestMode} />
+          </div>
+        );
+      }
       return (
         <div key={key}>
           {/* Lead Capture */}
