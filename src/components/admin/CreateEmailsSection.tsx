@@ -73,8 +73,8 @@ const CreateEmailsSection = () => {
         parsed = { title: "Generated Email", message: typeof data === "string" ? data : "" };
       }
 
-      setSubject(parsed.subject || "Generated Email");
-      setBody(parsed.body || responseText);
+      setSubject(parsed.title || "Generated Email");
+      setBody(parsed.message || "");
       toast.success("Email generated! ✨ Review and edit below.");
     } catch (err) {
       console.error("AI generation error:", err);
