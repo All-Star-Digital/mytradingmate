@@ -409,7 +409,7 @@ const AdminDashboard = () => {
                 <button onClick={() => setFunnelSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
                   <ArrowLeft className="w-4 h-4" /> Back to Funnels & Campaigns
                 </button>
-                {funnelSubView === 'pages' ? <PageManagerSection /> : funnelSubView === 'analytics' ? <FunnelAnalytics /> : funnelSubView === 'builder' ? <FunnelBuilderSection /> : funnelSubView === 'videos' ? <AdminVideosSection /> : funnelSubView === 'email-lists' ? <EmailListsSection /> : <CampaignsRetentionSection />}
+                {funnelSubView === 'pages' ? <PageManagerSection /> : funnelSubView === 'analytics' ? <FunnelAnalytics /> : funnelSubView === 'builder' ? <FunnelBuilderSection /> : funnelSubView === 'videos' ? <AdminVideosSection /> : funnelSubView === 'email-lists' ? <EmailListsSection /> : funnelSubView === 'email-verification' ? <EmailVerificationSection /> : <CampaignsRetentionSection />}
               </div>
             )}
           </div>
