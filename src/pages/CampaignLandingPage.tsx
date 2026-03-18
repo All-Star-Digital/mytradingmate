@@ -202,13 +202,13 @@ const CampaignLandingPage = () => {
         <div className="absolute inset-0 opacity-5" style={{ background: `radial-gradient(ellipse at 50% 30%, ${accentColor}, transparent 60%)` }} />
         <div className="max-w-xl w-full text-center space-y-6 relative z-10">
           {content.headline && !hiddenSections.includes("headline") && (
-            <h1 style={{ fontFamily: headlineFont, fontSize: headlineSize, fontWeight: headlineBold ? 800 : 400 }} className="text-foreground leading-tight">{content.headline}</h1>
+            <h1 style={buildTextStyle("headline", headlineFont, headlineSize, headlineBold)} className="text-foreground leading-tight">{content.headline}</h1>
           )}
           {content.subheadline && !hiddenSections.includes("subheadline") && (
-            <p style={{ fontFamily: bodyFont, fontSize: subheadlineSize, fontWeight: subheadlineBold ? 700 : 400 }} className="text-muted-foreground">{content.subheadline}</p>
+            <p style={buildTextStyle("subheadline", bodyFont, subheadlineSize, subheadlineBold)} className="text-muted-foreground">{content.subheadline}</p>
           )}
           {content.body && !hiddenSections.includes("body") && (
-            <p style={{ fontFamily: bodyFont, fontSize: bodySize, fontWeight: bodyBold ? 700 : 400 }} className="text-muted-foreground leading-relaxed whitespace-pre-line">{content.body}</p>
+            <p style={buildTextStyle("body", bodyFont, bodySize, bodyBold)} className="text-muted-foreground leading-relaxed whitespace-pre-line">{content.body}</p>
           )}
           {/* Extra text sections */}
           {((content as any).extra_sections || []).map((section: any, i: number) => {
