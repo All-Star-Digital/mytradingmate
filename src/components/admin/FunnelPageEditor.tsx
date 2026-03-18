@@ -242,22 +242,33 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
 
           <div>
             <div className="flex items-center justify-between">
-              <Label>Headline</Label>
-              <InlineEmojiButton onInsert={emoji => updateContent("headline", (content.headline || "") + emoji)} />
+              <Label className={cn(hiddenSections.includes("headline") && "line-through text-muted-foreground")}>Headline</Label>
+              <div className="flex items-center gap-1">
+                {content.headline && <CopyBtn text={content.headline} label="Headline" />}
+                <SectionToggle sectionKey="headline" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+                <InlineEmojiButton onInsert={emoji => updateContent("headline", (content.headline || "") + emoji)} />
+              </div>
             </div>
             <Input value={content.headline || ""} onChange={e => updateContent("headline", e.target.value)} placeholder="Your bold headline here..." />
           </div>
           <div>
             <div className="flex items-center justify-between">
-              <Label>Subheadline</Label>
-              <InlineEmojiButton onInsert={emoji => updateContent("subheadline", (content.subheadline || "") + emoji)} />
+              <Label className={cn(hiddenSections.includes("subheadline") && "line-through text-muted-foreground")}>Subheadline</Label>
+              <div className="flex items-center gap-1">
+                {content.subheadline && <CopyBtn text={content.subheadline} label="Subheadline" />}
+                <SectionToggle sectionKey="subheadline" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+                <InlineEmojiButton onInsert={emoji => updateContent("subheadline", (content.subheadline || "") + emoji)} />
+              </div>
             </div>
             <Input value={content.subheadline || ""} onChange={e => updateContent("subheadline", e.target.value)} placeholder="Supporting text below the headline..." />
           </div>
           <div>
             <div className="flex items-center justify-between">
-              <Label>Body Text</Label>
-              <InlineEmojiButton onInsert={emoji => updateContent("body", (content.body || "") + emoji)} />
+              <Label className={cn(hiddenSections.includes("body") && "line-through text-muted-foreground")}>Body Text</Label>
+              <div className="flex items-center gap-1">
+                {content.body && <CopyBtn text={content.body} label="Body" />}
+                <SectionToggle sectionKey="body" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+                <InlineEmojiButton onInsert={emoji => updateContent("body", (content.body || "") + emoji)} />
             </div>
             <Textarea value={content.body || ""} onChange={e => updateContent("body", e.target.value)} placeholder="Main content for the page..." rows={5} />
           </div>
