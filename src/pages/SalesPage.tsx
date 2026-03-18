@@ -523,9 +523,20 @@ const SalesPage = () => {
         </div>
       </section>
 
-
-
-
+      {/* Bottom CTA */}
+      <section className="py-20 px-4 relative">
+        <div className="absolute inset-0 bg-gradient-to-t from-primary/5 via-transparent to-transparent" />
+        <div className="max-w-2xl mx-auto text-center relative z-10">
+          <h2 className="text-3xl font-bold text-foreground mb-3">{pc.bottom_cta_title || "Start Your Trading Journey Today"}</h2>
+          <p className="text-muted-foreground mb-8">{pc.bottom_cta_subtitle || "Join traders who are already using My Trading Mate to track, plan, and grow."}</p>
+          <button
+            onClick={() => { trackFunnelEvent("hero_cta_click"); navigate(pc.bottom_cta_link || "/go/welcome-setup"); }}
+            className="px-8 py-3.5 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-xl text-lg font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2 mx-auto"
+          >
+            <Rocket className="w-5 h-5" /> {pc.bottom_cta_button || "Start Your Free Trial"} <ArrowRight className="w-5 h-5" />
+          </button>
+        </div>
+      </section>
 
       {/* Footer */}
       <footer className="border-t border-border py-8 px-4 text-center">
