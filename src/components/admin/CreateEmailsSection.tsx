@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Sparkles, Send, Copy, Pencil, Save, X, Plus, Trash2, Eye, RefreshCw, Wand2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
+import InlineEmojiButton from "./InlineEmojiButton";
 
 interface EmailDraft {
   id: string;
