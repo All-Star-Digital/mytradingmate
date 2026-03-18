@@ -344,7 +344,7 @@ export default function RevenueSection({ users, onUserTierChange }: RevenueSecti
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="no_charge">⭐ No Charge</SelectItem>
+                        <SelectItem value="no_charge">⭐ Admin</SelectItem>
                         <SelectItem value="bronze">Bronze</SelectItem>
                         <SelectItem value="silver">Silver</SelectItem>
                         <SelectItem value="gold">Gold</SelectItem>

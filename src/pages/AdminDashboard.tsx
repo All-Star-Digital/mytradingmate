@@ -773,6 +773,15 @@ const AdminDashboard = () => {
                                 {TIER_LABELS[u.subscriptionTier]}
                               </span>
                             )}
+                            {u.userCategory && (
+                              <span className={cn(
+                                "px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase",
+                                u.userCategory === 'beta_tester' && "bg-blue-500/15 text-blue-400",
+                                u.userCategory === 'referrer' && "bg-emerald-500/15 text-emerald-400",
+                              )}>
+                                {u.userCategory === 'beta_tester' ? '🧪 Beta Tester' : '🤝 Referrer'}
+                              </span>
+                            )}
                           </div>
                           {u.displayName && <p className="text-xs text-muted-foreground">{u.displayName}</p>}
                           <UserCampaignBadges userId={u.id} />
