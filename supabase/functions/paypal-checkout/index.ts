@@ -26,11 +26,6 @@ const CYCLE_DAYS: Record<string, number> = {
   yearly: 365,
 };
 
-// Bronze yearly gets 2 bonus months (14 months total)
-const BONUS_CYCLE_DAYS: Record<string, Record<string, number>> = {
-  bronze: { yearly: 425 },
-};
-
 async function getAccessToken(): Promise<string> {
   const res = await fetch(`${PAYPAL_BASE}/v1/oauth2/token`, {
     method: "POST",
