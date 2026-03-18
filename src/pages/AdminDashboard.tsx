@@ -639,9 +639,8 @@ const AdminDashboard = () => {
         )}
       </main>
     </div>
+    </>
   );
-
-  function renderUsersTable() {
     return (
       <div className="space-y-4">
         {/* Overview Stats */}
