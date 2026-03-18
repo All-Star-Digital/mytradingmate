@@ -169,9 +169,13 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
 
   // Undo history
   const historyRef = useRef<{ content: any; features: any }[]>([]);
+  const lastPushRef = useRef<number>(0);
   const [canUndo, setCanUndo] = useState(false);
 
   const pushHistory = useCallback(() => {
+    const now = Date.now();
+    if (now - lastPushRef.current < 500) return; // debounce rapid changes
+    lastPushRef.current = now;
     historyRef.current.push({ content: JSON.parse(JSON.stringify(content)), features: JSON.parse(JSON.stringify(features)) });
     if (historyRef.current.length > 50) historyRef.current.shift();
     setCanUndo(true);
