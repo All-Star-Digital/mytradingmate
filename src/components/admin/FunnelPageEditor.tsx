@@ -560,13 +560,35 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
 
           <div className="bg-muted/20 border border-border rounded-lg p-4 space-y-2">
             <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Preview</p>
-            <p style={{ fontFamily: content.headline_font || "Inter", fontWeight: (content.headline_bold === undefined || content.headline_bold === "true" || content.headline_bold === true) ? 800 : 400, fontSize: { "2xl": "1.5rem", "3xl": "1.875rem", "4xl": "2.25rem", "5xl": "3rem", "6xl": "3.75rem" }[content.headline_size || "5xl"] }} className="text-foreground leading-tight">
+            <p style={{
+              fontFamily: content.headline_font || "Inter",
+              fontWeight: (content.headline_bold === undefined || content.headline_bold === "true" || content.headline_bold === true) ? 800 : 400,
+              fontSize: content.headline_custom_size || ({ "2xl": "1.5rem", "3xl": "1.875rem", "4xl": "2.25rem", "5xl": "3rem", "6xl": "3.75rem" } as any)[content.headline_size || "5xl"],
+              color: content.headline_color || undefined,
+              fontStyle: content.headline_effect === "italic" ? "italic" : undefined,
+              textTransform: content.headline_effect === "uppercase" ? "uppercase" : undefined,
+              textDecoration: content.headline_effect === "underline" ? "underline" : undefined,
+            }} className="text-foreground leading-tight">
               {content.headline || "Your Headline"}
             </p>
-            <p style={{ fontFamily: content.body_font || "Inter", fontWeight: content.subheadline_bold === "true" ? 700 : 400, fontSize: { sm: "0.875rem", base: "1rem", lg: "1.125rem", xl: "1.25rem", "2xl": "1.5rem" }[content.subheadline_size || "xl"] }} className="text-muted-foreground">
+            <p style={{
+              fontFamily: content.body_font || "Inter",
+              fontWeight: content.subheadline_bold === "true" ? 700 : 400,
+              fontSize: content.subheadline_custom_size || ({ sm: "0.875rem", base: "1rem", lg: "1.125rem", xl: "1.25rem", "2xl": "1.5rem" } as any)[content.subheadline_size || "xl"],
+              color: content.subheadline_color || undefined,
+              fontStyle: content.subheadline_effect === "italic" ? "italic" : undefined,
+              textTransform: content.subheadline_effect === "uppercase" ? "uppercase" : undefined,
+            }} className="text-muted-foreground">
               {content.subheadline || "Your subheadline"}
             </p>
-            <p style={{ fontFamily: content.body_font || "Inter", fontWeight: content.body_bold === "true" ? 700 : 400, fontSize: { xs: "0.75rem", sm: "0.875rem", base: "1rem", lg: "1.125rem" }[content.body_size || "sm"] }} className="text-muted-foreground">
+            <p style={{
+              fontFamily: content.body_font || "Inter",
+              fontWeight: content.body_bold === "true" ? 700 : 400,
+              fontSize: content.body_custom_size || ({ xs: "0.75rem", sm: "0.875rem", base: "1rem", lg: "1.125rem" } as any)[content.body_size || "sm"],
+              color: content.body_color || undefined,
+              fontStyle: content.body_effect === "italic" ? "italic" : undefined,
+              textTransform: content.body_effect === "uppercase" ? "uppercase" : undefined,
+            }} className="text-muted-foreground">
               {content.body?.slice(0, 100) || "Body text preview..."}
             </p>
           </div>
