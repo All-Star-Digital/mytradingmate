@@ -7,7 +7,8 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   TrendingUp, CheckCircle, Star, ArrowRight,
   BarChart3, Calculator, Target, Wallet, BookOpen,
-  ChevronDown, Mail, User, Zap, Send, LogIn, Shield, Eye, EyeOff
+  ChevronDown, Mail, User, Zap, Send, LogIn, Shield, Eye, EyeOff,
+  MessageSquare, Loader2
 } from "lucide-react";
 import { TIER_PRICING, TIER_FEATURES, type PaidTier } from "@/lib/tierConfig";
 import { cn } from "@/lib/utils";
@@ -206,6 +207,46 @@ const WebsitePage = () => {
   const [signInLoading, setSignInLoading] = useState(false);
   const [signInError, setSignInError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showContact, setShowContact] = useState(false);
+  const [contactFirst, setContactFirst] = useState("");
+  const [contactLast, setContactLast] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactMessage, setContactMessage] = useState("");
+  const [contactLoading, setContactLoading] = useState(false);
+  const [contactError, setContactError] = useState("");
+  const [contactSuccess, setContactSuccess] = useState(false);
+
+  const handleContactSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setContactLoading(true);
+    setContactError("");
+    const first = contactFirst.trim();
+    const last = contactLast.trim();
+    const email = contactEmail.trim();
+    const msg = contactMessage.trim();
+    if (first.length < 2) { setContactError("Please enter your first name."); setContactLoading(false); return; }
+    if (last.length < 2) { setContactError("Please enter your last name."); setContactLoading(false); return; }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setContactError("Please enter a valid email."); setContactLoading(false); return; }
+    if (msg.length < 10) { setContactError("Message must be at least 10 characters."); setContactLoading(false); return; }
+
+    try {
+      const res = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/website-contact`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+          body: JSON.stringify({ firstName: first, lastName: last, email, message: msg }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to send");
+      setContactSuccess(true);
+      trackFunnelEvent("hero_cta_click", { action: "website_contact", source: "website" });
+    } catch (err: any) {
+      setContactError(err.message || "Something went wrong.");
+    }
+    setContactLoading(false);
+  };
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -304,12 +345,20 @@ const WebsitePage = () => {
             <TrendingUp className="w-5 h-5 text-primary" />
             <span className="font-bold text-foreground text-lg">My Trading Mate</span>
           </div>
-          <button
-            onClick={() => user ? navigate("/") : setShowSignIn(true)}
-            className="px-5 py-2 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-lg text-sm font-semibold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2"
-          >
-            <LogIn className="w-4 h-4" /> Sign In
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => { setContactSuccess(false); setContactError(""); setShowContact(true); }}
+              className="px-4 py-2 border border-border bg-card text-foreground rounded-lg text-sm font-medium hover:bg-muted transition-colors flex items-center gap-2"
+            >
+              <MessageSquare className="w-4 h-4" /> Contact Us
+            </button>
+            <button
+              onClick={() => user ? navigate("/") : setShowSignIn(true)}
+              className="px-5 py-2 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-lg text-sm font-semibold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2"
+            >
+              <LogIn className="w-4 h-4" /> Sign In
+            </button>
+          </div>
         </div>
       </header>
 
@@ -366,7 +415,93 @@ const WebsitePage = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Hero */}
+      {/* Contact Us Dialog */}
+      <Dialog open={showContact} onOpenChange={setShowContact}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl">
+              <MessageSquare className="w-5 h-5 text-primary" /> Contact Us
+            </DialogTitle>
+          </DialogHeader>
+          {contactSuccess ? (
+            <div className="text-center py-8 animate-fade-in">
+              <div className="text-5xl mb-4">✅</div>
+              <h3 className="text-xl font-bold text-foreground mb-2">Message Sent!</h3>
+              <p className="text-muted-foreground">Thank you for reaching out. We'll get back to you as soon as possible.</p>
+            </div>
+          ) : (
+            <form onSubmit={handleContactSubmit} className="space-y-4 pt-2">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5" /> First Name <span className="text-destructive">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={contactFirst}
+                    onChange={e => setContactFirst(e.target.value)}
+                    placeholder="John"
+                    maxLength={50}
+                    className="w-full h-11 rounded-lg border border-border bg-background px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5" /> Last Name <span className="text-destructive">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={contactLast}
+                    onChange={e => setContactLast(e.target.value)}
+                    placeholder="Doe"
+                    maxLength={50}
+                    className="w-full h-11 rounded-lg border border-border bg-background px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5" /> Email <span className="text-destructive">*</span>
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={contactEmail}
+                  onChange={e => setContactEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  maxLength={255}
+                  className="w-full h-11 rounded-lg border border-border bg-background px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                />
+              </div>
+              <div>
+                <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                  <MessageSquare className="w-3.5 h-3.5" /> Message <span className="text-destructive">*</span>
+                </label>
+                <textarea
+                  required
+                  value={contactMessage}
+                  onChange={e => setContactMessage(e.target.value)}
+                  placeholder="How can we help you?"
+                  maxLength={2000}
+                  rows={4}
+                  className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
+                />
+              </div>
+              {contactError && <p className="text-sm text-destructive">{contactError}</p>}
+              <button
+                type="submit"
+                disabled={contactLoading}
+                className="w-full h-11 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-lg font-semibold hover:shadow-lg hover:shadow-primary/25 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {contactLoading ? <><Loader2 className="w-4 h-4 animate-spin" /> Sending...</> : <><Send className="w-4 h-4" /> Send Message</>}
+              </button>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
       <section className="relative py-20 px-4 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-accent/10" />
         <div className="absolute top-20 left-10 w-72 h-72 bg-primary/20 rounded-full blur-[100px] animate-pulse" />
