@@ -503,6 +503,14 @@ const AdminDashboard = () => {
   };
 
   return (
+    <>
+    <DeleteConfirmDialog
+      open={deleteConfirm.isOpen}
+      onOpenChange={(open) => { if (!open) deleteConfirm.cancelDelete(); }}
+      onConfirm={() => deleteConfirm.confirmDelete(handleDeleteUser)}
+      title="Delete User"
+      description="Are you sure you want to permanently delete this user? All their data will be removed. This action cannot be undone."
+    />
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
