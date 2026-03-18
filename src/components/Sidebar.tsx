@@ -23,6 +23,7 @@ const navItems = [
   { id: "budget", label: "My Budget", icon: PiggyBank, hasBudgetSubmenu: true },
   { id: "faq", label: "FAQs", icon: HelpCircle },
   { id: "contact", label: "Contact Admin", icon: MessageSquare, hasContactSubmenu: true },
+  { id: "subscribe", label: "Subscribe Now", icon: Crown },
 ];
 
 interface StrategyItem {
