@@ -43,6 +43,7 @@ import EmailListsSection from "@/components/admin/EmailListsSection";
 import EmailVerificationSection from "@/components/admin/EmailVerificationSection";
 import AllEmailCopiesSection from "@/components/admin/AllEmailCopiesSection";
 import CreateEmailsSection from "@/components/admin/CreateEmailsSection";
+import EmailSupportSection from "@/components/admin/EmailSupportSection";
 
 interface UserRow {
   id: string;
