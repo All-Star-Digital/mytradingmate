@@ -271,7 +271,7 @@ const WebsitePage = () => {
 
     const { error } = await supabase
       .from("newsletter_subscribers" as any)
-      .insert({ full_name: name, email } as any);
+      .insert({ full_name: name, email, source: "website_landing" } as any);
 
     if (error) {
       if (error.code === "23505") {
@@ -382,11 +382,8 @@ const WebsitePage = () => {
             {pc.hero_subtitle}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in" style={{ animationDelay: "0.2s" }}>
-            <a href={pc.primary_cta_link || "#newsletter"} className="px-8 py-3.5 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-xl text-lg font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2">
-              {pc.primary_cta_text} <ArrowRight className="w-5 h-5" />
-            </a>
-            <a href={pc.secondary_cta_link || "#pricing"} className="px-8 py-3.5 border border-border bg-card text-foreground rounded-xl text-lg font-medium hover:bg-muted transition-colors flex items-center gap-2">
-              {pc.secondary_cta_text} <ChevronDown className="w-5 h-5" />
+            <a href={pc.secondary_cta_link || "#pricing"} className="px-8 py-3.5 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-xl text-lg font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2">
+              {pc.secondary_cta_text} <ArrowRight className="w-5 h-5" />
             </a>
           </div>
         </div>

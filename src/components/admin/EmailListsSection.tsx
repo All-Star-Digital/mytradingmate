@@ -16,7 +16,7 @@ interface Subscriber {
   subscribed_at: string;
 }
 
-type ListTab = "captured_leads" | "all" | "dropped_leads";
+type ListTab = "captured_leads" | "website_leads" | "all" | "dropped_leads";
 
 const EmailListsSection = () => {
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
@@ -34,6 +34,8 @@ const EmailListsSection = () => {
 
     if (activeList === "captured_leads") {
       query = query.eq("source", "funnel_landing");
+    } else if (activeList === "website_leads") {
+      query = query.eq("source", "website_landing");
     }
 
     const { data } = await query;
@@ -58,6 +60,7 @@ const EmailListsSection = () => {
 
   const lists: { key: ListTab; label: string; icon: string }[] = [
     { key: "captured_leads", label: "Captured Leads", icon: "🎯" },
+    { key: "website_leads", label: "Website Leads", icon: "🌐" },
     { key: "all", label: "All Subscribers", icon: "📧" },
     { key: "dropped_leads", label: "Dropped Leads", icon: "🚪" },
   ];
@@ -138,9 +141,11 @@ const EmailListsSection = () => {
                           "text-xs px-2 py-0.5 rounded-full font-medium",
                           sub.source === "funnel_landing"
                             ? "bg-primary/15 text-primary"
+                            : sub.source === "website_landing"
+                            ? "bg-emerald-500/15 text-emerald-500"
                             : "bg-muted text-muted-foreground"
                         )}>
-                          {sub.source === "funnel_landing" ? "Funnel" : sub.source || "Website"}
+                          {sub.source === "funnel_landing" ? "Funnel" : sub.source === "website_landing" ? "Website" : sub.source || "Direct"}
                         </span>
                       </td>
                       <td className="px-4 py-2.5 text-muted-foreground text-xs">
