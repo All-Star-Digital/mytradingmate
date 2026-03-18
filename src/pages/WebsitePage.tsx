@@ -248,6 +248,7 @@ const WebsitePage = () => {
     setContactLoading(false);
   };
 
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setSignInLoading(true);
     setSignInError("");
