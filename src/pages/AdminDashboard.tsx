@@ -298,7 +298,6 @@ const AdminDashboard = () => {
                 <SubCard cardKey="sub-users-activity" icon={Activity} label="User Activity" desc="Track clicks, page visits & interactions per user" fallbackColor="from-rose-500/20 to-rose-500/5" fallbackIconColor="text-rose-400" onClick={() => setUsersSubView('activity')} />
                 <SubCard cardKey="sub-users-email" icon={Mail} label="Email Preferences" desc="User email notification settings & unsubscribe" fallbackColor="from-orange-500/20 to-orange-500/5" fallbackIconColor="text-orange-400" onClick={() => setUsersSubView('email-prefs')} />
                 <SubCard cardKey="sub-users-charts" icon={PieChart} label="Analytics Charts" desc="Signup trends, user distribution & behavior" fallbackColor="from-pink-500/20 to-pink-500/5" fallbackIconColor="text-pink-400" onClick={() => setUsersSubView('charts')} />
-                <SubCard cardKey="sub-users-messaging" icon={Send} label="In-App Messages" desc="Send messages to individual users or broadcast to all" fallbackColor="from-indigo-500/20 to-indigo-500/5" fallbackIconColor="text-indigo-400" onClick={() => setUsersSubView('messaging')} />
               </div>
             ) : (
               <div>
@@ -318,8 +317,6 @@ const AdminDashboard = () => {
                     emailWelcome: u.emailWelcome ?? true,
                     emailDripCampaign: u.emailDripCampaign ?? true,
                   }))} />
-                ) : usersSubView === 'messaging' ? (
-                  <AdminMessaging users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName }))} />
                 ) : (
                   <div className="space-y-6">
                     <AnalyticsCharts chartData={chartData} premiumCount={stats.premiumCount} freeCount={stats.freeCount} />
