@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useSubscriptionTier } from "@/hooks/useSubscriptionTier";
 import {
   TIER_PRICING, TIER_FEATURES, TIER_BG_COLORS, TIER_LABELS,
+  tierLevel,
   type SubscriptionTier, type PaidTier,
 } from "@/lib/tierConfig";
 
@@ -32,7 +33,7 @@ const TIERS: PaidTier[] = ['bronze', 'silver', 'gold', 'platinum'];
 
 const SubscribeNowPage = () => {
   const { tier: currentTier } = useSubscriptionTier();
-  const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>('yearly');
   const [selectedTier, setSelectedTier] = useState<PaidTier | null>(null);
   const [showPaypal, setShowPaypal] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -215,7 +216,17 @@ const SubscribeNowPage = () => {
           const Icon = TIER_ICONS[tier];
           const price = TIER_PRICING[tier][billingCycle];
           const isCurrentTier = currentTier === tier;
+          const isUpgrade = currentTier !== 'free' && !isCurrentTier && tierLevel(tier as SubscriptionTier) > tierLevel(currentTier);
+          const isDowngrade = currentTier !== 'free' && !isCurrentTier && tierLevel(tier as SubscriptionTier) < tierLevel(currentTier);
           const isPopular = tier === 'gold';
+
+          const buttonLabel = isCurrentTier
+            ? 'Current Plan'
+            : isUpgrade
+              ? 'Upgrade Now'
+              : isDowngrade
+                ? 'Subscribe Now'
+                : 'Subscribe Now';
 
           return (
             <Card
@@ -240,7 +251,7 @@ const SubscribeNowPage = () => {
                 onClick={() => handleSubscribe(tier)}
               >
                 <Crown className="w-4 h-4 mr-1" />
-                {isCurrentTier ? 'Current Plan' : 'Subscribe Now'}
+                {buttonLabel}
               </Button>
 
               {/* Tier icon & name */}
@@ -292,7 +303,7 @@ const SubscribeNowPage = () => {
                 onClick={() => handleSubscribe(tier)}
               >
                 <Crown className="w-4 h-4 mr-1" />
-                {isCurrentTier ? 'Current Plan' : 'Subscribe Now'}
+                {buttonLabel}
               </Button>
             </Card>
           );
