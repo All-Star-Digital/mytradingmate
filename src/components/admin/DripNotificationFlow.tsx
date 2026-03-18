@@ -619,6 +619,10 @@ const DripNotificationFlow = () => {
                             <Input type="number" min={1} value={editDay} onChange={e => setEditDay(parseInt(e.target.value) || 1)} className="w-20 h-8 text-sm" />
                           </div>
                           <Input value={editTitle} onChange={e => setEditTitle(e.target.value)} placeholder="Title" className="text-sm h-8" />
+                          <div className="flex items-center justify-between">
+                            <label className="text-xs text-muted-foreground">Message</label>
+                            <InlineEmojiButton onInsert={(emoji) => setEditMessage(prev => prev + emoji)} />
+                          </div>
                           <Textarea value={editMessage} onChange={e => setEditMessage(e.target.value)} placeholder="Message" className="text-sm min-h-[60px]" />
                           <div className="flex gap-2">
                             <Button size="sm" onClick={saveEdit} className="gap-1.5 h-7 text-xs">
