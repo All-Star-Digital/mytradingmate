@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Bell, ChevronDown, Lock, Unlock, Pencil, Plus, Save, Trash2, X, ToggleLeft, ToggleRight, Rocket, CheckCircle2, Circle, Eye, Edit2, ArrowRight, Sparkles, Loader2, BellRing } from "lucide-react";
+import { Bell, ChevronDown, Lock, Unlock, Pencil, Plus, Save, Trash2, X, ToggleLeft, ToggleRight, Rocket, CheckCircle2, Circle, Eye, Edit2, ArrowRight, Sparkles, Loader2, BellRing, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -508,6 +508,18 @@ const DripNotificationFlow = () => {
                           <Button size="sm" variant="outline" onClick={() => { setAiPromptIdx(reviewStep); setAiInstruction(lastAiInstruction); setAiPreview(null); }} className="gap-1.5 h-8 text-xs border-primary/30 text-primary hover:bg-primary/10">
                             <Sparkles className="w-3.5 h-3.5" /> AI Customize
                           </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              const emailText = `Subject: ${currentReviewMsg.title}\n\n${currentReviewMsg.message}`;
+                              navigator.clipboard.writeText(emailText);
+                              toast.success("Email copied to clipboard ✅");
+                            }}
+                            className="gap-1.5 h-8 text-xs"
+                          >
+                            <Copy className="w-3.5 h-3.5" /> Copy Email
+                          </Button>
                         </div>
                         <div className="flex gap-2">
                           {reviewStep > 0 && (
@@ -622,6 +634,17 @@ const DripNotificationFlow = () => {
                           </div>
                           <div className="flex items-center gap-0.5 shrink-0">
                             <button
+                              onClick={() => {
+                                const emailText = `Subject: ${m.title}\n\n${m.message}`;
+                                navigator.clipboard.writeText(emailText);
+                                toast.success("Email copied ✅");
+                              }}
+                              className="p-1.5 text-muted-foreground hover:text-primary rounded transition-colors"
+                              title="Copy email"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                            <button
                               onClick={() => toggleActive(m)}
                               className={cn("p-1.5 rounded transition-colors", m.is_active ? "text-accent hover:bg-accent/10" : "text-muted-foreground hover:bg-muted")}
                               title={m.is_active ? "Disable" : "Enable"}
@@ -651,6 +674,23 @@ const DripNotificationFlow = () => {
                     </div>
                   ))}
                 </div>
+              )}
+
+              {messages.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const allEmails = messages
+                      .map((m, i) => `--- Day ${m.day_number} ---\nSubject: ${m.title}\n\n${m.message}`)
+                      .join('\n\n');
+                    navigator.clipboard.writeText(allEmails);
+                    toast.success(`All ${messages.length} emails copied to clipboard ✅`);
+                  }}
+                  className="gap-1.5 text-xs"
+                >
+                  <Copy className="w-3.5 h-3.5" /> Copy All Emails
+                </Button>
               )}
 
               {/* Action buttons */}
