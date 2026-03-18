@@ -56,6 +56,107 @@ interface Props {
   onBack: () => void;
 }
 
+const COLOR_PALETTE = [
+  { label: "White", value: "#ffffff" },
+  { label: "Light Gray", value: "#d1d5db" },
+  { label: "Gold", value: "#f59e0b" },
+  { label: "Amber", value: "#f97316" },
+  { label: "Red", value: "#ef4444" },
+  { label: "Rose", value: "#f43f5e" },
+  { label: "Pink", value: "#ec4899" },
+  { label: "Purple", value: "#a855f7" },
+  { label: "Violet", value: "#8b5cf6" },
+  { label: "Blue", value: "#3b82f6" },
+  { label: "Cyan", value: "#06b6d4" },
+  { label: "Teal", value: "#14b8a6" },
+  { label: "Emerald", value: "#10b981" },
+  { label: "Green", value: "#22c55e" },
+  { label: "Lime", value: "#84cc16" },
+];
+
+const TEXT_EFFECTS = [
+  { key: "none", label: "None", icon: "—" },
+  { key: "italic", label: "Italic", icon: "I" },
+  { key: "uppercase", label: "UPPERCASE", icon: "AA" },
+  { key: "glow", label: "Glow", icon: "✦" },
+  { key: "shadow", label: "Shadow", icon: "🔲" },
+  { key: "gradient", label: "Gradient", icon: "🌈" },
+  { key: "underline", label: "Underline", icon: "U̲" },
+  { key: "outline", label: "Outline", icon: "◻" },
+];
+
+const TextStyleControls = ({ prefix, content, updateContent }: { prefix: string; content: any; updateContent: (k: string, v: any) => void }) => {
+  const colorKey = `${prefix}_color`;
+  const effectKey = `${prefix}_effect`;
+  const sizeKey = `${prefix}_custom_size`;
+  const currentColor = content[colorKey] || "";
+  const currentEffect = content[effectKey] || "none";
+  const currentSize = content[sizeKey] || "";
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 bg-muted/20 border border-border rounded-lg p-2">
+      {/* Color palette */}
+      <div className="flex items-center gap-1">
+        <span className="text-[9px] text-muted-foreground mr-0.5">Color</span>
+        {COLOR_PALETTE.map(c => (
+          <button
+            key={c.value}
+            onClick={() => updateContent(colorKey, currentColor === c.value ? "" : c.value)}
+            className={cn("w-4 h-4 rounded-full border-2 transition-all hover:scale-125", currentColor === c.value ? "border-primary ring-1 ring-primary scale-125" : "border-transparent")}
+            style={{ backgroundColor: c.value }}
+            title={c.label}
+          />
+        ))}
+        <input
+          type="color"
+          value={currentColor || "#ffffff"}
+          onChange={e => updateContent(colorKey, e.target.value)}
+          className="w-4 h-4 rounded cursor-pointer border-0 p-0"
+          title="Custom color"
+        />
+        {currentColor && (
+          <button onClick={() => updateContent(colorKey, "")} className="text-[9px] text-muted-foreground hover:text-destructive ml-0.5">✕</button>
+        )}
+      </div>
+
+      <div className="w-px h-5 bg-border" />
+
+      {/* Effects */}
+      <div className="flex items-center gap-0.5">
+        <span className="text-[9px] text-muted-foreground mr-0.5">FX</span>
+        {TEXT_EFFECTS.map(e => (
+          <button
+            key={e.key}
+            onClick={() => updateContent(effectKey, currentEffect === e.key ? "none" : e.key)}
+            className={cn(
+              "px-1.5 py-0.5 rounded text-[9px] font-medium border transition-all",
+              currentEffect === e.key
+                ? "border-primary bg-primary/20 text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
+            )}
+            title={e.label}
+          >
+            {e.icon}
+          </button>
+        ))}
+      </div>
+
+      <div className="w-px h-5 bg-border" />
+
+      {/* Manual size */}
+      <div className="flex items-center gap-1">
+        <span className="text-[9px] text-muted-foreground">Size</span>
+        <input
+          type="text"
+          value={currentSize}
+          onChange={e => updateContent(sizeKey, e.target.value)}
+          placeholder="e.g. 48px"
+          className="w-16 h-6 rounded border border-border bg-background px-1.5 text-[10px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+        />
+      </div>
+    </div>
+  );
+};
 
 const FunnelPageEditor = ({ page, onBack }: Props) => {
   const [content, setContent] = useState<any>(page.page_content || {});
