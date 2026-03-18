@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Bell, ChevronDown, Lock, Unlock, Pencil, Plus, Save, Trash2, X, ToggleLeft, ToggleRight, Rocket, CheckCircle2, Circle, Eye, Edit2, ArrowRight, Sparkles, Loader2, BellRing, Copy } from "lucide-react";
 import InlineEmojiButton from "@/components/admin/InlineEmojiButton";
@@ -26,6 +26,7 @@ const DripNotificationFlow = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editMessage, setEditMessage] = useState("");
+  const editMessageRef = useRef<HTMLTextAreaElement>(null);
   const [editDay, setEditDay] = useState(1);
   const [addMode, setAddMode] = useState(false);
   const [newTitle, setNewTitle] = useState("");
@@ -41,6 +42,7 @@ const DripNotificationFlow = () => {
   const [reviewEditTitle, setReviewEditTitle] = useState("");
   const [reviewEditMessage, setReviewEditMessage] = useState("");
   const [reviewEditDay, setReviewEditDay] = useState(1);
+  const reviewEditMessageRef = useRef<HTMLTextAreaElement>(null);
   const [launching, setLaunching] = useState(false);
 
   // AI customization state
@@ -351,9 +353,9 @@ const DripNotificationFlow = () => {
                       <div>
                         <div className="flex items-center justify-between mb-1">
                           <label className="text-xs text-muted-foreground">Email Body</label>
-                          <InlineEmojiButton onInsert={(emoji) => setReviewEditMessage(prev => prev + emoji)} />
+                          <InlineEmojiButton onInsert={(emoji) => setReviewEditMessage(prev => prev + emoji)} textareaRef={reviewEditMessageRef} stateSetter={setReviewEditMessage} />
                         </div>
-                        <Textarea value={reviewEditMessage} onChange={e => setReviewEditMessage(e.target.value)} className="text-sm min-h-[100px]" />
+                        <Textarea ref={reviewEditMessageRef} value={reviewEditMessage} onChange={e => setReviewEditMessage(e.target.value)} className="text-sm min-h-[100px]" />
                       </div>
                       <div className="flex gap-2">
                         <Button size="sm" onClick={() => saveReviewEdit(reviewStep)} className="gap-1.5 h-8 text-xs">
@@ -621,9 +623,9 @@ const DripNotificationFlow = () => {
                           <Input value={editTitle} onChange={e => setEditTitle(e.target.value)} placeholder="Title" className="text-sm h-8" />
                           <div className="flex items-center justify-between">
                             <label className="text-xs text-muted-foreground">Message</label>
-                            <InlineEmojiButton onInsert={(emoji) => setEditMessage(prev => prev + emoji)} />
+                            <InlineEmojiButton onInsert={(emoji) => setEditMessage(prev => prev + emoji)} textareaRef={editMessageRef} stateSetter={setEditMessage} />
                           </div>
-                          <Textarea value={editMessage} onChange={e => setEditMessage(e.target.value)} placeholder="Message" className="text-sm min-h-[60px]" />
+                          <Textarea ref={editMessageRef} value={editMessage} onChange={e => setEditMessage(e.target.value)} placeholder="Message" className="text-sm min-h-[60px]" />
                           <div className="flex gap-2">
                             <Button size="sm" onClick={saveEdit} className="gap-1.5 h-7 text-xs">
                               <Save className="w-3.5 h-3.5" /> Save
