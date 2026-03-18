@@ -240,7 +240,8 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
             </div>
           </div>
 
-          <div>
+          {/* Headline */}
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label className={cn(hiddenSections.includes("headline") && "line-through text-muted-foreground")}>Headline</Label>
               <div className="flex items-center gap-1">
@@ -250,8 +251,11 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
               </div>
             </div>
             <Input value={content.headline || ""} onChange={e => updateContent("headline", e.target.value)} placeholder="Your bold headline here..." />
+            <TextStyleControls prefix="headline" content={content} updateContent={updateContent} />
           </div>
-          <div>
+
+          {/* Subheadline */}
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label className={cn(hiddenSections.includes("subheadline") && "line-through text-muted-foreground")}>Subheadline</Label>
               <div className="flex items-center gap-1">
@@ -261,8 +265,11 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
               </div>
             </div>
             <Input value={content.subheadline || ""} onChange={e => updateContent("subheadline", e.target.value)} placeholder="Supporting text below the headline..." />
+            <TextStyleControls prefix="subheadline" content={content} updateContent={updateContent} />
           </div>
-          <div>
+
+          {/* Body */}
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label className={cn(hiddenSections.includes("body") && "line-through text-muted-foreground")}>Body Text</Label>
               <div className="flex items-center gap-1">
@@ -272,6 +279,7 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
               </div>
             </div>
             <Textarea value={content.body || ""} onChange={e => updateContent("body", e.target.value)} placeholder="Main content for the page..." rows={5} />
+            <TextStyleControls prefix="body" content={content} updateContent={updateContent} />
           </div>
 
           {/* Extra sections */}
