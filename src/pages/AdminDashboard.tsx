@@ -464,16 +464,17 @@ const AdminDashboard = () => {
         return (
           <div className="animate-fade-in">
             {contactSubView === 'menu' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
-                <SubCard cardKey="sub-contact-submissions" icon={MessageCircle} label="Contact Submissions" desc="Bug reports, suggestions & enquiries" fallbackColor="from-violet-500/20 to-violet-500/5" fallbackIconColor="text-violet-400" onClick={() => setContactSubView('submissions')} />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl">
+                <SubCard cardKey="sub-contact-submissions" icon={MessageCircle} label="Contact Submissions" desc="Bug reports, suggestions & referrer requests" fallbackColor="from-violet-500/20 to-violet-500/5" fallbackIconColor="text-violet-400" onClick={() => setContactSubView('submissions')} />
                 <SubCard cardKey="sub-contact-messaging" icon={Send} label="In-App Messages" desc="Send messages to individual users or broadcast to all" fallbackColor="from-indigo-500/20 to-indigo-500/5" fallbackIconColor="text-indigo-400" onClick={() => setContactSubView('messaging')} />
+                <SubCard cardKey="sub-email-support" icon={Mail} label="Email Support" desc="Emails to support@mytradingmate.app & website enquiries" fallbackColor="from-rose-500/20 to-rose-500/5" fallbackIconColor="text-rose-400" onClick={() => setContactSubView('email-support')} />
               </div>
             ) : (
               <div>
                 <button onClick={() => setContactSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
                   <ArrowLeft className="w-4 h-4" /> Back to Contact Submissions
                 </button>
-                {contactSubView === 'submissions' ? <ContactSubmissionsSection /> : (
+                {contactSubView === 'submissions' ? <ContactSubmissionsSection /> : contactSubView === 'email-support' ? <EmailSupportSection /> : (
                   <AdminMessaging users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName }))} />
                 )}
               </div>
