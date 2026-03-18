@@ -256,7 +256,7 @@ const SalesPage = () => {
     hero_headline_highlight: "Trading Toolkit",
     hero_subtitle: "Track trades, manage risk, plan goals, and grow your portfolio — all in one powerful, beautifully designed app.",
     primary_cta_text: "Start Free Trial",
-    primary_cta_link: "#trial-signup",
+    primary_cta_link: "/go/welcome-setup",
     secondary_cta_text: "View Pricing",
     secondary_cta_link: "#pricing",
     features_title: "Everything You Need to ",
