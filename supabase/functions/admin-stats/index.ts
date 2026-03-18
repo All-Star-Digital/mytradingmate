@@ -202,6 +202,8 @@ Deno.serve(async (req) => {
       emailWelcome: profilesByUser[u.id]?.email_welcome ?? true,
       emailDripCampaign: profilesByUser[u.id]?.email_drip_campaign ?? true,
       gender: profilesByUser[u.id]?.gender || "",
+      userCategory: profilesByUser[u.id]?.user_category || "",
+      categoryExpiresAt: profilesByUser[u.id]?.category_expires_at || null,
     }));
 
     return new Response(

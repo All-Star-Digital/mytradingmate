@@ -829,7 +829,7 @@ const AdminDashboard = () => {
                                   className="px-2 py-1 rounded-md text-xs font-bold bg-muted border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                                 >
                                   <option value="free">Free</option>
-                                  <option value="no_charge">⭐ No Charge</option>
+                                  <option value="no_charge">⭐ Admin</option>
                                   <option value="bronze">Bronze</option>
                                   <option value="silver">Silver</option>
                                   <option value="gold">Gold</option>
