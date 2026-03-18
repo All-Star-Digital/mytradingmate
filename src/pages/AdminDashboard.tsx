@@ -3,7 +3,7 @@ import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
-import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity, Palette, UserPlus, Send, FileText, Film, ShoppingCart, CheckCircle, Copy } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity, Palette, UserPlus, Send, FileText, Film, ShoppingCart, CheckCircle, Copy, Pencil } from "lucide-react";
 import { UserSuspendButton, UserCampaignBadges, AssignCampaignButton, AddUserDialog } from "@/components/admin/AdminUserManagement";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import AdminCardColorPicker from "@/components/admin/AdminCardColorPicker";
@@ -39,6 +39,7 @@ import FuturePurchasesSection from "@/components/admin/FuturePurchasesSection";
 import EmailListsSection from "@/components/admin/EmailListsSection";
 import EmailVerificationSection from "@/components/admin/EmailVerificationSection";
 import AllEmailCopiesSection from "@/components/admin/AllEmailCopiesSection";
+import CreateEmailsSection from "@/components/admin/CreateEmailsSection";
 
 interface UserRow {
   id: string;
@@ -111,7 +112,7 @@ const AdminDashboard = () => {
     return (localStorage.getItem('admin-view-mode') as 'list' | 'cards') || 'list';
   });
   const [activeCard, setActiveCard] = useState<string | null>(null);
-  const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder' | 'campaigns' | 'pages' | 'videos' | 'email-lists' | 'email-verification' | 'all-emails'>('menu');
+  const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder' | 'campaigns' | 'pages' | 'videos' | 'email-lists' | 'email-verification' | 'all-emails' | 'create-emails'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
   const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts' | 'messaging'>('menu');
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals' | 'receipts' | 'future-purchases'>('menu');
@@ -405,13 +406,14 @@ const AdminDashboard = () => {
                 <SubCard cardKey="sub-email-lists" icon={Mail} label="Email Lists" desc="Captured leads & mailing list subscribers" fallbackColor="from-amber-500/20 to-amber-500/5" fallbackIconColor="text-amber-400" onClick={() => setFunnelSubView('email-lists')} />
                 <SubCard cardKey="sub-email-verification" icon={CheckCircle} label="Email Verification" desc="Track verification sent & verified users" fallbackColor="from-pink-500/20 to-pink-500/5" fallbackIconColor="text-pink-400" onClick={() => setFunnelSubView('email-verification')} />
                 <SubCard cardKey="sub-all-emails" icon={Copy} label="Copies Of All Emails" desc="Complete log of every email sent" fallbackColor="from-cyan-500/20 to-cyan-500/5" fallbackIconColor="text-cyan-400" onClick={() => setFunnelSubView('all-emails')} />
+                <SubCard cardKey="sub-create-emails" icon={Pencil} label="Create Emails" desc="AI-assisted email creation & editor" fallbackColor="from-indigo-500/20 to-indigo-500/5" fallbackIconColor="text-indigo-400" onClick={() => setFunnelSubView('create-emails')} />
               </div>
             ) : (
               <div>
                 <button onClick={() => setFunnelSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
                   <ArrowLeft className="w-4 h-4" /> Back to Funnels & Campaigns
                 </button>
-                {funnelSubView === 'pages' ? <PageManagerSection /> : funnelSubView === 'analytics' ? <FunnelAnalytics /> : funnelSubView === 'builder' ? <FunnelBuilderSection /> : funnelSubView === 'videos' ? <AdminVideosSection /> : funnelSubView === 'email-lists' ? <EmailListsSection /> : funnelSubView === 'email-verification' ? <EmailVerificationSection /> : funnelSubView === 'all-emails' ? <AllEmailCopiesSection /> : <CampaignsRetentionSection />}
+                {funnelSubView === 'pages' ? <PageManagerSection /> : funnelSubView === 'analytics' ? <FunnelAnalytics /> : funnelSubView === 'builder' ? <FunnelBuilderSection /> : funnelSubView === 'videos' ? <AdminVideosSection /> : funnelSubView === 'email-lists' ? <EmailListsSection /> : funnelSubView === 'email-verification' ? <EmailVerificationSection /> : funnelSubView === 'all-emails' ? <AllEmailCopiesSection /> : funnelSubView === 'create-emails' ? <CreateEmailsSection /> : <CampaignsRetentionSection />}
               </div>
             )}
           </div>
