@@ -957,6 +957,8 @@ const AdminDashboard = () => {
       </div>
     );
   }
+  </>
+  );
 };
 
 const DetailCard = ({ icon: Icon, label, value, color }: { icon: any; label: string; value: number; color: string }) => (
