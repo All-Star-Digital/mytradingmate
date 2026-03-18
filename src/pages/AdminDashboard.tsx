@@ -821,6 +821,14 @@ const AdminDashboard = () => {
                               </div>
                               <UserSuspendButton userId={u.id} userName={u.displayName || u.email} />
                               <AssignCampaignButton userId={u.id} userName={u.displayName || u.email} />
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                className="text-xs h-7 gap-1"
+                                onClick={(e) => { e.stopPropagation(); deleteConfirm.requestDelete(u.id); }}
+                              >
+                                <Trash2 className="w-3 h-3" /> Delete
+                              </Button>
                               <div className="flex items-center gap-2">
                                 <Crown className="w-3.5 h-3.5 text-yellow-400" />
                                 <select
