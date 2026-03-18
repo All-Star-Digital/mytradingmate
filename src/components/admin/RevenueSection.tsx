@@ -154,7 +154,7 @@ export default function RevenueSection({ users, onUserTierChange }: RevenueSecti
         <div className="bg-card border border-border rounded-xl p-4">
           <Gift className="w-5 h-5 text-emerald-500 mb-2" />
           <p className="text-2xl font-bold text-foreground">{analysis.noChargeUsers.length}</p>
-          <p className="text-xs text-muted-foreground">No Charge Users</p>
+          <p className="text-xs text-muted-foreground">Admin Users</p>
         </div>
         <div className="bg-card border border-border rounded-xl p-4">
           <AlertTriangle className="w-5 h-5 text-destructive mb-2" />
