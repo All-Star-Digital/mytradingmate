@@ -220,7 +220,7 @@ export default function RevenueSection({ users, onUserTierChange }: RevenueSecti
             {/* No Charge row */}
             <div className="flex items-center justify-between p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/20">
               <div className="flex items-center gap-3">
-                <Badge className="text-xs font-bold uppercase bg-emerald-500/15 text-emerald-500">No Charge</Badge>
+                <Badge className="text-xs font-bold uppercase bg-emerald-500/15 text-emerald-500">Admin</Badge>
                 <span className="text-sm text-muted-foreground">{analysis.noChargeUsers.length} user{analysis.noChargeUsers.length !== 1 ? 's' : ''}</span>
               </div>
               <p className="font-mono text-sm font-bold text-emerald-500">$0.00<span className="text-muted-foreground font-normal">/mo</span></p>
