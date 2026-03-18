@@ -50,6 +50,14 @@ const FunnelSignupForm = ({ accentColor, ctaText = "Create My Account & Launch ð
         { full_name: fullName, email: email.trim().toLowerCase(), source: "verification_sent", is_active: true } as any,
         { onConflict: "email" }
       );
+      // Log verification email to Copies Of All Emails
+      await supabase.from("email_send_logs").insert({
+        recipient_email: email.trim().toLowerCase(),
+        subject: "Confirm your email",
+        sender_type: "hello@",
+        email_category: "verification",
+        status: "sent",
+      } as any);
       if (!isTestMode) {
         trackFunnelEvent("trial_signup_complete", { user_id: authData.user.id, page_slug: slug });
       }
