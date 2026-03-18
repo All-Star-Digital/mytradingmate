@@ -26,6 +26,11 @@ const CYCLE_DAYS: Record<string, number> = {
   yearly: 365,
 };
 
+// Bonus days for yearly subscriptions: gold gets 1 free month (13 months total)
+const BONUS_CYCLE_DAYS: Record<string, Record<string, number>> = {
+  gold: { yearly: 395 },
+};
+
 async function getAccessToken(): Promise<string> {
   const res = await fetch(`${PAYPAL_BASE}/v1/oauth2/token`, {
     method: "POST",
