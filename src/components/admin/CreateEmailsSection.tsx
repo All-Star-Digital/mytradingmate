@@ -50,35 +50,27 @@ const CreateEmailsSection = () => {
     try {
       const { data, error } = await supabase.functions.invoke("admin-ai-tasks", {
         body: {
-          type: "generate",
-          prompt: `Create a professional marketing/transactional email for My Trading Mate (a trading journal & portfolio management app).
-
-INSTRUCTIONS:
-- Tone: ${aiTone}
-- User request: ${aiPrompt}
-- Output format: Return ONLY valid JSON with two fields: "subject" (the email subject line) and "body" (the full HTML email body with inline styles)
-- Use the My Trading Mate brand colors: primary blue hsl(210, 100%, 50%), dark text hsl(220, 40%, 15%), muted text hsl(220, 10%, 40%)
-- Use font-family: 'DM Sans', Arial, sans-serif
-- Include the logo: <img src="https://mytradingmate.lovable.app/icon-192.png" width="48" height="48" alt="My Trading Mate" style="margin-bottom:20px;" />
-- Make the email responsive and professional
-- Use a clear CTA button styled with background-color: hsl(210, 100%, 50%); color: #ffffff; padding: 12px 24px; border-radius: 4px; text-decoration: none; font-weight: 600;
-- Do NOT include \`\`\`json markers, return raw JSON only`,
+          action: "create_email",
+          context: {
+            instruction: aiPrompt,
+            tone: aiTone,
+          },
         },
       });
       if (error) throw error;
 
-      // Parse the AI response
-      const responseText = typeof data === "string" ? data : data?.result || data?.text || JSON.stringify(data);
-      let parsed: { subject?: string; body?: string } = {};
+      // Parse the AI response - the edge function returns tool call results
+      let parsed: { title?: string; message?: string } = {};
       try {
-        // Try to extract JSON from the response
-        const jsonMatch = responseText.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          parsed = JSON.parse(jsonMatch[0]);
+        if (typeof data === "object" && data?.title) {
+          parsed = data;
+        } else {
+          const responseText = typeof data === "string" ? data : JSON.stringify(data);
+          const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+          if (jsonMatch) parsed = JSON.parse(jsonMatch[0]);
         }
       } catch {
-        // If JSON parsing fails, use the raw text as body
-        parsed = { subject: "Generated Email", body: responseText };
+        parsed = { title: "Generated Email", message: typeof data === "string" ? data : "" };
       }
 
       setSubject(parsed.subject || "Generated Email");
