@@ -402,6 +402,7 @@ const AdminDashboard = () => {
                 <SubCard cardKey="sub-campaigns" icon={Megaphone} label="Campaigns & Retention" desc="Email flows, drip sequences & retention" fallbackColor="from-lime-500/20 to-lime-500/5" fallbackIconColor="text-lime-400" onClick={() => setFunnelSubView('campaigns')} />
                 <SubCard cardKey="sub-videos" icon={Film} label="Video Library" desc="Promo videos for sales & social media" fallbackColor="from-rose-500/20 to-rose-500/5" fallbackIconColor="text-rose-400" onClick={() => setFunnelSubView('videos')} />
                 <SubCard cardKey="sub-email-lists" icon={Mail} label="Email Lists" desc="Captured leads & mailing list subscribers" fallbackColor="from-amber-500/20 to-amber-500/5" fallbackIconColor="text-amber-400" onClick={() => setFunnelSubView('email-lists')} />
+                <SubCard cardKey="sub-email-verification" icon={CheckCircle} label="Email Verification" desc="Track verification sent & verified users" fallbackColor="from-pink-500/20 to-pink-500/5" fallbackIconColor="text-pink-400" onClick={() => setFunnelSubView('email-verification')} />
               </div>
             ) : (
               <div>
