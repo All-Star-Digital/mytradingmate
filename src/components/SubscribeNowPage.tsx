@@ -32,7 +32,7 @@ const TIERS: PaidTier[] = ['bronze', 'silver', 'gold', 'platinum'];
 
 const SubscribeNowPage = () => {
   const { tier: currentTier } = useSubscriptionTier();
-  const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>('yearly');
   const [selectedTier, setSelectedTier] = useState<PaidTier | null>(null);
   const [showPaypal, setShowPaypal] = useState(false);
   const [loading, setLoading] = useState(false);
