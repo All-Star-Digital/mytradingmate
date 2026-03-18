@@ -199,6 +199,7 @@ const WebsitePage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [expandedFeature, setExpandedFeature] = useState<string | null>(null);
+  const [billingCycle, setBillingCycle] = useState<"monthly" | "quarterly" | "yearly">("yearly");
   const [showSignIn, setShowSignIn] = useState(false);
   const [signInEmail, setSignInEmail] = useState("");
   const [signInPassword, setSignInPassword] = useState("");
