@@ -142,13 +142,40 @@ const CampaignLandingPage = () => {
   const headlineFont = (content as any).headline_font || "Inter";
   const bodyFont = (content as any).body_font || "Inter";
   const sizeMap: Record<string, string> = { "2xl": "1.5rem", "3xl": "1.875rem", "4xl": "2.25rem", "5xl": "3rem", "6xl": "3.75rem", xs: "0.75rem", sm: "0.875rem", base: "1rem", lg: "1.125rem", xl: "1.25rem" };
-  const headlineSize = sizeMap[(content as any).headline_size || "5xl"] || "3rem";
-  const subheadlineSize = sizeMap[(content as any).subheadline_size || "xl"] || "1.25rem";
-  const bodySize = sizeMap[(content as any).body_size || "sm"] || "0.875rem";
+  const headlineSize = (content as any).headline_custom_size || sizeMap[(content as any).headline_size || "5xl"] || "3rem";
+  const subheadlineSize = (content as any).subheadline_custom_size || sizeMap[(content as any).subheadline_size || "xl"] || "1.25rem";
+  const bodySize = (content as any).body_custom_size || sizeMap[(content as any).body_size || "sm"] || "0.875rem";
   const headlineBold = (content as any).headline_bold === undefined || (content as any).headline_bold === "true" || (content as any).headline_bold === true;
   const subheadlineBold = (content as any).subheadline_bold === "true" || (content as any).subheadline_bold === true;
   const bodyBold = (content as any).body_bold === "true" || (content as any).body_bold === true;
   const hiddenSections: string[] = (content as any).hidden_sections || [];
+
+  // Build style object for text sections with color + effects
+  const buildTextStyle = (prefix: string, baseFont: string, baseSize: string, baseBold: boolean): React.CSSProperties => {
+    const color = (content as any)[`${prefix}_color`] || undefined;
+    const effect = (content as any)[`${prefix}_effect`] || "none";
+    const style: React.CSSProperties = {
+      fontFamily: prefix === "headline" ? headlineFont : baseFont,
+      fontSize: baseSize,
+      fontWeight: baseBold ? (prefix === "headline" ? 800 : 700) : 400,
+    };
+    if (color) style.color = color;
+    if (effect === "italic") style.fontStyle = "italic";
+    if (effect === "uppercase") style.textTransform = "uppercase";
+    if (effect === "glow") style.textShadow = `0 0 20px ${color || accentColor}, 0 0 40px ${color || accentColor}60`;
+    if (effect === "shadow") style.textShadow = "2px 2px 8px rgba(0,0,0,0.5)";
+    if (effect === "gradient") {
+      style.background = `linear-gradient(135deg, ${color || accentColor}, ${accentColor})`;
+      style.WebkitBackgroundClip = "text";
+      style.WebkitTextFillColor = "transparent";
+    }
+    if (effect === "underline") style.textDecoration = "underline";
+    if (effect === "outline") {
+      style.WebkitTextStroke = "1px currentColor";
+      style.WebkitTextFillColor = "transparent";
+    }
+    return style;
+  };
 
   const handleCtaClick = () => {
     if (!isTestMode) trackFunnelEvent("hero_cta_click", { page_slug: slug, template });
@@ -175,13 +202,13 @@ const CampaignLandingPage = () => {
         <div className="absolute inset-0 opacity-5" style={{ background: `radial-gradient(ellipse at 50% 30%, ${accentColor}, transparent 60%)` }} />
         <div className="max-w-xl w-full text-center space-y-6 relative z-10">
           {content.headline && !hiddenSections.includes("headline") && (
-            <h1 style={{ fontFamily: headlineFont, fontSize: headlineSize, fontWeight: headlineBold ? 800 : 400 }} className="text-foreground leading-tight">{content.headline}</h1>
+            <h1 style={buildTextStyle("headline", headlineFont, headlineSize, headlineBold)} className="text-foreground leading-tight">{content.headline}</h1>
           )}
           {content.subheadline && !hiddenSections.includes("subheadline") && (
-            <p style={{ fontFamily: bodyFont, fontSize: subheadlineSize, fontWeight: subheadlineBold ? 700 : 400 }} className="text-muted-foreground">{content.subheadline}</p>
+            <p style={buildTextStyle("subheadline", bodyFont, subheadlineSize, subheadlineBold)} className="text-muted-foreground">{content.subheadline}</p>
           )}
           {content.body && !hiddenSections.includes("body") && (
-            <p style={{ fontFamily: bodyFont, fontSize: bodySize, fontWeight: bodyBold ? 700 : 400 }} className="text-muted-foreground leading-relaxed whitespace-pre-line">{content.body}</p>
+            <p style={buildTextStyle("body", bodyFont, bodySize, bodyBold)} className="text-muted-foreground leading-relaxed whitespace-pre-line">{content.body}</p>
           )}
           {/* Extra text sections */}
           {((content as any).extra_sections || []).map((section: any, i: number) => {
@@ -250,19 +277,19 @@ const CampaignLandingPage = () => {
     if (hiddenSections.includes(blockId)) return null;
     if (blockId === "headline" && content.headline) {
       return (
-        <h1 key={key} style={{ fontFamily: headlineFont, fontSize: headlineSize, fontWeight: headlineBold ? 800 : 400 }} className="text-foreground leading-tight">
+        <h1 key={key} style={buildTextStyle("headline", headlineFont, headlineSize, headlineBold)} className="text-foreground leading-tight">
           {content.headline}
         </h1>
       );
     }
     if (blockId === "subheadline" && content.subheadline) {
       return (
-        <p key={key} style={{ fontFamily: bodyFont, fontSize: subheadlineSize, fontWeight: subheadlineBold ? 700 : 400 }} className="text-muted-foreground max-w-2xl mx-auto">{content.subheadline}</p>
+        <p key={key} style={buildTextStyle("subheadline", bodyFont, subheadlineSize, subheadlineBold)} className="text-muted-foreground max-w-2xl mx-auto">{content.subheadline}</p>
       );
     }
     if (blockId === "body" && content.body) {
       return (
-        <p key={key} style={{ fontFamily: bodyFont, fontSize: bodySize, fontWeight: bodyBold ? 700 : 400 }} className="text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{content.body}</p>
+        <p key={key} style={buildTextStyle("body", bodyFont, bodySize, bodyBold)} className="text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{content.body}</p>
       );
     }
     if (blockId.startsWith("extra_")) {

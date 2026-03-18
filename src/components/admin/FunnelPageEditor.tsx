@@ -56,6 +56,107 @@ interface Props {
   onBack: () => void;
 }
 
+const COLOR_PALETTE = [
+  { label: "White", value: "#ffffff" },
+  { label: "Light Gray", value: "#d1d5db" },
+  { label: "Gold", value: "#f59e0b" },
+  { label: "Amber", value: "#f97316" },
+  { label: "Red", value: "#ef4444" },
+  { label: "Rose", value: "#f43f5e" },
+  { label: "Pink", value: "#ec4899" },
+  { label: "Purple", value: "#a855f7" },
+  { label: "Violet", value: "#8b5cf6" },
+  { label: "Blue", value: "#3b82f6" },
+  { label: "Cyan", value: "#06b6d4" },
+  { label: "Teal", value: "#14b8a6" },
+  { label: "Emerald", value: "#10b981" },
+  { label: "Green", value: "#22c55e" },
+  { label: "Lime", value: "#84cc16" },
+];
+
+const TEXT_EFFECTS = [
+  { key: "none", label: "None", icon: "—" },
+  { key: "italic", label: "Italic", icon: "I" },
+  { key: "uppercase", label: "UPPERCASE", icon: "AA" },
+  { key: "glow", label: "Glow", icon: "✦" },
+  { key: "shadow", label: "Shadow", icon: "🔲" },
+  { key: "gradient", label: "Gradient", icon: "🌈" },
+  { key: "underline", label: "Underline", icon: "U̲" },
+  { key: "outline", label: "Outline", icon: "◻" },
+];
+
+const TextStyleControls = ({ prefix, content, updateContent }: { prefix: string; content: any; updateContent: (k: string, v: any) => void }) => {
+  const colorKey = `${prefix}_color`;
+  const effectKey = `${prefix}_effect`;
+  const sizeKey = `${prefix}_custom_size`;
+  const currentColor = content[colorKey] || "";
+  const currentEffect = content[effectKey] || "none";
+  const currentSize = content[sizeKey] || "";
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 bg-muted/20 border border-border rounded-lg p-2">
+      {/* Color palette */}
+      <div className="flex items-center gap-1">
+        <span className="text-[9px] text-muted-foreground mr-0.5">Color</span>
+        {COLOR_PALETTE.map(c => (
+          <button
+            key={c.value}
+            onClick={() => updateContent(colorKey, currentColor === c.value ? "" : c.value)}
+            className={cn("w-4 h-4 rounded-full border-2 transition-all hover:scale-125", currentColor === c.value ? "border-primary ring-1 ring-primary scale-125" : "border-transparent")}
+            style={{ backgroundColor: c.value }}
+            title={c.label}
+          />
+        ))}
+        <input
+          type="color"
+          value={currentColor || "#ffffff"}
+          onChange={e => updateContent(colorKey, e.target.value)}
+          className="w-4 h-4 rounded cursor-pointer border-0 p-0"
+          title="Custom color"
+        />
+        {currentColor && (
+          <button onClick={() => updateContent(colorKey, "")} className="text-[9px] text-muted-foreground hover:text-destructive ml-0.5">✕</button>
+        )}
+      </div>
+
+      <div className="w-px h-5 bg-border" />
+
+      {/* Effects */}
+      <div className="flex items-center gap-0.5">
+        <span className="text-[9px] text-muted-foreground mr-0.5">FX</span>
+        {TEXT_EFFECTS.map(e => (
+          <button
+            key={e.key}
+            onClick={() => updateContent(effectKey, currentEffect === e.key ? "none" : e.key)}
+            className={cn(
+              "px-1.5 py-0.5 rounded text-[9px] font-medium border transition-all",
+              currentEffect === e.key
+                ? "border-primary bg-primary/20 text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
+            )}
+            title={e.label}
+          >
+            {e.icon}
+          </button>
+        ))}
+      </div>
+
+      <div className="w-px h-5 bg-border" />
+
+      {/* Manual size */}
+      <div className="flex items-center gap-1">
+        <span className="text-[9px] text-muted-foreground">Size</span>
+        <input
+          type="text"
+          value={currentSize}
+          onChange={e => updateContent(sizeKey, e.target.value)}
+          placeholder="e.g. 48px"
+          className="w-16 h-6 rounded border border-border bg-background px-1.5 text-[10px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+        />
+      </div>
+    </div>
+  );
+};
 
 const FunnelPageEditor = ({ page, onBack }: Props) => {
   const [content, setContent] = useState<any>(page.page_content || {});
@@ -240,7 +341,8 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
             </div>
           </div>
 
-          <div>
+          {/* Headline */}
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label className={cn(hiddenSections.includes("headline") && "line-through text-muted-foreground")}>Headline</Label>
               <div className="flex items-center gap-1">
@@ -250,8 +352,11 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
               </div>
             </div>
             <Input value={content.headline || ""} onChange={e => updateContent("headline", e.target.value)} placeholder="Your bold headline here..." />
+            <TextStyleControls prefix="headline" content={content} updateContent={updateContent} />
           </div>
-          <div>
+
+          {/* Subheadline */}
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label className={cn(hiddenSections.includes("subheadline") && "line-through text-muted-foreground")}>Subheadline</Label>
               <div className="flex items-center gap-1">
@@ -261,8 +366,11 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
               </div>
             </div>
             <Input value={content.subheadline || ""} onChange={e => updateContent("subheadline", e.target.value)} placeholder="Supporting text below the headline..." />
+            <TextStyleControls prefix="subheadline" content={content} updateContent={updateContent} />
           </div>
-          <div>
+
+          {/* Body */}
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label className={cn(hiddenSections.includes("body") && "line-through text-muted-foreground")}>Body Text</Label>
               <div className="flex items-center gap-1">
@@ -272,6 +380,7 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
               </div>
             </div>
             <Textarea value={content.body || ""} onChange={e => updateContent("body", e.target.value)} placeholder="Main content for the page..." rows={5} />
+            <TextStyleControls prefix="body" content={content} updateContent={updateContent} />
           </div>
 
           {/* Extra sections */}
@@ -451,13 +560,35 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
 
           <div className="bg-muted/20 border border-border rounded-lg p-4 space-y-2">
             <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Preview</p>
-            <p style={{ fontFamily: content.headline_font || "Inter", fontWeight: (content.headline_bold === undefined || content.headline_bold === "true" || content.headline_bold === true) ? 800 : 400, fontSize: { "2xl": "1.5rem", "3xl": "1.875rem", "4xl": "2.25rem", "5xl": "3rem", "6xl": "3.75rem" }[content.headline_size || "5xl"] }} className="text-foreground leading-tight">
+            <p style={{
+              fontFamily: content.headline_font || "Inter",
+              fontWeight: (content.headline_bold === undefined || content.headline_bold === "true" || content.headline_bold === true) ? 800 : 400,
+              fontSize: content.headline_custom_size || ({ "2xl": "1.5rem", "3xl": "1.875rem", "4xl": "2.25rem", "5xl": "3rem", "6xl": "3.75rem" } as any)[content.headline_size || "5xl"],
+              color: content.headline_color || undefined,
+              fontStyle: content.headline_effect === "italic" ? "italic" : undefined,
+              textTransform: content.headline_effect === "uppercase" ? "uppercase" : undefined,
+              textDecoration: content.headline_effect === "underline" ? "underline" : undefined,
+            }} className="text-foreground leading-tight">
               {content.headline || "Your Headline"}
             </p>
-            <p style={{ fontFamily: content.body_font || "Inter", fontWeight: content.subheadline_bold === "true" ? 700 : 400, fontSize: { sm: "0.875rem", base: "1rem", lg: "1.125rem", xl: "1.25rem", "2xl": "1.5rem" }[content.subheadline_size || "xl"] }} className="text-muted-foreground">
+            <p style={{
+              fontFamily: content.body_font || "Inter",
+              fontWeight: content.subheadline_bold === "true" ? 700 : 400,
+              fontSize: content.subheadline_custom_size || ({ sm: "0.875rem", base: "1rem", lg: "1.125rem", xl: "1.25rem", "2xl": "1.5rem" } as any)[content.subheadline_size || "xl"],
+              color: content.subheadline_color || undefined,
+              fontStyle: content.subheadline_effect === "italic" ? "italic" : undefined,
+              textTransform: content.subheadline_effect === "uppercase" ? "uppercase" : undefined,
+            }} className="text-muted-foreground">
               {content.subheadline || "Your subheadline"}
             </p>
-            <p style={{ fontFamily: content.body_font || "Inter", fontWeight: content.body_bold === "true" ? 700 : 400, fontSize: { xs: "0.75rem", sm: "0.875rem", base: "1rem", lg: "1.125rem" }[content.body_size || "sm"] }} className="text-muted-foreground">
+            <p style={{
+              fontFamily: content.body_font || "Inter",
+              fontWeight: content.body_bold === "true" ? 700 : 400,
+              fontSize: content.body_custom_size || ({ xs: "0.75rem", sm: "0.875rem", base: "1rem", lg: "1.125rem" } as any)[content.body_size || "sm"],
+              color: content.body_color || undefined,
+              fontStyle: content.body_effect === "italic" ? "italic" : undefined,
+              textTransform: content.body_effect === "uppercase" ? "uppercase" : undefined,
+            }} className="text-muted-foreground">
               {content.body?.slice(0, 100) || "Body text preview..."}
             </p>
           </div>
