@@ -495,6 +495,12 @@ const SalesPage = () => {
                   <div className="mt-1 text-xs opacity-80">
                     or ${TIER_PRICING[t.key].quarterly}/qtr • ${TIER_PRICING[t.key].yearly}/yr
                   </div>
+                  {t.key === "gold" && (
+                    <div className="mt-2 inline-block px-2.5 py-1 rounded-full bg-yellow-400/20 text-yellow-200 text-[11px] font-bold">🎁 1 Month Bonus (Yearly)</div>
+                  )}
+                  {t.key === "platinum" && (
+                    <div className="mt-2 inline-block px-2.5 py-1 rounded-full bg-violet-400/20 text-violet-200 text-[11px] font-bold">🎁 2 Months Free Bonus (Yearly)</div>
+                  )}
                 </div>
                 <div className="p-5 bg-card">
                   <ul className="space-y-2.5">
