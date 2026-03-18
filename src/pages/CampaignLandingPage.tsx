@@ -5,6 +5,7 @@ import { initFunnelTracking, trackFunnelEvent } from "@/lib/funnelTracking";
 import { Loader2, Rocket, User, Mail, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import FunnelSignupForm from "@/components/FunnelSignupForm";
 
 interface PageContent {
   headline: string;
@@ -271,6 +272,14 @@ const CampaignLandingPage = () => {
       }
     }
     if (blockId === "cta" && content.cta_text && !leadCaptured) {
+      const formType = (content as any).form_type;
+      if (formType === "trial_signup") {
+        return (
+          <div key={key}>
+            <FunnelSignupForm accentColor={accentColor} ctaText={content.cta_text} slug={slug} isTestMode={isTestMode} />
+          </div>
+        );
+      }
       return (
         <div key={key}>
           {/* Lead Capture */}
