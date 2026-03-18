@@ -260,6 +260,7 @@ const AdminDashboard = () => {
     'contact-submissions': [
       { label: 'Contact Submissions', icon: MessageCircle },
       { label: 'In-App Messages', icon: Send },
+      { label: 'Email Support', icon: Mail },
     ],
     'budget-goals': [
       { label: 'Budget', icon: Receipt },
