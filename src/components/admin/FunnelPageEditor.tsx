@@ -288,6 +288,9 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <button onClick={handleUndo} disabled={!canUndo} className="flex items-center gap-1.5 px-3 py-1.5 bg-muted text-muted-foreground rounded-lg text-xs hover:text-foreground disabled:opacity-30 transition-colors" title="Undo last change">
+            <Undo2 className="w-3.5 h-3.5" /> Undo
+          </button>
           <a href={previewUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 bg-muted text-muted-foreground rounded-lg text-xs hover:text-foreground transition-colors">
             <Eye className="w-3.5 h-3.5" /> Preview
           </a>
