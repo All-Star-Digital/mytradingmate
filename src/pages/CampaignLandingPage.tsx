@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { initFunnelTracking, trackFunnelEvent } from "@/lib/funnelTracking";
-import { Loader2, Rocket, User, Mail, Sparkles } from "lucide-react";
+import { Loader2, Rocket, User, Mail, Sparkles, CheckCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import FunnelSignupForm from "@/components/FunnelSignupForm";
+import { TIER_PRICING, TIER_FEATURES, type PaidTier } from "@/lib/tierConfig";
 
 interface PageContent {
   headline: string;
