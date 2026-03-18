@@ -173,13 +173,13 @@ const CampaignLandingPage = () => {
         {isTestMode && <div className="fixed top-0 left-0 right-0 z-50 bg-yellow-500 text-black text-center text-xs font-bold py-1">🧪 TEST MODE — Analytics disabled</div>}
         <div className="absolute inset-0 opacity-5" style={{ background: `radial-gradient(ellipse at 50% 30%, ${accentColor}, transparent 60%)` }} />
         <div className="max-w-xl w-full text-center space-y-6 relative z-10">
-          {content.headline && (
+          {content.headline && !hiddenSections.includes("headline") && (
             <h1 style={{ fontFamily: headlineFont, fontSize: headlineSize, fontWeight: headlineBold ? 800 : 400 }} className="text-foreground leading-tight">{content.headline}</h1>
           )}
-          {content.subheadline && (
+          {content.subheadline && !hiddenSections.includes("subheadline") && (
             <p style={{ fontFamily: bodyFont, fontSize: subheadlineSize, fontWeight: subheadlineBold ? 700 : 400 }} className="text-muted-foreground">{content.subheadline}</p>
           )}
-          {content.body && (
+          {content.body && !hiddenSections.includes("body") && (
             <p style={{ fontFamily: bodyFont, fontSize: bodySize, fontWeight: bodyBold ? 700 : 400 }} className="text-muted-foreground leading-relaxed whitespace-pre-line">{content.body}</p>
           )}
           {/* Extra text sections */}
