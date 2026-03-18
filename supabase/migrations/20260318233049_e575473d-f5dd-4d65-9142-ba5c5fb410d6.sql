@@ -1,0 +1,1 @@
+ALTER TABLE public.trial_signups DROP CONSTRAINT trial_signups_user_id_fkey; ALTER TABLE public.trial_signups ADD CONSTRAINT trial_signups_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
