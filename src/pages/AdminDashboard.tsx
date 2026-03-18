@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
-import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity, Palette, UserPlus, Send, FileText, Film, ShoppingCart, CheckCircle, Copy, Pencil } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity, Palette, UserPlus, Send, FileText, Film, ShoppingCart, CheckCircle, Copy, Pencil, Trash2 } from "lucide-react";
+import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import { UserSuspendButton, UserCampaignBadges, AssignCampaignButton, AddUserDialog } from "@/components/admin/AdminUserManagement";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import AdminCardColorPicker from "@/components/admin/AdminCardColorPicker";
@@ -120,8 +122,24 @@ const AdminDashboard = () => {
   const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts' | 'messaging'>('menu');
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals' | 'receipts' | 'future-purchases'>('menu');
   const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access' | 'referrals'>('menu');
+  const deleteConfirm = useDeleteConfirm();
+  const [deletingUser, setDeletingUser] = useState(false);
 
-  // Card color customization
+  const handleDeleteUser = async (userId: string) => {
+    setDeletingUser(true);
+    try {
+      const { error } = await supabase.functions.invoke("admin-delete-user", {
+        body: { targetUserId: userId },
+      });
+      if (error) throw error;
+      setUsers(prev => prev.filter(u => u.id !== userId));
+      toast.success("User deleted successfully");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete user");
+    }
+    setDeletingUser(false);
+  };
+
   const [cardColors, setCardColors] = useState<Record<string, string>>(() => {
     try {
       return JSON.parse(localStorage.getItem('admin-card-colors') || '{}');
@@ -485,6 +503,14 @@ const AdminDashboard = () => {
   };
 
   return (
+    <>
+    <DeleteConfirmDialog
+      open={deleteConfirm.isOpen}
+      onOpenChange={(open) => { if (!open) deleteConfirm.cancelDelete(); }}
+      onConfirm={() => deleteConfirm.confirmDelete(handleDeleteUser)}
+      title="Delete User"
+      description="Are you sure you want to permanently delete this user? All their data will be removed. This action cannot be undone."
+    />
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -613,6 +639,7 @@ const AdminDashboard = () => {
         )}
       </main>
     </div>
+    </>
   );
 
   function renderUsersTable() {
@@ -820,6 +847,14 @@ const AdminDashboard = () => {
                               </div>
                               <UserSuspendButton userId={u.id} userName={u.displayName || u.email} />
                               <AssignCampaignButton userId={u.id} userName={u.displayName || u.email} />
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                className="text-xs h-7 gap-1"
+                                onClick={(e) => { e.stopPropagation(); deleteConfirm.requestDelete(u.id); }}
+                              >
+                                <Trash2 className="w-3 h-3" /> Delete
+                              </Button>
                               <div className="flex items-center gap-2">
                                 <Crown className="w-3.5 h-3.5 text-yellow-400" />
                                 <select
