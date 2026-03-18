@@ -523,86 +523,8 @@ const SalesPage = () => {
         </div>
       </section>
 
-      {/* Trial Signup Form */}
-      {pc.show_trial_form !== false && (
-      <section id="trial-signup" className="py-20 px-4 relative">
-        <div className="absolute inset-0 bg-gradient-to-t from-primary/5 via-transparent to-transparent" />
-        <div className="max-w-lg mx-auto relative z-10">
-          <div className="text-center mb-8">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 border border-accent/20 text-accent text-sm font-bold mb-4">
-              <Zap className="w-4 h-4" /> No Credit Card Required
-            </div>
-            <h2 className="text-3xl font-bold text-foreground mb-2">Start Your <span className="text-primary">7-Day Free Trial</span></h2>
-            <p className="text-muted-foreground">Full access to explore features. No strings attached.</p>
-            <p className="text-xs text-muted-foreground/70 mt-2 flex items-center justify-center gap-1.5">
-              <Shield className="w-3.5 h-3.5" /> Note: Account sharing is not available during the free trial period.
-            </p>
-          </div>
 
-          {!showTrialForm && !success && (
-            <div className="text-center">
-              <button
-                onClick={() => { setShowTrialForm(true); trackFunnelEvent("trial_form_open"); }}
-                className="px-8 py-3.5 bg-gradient-to-r from-primary to-accent text-primary-foreground rounded-xl text-lg font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2 mx-auto"
-              >
-                <Rocket className="w-5 h-5" /> Start Free Trial <ArrowRight className="w-5 h-5" />
-              </button>
-            </div>
-          )}
 
-          {(showTrialForm || success) && (
-          <div className="bg-card border border-border rounded-2xl p-6 shadow-xl shadow-primary/5">
-            {success ? (
-              <div className="text-center py-8 animate-fade-in">
-                <div className="text-5xl mb-4">🎉</div>
-                <h3 className="text-xl font-bold text-foreground mb-2">You're Almost There!</h3>
-                <p className="text-muted-foreground">{success}</p>
-                <button onClick={() => navigate("/auth")} className="mt-6 px-6 py-2.5 bg-primary text-primary-foreground rounded-xl font-medium hover:opacity-90 transition-opacity">Go to Sign In</button>
-              </div>
-            ) : (
-              <form onSubmit={handleTrialSignup} className="space-y-4" onFocusCapture={(e) => { if (!e.currentTarget.dataset.tracked) { e.currentTarget.dataset.tracked = "1"; trackFunnelEvent("trial_form_start"); } }}>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5"><User className="w-3.5 h-3.5" /> First Name <span className="text-destructive">*</span></label>
-                    <input type="text" required value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="John" maxLength={50} className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all" />
-                  </div>
-                  <div>
-                    <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5"><User className="w-3.5 h-3.5" /> Last Name <span className="text-destructive">*</span></label>
-                    <input type="text" required value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Doe" maxLength={50} className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all" />
-                  </div>
-                </div>
-                <div>
-                  <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5"><Mail className="w-3.5 h-3.5" /> Email <span className="text-destructive">*</span></label>
-                  <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" maxLength={255} className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all" />
-                </div>
-                <div>
-                  <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5"><Shield className="w-3.5 h-3.5" /> Password <span className="text-destructive">*</span></label>
-                  <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Min 8 characters" minLength={8} className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all" />
-                </div>
-                <div>
-                  <label className="text-sm text-muted-foreground mb-1.5 flex items-center gap-1.5"><Phone className="w-3.5 h-3.5" /> Phone <span className="text-xs opacity-60">(optional)</span></label>
-                  <div className="flex gap-2">
-                    <select value={countryCode} onChange={(e) => setCountryCode(e.target.value)} className="bg-muted border border-border rounded-xl px-2 py-2.5 text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 w-[100px]">
-                      <option value="">Code</option>
-                      {COUNTRY_CODES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
-                    </select>
-                    <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^0-9]/g, ""))} placeholder="Phone number" maxLength={15} className="flex-1 bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all" />
-                  </div>
-                </div>
-                {error && <p className="text-sm text-destructive">{error}</p>}
-                <button type="submit" disabled={loading} className="w-full py-3 bg-gradient-to-r from-primary to-accent text-primary-foreground rounded-xl text-sm font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-[1.01] disabled:opacity-50 flex items-center justify-center gap-2">
-                  {loading ? "Creating your account..." : <><Rocket className="w-4 h-4" /> Start My Free 7-Day Trial</>}
-                </button>
-                <p className="text-xs text-muted-foreground text-center">
-                  Already have an account? <button type="button" onClick={() => navigate("/auth")} className="text-primary hover:underline font-medium">Sign In</button>
-                </p>
-              </form>
-            )}
-          </div>
-          )}
-        </div>
-      </section>
-      )}
 
 
       {/* Footer */}
