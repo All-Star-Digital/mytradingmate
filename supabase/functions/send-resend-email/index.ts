@@ -122,6 +122,7 @@ Deno.serve(async (req) => {
         resend_id: resendData?.id || "",
         error_message: resendRes.ok ? "" : JSON.stringify(resendData).slice(0, 500),
         metadata: { from: resolvedFrom, skip_unsubscribe: !!skip_unsubscribe },
+        email_body: finalHtml,
       });
     } catch (logErr) {
       console.error("Failed to log email:", logErr);

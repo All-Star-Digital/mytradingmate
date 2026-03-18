@@ -51,12 +51,21 @@ const FunnelSignupForm = ({ accentColor, ctaText = "Create My Account & Launch �
         { onConflict: "email" }
       );
       // Log verification email to Copies Of All Emails
+      const verificationBody = `<div style="padding:30px 25px;font-family:'DM Sans',Arial,sans-serif;">
+<img src="https://mytradingmate.lovable.app/icon-192.png" width="48" height="48" alt="My Trading Mate" style="margin-bottom:20px;" />
+<h1 style="font-size:24px;font-weight:bold;color:hsl(220,40%,15%);margin:0 0 20px;">Welcome aboard! 🚀</h1>
+<p style="font-size:14px;color:hsl(220,10%,40%);line-height:1.6;margin:0 0 25px;">Thanks for signing up for <a href="https://mytradingmate.lovable.app" style="color:hsl(210,100%,50%);text-decoration:underline;"><strong>My Trading Mate</strong></a> — Transformational Tools For Trading.</p>
+<p style="font-size:14px;color:hsl(220,10%,40%);line-height:1.6;margin:0 0 25px;">Please confirm your email address (<a href="mailto:${email.trim().toLowerCase()}" style="color:hsl(210,100%,50%);text-decoration:underline;">${email.trim().toLowerCase()}</a>) by clicking the button below:</p>
+<a href="#" style="background-color:hsl(210,100%,50%);color:#ffffff;font-size:14px;font-weight:600;border-radius:4px;padding:12px 24px;text-decoration:none;display:inline-block;">Confirm My Email</a>
+<p style="font-size:12px;color:hsl(220,10%,55%);margin:30px 0 0;">If you didn't create an account, you can safely ignore this email.</p>
+</div>`;
       await supabase.from("email_send_logs").insert({
         recipient_email: email.trim().toLowerCase(),
         subject: "Confirm your email",
-        sender_type: "hello@",
+        sender_type: "info",
         email_category: "verification",
         status: "sent",
+        email_body: verificationBody,
       } as any);
       if (!isTestMode) {
         trackFunnelEvent("trial_signup_complete", { user_id: authData.user.id, page_slug: slug });
