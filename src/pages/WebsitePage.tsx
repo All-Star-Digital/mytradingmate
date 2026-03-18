@@ -7,7 +7,8 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   TrendingUp, CheckCircle, Star, ArrowRight,
   BarChart3, Calculator, Target, Wallet, BookOpen,
-  ChevronDown, Mail, User, Zap, Send, LogIn, Shield, Eye, EyeOff
+  ChevronDown, Mail, User, Zap, Send, LogIn, Shield, Eye, EyeOff,
+  MessageSquare, Loader2
 } from "lucide-react";
 import { TIER_PRICING, TIER_FEATURES, type PaidTier } from "@/lib/tierConfig";
 import { cn } from "@/lib/utils";
