@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   Megaphone, ChevronDown, Plus, Pencil, Save, Trash2, X, Lock, Unlock,
   Rocket, CheckCircle2, Circle, Eye, Edit2, ArrowRight, FolderPlus, Folder,
-  ToggleLeft, ToggleRight, GripVertical, UserPlus, Clock, Users, Sparkles, Loader2, Mail, UserX, Timer, Globe
+  ToggleLeft, ToggleRight, GripVertical, UserPlus, Clock, Users, Sparkles, Loader2, Mail, UserX, Timer, Globe, Copy, ClipboardCheck
 } from "lucide-react";
 import TrialSignupsSection from "./TrialSignupsSection";
 import EmailLogsSection from "./EmailLogsSection";
@@ -929,6 +929,17 @@ const CampaignsRetentionSection = () => {
                                         <CheckCircle2 className="w-3 h-3" /> Confirm
                                       </Button>
                                     )}
+                                    <button
+                                      onClick={() => {
+                                        const emailText = `Subject: ${step.title}\n\n${step.message}${step.cta_url ? `\n\nCTA: ${step.cta_url}` : ''}`;
+                                        navigator.clipboard.writeText(emailText);
+                                        toast.success("Email copied to clipboard ✅");
+                                      }}
+                                      className="p-1 hover:bg-muted rounded"
+                                      title="Copy email"
+                                    >
+                                      <Copy className="w-3 h-3 text-muted-foreground hover:text-primary" />
+                                    </button>
                                     {!camp.locked && (
                                       <>
                                         <button onClick={() => { setAiPromptStepId(step.id); setAiInstruction(lastAiInstruction); setAiPreview(null); }} className="p-1 hover:bg-muted rounded" title="AI Customize"><Sparkles className="w-3 h-3 text-primary" /></button>
@@ -1014,6 +1025,37 @@ const CampaignsRetentionSection = () => {
                             )}
                           </div>
                         ))}
+                      </div>
+                    )}
+
+                    {/* Save & Copy All */}
+                    {camp.steps.length > 0 && (
+                      <div className="flex gap-2 flex-wrap pt-1">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={async () => {
+                            await supabase.from("admin_campaigns").update({ steps: camp.steps as any } as any).eq("id", camp.id);
+                            toast.success("Campaign saved ✅");
+                          }}
+                          className="gap-1.5 h-8 text-xs"
+                        >
+                          <Save className="w-3.5 h-3.5" /> Save Campaign
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            const allEmails = camp.steps
+                              .map((s, i) => `--- Step ${i + 1} (Day ${s.day_number}) ---\nSubject: ${s.title}\n\n${s.message}${s.cta_url ? `\n\nCTA: ${s.cta_url}` : ''}`)
+                              .join('\n\n');
+                            navigator.clipboard.writeText(allEmails);
+                            toast.success(`All ${camp.steps.length} emails copied to clipboard ✅`);
+                          }}
+                          className="gap-1.5 h-8 text-xs"
+                        >
+                          <Copy className="w-3.5 h-3.5" /> Copy All Emails
+                        </Button>
                       </div>
                     )}
 
