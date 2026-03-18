@@ -258,14 +258,20 @@ const SubscribeNowPage = () => {
                   /{billingCycle === 'monthly' ? 'month' : billingCycle === 'quarterly' ? 'quarter' : 'year'}
                 </span>
                 {billingCycle === 'yearly' && tier === 'gold' && (
-                  <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-profit/15 text-profit text-xs font-bold">
-                    1 MONTH FREE
-                  </span>
+                  <div className="mt-1 space-y-0.5">
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-profit/15 text-profit text-xs font-bold">
+                      1 MONTH FREE
+                    </span>
+                    <p className="text-[10px] text-muted-foreground">Rebilled in 13 months</p>
+                  </div>
                 )}
                 {billingCycle === 'yearly' && tier === 'platinum' && (
-                  <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-profit/15 text-profit text-xs font-bold">
-                    2 MONTHS FREE
-                  </span>
+                  <div className="mt-1 space-y-0.5">
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-profit/15 text-profit text-xs font-bold">
+                      2 MONTHS FREE
+                    </span>
+                    <p className="text-[10px] text-muted-foreground">Rebilled in 14 months</p>
+                  </div>
                 )}
               </div>
 
