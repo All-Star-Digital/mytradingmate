@@ -205,6 +205,11 @@ const TierOverviewEditor = ({ isEditing, onToggleEdit }: TierOverviewEditorProps
                   <p className="text-[10px] text-muted-foreground mt-1">
                     Accounts: <span className="font-bold text-foreground">{limit === '∞' ? 'Unlimited' : limit}</span>
                   </p>
+                  {tier === 'gold' && (
+                    <span className="inline-block mt-1 px-1.5 py-0.5 rounded-full bg-yellow-500/15 text-yellow-600 text-[9px] font-bold">
+                      1 MONTH FREE (yearly)
+                    </span>
+                  )}
                   {tier === 'platinum' && (
                     <span className="inline-block mt-1 px-1.5 py-0.5 rounded-full bg-profit/15 text-profit text-[9px] font-bold">
                       2 MONTHS FREE (yearly)
