@@ -484,6 +484,8 @@ const AdminDashboard = () => {
             )}
           </div>
         );
+      case 'contacts':
+        return <AdminContacts />;
       case 'written-processes':
         return <WrittenProcessesSection />;
       case 'faqs':
