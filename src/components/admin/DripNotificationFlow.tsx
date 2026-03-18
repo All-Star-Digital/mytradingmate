@@ -41,6 +41,7 @@ const DripNotificationFlow = () => {
   const [reviewEditTitle, setReviewEditTitle] = useState("");
   const [reviewEditMessage, setReviewEditMessage] = useState("");
   const [reviewEditDay, setReviewEditDay] = useState(1);
+  const reviewEditMessageRef = useRef<HTMLTextAreaElement>(null);
   const [launching, setLaunching] = useState(false);
 
   // AI customization state
