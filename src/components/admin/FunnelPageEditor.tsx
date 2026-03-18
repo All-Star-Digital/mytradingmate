@@ -340,13 +340,20 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <div className="flex items-center justify-between">
-                <Label>CTA Button Text</Label>
-                <InlineEmojiButton onInsert={emoji => updateContent("cta_text", (content.cta_text || "Start Free Trial") + emoji)} />
+                <Label className={cn(hiddenSections.includes("cta") && "line-through text-muted-foreground")}>CTA Button Text</Label>
+                <div className="flex items-center gap-1">
+                  {content.cta_text && <CopyBtn text={content.cta_text} label="CTA Text" />}
+                  <SectionToggle sectionKey="cta" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+                  <InlineEmojiButton onInsert={emoji => updateContent("cta_text", (content.cta_text || "Start Free Trial") + emoji)} />
+                </div>
               </div>
               <Input value={content.cta_text || "Start Free Trial"} onChange={e => updateContent("cta_text", e.target.value)} />
             </div>
             <div>
-              <Label>CTA Button URL</Label>
+              <div className="flex items-center justify-between">
+                <Label>CTA Button URL</Label>
+                {content.cta_url && <CopyBtn text={content.cta_url} label="CTA URL" />}
+              </div>
               <Input value={content.cta_url || "/auth"} onChange={e => updateContent("cta_url", e.target.value)} />
             </div>
           </div>
