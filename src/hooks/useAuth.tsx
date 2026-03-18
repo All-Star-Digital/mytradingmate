@@ -43,6 +43,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return () => subscription.unsubscribe();
   }, []);
 
+  useInactivityLogout(!!user);
+
   const signOut = async () => {
     await supabase.auth.signOut();
   };
