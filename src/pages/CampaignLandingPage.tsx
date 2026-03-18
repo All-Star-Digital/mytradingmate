@@ -212,9 +212,11 @@ const CampaignLandingPage = () => {
           )}
           {/* Extra text sections */}
           {((content as any).extra_sections || []).map((section: any, i: number) => {
+            if (hiddenSections.includes(`extra_section_${i}`)) return null;
             const sSizeMap: Record<string, string> = { xs: "0.75rem", sm: "0.875rem", base: "1rem", lg: "1.125rem", xl: "1.25rem", "2xl": "1.5rem" };
+            const style = buildExtraSectionStyle(section, bodyFont, sSizeMap, accentColor);
             return section.text ? (
-              <p key={section.id || i} style={{ fontFamily: section.font || bodyFont, fontSize: sSizeMap[section.size || "base"] || "1rem", fontWeight: section.bold ? 700 : 400 }} className="text-muted-foreground leading-relaxed whitespace-pre-line">{section.text}</p>
+              <p key={section.id || i} style={style} className="text-muted-foreground leading-relaxed whitespace-pre-line">{section.text}</p>
             ) : null;
           })}
           {/* Lead Capture */}
