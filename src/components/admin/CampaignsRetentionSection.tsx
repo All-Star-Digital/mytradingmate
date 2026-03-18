@@ -244,6 +244,33 @@ const CampaignsRetentionSection = () => {
     setCampaigns(prev => prev.map(c => c.id === campaignId ? { ...c, steps } : c));
   };
 
+  const fetchDripMessages = async () => {
+    setLoadingDrip(true);
+    const { data } = await supabase.from("drip_messages" as any).select("id, day_number, title, message").order("day_number");
+    if (data) setDripMessages(data as any);
+    setLoadingDrip(false);
+  };
+
+  const importDripToSteps = async (campaignId: string) => {
+    const camp = campaigns.find(c => c.id === campaignId);
+    if (!camp) return;
+    const toImport = dripMessages.filter(d => selectedDripIds.has(d.id));
+    if (toImport.length === 0) { toast.error("Select at least one email to import"); return; }
+    const newSteps: CampaignStep[] = toImport.map(d => ({
+      id: crypto.randomUUID(),
+      title: d.title,
+      message: d.message,
+      day_number: d.day_number,
+      confirmed: false,
+      icon: "📧",
+    }));
+    const merged = [...camp.steps, ...newSteps].sort((a, b) => a.day_number - b.day_number);
+    await updateSteps(campaignId, merged);
+    toast.success(`Imported ${toImport.length} email(s) into campaign ✅`);
+    setShowDripImport(false);
+    setSelectedDripIds(new Set());
+  };
+
   const addStep = async () => {
     if (!openCampaign || !stepTitle.trim()) return;
     const newStep: CampaignStep = { id: crypto.randomUUID(), title: stepTitle.trim(), message: stepMessage.trim(), day_number: stepDay, confirmed: false, icon: stepIcon, cta_url: stepCtaUrl.trim() || undefined };
