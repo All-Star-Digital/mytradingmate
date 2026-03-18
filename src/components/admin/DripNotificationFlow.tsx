@@ -634,6 +634,17 @@ const DripNotificationFlow = () => {
                           </div>
                           <div className="flex items-center gap-0.5 shrink-0">
                             <button
+                              onClick={() => {
+                                const emailText = `Subject: ${m.title}\n\n${m.message}`;
+                                navigator.clipboard.writeText(emailText);
+                                toast.success("Email copied ✅");
+                              }}
+                              className="p-1.5 text-muted-foreground hover:text-primary rounded transition-colors"
+                              title="Copy email"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                            <button
                               onClick={() => toggleActive(m)}
                               className={cn("p-1.5 rounded transition-colors", m.is_active ? "text-accent hover:bg-accent/10" : "text-muted-foreground hover:bg-muted")}
                               title={m.is_active ? "Disable" : "Enable"}
