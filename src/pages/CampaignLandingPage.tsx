@@ -191,7 +191,7 @@ const CampaignLandingPage = () => {
             ) : null;
           })}
           {/* Lead Capture */}
-          {!leadCaptured && (
+          {!leadCaptured && !hiddenSections.includes("cta") && (
             <div className="bg-card/60 backdrop-blur-sm border border-border rounded-2xl p-6 space-y-4 max-w-md mx-auto shadow-lg" style={{ borderColor: `${accentColor}33` }}>
               <div className="flex items-center justify-center gap-2 text-sm font-semibold" style={{ color: accentColor }}>
                 <Sparkles className="w-4 h-4" />
