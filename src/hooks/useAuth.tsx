@@ -26,11 +26,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
       setTrackingUserId(session?.user?.id ?? null);
       setLoading(false);
+
+      // When user confirms email, update their status in email lists
+      if (session?.user?.email_confirmed_at && session?.user?.email) {
+        supabase.from("newsletter_subscribers" as any)
+          .update({ source: "verification_verified" } as any)
+          .eq("email", session.user.email.toLowerCase())
+          .eq("source", "verification_sent")
+          .then(() => {});
+      }
     });
 
     supabase.auth.getSession().then(({ data: { session } }) => {
