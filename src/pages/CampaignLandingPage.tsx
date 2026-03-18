@@ -148,6 +148,7 @@ const CampaignLandingPage = () => {
   const headlineBold = (content as any).headline_bold === undefined || (content as any).headline_bold === "true" || (content as any).headline_bold === true;
   const subheadlineBold = (content as any).subheadline_bold === "true" || (content as any).subheadline_bold === true;
   const bodyBold = (content as any).body_bold === "true" || (content as any).body_bold === true;
+  const hiddenSections: string[] = (content as any).hidden_sections || [];
 
   const handleCtaClick = () => {
     if (!isTestMode) trackFunnelEvent("hero_cta_click", { page_slug: slug, template });
