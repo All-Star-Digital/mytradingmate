@@ -5,7 +5,7 @@ import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
-import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity, Palette, UserPlus, Send, FileText, Film, ShoppingCart, CheckCircle, Copy, Pencil, Trash2 } from "lucide-react";
+import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity, Palette, UserPlus, Send, FileText, Film, ShoppingCart, CheckCircle, Copy, Pencil, Trash2, Contact } from "lucide-react";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import { UserSuspendButton, UserCampaignBadges, AssignCampaignButton, AddUserDialog } from "@/components/admin/AdminUserManagement";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
@@ -44,6 +44,7 @@ import EmailVerificationSection from "@/components/admin/EmailVerificationSectio
 import AllEmailCopiesSection from "@/components/admin/AllEmailCopiesSection";
 import CreateEmailsSection from "@/components/admin/CreateEmailsSection";
 import EmailSupportSection from "@/components/admin/EmailSupportSection";
+import AdminContacts from "@/components/admin/AdminContacts";
 
 interface UserRow {
   id: string;
@@ -181,7 +182,7 @@ const AdminDashboard = () => {
     </button>
   );
 
-  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'funnels', 'content', 'revenue-access', 'contact-submissions', 'written-processes'];
+  const ADMIN_SECTIONS = ['users-stats', 'calendar', 'tasks', 'budget-goals', 'funnels', 'content', 'revenue-access', 'contact-submissions', 'contacts', 'written-processes'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder, reorderByDrag } = useWidgetOrder('admin-dashboard-order', ADMIN_SECTIONS);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
   const dragHappenedRef = React.useRef(false);
@@ -248,6 +249,7 @@ const AdminDashboard = () => {
     { key: 'funnels', icon: Globe, label: 'Funnels & Campaigns', desc: 'Landing pages, analytics, email flows & retention', color: 'from-sky-500/20 to-sky-500/5', iconColor: 'text-sky-400' },
     { key: 'contact-submissions', icon: MessageCircle, label: 'Contact Submissions', desc: 'Bug reports, suggestions & enquiries', color: 'from-violet-500/20 to-violet-500/5', iconColor: 'text-violet-400' },
     { key: 'content', icon: BookOpen, label: 'Content', desc: 'FAQs & upcoming feature announcements', color: 'from-teal-500/20 to-teal-500/5', iconColor: 'text-teal-400' },
+    { key: 'contacts', icon: Contact, label: 'Contacts', desc: 'Business contacts, referrers, marketers & CRM', color: 'from-pink-500/20 to-pink-500/5', iconColor: 'text-pink-400' },
     { key: 'written-processes', icon: FileText, label: 'Written Processes', desc: 'Step-by-step guides & SOPs for admin operations', color: 'from-amber-500/20 to-amber-500/5', iconColor: 'text-amber-400' },
   ];
 
@@ -482,6 +484,8 @@ const AdminDashboard = () => {
             )}
           </div>
         );
+      case 'contacts':
+        return <AdminContacts />;
       case 'written-processes':
         return <WrittenProcessesSection />;
       case 'faqs':
