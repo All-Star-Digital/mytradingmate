@@ -23,6 +23,7 @@ import BecomeReferrer from "@/components/contact-admin/BecomeReferrer";
 import ContactOther from "@/components/contact-admin/ContactOther";
 import FAQPage from "@/components/FAQPage";
 import ComingSoonPage from "@/components/ComingSoonPage";
+import SubscribeNowPage from "@/components/SubscribeNowPage";
 import QuickAddTransaction from "@/components/QuickAddTransaction";
 import WelcomePage from "@/components/WelcomePage";
 import MySupplements from "@/components/health/MySupplements";
@@ -277,6 +278,7 @@ const Index = () => {
       case "contact-other": return gated("contact-other", "Other Enquiry", <ContactOther />);
       case "faq": return <FAQPage />;
       case "coming-soon": return <ComingSoonPage />;
+      case "subscribe": return <SubscribeNowPage />;
       case "budget-setup": return gated("budget-setup", "Budget Setup", <BudgetView initialTab="setup" onNavigate={setActiveTab} />);
       case "budget-myaccounts": return gated("budget-myaccounts", "Budget Accounts", <BudgetView initialTab="my-accounts" />);
       case "budget-dashboard": return gated("budget-dashboard", "Budget Dashboard", <BudgetView initialTab="dashboard" />);
