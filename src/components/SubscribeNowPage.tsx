@@ -251,7 +251,7 @@ const SubscribeNowPage = () => {
                 onClick={() => handleSubscribe(tier)}
               >
                 <Crown className="w-4 h-4 mr-1" />
-                {isCurrentTier ? 'Current Plan' : 'Subscribe Now'}
+                {buttonLabel}
               </Button>
 
               {/* Tier icon & name */}
