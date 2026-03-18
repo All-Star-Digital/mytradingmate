@@ -144,9 +144,16 @@ const EmailListsSection = () => {
                           "text-xs px-2 py-0.5 rounded-full font-medium",
                           sub.source === "funnel_landing"
                             ? "bg-primary/15 text-primary"
+                            : sub.source === "verification_sent"
+                            ? "bg-amber-500/15 text-amber-400"
+                            : sub.source === "verification_verified"
+                            ? "bg-emerald-500/15 text-emerald-400"
                             : "bg-muted text-muted-foreground"
                         )}>
-                          {sub.source === "funnel_landing" ? "Funnel" : sub.source || "Website"}
+                          {sub.source === "funnel_landing" ? "Funnel" 
+                            : sub.source === "verification_sent" ? "Verification Sent"
+                            : sub.source === "verification_verified" ? "Verified"
+                            : sub.source || "Website"}
                         </span>
                       </td>
                       <td className="px-4 py-2.5 text-muted-foreground text-xs">
