@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Search, RefreshCw, Mail, AlertCircle, CheckCircle, Clock, ChevronDown } from "lucide-react";
+import { Search, RefreshCw, Mail, AlertCircle, CheckCircle, Clock, ChevronDown, Eye, Pencil, Save, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import { toast } from "sonner";
 
 interface EmailLog {
   id: string;
@@ -13,6 +14,7 @@ interface EmailLog {
   status: string;
   error_message: string;
   resend_id: string;
+  email_body: string;
   created_at: string;
 }
 
@@ -25,6 +27,10 @@ const AllEmailCopiesSection = () => {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [page, setPage] = useState(0);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editBody, setEditBody] = useState("");
+  const [saving, setSaving] = useState(false);
   const PAGE_SIZE = 50;
 
   const fetchEmails = async () => {
@@ -82,6 +88,33 @@ const AllEmailCopiesSection = () => {
     { key: "failed", label: "Failed" },
   ];
 
+  const handleStartEdit = (email: EmailLog) => {
+    setEditingId(email.id);
+    setEditBody(email.email_body || "");
+    setPreviewId(null);
+  };
+
+  const handleSaveEdit = async (emailId: string) => {
+    setSaving(true);
+    const { error } = await supabase
+      .from("email_send_logs")
+      .update({ email_body: editBody } as any)
+      .eq("id", emailId);
+    if (error) {
+      toast.error("Failed to save email body");
+    } else {
+      toast.success("Email copy saved ✅");
+      setEmails(prev => prev.map(e => e.id === emailId ? { ...e, email_body: editBody } : e));
+    }
+    setEditingId(null);
+    setSaving(false);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingId(null);
+    setEditBody("");
+  };
+
   return (
     <div className="space-y-6">
       {/* Filters */}
@@ -133,14 +166,15 @@ const AllEmailCopiesSection = () => {
               <th className="text-left px-4 py-2.5 font-medium text-muted-foreground">Category</th>
               <th className="text-left px-4 py-2.5 font-medium text-muted-foreground">Status</th>
               <th className="text-left px-4 py-2.5 font-medium text-muted-foreground">Date</th>
+              <th className="w-24 text-center px-4 py-2.5 font-medium text-muted-foreground">Body</th>
               <th className="w-8" />
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={7} className="text-center py-8 text-muted-foreground">Loading...</td></tr>
+              <tr><td colSpan={8} className="text-center py-8 text-muted-foreground">Loading...</td></tr>
             ) : filtered.length === 0 ? (
-              <tr><td colSpan={7} className="text-center py-8 text-muted-foreground">No emails found</td></tr>
+              <tr><td colSpan={8} className="text-center py-8 text-muted-foreground">No emails found</td></tr>
             ) : (
               filtered.map(email => (
                 <>
@@ -161,13 +195,110 @@ const AllEmailCopiesSection = () => {
                     <td className="px-4 py-2.5 text-muted-foreground text-xs whitespace-nowrap">
                       {format(new Date(email.created_at), "dd MMM yyyy, HH:mm")}
                     </td>
+                    <td className="px-4 py-2.5 text-center" onClick={e => e.stopPropagation()}>
+                      <div className="flex items-center justify-center gap-1">
+                        {email.email_body ? (
+                          <>
+                            <button
+                              onClick={() => setPreviewId(previewId === email.id ? null : email.id)}
+                              className="p-1.5 rounded-lg hover:bg-primary/10 text-primary transition-colors"
+                              title="Preview email"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleStartEdit(email)}
+                              className="p-1.5 rounded-lg hover:bg-amber-500/10 text-amber-500 transition-colors"
+                              title="Edit email copy"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        ) : (
+                          <span className="text-muted-foreground/40 text-xs">—</span>
+                        )}
+                      </div>
+                    </td>
                     <td className="px-2 py-2.5">
                       <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", expandedId === email.id && "rotate-180")} />
                     </td>
                   </tr>
-                  {expandedId === email.id && (
+
+                  {/* Preview Row */}
+                  {previewId === email.id && email.email_body && (
+                    <tr key={`${email.id}-preview`} className="bg-card/50">
+                      <td colSpan={8} className="px-6 py-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <h4 className="text-sm font-semibold text-foreground">📧 Email Preview</h4>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => handleStartEdit(email)}
+                              className="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-500 text-xs font-medium hover:bg-amber-500/20 transition-colors flex items-center gap-1.5"
+                            >
+                              <Pencil className="w-3 h-3" /> Edit Copy
+                            </button>
+                            <button
+                              onClick={() => setPreviewId(null)}
+                              className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground transition-colors"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                        <div className="border border-border rounded-xl overflow-hidden bg-white">
+                          <div
+                            className="p-4"
+                            dangerouslySetInnerHTML={{ __html: email.email_body }}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+
+                  {/* Edit Row */}
+                  {editingId === email.id && (
+                    <tr key={`${email.id}-edit`} className="bg-card/50">
+                      <td colSpan={8} className="px-6 py-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <h4 className="text-sm font-semibold text-foreground">✏️ Edit Email Copy</h4>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => handleSaveEdit(email.id)}
+                              disabled={saving}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-500 text-xs font-medium hover:bg-emerald-500/20 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                            >
+                              <Save className="w-3 h-3" /> {saving ? "Saving..." : "Save"}
+                            </button>
+                            <button
+                              onClick={handleCancelEdit}
+                              className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground transition-colors"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                        <textarea
+                          value={editBody}
+                          onChange={e => setEditBody(e.target.value)}
+                          className="w-full min-h-[300px] rounded-xl border border-border bg-background p-4 text-sm font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-y"
+                          placeholder="Paste or edit the full HTML email body here..."
+                        />
+                        {editBody && (
+                          <div className="mt-3">
+                            <p className="text-xs text-muted-foreground mb-2">Live Preview:</p>
+                            <div className="border border-border rounded-xl overflow-hidden bg-white">
+                              <div className="p-4" dangerouslySetInnerHTML={{ __html: editBody }} />
+                            </div>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  )}
+
+                  {/* Details Row */}
+                  {expandedId === email.id && previewId !== email.id && editingId !== email.id && (
                     <tr key={`${email.id}-details`} className="bg-muted/20">
-                      <td colSpan={7} className="px-6 py-4 space-y-2 text-xs">
+                      <td colSpan={8} className="px-6 py-4 space-y-2 text-xs">
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                           <div>
                             <span className="text-muted-foreground">Resend ID:</span>
