@@ -23,6 +23,7 @@ import BecomeReferrer from "@/components/contact-admin/BecomeReferrer";
 import ContactOther from "@/components/contact-admin/ContactOther";
 import FAQPage from "@/components/FAQPage";
 import ComingSoonPage from "@/components/ComingSoonPage";
+import SubscribeNowPage from "@/components/SubscribeNowPage";
 import QuickAddTransaction from "@/components/QuickAddTransaction";
 import WelcomePage from "@/components/WelcomePage";
 import MySupplements from "@/components/health/MySupplements";
