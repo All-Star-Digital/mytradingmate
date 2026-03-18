@@ -345,12 +345,20 @@ const WebsitePage = () => {
             <TrendingUp className="w-5 h-5 text-primary" />
             <span className="font-bold text-foreground text-lg">My Trading Mate</span>
           </div>
-          <button
-            onClick={() => user ? navigate("/") : setShowSignIn(true)}
-            className="px-5 py-2 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-lg text-sm font-semibold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2"
-          >
-            <LogIn className="w-4 h-4" /> Sign In
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => { setContactSuccess(false); setContactError(""); setShowContact(true); }}
+              className="px-4 py-2 border border-border bg-card text-foreground rounded-lg text-sm font-medium hover:bg-muted transition-colors flex items-center gap-2"
+            >
+              <MessageSquare className="w-4 h-4" /> Contact Us
+            </button>
+            <button
+              onClick={() => user ? navigate("/") : setShowSignIn(true)}
+              className="px-5 py-2 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-lg text-sm font-semibold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2"
+            >
+              <LogIn className="w-4 h-4" /> Sign In
+            </button>
+          </div>
         </div>
       </header>
 
