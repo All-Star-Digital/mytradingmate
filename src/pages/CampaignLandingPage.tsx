@@ -277,19 +277,19 @@ const CampaignLandingPage = () => {
     if (hiddenSections.includes(blockId)) return null;
     if (blockId === "headline" && content.headline) {
       return (
-        <h1 key={key} style={{ fontFamily: headlineFont, fontSize: headlineSize, fontWeight: headlineBold ? 800 : 400 }} className="text-foreground leading-tight">
+        <h1 key={key} style={buildTextStyle("headline", headlineFont, headlineSize, headlineBold)} className="text-foreground leading-tight">
           {content.headline}
         </h1>
       );
     }
     if (blockId === "subheadline" && content.subheadline) {
       return (
-        <p key={key} style={{ fontFamily: bodyFont, fontSize: subheadlineSize, fontWeight: subheadlineBold ? 700 : 400 }} className="text-muted-foreground max-w-2xl mx-auto">{content.subheadline}</p>
+        <p key={key} style={buildTextStyle("subheadline", bodyFont, subheadlineSize, subheadlineBold)} className="text-muted-foreground max-w-2xl mx-auto">{content.subheadline}</p>
       );
     }
     if (blockId === "body" && content.body) {
       return (
-        <p key={key} style={{ fontFamily: bodyFont, fontSize: bodySize, fontWeight: bodyBold ? 700 : 400 }} className="text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{content.body}</p>
+        <p key={key} style={buildTextStyle("body", bodyFont, bodySize, bodyBold)} className="text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-line">{content.body}</p>
       );
     }
     if (blockId.startsWith("extra_")) {
