@@ -126,6 +126,14 @@ ${instruction || "General admin workflow"}
 
 Return a clear title and comprehensive content with numbered steps, sub-steps, and markdown formatting.`;
       }
+    } else if (action === "create_email") {
+      const { instruction, tone } = context || {};
+      systemPrompt = `You are an expert email designer for My Trading Mate, a SaaS trading journal & portfolio management app. Create beautiful, professional HTML emails with inline CSS styles. Use the brand: primary blue hsl(210, 100%, 50%), dark text hsl(220, 40%, 15%), muted text hsl(220, 10%, 40%), font-family: 'DM Sans', Arial, sans-serif. Include the logo: <img src="https://mytradingmate.lovable.app/icon-192.png" width="48" height="48" alt="My Trading Mate" style="margin-bottom:20px;" />. Use a CTA button styled: background-color: hsl(210, 100%, 50%); color: #ffffff; padding: 12px 24px; border-radius: 4px; text-decoration: none; font-weight: 600; display: inline-block.`;
+      userPrompt = `Create an email with the following requirements:
+${instruction || "A general marketing email"}
+Tone: ${tone || "friendly, warm, casual"}
+
+Return the subject line and full HTML email body.`;
     } else {
       return new Response(JSON.stringify({ error: "Invalid action" }), {
         status: 400,
@@ -134,7 +142,7 @@ Return a clear title and comprehensive content with numbered steps, sub-steps, a
     }
 
     // Build tools and tool_choice based on action
-    const isEmailAction = action === "customize_email";
+    const isEmailAction = action === "customize_email" || action === "create_email";
     const isProcessAction = action === "generate_process";
     const tools = isEmailAction ? [
       {
