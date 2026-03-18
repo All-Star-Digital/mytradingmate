@@ -434,8 +434,6 @@ const AdminDashboard = () => {
         );
       case 'contact-submissions':
         return <ContactSubmissionsSection />;
-      case 'emails':
-        return <EmailVerificationSection />;
       case 'written-processes':
         return <WrittenProcessesSection />;
       case 'faqs':
