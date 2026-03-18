@@ -676,6 +676,23 @@ const DripNotificationFlow = () => {
                 </div>
               )}
 
+              {messages.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const allEmails = messages
+                      .map((m, i) => `--- Day ${m.day_number} ---\nSubject: ${m.title}\n\n${m.message}`)
+                      .join('\n\n');
+                    navigator.clipboard.writeText(allEmails);
+                    toast.success(`All ${messages.length} emails copied to clipboard ✅`);
+                  }}
+                  className="gap-1.5 text-xs"
+                >
+                  <Copy className="w-3.5 h-3.5" /> Copy All Emails
+                </Button>
+              )}
+
               {/* Action buttons */}
               <div className="flex gap-2">
                 {addMode ? (
