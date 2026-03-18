@@ -251,11 +251,15 @@ const AdminDashboard = () => {
   ];
 
   const CARD_SUB_ITEMS: Record<string, { label: string; icon: typeof Users }[]> = {
-    'users-stats': [
+      'users-stats': [
       { label: 'Users & Stats', icon: Users },
       { label: 'User Activity', icon: Activity },
       { label: 'Email Preferences', icon: Mail },
       { label: 'Analytics Charts', icon: PieChart },
+    ],
+    'contact-submissions': [
+      { label: 'Contact Submissions', icon: MessageCircle },
+      { label: 'In-App Messages', icon: Send },
     ],
     'budget-goals': [
       { label: 'Budget', icon: Receipt },
