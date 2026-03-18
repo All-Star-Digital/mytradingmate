@@ -119,7 +119,8 @@ const AdminDashboard = () => {
   const [activeCard, setActiveCard] = useState<string | null>(null);
   const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder' | 'campaigns' | 'pages' | 'videos' | 'email-lists' | 'email-verification' | 'all-emails' | 'create-emails'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
-  const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts' | 'messaging'>('menu');
+  const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts'>('menu');
+  const [contactSubView, setContactSubView] = useState<'menu' | 'submissions' | 'messaging'>('menu');
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals' | 'receipts' | 'future-purchases'>('menu');
   const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access' | 'referrals'>('menu');
   const deleteConfirm = useDeleteConfirm();
@@ -234,7 +235,7 @@ const AdminDashboard = () => {
     setUsersSubView('menu');
     setBudgetSubView('menu');
     setRevenueSubView('menu');
-    setBudgetSubView('menu');
+    setContactSubView('menu');
   };
 
   const CARD_MENU_ITEMS = [
@@ -250,11 +251,15 @@ const AdminDashboard = () => {
   ];
 
   const CARD_SUB_ITEMS: Record<string, { label: string; icon: typeof Users }[]> = {
-    'users-stats': [
+      'users-stats': [
       { label: 'Users & Stats', icon: Users },
       { label: 'User Activity', icon: Activity },
       { label: 'Email Preferences', icon: Mail },
       { label: 'Analytics Charts', icon: PieChart },
+    ],
+    'contact-submissions': [
+      { label: 'Contact Submissions', icon: MessageCircle },
+      { label: 'In-App Messages', icon: Send },
     ],
     'budget-goals': [
       { label: 'Budget', icon: Receipt },
@@ -293,7 +298,6 @@ const AdminDashboard = () => {
                 <SubCard cardKey="sub-users-activity" icon={Activity} label="User Activity" desc="Track clicks, page visits & interactions per user" fallbackColor="from-rose-500/20 to-rose-500/5" fallbackIconColor="text-rose-400" onClick={() => setUsersSubView('activity')} />
                 <SubCard cardKey="sub-users-email" icon={Mail} label="Email Preferences" desc="User email notification settings & unsubscribe" fallbackColor="from-orange-500/20 to-orange-500/5" fallbackIconColor="text-orange-400" onClick={() => setUsersSubView('email-prefs')} />
                 <SubCard cardKey="sub-users-charts" icon={PieChart} label="Analytics Charts" desc="Signup trends, user distribution & behavior" fallbackColor="from-pink-500/20 to-pink-500/5" fallbackIconColor="text-pink-400" onClick={() => setUsersSubView('charts')} />
-                <SubCard cardKey="sub-users-messaging" icon={Send} label="In-App Messages" desc="Send messages to individual users or broadcast to all" fallbackColor="from-indigo-500/20 to-indigo-500/5" fallbackIconColor="text-indigo-400" onClick={() => setUsersSubView('messaging')} />
               </div>
             ) : (
               <div>
@@ -313,8 +317,6 @@ const AdminDashboard = () => {
                     emailWelcome: u.emailWelcome ?? true,
                     emailDripCampaign: u.emailDripCampaign ?? true,
                   }))} />
-                ) : usersSubView === 'messaging' ? (
-                  <AdminMessaging users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName }))} />
                 ) : (
                   <div className="space-y-6">
                     <AnalyticsCharts chartData={chartData} premiumCount={stats.premiumCount} freeCount={stats.freeCount} />
@@ -458,7 +460,25 @@ const AdminDashboard = () => {
           </div>
         );
       case 'contact-submissions':
-        return <ContactSubmissionsSection />;
+        return (
+          <div className="animate-fade-in">
+            {contactSubView === 'menu' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
+                <SubCard cardKey="sub-contact-submissions" icon={MessageCircle} label="Contact Submissions" desc="Bug reports, suggestions & enquiries" fallbackColor="from-violet-500/20 to-violet-500/5" fallbackIconColor="text-violet-400" onClick={() => setContactSubView('submissions')} />
+                <SubCard cardKey="sub-contact-messaging" icon={Send} label="In-App Messages" desc="Send messages to individual users or broadcast to all" fallbackColor="from-indigo-500/20 to-indigo-500/5" fallbackIconColor="text-indigo-400" onClick={() => setContactSubView('messaging')} />
+              </div>
+            ) : (
+              <div>
+                <button onClick={() => setContactSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
+                  <ArrowLeft className="w-4 h-4" /> Back to Contact Submissions
+                </button>
+                {contactSubView === 'submissions' ? <ContactSubmissionsSection /> : (
+                  <AdminMessaging users={users.map(u => ({ id: u.id, email: u.email, displayName: u.displayName }))} />
+                )}
+              </div>
+            )}
+          </div>
+        );
       case 'written-processes':
         return <WrittenProcessesSection />;
       case 'faqs':
