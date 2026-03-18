@@ -22,9 +22,10 @@ interface FunnelSignupFormProps {
 
 const FunnelSignupForm = ({ accentColor, ctaText = "Create My Account & Launch 🚀", slug, isTestMode }: FunnelSignupFormProps) => {
   const navigate = useNavigate();
-  const [firstName, setFirstName] = useState("");
+  const urlParams = new URLSearchParams(window.location.search);
+  const [firstName, setFirstName] = useState(urlParams.get("name") || "");
   const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(urlParams.get("email") || "");
   const [password, setPassword] = useState("");
   const [countryCode, setCountryCode] = useState("");
   const [phone, setPhone] = useState("");

@@ -256,7 +256,7 @@ const SalesPage = () => {
     hero_headline_highlight: "Trading Toolkit",
     hero_subtitle: "Track trades, manage risk, plan goals, and grow your portfolio — all in one powerful, beautifully designed app.",
     primary_cta_text: "Start Free Trial",
-    primary_cta_link: "#trial-signup",
+    primary_cta_link: "/go/welcome-setup",
     secondary_cta_text: "View Pricing",
     secondary_cta_link: "#pricing",
     features_title: "Everything You Need to ",
@@ -268,7 +268,7 @@ const SalesPage = () => {
     bottom_cta_title: "Start Your Trading Journey Today",
     bottom_cta_subtitle: "Join traders who are already using My Trading Mate to track, plan, and grow.",
     bottom_cta_button: "Start Your Free Trial",
-    bottom_cta_link: "#trial-signup",
+    bottom_cta_link: "/go/welcome-setup",
     social_proof_text: "\"The most comprehensive trading tool I have ever used. No more spreadsheets for me. The trade journal and the risk calculators are worth the price alone.\"",
     social_proof_author: "— Active Trader",
   });
@@ -396,9 +396,9 @@ const SalesPage = () => {
             {pc.hero_subtitle}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in" style={{ animationDelay: "0.2s" }}>
-            <a href={pc.primary_cta_link} onClick={() => trackFunnelEvent("hero_cta_click")} className="px-8 py-3.5 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-xl text-lg font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2">
+            <button onClick={() => { trackFunnelEvent("hero_cta_click"); navigate(pc.primary_cta_link || "/go/welcome-setup"); }} className="px-8 py-3.5 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-xl text-lg font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 flex items-center gap-2">
               {pc.primary_cta_text} <ArrowRight className="w-5 h-5" />
-            </a>
+            </button>
             <a href={pc.secondary_cta_link} className="px-8 py-3.5 border border-border bg-card text-foreground rounded-xl text-lg font-medium hover:bg-muted transition-colors flex items-center gap-2">
               {pc.secondary_cta_text} <ChevronDown className="w-5 h-5" />
             </a>
