@@ -17,7 +17,7 @@ const TIER_PRICING: Record<string, Record<string, number>> = {
   bronze:   { monthly: 4.99, quarterly: 14.97, yearly: 59.88 },
   silver:   { monthly: 9.99, quarterly: 29.97, yearly: 119.88 },
   gold:     { monthly: 14.99, quarterly: 44.97, yearly: 179.88 },
-  platinum: { monthly: 24.99, quarterly: 67.47, yearly: 199.92 },
+  platinum: { monthly: 24.99, quarterly: 74.97, yearly: 299.88 },
 };
 
 const CYCLE_DAYS: Record<string, number> = {
@@ -29,6 +29,7 @@ const CYCLE_DAYS: Record<string, number> = {
 // Bonus days for yearly subscriptions: gold gets 1 free month (13 months total)
 const BONUS_CYCLE_DAYS: Record<string, Record<string, number>> = {
   gold: { yearly: 395 },
+  platinum: { yearly: 425 },
 };
 
 async function getAccessToken(): Promise<string> {
