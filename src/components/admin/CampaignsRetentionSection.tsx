@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   Megaphone, ChevronDown, Plus, Pencil, Save, Trash2, X, Lock, Unlock,
   Rocket, CheckCircle2, Circle, Eye, Edit2, ArrowRight, FolderPlus, Folder,
-  ToggleLeft, ToggleRight, GripVertical, UserPlus, Clock, Users, Sparkles, Loader2, Mail, UserX, Timer, Globe, Copy, ClipboardCheck, Download
+  ToggleLeft, ToggleRight, GripVertical, UserPlus, Clock, Users, Sparkles, Loader2, Mail, UserX, Timer, Globe, Copy, ClipboardCheck, Download, ClipboardList
 } from "lucide-react";
 import TrialSignupsSection from "./TrialSignupsSection";
 import InlineEmojiButton from "@/components/admin/InlineEmojiButton";
@@ -95,6 +95,7 @@ const CampaignsRetentionSection = () => {
   // Funnel pages for CTA picker
   const [funnelPages, setFunnelPages] = useState<FunnelPageOption[]>([]);
   const [emailCtas, setEmailCtas] = useState<{ id: string; name: string; button_url: string; cta_type: string }[]>([]);
+  const [surveys, setSurveys] = useState<{ id: string; title: string }[]>([]);
 
   // Edit campaign meta
   const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
@@ -135,12 +136,13 @@ const CampaignsRetentionSection = () => {
 
   const fetchAll = async () => {
     setLoading(true);
-    const [{ data: cats }, { data: camps }, { data: rules }, { data: pages }, { data: ctas }] = await Promise.all([
+    const [{ data: cats }, { data: camps }, { data: rules }, { data: pages }, { data: ctas }, { data: surveyData }] = await Promise.all([
       supabase.from("admin_campaign_categories").select("*").order("sort_order"),
       supabase.from("admin_campaigns").select("*").order("created_at", { ascending: false }),
       supabase.from("email_send_rules" as any).select("*"),
       supabase.from("funnel_pages").select("id, slug, title, template, is_published").is("deleted_at", null).order("sort_order"),
       supabase.from("admin_email_ctas").select("id, name, button_url, cta_type").order("sort_order"),
+      supabase.from("admin_surveys" as any).select("id, title").eq("is_active", true).order("sort_order") as any,
     ]);
     if (cats) setCategories(cats as any);
     if (camps) setCampaigns((camps as any).map((c: any) => ({ ...c, steps: Array.isArray(c.steps) ? c.steps : [] })));
@@ -151,6 +153,7 @@ const CampaignsRetentionSection = () => {
     }
     if (pages) setFunnelPages(pages as any);
     if (ctas) setEmailCtas(ctas as any);
+    if (surveyData) setSurveys(surveyData as any);
     setLoading(false);
   };
 
@@ -274,6 +277,13 @@ const CampaignsRetentionSection = () => {
     toast.success(`Imported ${toImport.length} email(s) into campaign ✅`);
     setShowDripImport(false);
     setSelectedDripIds(new Set());
+  };
+
+  const insertSurveyIntoBody = (surveyId: string, surveyTitle: string) => {
+    const link = `${window.location.origin}/survey/${surveyId}`;
+    const html = `\n\n📋 ${surveyTitle}\n👉 Take the survey: ${link}\n`;
+    setStepMessage(prev => prev + html);
+    toast.success(`Survey "${surveyTitle}" inserted into body`);
   };
 
   const addStep = async () => {
@@ -907,7 +917,23 @@ const CampaignsRetentionSection = () => {
                                 <Input value={stepTitle} onChange={e => setStepTitle(e.target.value)} placeholder="Step title" className="text-sm h-8" />
                                 <div className="flex items-center justify-between">
                                   <label className="text-xs text-muted-foreground">Content / email body</label>
-                                  <InlineEmojiButton onInsert={(emoji) => setStepMessage(prev => prev + emoji)} textareaRef={stepMessageRef} stateSetter={setStepMessage} />
+                                  <div className="flex items-center gap-1">
+                                    {surveys.length > 0 && (
+                                      <div className="relative group">
+                                        <button className="flex items-center gap-1 text-[10px] text-primary hover:text-primary/80 font-medium px-1.5 py-0.5 rounded hover:bg-primary/10 transition-colors">
+                                          <ClipboardList className="w-3 h-3" /> Insert Survey
+                                        </button>
+                                        <div className="absolute right-0 top-full mt-1 bg-popover border rounded-md shadow-lg z-50 min-w-[200px] hidden group-hover:block">
+                                          {surveys.map(s => (
+                                            <button key={s.id} onClick={() => insertSurveyIntoBody(s.id, s.title)} className="w-full text-left px-3 py-1.5 text-xs hover:bg-muted transition-colors">
+                                              📋 {s.title}
+                                            </button>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    )}
+                                    <InlineEmojiButton onInsert={(emoji) => setStepMessage(prev => prev + emoji)} textareaRef={stepMessageRef} stateSetter={setStepMessage} />
+                                  </div>
                                 </div>
                                 <Textarea ref={stepMessageRef} value={stepMessage} onChange={e => setStepMessage(e.target.value)} placeholder="Content / email body" className="text-sm min-h-[80px]" />
                                 {/* Funnel Page CTA Picker */}
@@ -938,6 +964,15 @@ const CampaignsRetentionSection = () => {
                                           {emailCtas.map(cta => (
                                             <option key={cta.id} value={cta.button_url}>
                                               📩 {cta.name} → {cta.button_url}
+                                            </option>
+                                          ))}
+                                        </optgroup>
+                                      )}
+                                      {surveys.length > 0 && (
+                                        <optgroup label="📋 Surveys">
+                                          {surveys.map(s => (
+                                            <option key={s.id} value={`/survey/${s.id}`}>
+                                              📋 {s.title}
                                             </option>
                                           ))}
                                         </optgroup>
@@ -1123,7 +1158,23 @@ const CampaignsRetentionSection = () => {
                             <Input value={stepTitle} onChange={e => setStepTitle(e.target.value)} placeholder="Step title" className="text-sm h-8" autoFocus />
                             <div className="flex items-center justify-between">
                               <label className="text-xs text-muted-foreground">Content / email body</label>
-                              <InlineEmojiButton onInsert={(emoji) => setStepMessage(prev => prev + emoji)} textareaRef={stepMessageRef} stateSetter={setStepMessage} />
+                              <div className="flex items-center gap-1">
+                                {surveys.length > 0 && (
+                                  <div className="relative group">
+                                    <button className="flex items-center gap-1 text-[10px] text-primary hover:text-primary/80 font-medium px-1.5 py-0.5 rounded hover:bg-primary/10 transition-colors">
+                                      <ClipboardList className="w-3 h-3" /> Insert Survey
+                                    </button>
+                                    <div className="absolute right-0 top-full mt-1 bg-popover border rounded-md shadow-lg z-50 min-w-[200px] hidden group-hover:block">
+                                      {surveys.map(s => (
+                                        <button key={s.id} onClick={() => insertSurveyIntoBody(s.id, s.title)} className="w-full text-left px-3 py-1.5 text-xs hover:bg-muted transition-colors">
+                                          📋 {s.title}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                                <InlineEmojiButton onInsert={(emoji) => setStepMessage(prev => prev + emoji)} textareaRef={stepMessageRef} stateSetter={setStepMessage} />
+                              </div>
                             </div>
                             <Textarea ref={stepMessageRef} value={stepMessage} onChange={e => setStepMessage(e.target.value)} placeholder="Content / email body" className="text-sm min-h-[60px]" />
                             {/* Funnel Page CTA Picker */}
@@ -1153,6 +1204,15 @@ const CampaignsRetentionSection = () => {
                                     {emailCtas.map(cta => (
                                       <option key={cta.id} value={cta.button_url}>
                                         📩 {cta.name} → {cta.button_url}
+                                      </option>
+                                    ))}
+                                  </optgroup>
+                                )}
+                                {surveys.length > 0 && (
+                                  <optgroup label="📋 Surveys">
+                                    {surveys.map(s => (
+                                      <option key={s.id} value={`/survey/${s.id}`}>
+                                        📋 {s.title}
                                       </option>
                                     ))}
                                   </optgroup>
