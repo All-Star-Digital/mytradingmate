@@ -285,8 +285,8 @@ const CampaignsRetentionSection = () => {
     const surveyUrl = `${window.location.origin}/survey/${surveyId}`;
 
     if (!questions.length) {
-      const html = `\n\n📋 ${surveyTitle}\n👉 Take the survey: ${surveyUrl}\n`;
-      setStepMessage(prev => prev + html);
+      const insertText = `\n\n📋 ${surveyTitle}\n👉 Take the survey: ${surveyUrl}\n`;
+      insertAtCursor(insertText);
       toast.success(`Survey inserted (no questions found, link added)`);
       return;
     }
