@@ -570,8 +570,8 @@ const AdminSurveysSection = () => {
 
                     {analytics.type === "text" && (
                       <div className="space-y-1.5 max-h-[200px] overflow-y-auto">
-                        {analytics.data.slice(0, 20).map((text: string, i: number) => (
-                          <div key={i} className="text-sm bg-muted/50 rounded px-3 py-1.5">"{text}"</div>
+                        {(analytics.data as any[]).slice(0, 20).map((text: any, i: number) => (
+                          <div key={i} className="text-sm bg-muted/50 rounded px-3 py-1.5">"{String(text)}"</div>
                         ))}
                         {analytics.data.length > 20 && (
                           <p className="text-xs text-muted-foreground">...and {analytics.data.length - 20} more</p>
