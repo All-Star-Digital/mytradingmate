@@ -508,9 +508,14 @@ const MarketingContacts = () => {
 
                       {/* UTM Preview */}
                       {(campaignForm.utm_campaign || campaignForm.utm_source) && (
-                        <div className="bg-muted/50 rounded-lg p-2">
-                          <p className="text-[10px] text-muted-foreground mb-0.5">Generated Link:</p>
-                          <code className="text-[10px] text-foreground break-all">{generateUtmLink(campaignForm)}</code>
+                        <div className="bg-muted/50 rounded-lg p-2 flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-[10px] text-muted-foreground mb-0.5">Generated Link:</p>
+                            <code className="text-[10px] text-foreground break-all">{generateUtmLink(campaignForm)}</code>
+                          </div>
+                          <button onClick={() => copyLink(campaignForm)} className="shrink-0 p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground" title="Copy link">
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       )}
 
