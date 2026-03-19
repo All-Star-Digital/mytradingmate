@@ -370,13 +370,14 @@ const AdminContacts = () => {
     return matchesSearch && matchesCat;
   });
 
+  const c = selectedContact;
 
+  if (loading) return <p className="text-sm text-muted-foreground p-4">Loading contacts...</p>;
 
-  if (selectedContact) {
-    const c = selectedContact;
+  if (c) {
     return (
+      <>
       <div className="space-y-6 animate-fade-in">
-        {renderDialogs()}
         <button onClick={() => setSelectedContact(null)} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
           <ArrowLeft className="w-4 h-4" /> Back to Contacts
         </button>
