@@ -380,8 +380,217 @@ const AdminSurveysSection = () => {
     );
   };
 
+  const CHART_COLORS = ["hsl(var(--primary))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))", "#6366f1", "#f59e0b", "#10b981", "#ef4444", "#8b5cf6"];
+
+  const openAnalytics = async (survey: Survey) => {
+    setAnalyticsSurvey(survey);
+    setAnalyticsLoading(true);
+    setView("analytics");
+    const [{ data: qs }, { data: resps }] = await Promise.all([
+      supabase.from("admin_survey_questions" as any).select("*").eq("survey_id", survey.id).order("sort_order") as any,
+      supabase.from("admin_survey_responses" as any).select("*").eq("survey_id", survey.id).order("created_at", { ascending: false }) as any,
+    ]);
+    setAnalyticsQuestions((qs || []).map((q: any) => ({ ...q, options: Array.isArray(q.options) ? q.options : [] })));
+    setAnalyticsResponses(resps || []);
+    setAnalyticsLoading(false);
+  };
+
+  const refreshAnalytics = async () => {
+    if (!analyticsSurvey) return;
+    setAnalyticsLoading(true);
+    const { data: resps } = await (supabase.from("admin_survey_responses" as any).select("*").eq("survey_id", analyticsSurvey.id).order("created_at", { ascending: false }) as any);
+    setAnalyticsResponses(resps || []);
+    setAnalyticsLoading(false);
+    toast.success("Analytics refreshed");
+  };
+
+  const getQuestionAnalytics = (question: any) => {
+    const type = question.question_type;
+    const allAnswers = analyticsResponses.map(r => r.answers?.[question.id]).filter(a => a !== undefined && a !== "" && a !== null);
+    const total = allAnswers.length;
+
+    if (type === "multiple_choice" || type === "single_choice") {
+      const counts: Record<string, number> = {};
+      question.options.forEach((o: string) => { counts[o] = 0; });
+      allAnswers.forEach(a => {
+        if (Array.isArray(a)) a.forEach((v: string) => { counts[v] = (counts[v] || 0) + 1; });
+        else counts[String(a)] = (counts[String(a)] || 0) + 1;
+      });
+      return { type: "bar", data: Object.entries(counts).map(([name, value]) => ({ name, value, pct: total ? Math.round((value / total) * 100) : 0 })), total };
+    }
+    if (type === "yes_no") {
+      const yes = allAnswers.filter(a => a === "Yes").length;
+      const no = allAnswers.filter(a => a === "No").length;
+      return { type: "pie", data: [{ name: "Yes", value: yes }, { name: "No", value: no }], total };
+    }
+    if (type === "rating") {
+      const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+      allAnswers.forEach(a => { counts[Number(a)] = (counts[Number(a)] || 0) + 1; });
+      const avg = total ? (allAnswers.reduce((s: number, a: any) => s + Number(a), 0) / total).toFixed(1) : "0";
+      return { type: "rating", data: Object.entries(counts).map(([name, value]) => ({ name: `★${name}`, value })), total, avg };
+    }
+    // text
+    return { type: "text", data: allAnswers.map(a => String(a)), total };
+  };
+
+  const renderAnalytics = () => {
+    if (!analyticsSurvey) return null;
+    return (
+      <div className="space-y-6 max-w-4xl">
+        <button onClick={() => { setView("list"); setAnalyticsSurvey(null); }} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+          <ArrowLeft className="w-4 h-4" /> Back to Surveys
+        </button>
+
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-semibold flex items-center gap-2">
+              <PieChart className="w-5 h-5 text-primary" /> Survey Analytics
+            </h3>
+            <p className="text-sm text-muted-foreground">{analyticsSurvey.title} — {analyticsResponses.length} total responses</p>
+          </div>
+          <Button size="sm" variant="outline" onClick={refreshAnalytics} disabled={analyticsLoading} className="gap-1.5">
+            <RefreshCw className={`w-3.5 h-3.5 ${analyticsLoading ? "animate-spin" : ""}`} /> Refresh
+          </Button>
+        </div>
+
+        {/* Summary cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <Card className="border-border/60">
+            <CardContent className="p-4 text-center">
+              <p className="text-2xl font-bold">{analyticsResponses.length}</p>
+              <p className="text-xs text-muted-foreground">Total Responses</p>
+            </CardContent>
+          </Card>
+          <Card className="border-border/60">
+            <CardContent className="p-4 text-center">
+              <p className="text-2xl font-bold">{analyticsQuestions.length}</p>
+              <p className="text-xs text-muted-foreground">Questions</p>
+            </CardContent>
+          </Card>
+          <Card className="border-border/60">
+            <CardContent className="p-4 text-center">
+              <p className="text-2xl font-bold">{analyticsResponses.filter(r => r.respondent_email).length}</p>
+              <p className="text-xs text-muted-foreground">With Email</p>
+            </CardContent>
+          </Card>
+          <Card className="border-border/60">
+            <CardContent className="p-4 text-center">
+              <p className="text-2xl font-bold">
+                {analyticsResponses.length > 0 ? new Date(analyticsResponses[0].created_at).toLocaleDateString() : "—"}
+              </p>
+              <p className="text-xs text-muted-foreground">Latest Response</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {analyticsLoading ? (
+          <p className="text-sm text-muted-foreground text-center py-8">Loading analytics...</p>
+        ) : analyticsResponses.length === 0 ? (
+          <p className="text-sm text-muted-foreground italic text-center py-8">No responses yet. Share your survey to start collecting data.</p>
+        ) : (
+          <div className="space-y-5">
+            {analyticsQuestions.map((q, qIdx) => {
+              const analytics = getQuestionAnalytics(q);
+              return (
+                <Card key={q.id} className="border-border/60">
+                  <CardHeader className="pb-2 pt-4 px-4">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-primary bg-primary/10 px-2 py-0.5 rounded">Q{qIdx + 1}</span>
+                      <CardTitle className="text-sm font-medium">{q.question}</CardTitle>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{analytics.total} answer{analytics.total !== 1 ? "s" : ""} · {q.question_type.replace("_", " ")}</p>
+                  </CardHeader>
+                  <CardContent className="px-4 pb-4">
+                    {(analytics.type === "bar") && (
+                      <div className="space-y-3">
+                        <ResponsiveContainer width="100%" height={Math.max(120, analytics.data.length * 40)}>
+                          <BarChart data={analytics.data} layout="vertical" margin={{ left: 0, right: 30 }}>
+                            <XAxis type="number" hide />
+                            <YAxis type="category" dataKey="name" width={140} tick={{ fontSize: 12 }} />
+                            <Tooltip formatter={(v: number) => [`${v} responses`, "Count"]} />
+                            <Bar dataKey="value" radius={[0, 6, 6, 0]}>
+                              {analytics.data.map((_: any, i: number) => (
+                                <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                              ))}
+                            </Bar>
+                          </BarChart>
+                        </ResponsiveContainer>
+                        <div className="flex flex-wrap gap-2">
+                          {analytics.data.map((d: any, i: number) => (
+                            <span key={i} className="text-xs bg-muted px-2 py-1 rounded">
+                              {d.name}: <strong>{d.value}</strong> ({d.pct}%)
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {analytics.type === "pie" && (
+                      <div className="flex items-center gap-6">
+                        <ResponsiveContainer width={140} height={140}>
+                          <RechartsPie>
+                            <Pie data={analytics.data} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={30} outerRadius={60} paddingAngle={3}>
+                              <Cell fill="hsl(var(--chart-2))" />
+                              <Cell fill="hsl(var(--chart-5))" />
+                            </Pie>
+                            <Tooltip />
+                          </RechartsPie>
+                        </ResponsiveContainer>
+                        <div className="space-y-2">
+                          {analytics.data.map((d: any, i: number) => (
+                            <div key={i} className="flex items-center gap-2 text-sm">
+                              <span className="w-3 h-3 rounded-full" style={{ backgroundColor: i === 0 ? "hsl(var(--chart-2))" : "hsl(var(--chart-5))" }} />
+                              <span>{d.name}: <strong>{d.value}</strong> ({analytics.total ? Math.round((d.value / analytics.total) * 100) : 0}%)</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {analytics.type === "rating" && (
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-3">
+                          <span className="text-3xl font-bold text-primary">{analytics.avg}</span>
+                          <span className="text-sm text-muted-foreground">average rating out of 5</span>
+                        </div>
+                        <ResponsiveContainer width="100%" height={120}>
+                          <BarChart data={analytics.data} margin={{ left: 0, right: 10 }}>
+                            <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                            <YAxis hide />
+                            <Tooltip formatter={(v: number) => [`${v} responses`, "Count"]} />
+                            <Bar dataKey="value" radius={[6, 6, 0, 0]}>
+                              {analytics.data.map((_: any, i: number) => (
+                                <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                              ))}
+                            </Bar>
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
+
+                    {analytics.type === "text" && (
+                      <div className="space-y-1.5 max-h-[200px] overflow-y-auto">
+                        {analytics.data.slice(0, 20).map((text: string, i: number) => (
+                          <div key={i} className="text-sm bg-muted/50 rounded px-3 py-1.5">"{text}"</div>
+                        ))}
+                        {analytics.data.length > 20 && (
+                          <p className="text-xs text-muted-foreground">...and {analytics.data.length - 20} more</p>
+                        )}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   if (view === "create" || view === "edit") return renderForm();
   if (view === "responses") return renderResponses();
+  if (view === "analytics") return renderAnalytics();
 
   // List view
   return (
