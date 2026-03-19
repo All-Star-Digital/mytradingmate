@@ -441,6 +441,7 @@ const AdminDashboard = () => {
                 <SubCard cardKey="sub-all-emails" icon={Copy} label="Copies Of All Emails" desc="Complete log of every email sent" fallbackColor="from-cyan-500/20 to-cyan-500/5" fallbackIconColor="text-cyan-400" onClick={() => setFunnelSubView('all-emails')} />
                 <SubCard cardKey="sub-create-emails" icon={Pencil} label="Create Emails" desc="AI-assisted email creation & editor" fallbackColor="from-indigo-500/20 to-indigo-500/5" fallbackIconColor="text-indigo-400" onClick={() => setFunnelSubView('create-emails')} />
                 <SubCard cardKey="sub-cta-library" icon={Rocket} label="CTA Library" desc="Reusable CTA buttons & blocks for emails" fallbackColor="from-fuchsia-500/20 to-fuchsia-500/5" fallbackIconColor="text-fuchsia-400" onClick={() => setFunnelSubView('cta-library')} />
+                <SubCard cardKey="sub-surveys" icon={ClipboardList} label="Surveys" desc="Build quick surveys & embed in emails" fallbackColor="from-violet-500/20 to-violet-500/5" fallbackIconColor="text-violet-400" onClick={() => setFunnelSubView('surveys')} />
               </div>
             ) : (
               <div>
