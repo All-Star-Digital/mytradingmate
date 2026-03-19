@@ -425,7 +425,7 @@ const AdminSurveysSection = () => {
                         <Button variant="ghost" size="icon" onClick={() => openEdit(s)}>
                           <Eye className="w-4 h-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="text-destructive/60 hover:text-destructive" onClick={() => deleteConfirm.open(() => deleteSurvey(s.id))}>
+                        <Button variant="ghost" size="icon" className="text-destructive/60 hover:text-destructive" onClick={() => requestDelete(s.id)}>
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </>
