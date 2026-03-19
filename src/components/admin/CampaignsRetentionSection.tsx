@@ -94,6 +94,7 @@ const CampaignsRetentionSection = () => {
 
   // Funnel pages for CTA picker
   const [funnelPages, setFunnelPages] = useState<FunnelPageOption[]>([]);
+  const [emailCtas, setEmailCtas] = useState<{ id: string; name: string; button_url: string; cta_type: string }[]>([]);
 
   // Edit campaign meta
   const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
@@ -134,11 +135,12 @@ const CampaignsRetentionSection = () => {
 
   const fetchAll = async () => {
     setLoading(true);
-    const [{ data: cats }, { data: camps }, { data: rules }, { data: pages }] = await Promise.all([
+    const [{ data: cats }, { data: camps }, { data: rules }, { data: pages }, { data: ctas }] = await Promise.all([
       supabase.from("admin_campaign_categories").select("*").order("sort_order"),
       supabase.from("admin_campaigns").select("*").order("created_at", { ascending: false }),
       supabase.from("email_send_rules" as any).select("*"),
       supabase.from("funnel_pages").select("id, slug, title, template, is_published").is("deleted_at", null).order("sort_order"),
+      supabase.from("admin_email_ctas").select("id, name, button_url, cta_type").order("sort_order"),
     ]);
     if (cats) setCategories(cats as any);
     if (camps) setCampaigns((camps as any).map((c: any) => ({ ...c, steps: Array.isArray(c.steps) ? c.steps : [] })));
@@ -148,6 +150,7 @@ const CampaignsRetentionSection = () => {
       setEmailRules(map);
     }
     if (pages) setFunnelPages(pages as any);
+    if (ctas) setEmailCtas(ctas as any);
     setLoading(false);
   };
 
@@ -930,6 +933,15 @@ const CampaignsRetentionSection = () => {
                                           🔗 {fp.title} (external)
                                         </option>
                                       ))}
+                                      {emailCtas.length > 0 && (
+                                        <optgroup label="📩 Email CTAs">
+                                          {emailCtas.map(cta => (
+                                            <option key={cta.id} value={cta.button_url}>
+                                              📩 {cta.name} → {cta.button_url}
+                                            </option>
+                                          ))}
+                                        </optgroup>
+                                      )}
                                     </select>
                                     {stepCtaUrl && (
                                       <button onClick={() => setStepCtaUrl("")} className="text-muted-foreground hover:text-destructive"><X className="w-3.5 h-3.5" /></button>
@@ -1136,6 +1148,15 @@ const CampaignsRetentionSection = () => {
                                     🔗 {fp.title} (external)
                                   </option>
                                 ))}
+                                {emailCtas.length > 0 && (
+                                  <optgroup label="📩 Email CTAs">
+                                    {emailCtas.map(cta => (
+                                      <option key={cta.id} value={cta.button_url}>
+                                        📩 {cta.name} → {cta.button_url}
+                                      </option>
+                                    ))}
+                                  </optgroup>
+                                )}
                               </select>
                             </div>
                             <div className="flex gap-2">
