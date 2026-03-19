@@ -51,6 +51,10 @@ const AdminSurveysSection = () => {
   const [editingSurvey, setEditingSurvey] = useState<Survey | null>(null);
   const [responseSurvey, setResponseSurvey] = useState<Survey | null>(null);
   const [responses, setResponses] = useState<any[]>([]);
+  const [analyticsSurvey, setAnalyticsSurvey] = useState<Survey | null>(null);
+  const [analyticsQuestions, setAnalyticsQuestions] = useState<any[]>([]);
+  const [analyticsResponses, setAnalyticsResponses] = useState<any[]>([]);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
 
   // Form state
   const [title, setTitle] = useState("");
