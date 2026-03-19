@@ -7,6 +7,7 @@ import {
   ToggleLeft, ToggleRight, GripVertical, UserPlus, Clock, Users, Sparkles, Loader2, Mail, UserX, Timer, Globe, Copy, ClipboardCheck, Download, ClipboardList
 } from "lucide-react";
 import TrialSignupsSection from "./TrialSignupsSection";
+import CampaignEmailAIAssistant from "./CampaignEmailAIAssistant";
 import InlineEmojiButton from "@/components/admin/InlineEmojiButton";
 import EmailLogsSection from "./EmailLogsSection";
 
