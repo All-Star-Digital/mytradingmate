@@ -10,6 +10,7 @@ import { CheckCircle2, ClipboardList } from "lucide-react";
 
 const SurveyPage = () => {
   const { surveyId } = useParams<{ surveyId: string }>();
+  const [searchParams] = useSearchParams();
   const [survey, setSurvey] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
   const [answers, setAnswers] = useState<Record<string, any>>({});
