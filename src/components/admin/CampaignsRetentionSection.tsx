@@ -627,6 +627,14 @@ const CampaignsRetentionSection = () => {
                             const currentFactor = units.find(u => u.value === cooldownUnit)?.factor || 1;
                             const displayValue = Math.round((hours / currentFactor) * 100) / 100;
 
+                            const shownValue = cooldownInputFocused ? cooldownInputValue : String(displayValue);
+                            const commitValue = (val: string) => {
+                              const parsed = parseFloat(val);
+                              if (!isNaN(parsed) && parsed > 0) {
+                                const newHours = Math.max(1, Math.round(parsed * currentFactor));
+                                setEmailRules(prev => ({ ...prev, [ruleKey]: { ...rule, campaign_id: ruleKey, ...prev[ruleKey], cooldown_hours: newHours } }));
+                              }
+                            };
                             return (
                               <>
                                 <div className="flex gap-2">
@@ -635,17 +643,34 @@ const CampaignsRetentionSection = () => {
                                     disabled={isLocked}
                                     min={1}
                                     step={cooldownUnit === 'minutes' ? 15 : 1}
-                                    value={displayValue}
+                                    value={shownValue}
+                                    onFocus={() => {
+                                      setCooldownInputFocused(true);
+                                      setCooldownInputValue(String(displayValue));
+                                    }}
                                     onChange={e => {
-                                      const newHours = Math.max(1, Math.round((parseFloat(e.target.value) || 1) * currentFactor));
-                                      setEmailRules(prev => ({ ...prev, [ruleKey]: { ...rule, campaign_id: ruleKey, ...prev[ruleKey], cooldown_hours: newHours } }));
+                                      setCooldownInputValue(e.target.value);
+                                    }}
+                                    onBlur={() => {
+                                      commitValue(cooldownInputValue);
+                                      setCooldownInputFocused(false);
+                                    }}
+                                    onKeyDown={e => {
+                                      if (e.key === 'Enter') {
+                                        commitValue(cooldownInputValue);
+                                        setCooldownInputFocused(false);
+                                        (e.target as HTMLInputElement).blur();
+                                      }
                                     }}
                                     className="flex-1 h-9 px-3 text-sm bg-background border border-input rounded-md text-foreground font-mono disabled:opacity-50"
                                   />
                                   <select
                                     disabled={isLocked}
                                     value={cooldownUnit}
-                                    onChange={e => setCooldownUnit(e.target.value)}
+                                    onChange={e => {
+                                      setCooldownUnit(e.target.value);
+                                      setCooldownInputFocused(false);
+                                    }}
                                     className="w-28 h-9 px-2 text-sm bg-background border border-input rounded-md text-foreground disabled:opacity-50"
                                   >
                                     {units.map(u => (
