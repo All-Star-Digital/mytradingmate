@@ -46,7 +46,7 @@ const SurveyPage = () => {
           }
         }
       }
-      setLoading(false);
+    };
     load();
   }, [surveyId]);
 
