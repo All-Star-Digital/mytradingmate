@@ -279,11 +279,47 @@ const CampaignsRetentionSection = () => {
     setSelectedDripIds(new Set());
   };
 
-  const insertSurveyIntoBody = (surveyId: string, surveyTitle: string) => {
-    const link = `${window.location.origin}/survey/${surveyId}`;
-    const html = `\n\n📋 ${surveyTitle}\n👉 Take the survey: ${link}\n`;
-    setStepMessage(prev => prev + html);
-    toast.success(`Survey "${surveyTitle}" inserted into body`);
+  const insertSurveyIntoBody = async (surveyId: string, surveyTitle: string) => {
+    const { data: qs } = await (supabase.from("admin_survey_questions" as any).select("*").eq("survey_id", surveyId).order("sort_order") as any);
+    const questions: any[] = (qs || []).map((q: any) => ({ ...q, options: Array.isArray(q.options) ? q.options : [] }));
+    const surveyUrl = `${window.location.origin}/survey/${surveyId}`;
+
+    if (!questions.length) {
+      const html = `\n\n📋 ${surveyTitle}\n👉 Take the survey: ${surveyUrl}\n`;
+      setStepMessage(prev => prev + html);
+      toast.success(`Survey inserted (no questions found, link added)`);
+      return;
+    }
+
+    let body = `\n\n━━━━━━━━━━━━━━━━━━━━\n📋 ${surveyTitle}\n━━━━━━━━━━━━━━━━━━━━\n`;
+
+    questions.forEach((q, i) => {
+      body += `\n${i + 1}. ${q.question}${q.required ? " *" : ""}\n`;
+
+      if (q.question_type === "single_choice" || q.question_type === "multiple_choice") {
+        q.options.forEach((opt: string) => {
+          const link = `${surveyUrl}?q=${q.id}&a=${encodeURIComponent(opt)}`;
+          body += `   ▸ ${opt}  →  ${link}\n`;
+        });
+        if (q.question_type === "multiple_choice") body += `   (select all that apply)\n`;
+      } else if (q.question_type === "yes_no") {
+        ["Yes", "No"].forEach(v => {
+          const link = `${surveyUrl}?q=${q.id}&a=${encodeURIComponent(v)}`;
+          body += `   ▸ ${v}  →  ${link}\n`;
+        });
+      } else if (q.question_type === "rating") {
+        [1, 2, 3, 4, 5].forEach(n => {
+          const link = `${surveyUrl}?q=${q.id}&a=${n}`;
+          body += `   ${n}⭐  →  ${link}\n`;
+        });
+      } else if (q.question_type === "text") {
+        body += `   ✏️ Click to answer: ${surveyUrl}#q-${q.id}\n`;
+      }
+    });
+
+    body += `\n━━━━━━━━━━━━━━━━━━━━\n`;
+    setStepMessage(prev => prev + body);
+    toast.success(`Survey "${surveyTitle}" with ${questions.length} question(s) inserted`);
   };
 
   const addStep = async () => {

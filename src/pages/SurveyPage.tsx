@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { CheckCircle2, ClipboardList } from "lucide-react";
 
 const SurveyPage = () => {
   const { surveyId } = useParams<{ surveyId: string }>();
+  const [searchParams] = useSearchParams();
   const [survey, setSurvey] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
   const [answers, setAnswers] = useState<Record<string, any>>({});
@@ -29,7 +30,22 @@ const SurveyPage = () => {
       if (!s) { setError("Survey not found or no longer active."); setLoading(false); return; }
       setSurvey(s);
       setQuestions((qs || []).map((q: any) => ({ ...q, options: Array.isArray(q.options) ? q.options : [] })));
-      setLoading(false);
+      // Pre-fill from URL params (e.g. ?q=questionId&a=answer)
+      const prefillQ = searchParams.get("q");
+      const prefillA = searchParams.get("a");
+      if (prefillQ && prefillA) {
+        const matchedQ = (qs || []).find((q: any) => q.id === prefillQ);
+        if (matchedQ) {
+          const qType = matchedQ.question_type;
+          if (qType === "rating") {
+            setAnswers({ [prefillQ]: parseInt(prefillA) || prefillA });
+          } else if (qType === "multiple_choice") {
+            setAnswers({ [prefillQ]: [prefillA] });
+          } else {
+            setAnswers({ [prefillQ]: prefillA });
+          }
+        }
+      }
     };
     load();
   }, [surveyId]);
