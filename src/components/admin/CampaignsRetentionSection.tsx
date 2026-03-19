@@ -133,6 +133,8 @@ const CampaignsRetentionSection = () => {
   const [showEmailRules, setShowEmailRules] = useState<string | null>(null);
   const [selectedRuleCampaign, setSelectedRuleCampaign] = useState("__global__");
   const [cooldownUnit, setCooldownUnit] = useState("hours");
+  const [cooldownInputValue, setCooldownInputValue] = useState<string>("");
+  const [cooldownInputFocused, setCooldownInputFocused] = useState(false);
 
   useEffect(() => { fetchAll(); }, []);
 
