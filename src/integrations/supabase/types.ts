@@ -1288,6 +1288,118 @@ export type Database = {
           },
         ]
       }
+      admin_survey_questions: {
+        Row: {
+          created_at: string
+          id: string
+          options: Json
+          question: string
+          question_type: string
+          required: boolean
+          sort_order: number
+          survey_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          options?: Json
+          question?: string
+          question_type?: string
+          required?: boolean
+          sort_order?: number
+          survey_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          options?: Json
+          question?: string
+          question_type?: string
+          required?: boolean
+          sort_order?: number
+          survey_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_survey_questions_survey_id_fkey"
+            columns: ["survey_id"]
+            isOneToOne: false
+            referencedRelation: "admin_surveys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_survey_responses: {
+        Row: {
+          answers: Json
+          created_at: string
+          id: string
+          respondent_email: string
+          respondent_user_id: string | null
+          survey_id: string
+        }
+        Insert: {
+          answers?: Json
+          created_at?: string
+          id?: string
+          respondent_email?: string
+          respondent_user_id?: string | null
+          survey_id: string
+        }
+        Update: {
+          answers?: Json
+          created_at?: string
+          id?: string
+          respondent_email?: string
+          respondent_user_id?: string | null
+          survey_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_survey_responses_survey_id_fkey"
+            columns: ["survey_id"]
+            isOneToOne: false
+            referencedRelation: "admin_surveys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_surveys: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string
+          id: string
+          is_active: boolean
+          locked: boolean
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string
+          id?: string
+          is_active?: boolean
+          locked?: boolean
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string
+          id?: string
+          is_active?: boolean
+          locked?: boolean
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       admin_task_automations: {
         Row: {
           category: string
