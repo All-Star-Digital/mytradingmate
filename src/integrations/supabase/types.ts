@@ -550,6 +550,63 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_email_ctas: {
+        Row: {
+          background_color: string
+          button_border_radius: string
+          button_color: string
+          button_text: string
+          button_text_color: string
+          button_url: string
+          created_at: string
+          created_by: string
+          cta_type: string
+          headline: string
+          id: string
+          locked: boolean
+          name: string
+          sort_order: number
+          subtitle: string
+          updated_at: string
+        }
+        Insert: {
+          background_color?: string
+          button_border_radius?: string
+          button_color?: string
+          button_text?: string
+          button_text_color?: string
+          button_url?: string
+          created_at?: string
+          created_by: string
+          cta_type?: string
+          headline?: string
+          id?: string
+          locked?: boolean
+          name?: string
+          sort_order?: number
+          subtitle?: string
+          updated_at?: string
+        }
+        Update: {
+          background_color?: string
+          button_border_radius?: string
+          button_color?: string
+          button_text?: string
+          button_text_color?: string
+          button_url?: string
+          created_at?: string
+          created_by?: string
+          cta_type?: string
+          headline?: string
+          id?: string
+          locked?: boolean
+          name?: string
+          sort_order?: number
+          subtitle?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       admin_events: {
         Row: {
           category: string

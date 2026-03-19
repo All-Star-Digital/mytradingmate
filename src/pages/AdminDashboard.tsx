@@ -46,6 +46,7 @@ import CreateEmailsSection from "@/components/admin/CreateEmailsSection";
 import EmailSupportSection from "@/components/admin/EmailSupportSection";
 import AdminContacts from "@/components/admin/AdminContacts";
 import MarketingContacts from "@/components/admin/MarketingContacts";
+import EmailCTALibrary from "@/components/admin/EmailCTALibrary";
 
 interface UserRow {
   id: string;
@@ -120,7 +121,7 @@ const AdminDashboard = () => {
     return (localStorage.getItem('admin-view-mode') as 'list' | 'cards') || 'list';
   });
   const [activeCard, setActiveCard] = useState<string | null>(null);
-  const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder' | 'campaigns' | 'pages' | 'videos' | 'email-lists' | 'email-verification' | 'all-emails' | 'create-emails'>('menu');
+  const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder' | 'campaigns' | 'pages' | 'videos' | 'email-lists' | 'email-verification' | 'all-emails' | 'create-emails' | 'cta-library'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
   const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts'>('menu');
   const [contactSubView, setContactSubView] = useState<'menu' | 'submissions' | 'messaging' | 'email-support'>('menu');
@@ -438,13 +439,14 @@ const AdminDashboard = () => {
                 <SubCard cardKey="sub-email-verification" icon={CheckCircle} label="Email Verification" desc="Track verification sent & verified users" fallbackColor="from-pink-500/20 to-pink-500/5" fallbackIconColor="text-pink-400" onClick={() => setFunnelSubView('email-verification')} />
                 <SubCard cardKey="sub-all-emails" icon={Copy} label="Copies Of All Emails" desc="Complete log of every email sent" fallbackColor="from-cyan-500/20 to-cyan-500/5" fallbackIconColor="text-cyan-400" onClick={() => setFunnelSubView('all-emails')} />
                 <SubCard cardKey="sub-create-emails" icon={Pencil} label="Create Emails" desc="AI-assisted email creation & editor" fallbackColor="from-indigo-500/20 to-indigo-500/5" fallbackIconColor="text-indigo-400" onClick={() => setFunnelSubView('create-emails')} />
+                <SubCard cardKey="sub-cta-library" icon={Rocket} label="CTA Library" desc="Reusable CTA buttons & blocks for emails" fallbackColor="from-fuchsia-500/20 to-fuchsia-500/5" fallbackIconColor="text-fuchsia-400" onClick={() => setFunnelSubView('cta-library')} />
               </div>
             ) : (
               <div>
                 <button onClick={() => setFunnelSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
                   <ArrowLeft className="w-4 h-4" /> Back to Funnels & Campaigns
                 </button>
-                {funnelSubView === 'pages' ? <PageManagerSection /> : funnelSubView === 'analytics' ? <FunnelAnalytics /> : funnelSubView === 'builder' ? <FunnelBuilderSection /> : funnelSubView === 'videos' ? <AdminVideosSection /> : funnelSubView === 'email-lists' ? <EmailListsSection /> : funnelSubView === 'email-verification' ? <EmailVerificationSection /> : funnelSubView === 'all-emails' ? <AllEmailCopiesSection /> : funnelSubView === 'create-emails' ? <CreateEmailsSection /> : <CampaignsRetentionSection />}
+                {funnelSubView === 'pages' ? <PageManagerSection /> : funnelSubView === 'analytics' ? <FunnelAnalytics /> : funnelSubView === 'builder' ? <FunnelBuilderSection /> : funnelSubView === 'videos' ? <AdminVideosSection /> : funnelSubView === 'email-lists' ? <EmailListsSection /> : funnelSubView === 'email-verification' ? <EmailVerificationSection /> : funnelSubView === 'all-emails' ? <AllEmailCopiesSection /> : funnelSubView === 'create-emails' ? <CreateEmailsSection /> : funnelSubView === 'cta-library' ? <EmailCTALibrary /> : <CampaignsRetentionSection />}
               </div>
             )}
           </div>
