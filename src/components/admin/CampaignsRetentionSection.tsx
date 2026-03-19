@@ -94,6 +94,7 @@ const CampaignsRetentionSection = () => {
 
   // Funnel pages for CTA picker
   const [funnelPages, setFunnelPages] = useState<FunnelPageOption[]>([]);
+  const [emailCtas, setEmailCtas] = useState<{ id: string; name: string; button_url: string; cta_type: string }[]>([]);
 
   // Edit campaign meta
   const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
