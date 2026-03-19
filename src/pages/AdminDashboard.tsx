@@ -489,7 +489,24 @@ const AdminDashboard = () => {
           </div>
         );
       case 'contacts':
-        return <AdminContacts />;
+        return (
+          <div className="animate-fade-in">
+            {contactsCrmSubView === 'menu' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
+                <SubCard cardKey="sub-crm" icon={Contact} label="CRM" desc="Business contacts, categories & activity timeline" fallbackColor="from-pink-500/20 to-pink-500/5" fallbackIconColor="text-pink-400" onClick={() => setContactsCrmSubView('crm')} />
+                <SubCard cardKey="sub-marketing-contacts" icon={Briefcase} label="Marketing Contacts" desc="Marketing partners, UTM links & campaigns" fallbackColor="from-orange-500/20 to-orange-500/5" fallbackIconColor="text-orange-400" onClick={() => setContactsCrmSubView('marketing')} />
+                <SubCard cardKey="sub-referrals" icon={Link2} label="Referrals" desc="Referral codes, referrers & signups" fallbackColor="from-blue-500/20 to-blue-500/5" fallbackIconColor="text-blue-400" onClick={() => setContactsCrmSubView('referrals')} />
+              </div>
+            ) : (
+              <div>
+                <button onClick={() => setContactsCrmSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
+                  <ArrowLeft className="w-4 h-4" /> Back to Contacts
+                </button>
+                {contactsCrmSubView === 'crm' ? <AdminContacts /> : contactsCrmSubView === 'marketing' ? <MarketingContacts /> : loading ? null : <ReferralSection />}
+              </div>
+            )}
+          </div>
+        );
       case 'written-processes':
         return <WrittenProcessesSection />;
       case 'faqs':
