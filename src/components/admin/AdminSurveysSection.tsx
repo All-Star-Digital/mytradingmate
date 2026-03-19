@@ -7,8 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, Copy, ArrowLeft, GripVertical, Lock, Unlock, BarChart3, ClipboardList, Eye } from "lucide-react";
+import { Plus, Trash2, Copy, ArrowLeft, GripVertical, Lock, Unlock, BarChart3, ClipboardList, Eye, PieChart, RefreshCw, Users } from "lucide-react";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart as RechartsPie, Pie } from "recharts";
 
 interface SurveyQuestion {
   id?: string;
