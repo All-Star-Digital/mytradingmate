@@ -370,7 +370,7 @@ const AdminContacts = () => {
     return matchesSearch && matchesCat;
   });
 
-  if (loading) return <p className="text-sm text-muted-foreground p-4">Loading contacts...</p>;
+  const renderDialogs = () => null; // Dialogs are at the bottom of the list view
 
   // Detail view
   if (selectedContact) {
