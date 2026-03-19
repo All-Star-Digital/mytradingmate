@@ -611,18 +611,64 @@ const CampaignsRetentionSection = () => {
                       ) : (
                         <div>
                           <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1.5">
-                            <Timer className="w-3 h-3" /> Cooldown (hours between emails)
+                            <Timer className="w-3 h-3" /> Cooldown (minimum gap between emails)
                           </label>
-                          <input
-                            type="number"
-                            disabled={isLocked}
-                            min={1}
-                            max={168}
-                            value={rule.cooldown_hours}
-                            onChange={e => setEmailRules(prev => ({ ...prev, [ruleKey]: { ...rule, campaign_id: ruleKey, ...prev[ruleKey], cooldown_hours: parseInt(e.target.value) || 24 } }))}
-                            className="w-full h-9 px-3 text-sm bg-background border border-input rounded-md text-foreground font-mono disabled:opacity-50"
-                          />
-                          <p className="text-[10px] text-muted-foreground mt-1">Minimum gap between emails to the same user ({rule.cooldown_hours}h = {Math.round(rule.cooldown_hours / 24 * 10) / 10} days)</p>
+                          {(() => {
+                            const hours = rule.cooldown_hours;
+                            const units = [
+                              { label: 'Minutes', value: 'minutes', factor: 1/60 },
+                              { label: 'Hours', value: 'hours', factor: 1 },
+                              { label: 'Days', value: 'days', factor: 24 },
+                              { label: 'Weeks', value: 'weeks', factor: 168 },
+                            ];
+                            // Determine best display unit
+                            const getDisplayUnit = (h: number) => {
+                              if (h >= 168 && h % 168 === 0) return 'weeks';
+                              if (h >= 24 && h % 24 === 0) return 'days';
+                              if (h >= 1 && h % 1 === 0) return 'hours';
+                              return 'minutes';
+                            };
+                            const [cooldownUnit, setCooldownUnit] = React.useState(() => getDisplayUnit(hours));
+                            const currentFactor = units.find(u => u.value === cooldownUnit)?.factor || 1;
+                            const displayValue = Math.round((hours / currentFactor) * 100) / 100;
+
+                            const handleValueChange = (val: number) => {
+                              const newHours = Math.max(1, Math.round(val * currentFactor));
+                              setEmailRules(prev => ({ ...prev, [ruleKey]: { ...rule, campaign_id: ruleKey, ...prev[ruleKey], cooldown_hours: newHours } }));
+                            };
+                            const handleUnitChange = (newUnit: string) => {
+                              setCooldownUnit(newUnit);
+                            };
+
+                            return (
+                              <>
+                                <div className="flex gap-2">
+                                  <input
+                                    type="number"
+                                    disabled={isLocked}
+                                    min={1}
+                                    step={cooldownUnit === 'minutes' ? 15 : 1}
+                                    value={displayValue}
+                                    onChange={e => handleValueChange(parseFloat(e.target.value) || 1)}
+                                    className="flex-1 h-9 px-3 text-sm bg-background border border-input rounded-md text-foreground font-mono disabled:opacity-50"
+                                  />
+                                  <select
+                                    disabled={isLocked}
+                                    value={cooldownUnit}
+                                    onChange={e => handleUnitChange(e.target.value)}
+                                    className="w-28 h-9 px-2 text-sm bg-background border border-input rounded-md text-foreground disabled:opacity-50"
+                                  >
+                                    {units.map(u => (
+                                      <option key={u.value} value={u.value}>{u.label}</option>
+                                    ))}
+                                  </select>
+                                </div>
+                                <p className="text-[10px] text-muted-foreground mt-1">
+                                  = {rule.cooldown_hours} hour{rule.cooldown_hours !== 1 ? 's' : ''} ({Math.round(rule.cooldown_hours / 24 * 10) / 10} day{Math.round(rule.cooldown_hours / 24 * 10) / 10 !== 1 ? 's' : ''})
+                                </p>
+                              </>
+                            );
+                          })()}
                         </div>
                       )}
                       <div>
