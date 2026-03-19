@@ -288,6 +288,29 @@ const CampaignsRetentionSection = () => {
     setSelectedDripIds(new Set());
   };
 
+  const importFromCampaign = async (targetCampaignId: string) => {
+    const target = campaigns.find(c => c.id === targetCampaignId);
+    const source = campaigns.find(c => c.id === importSourceCampaignId);
+    if (!target || !source) return;
+    const toImport = source.steps.filter(s => selectedImportStepIds.has(s.id));
+    if (toImport.length === 0) { toast.error("Select at least one email to import"); return; }
+    const newSteps: CampaignStep[] = toImport.map(s => ({
+      id: crypto.randomUUID(),
+      title: s.title,
+      message: s.message,
+      day_number: s.day_number,
+      confirmed: false,
+      icon: s.icon || "📧",
+      cta_url: s.cta_url,
+    }));
+    const merged = [...target.steps, ...newSteps].sort((a, b) => a.day_number - b.day_number);
+    await updateSteps(targetCampaignId, merged);
+    toast.success(`Imported ${toImport.length} email(s) from "${source.name}" ✅`);
+    setShowCampaignImport(false);
+    setImportSourceCampaignId(null);
+    setSelectedImportStepIds(new Set());
+  };
+
   const insertAtCursor = (text: string) => {
     const ta = stepMessageRef.current;
     if (ta) {
