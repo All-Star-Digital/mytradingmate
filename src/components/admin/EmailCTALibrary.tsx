@@ -277,7 +277,7 @@ const EmailCTALibrary = () => {
         </div>
       )}
 
-      <DeleteConfirmDialog {...deleteConfirm.dialogProps} onConfirm={() => { handleDelete(deleteConfirm.dialogProps.itemId!); deleteConfirm.dialogProps.onOpenChange(false); }} />
+      <DeleteConfirmDialog open={deleteConfirm.isOpen} onOpenChange={(open) => { if (!open) deleteConfirm.cancelDelete(); }} onConfirm={() => deleteConfirm.confirmDelete(handleDelete)} />
     </div>
   );
 };
