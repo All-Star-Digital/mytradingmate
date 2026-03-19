@@ -370,9 +370,8 @@ const AdminContacts = () => {
     return matchesSearch && matchesCat;
   });
 
-  const renderDialogs = () => null; // Dialogs are at the bottom of the list view
 
-  // Detail view
+
   if (selectedContact) {
     const c = selectedContact;
     return (
