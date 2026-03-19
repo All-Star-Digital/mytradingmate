@@ -933,6 +933,15 @@ const CampaignsRetentionSection = () => {
                                           🔗 {fp.title} (external)
                                         </option>
                                       ))}
+                                      {emailCtas.length > 0 && (
+                                        <optgroup label="📩 Email CTAs">
+                                          {emailCtas.map(cta => (
+                                            <option key={cta.id} value={cta.button_url}>
+                                              📩 {cta.name} → {cta.button_url}
+                                            </option>
+                                          ))}
+                                        </optgroup>
+                                      )}
                                     </select>
                                     {stepCtaUrl && (
                                       <button onClick={() => setStepCtaUrl("")} className="text-muted-foreground hover:text-destructive"><X className="w-3.5 h-3.5" /></button>
