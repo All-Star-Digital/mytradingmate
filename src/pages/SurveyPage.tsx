@@ -30,8 +30,23 @@ const SurveyPage = () => {
       if (!s) { setError("Survey not found or no longer active."); setLoading(false); return; }
       setSurvey(s);
       setQuestions((qs || []).map((q: any) => ({ ...q, options: Array.isArray(q.options) ? q.options : [] })));
+      // Pre-fill from URL params (e.g. ?q=questionId&a=answer)
+      const prefillQ = searchParams.get("q");
+      const prefillA = searchParams.get("a");
+      if (prefillQ && prefillA) {
+        const matchedQ = (qs || []).find((q: any) => q.id === prefillQ);
+        if (matchedQ) {
+          const qType = matchedQ.question_type;
+          if (qType === "rating") {
+            setAnswers({ [prefillQ]: parseInt(prefillA) || prefillA });
+          } else if (qType === "multiple_choice") {
+            setAnswers({ [prefillQ]: [prefillA] });
+          } else {
+            setAnswers({ [prefillQ]: prefillA });
+          }
+        }
+      }
       setLoading(false);
-    };
     load();
   }, [surveyId]);
 
