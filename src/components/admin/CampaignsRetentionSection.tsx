@@ -917,7 +917,23 @@ const CampaignsRetentionSection = () => {
                                 <Input value={stepTitle} onChange={e => setStepTitle(e.target.value)} placeholder="Step title" className="text-sm h-8" />
                                 <div className="flex items-center justify-between">
                                   <label className="text-xs text-muted-foreground">Content / email body</label>
-                                  <InlineEmojiButton onInsert={(emoji) => setStepMessage(prev => prev + emoji)} textareaRef={stepMessageRef} stateSetter={setStepMessage} />
+                                  <div className="flex items-center gap-1">
+                                    {surveys.length > 0 && (
+                                      <div className="relative group">
+                                        <button className="flex items-center gap-1 text-[10px] text-primary hover:text-primary/80 font-medium px-1.5 py-0.5 rounded hover:bg-primary/10 transition-colors">
+                                          <ClipboardList className="w-3 h-3" /> Insert Survey
+                                        </button>
+                                        <div className="absolute right-0 top-full mt-1 bg-popover border rounded-md shadow-lg z-50 min-w-[200px] hidden group-hover:block">
+                                          {surveys.map(s => (
+                                            <button key={s.id} onClick={() => insertSurveyIntoBody(s.id, s.title)} className="w-full text-left px-3 py-1.5 text-xs hover:bg-muted transition-colors">
+                                              📋 {s.title}
+                                            </button>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    )}
+                                    <InlineEmojiButton onInsert={(emoji) => setStepMessage(prev => prev + emoji)} textareaRef={stepMessageRef} stateSetter={setStepMessage} />
+                                  </div>
                                 </div>
                                 <Textarea ref={stepMessageRef} value={stepMessage} onChange={e => setStepMessage(e.target.value)} placeholder="Content / email body" className="text-sm min-h-[80px]" />
                                 {/* Funnel Page CTA Picker */}
