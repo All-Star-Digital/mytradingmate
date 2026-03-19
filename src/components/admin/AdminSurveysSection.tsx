@@ -437,7 +437,7 @@ const AdminSurveysSection = () => {
           ))}
         </div>
       )}
-      <DeleteConfirmDialog {...deleteConfirm.dialogProps} />
+      <DeleteConfirmDialog open={deleteOpen} onOpenChange={(v) => { if (!v) cancelDelete(); }} onConfirm={() => confirmDelete(deleteSurvey)} />
     </div>
   );
 };
