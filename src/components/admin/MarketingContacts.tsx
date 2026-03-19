@@ -200,7 +200,14 @@ const MarketingContacts = () => {
     setSelectedAdminCampaign(campaignId);
     const ac = adminCampaigns.find(c => c.id === campaignId);
     if (ac) {
-      setCampaignForm(prev => ({ ...prev, campaign_name: ac.name, utm_campaign: ac.name.toLowerCase().replace(/\s+/g, "_") }));
+      const utmCampaign = ac.name.toLowerCase().replace(/\s+/g, "_");
+      setCampaignForm(prev => ({
+        ...prev,
+        campaign_name: ac.name,
+        utm_campaign: utmCampaign,
+        base_url: prev.base_url || "https://mytradingmate.com/sales",
+        utm_medium: prev.utm_medium || "referral",
+      }));
     }
   };
 
