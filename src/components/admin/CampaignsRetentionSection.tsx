@@ -968,6 +968,15 @@ const CampaignsRetentionSection = () => {
                                           ))}
                                         </optgroup>
                                       )}
+                                      {surveys.length > 0 && (
+                                        <optgroup label="📋 Surveys">
+                                          {surveys.map(s => (
+                                            <option key={s.id} value={`/survey/${s.id}`}>
+                                              📋 {s.title}
+                                            </option>
+                                          ))}
+                                        </optgroup>
+                                      )}
                                     </select>
                                     {stepCtaUrl && (
                                       <button onClick={() => setStepCtaUrl("")} className="text-muted-foreground hover:text-destructive"><X className="w-3.5 h-3.5" /></button>
