@@ -1381,11 +1381,12 @@ const CampaignsRetentionSection = () => {
                             >
                               <Download className="w-3.5 h-3.5" /> Import from Drip Flow
                             </button>
-                          </div>
-                          <CampaignEmailAIAssistant
-                            campaignName={camp.name}
-                            campaignType={camp.flow_type}
-                            existingStepCount={camp.steps.length}
+                            <button
+                              onClick={() => { setShowCampaignImport(true); setImportSourceCampaignId(null); setSelectedImportStepIds(new Set()); }}
+                              className="flex-1 py-2 border border-dashed border-primary/30 rounded-lg text-xs text-primary hover:bg-primary/5 transition-colors flex items-center justify-center gap-1"
+                            >
+                              <Download className="w-3.5 h-3.5" /> Import from Campaign
+                            </button>
                             onApply={async (title, message) => {
                               const newStep = {
                                 id: crypto.randomUUID(),
