@@ -26,7 +26,6 @@ const CYCLE_DAYS: Record<string, number> = {
   yearly: 365,
 };
 
-// Bonus days for yearly subscriptions: gold gets 1 free month (13 months total)
 const BONUS_CYCLE_DAYS: Record<string, Record<string, number>> = {
   gold: { yearly: 395 },
   platinum: { yearly: 425 },
@@ -115,8 +114,12 @@ Deno.serve(async (req) => {
     const { action, orderId, tier, billingCycle } = body;
     const accessToken = await getAccessToken();
 
+    const adminClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+
     if (action === "create") {
-      // Validate tier and billing cycle
       if (!tier || !TIER_PRICING[tier]) {
         return new Response(JSON.stringify({ error: "Invalid tier" }), {
           status: 400,
@@ -133,6 +136,22 @@ Deno.serve(async (req) => {
       }
 
       const order = await createOrder(accessToken, tier, cycle, amount);
+      if (!order.id) {
+        return new Response(JSON.stringify({ error: "Failed to create PayPal order" }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Store the order details server-side so capture can't be tampered with
+      await adminClient.from("paypal_pending_orders").insert({
+        paypal_order_id: order.id,
+        user_id: userId,
+        tier: tier,
+        billing_cycle: cycle,
+        amount: amount,
+      });
+
       return new Response(JSON.stringify({ id: order.id }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -146,22 +165,26 @@ Deno.serve(async (req) => {
         });
       }
 
-      const capture = await captureOrder(accessToken, orderId);
+      // Look up the original order from server-side records — never trust client values
+      const { data: pendingOrder, error: lookupError } = await adminClient
+        .from("paypal_pending_orders")
+        .select("*")
+        .eq("paypal_order_id", orderId)
+        .eq("user_id", userId)
+        .maybeSingle();
 
-      if (capture.status === "COMPLETED") {
-        const adminClient = createClient(
-          Deno.env.get("SUPABASE_URL")!,
-          Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-        );
-
-      if (!tier || !TIER_PRICING[tier]) {
-        return new Response(JSON.stringify({ error: "Invalid tier" }), {
+      if (lookupError || !pendingOrder) {
+        return new Response(JSON.stringify({ error: "Order not found or unauthorized" }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      const validTier = tier;
-      const cycle = billingCycle && CYCLE_DAYS[billingCycle] ? billingCycle : 'monthly';
+
+      const capture = await captureOrder(accessToken, orderId);
+
+      if (capture.status === "COMPLETED") {
+        const validTier = pendingOrder.tier;
+        const cycle = pendingOrder.billing_cycle;
         const cycleDays = BONUS_CYCLE_DAYS[validTier]?.[cycle] || CYCLE_DAYS[cycle] || 30;
         const now = new Date();
         const expiresAt = new Date(now.getTime() + cycleDays * 24 * 60 * 60 * 1000);
@@ -176,6 +199,12 @@ Deno.serve(async (req) => {
             subscription_expires_at: expiresAt.toISOString(),
           })
           .eq("user_id", userId);
+
+        // Clean up the pending order
+        await adminClient
+          .from("paypal_pending_orders")
+          .delete()
+          .eq("paypal_order_id", orderId);
 
         return new Response(
           JSON.stringify({ success: true, status: capture.status, tier: validTier }),

@@ -3532,6 +3532,36 @@ export type Database = {
           },
         ]
       }
+      paypal_pending_orders: {
+        Row: {
+          amount: number
+          billing_cycle: string
+          created_at: string
+          id: string
+          paypal_order_id: string
+          tier: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          billing_cycle: string
+          created_at?: string
+          id?: string
+          paypal_order_id: string
+          tier: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          billing_cycle?: string
+          created_at?: string
+          id?: string
+          paypal_order_id?: string
+          tier?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string
