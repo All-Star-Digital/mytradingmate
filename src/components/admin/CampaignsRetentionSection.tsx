@@ -1281,6 +1281,7 @@ const CampaignsRetentionSection = () => {
                             </div>
                           </div>
                         ) : (
+                          <>
                           <div className="flex gap-2">
                             <button onClick={() => { setAddingStep(true); setStepDay(Math.max(...(camp.steps.map(s => s.day_number)), 0) + 1); }} className="flex-1 py-2 border border-dashed border-border rounded-lg text-xs text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors flex items-center justify-center gap-1">
                               <Plus className="w-3.5 h-3.5" /> Add Step
@@ -1309,6 +1310,7 @@ const CampaignsRetentionSection = () => {
                               await updateSteps(camp.id, newSteps);
                             }}
                           />
+                          </>
                         )}
 
                         {/* Drip Import Picker */}
