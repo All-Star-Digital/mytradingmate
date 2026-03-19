@@ -628,7 +628,7 @@ const CampaignsRetentionSection = () => {
                               if (h >= 1 && h % 1 === 0) return 'hours';
                               return 'minutes';
                             };
-                            const [cooldownUnit, setCooldownUnit] = React.useState(() => getDisplayUnit(hours));
+                            const [cooldownUnit, setCooldownUnit] = useState(() => getDisplayUnit(hours));
                             const currentFactor = units.find(u => u.value === cooldownUnit)?.factor || 1;
                             const displayValue = Math.round((hours / currentFactor) * 100) / 100;
 
