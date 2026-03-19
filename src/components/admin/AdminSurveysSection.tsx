@@ -57,7 +57,7 @@ const AdminSurveysSection = () => {
   const [isActive, setIsActive] = useState(true);
   const [questions, setQuestions] = useState<SurveyQuestion[]>([]);
 
-  const deleteConfirm = useDeleteConfirm();
+  const { deleteId, requestDelete, cancelDelete, confirmDelete, isOpen: deleteOpen } = useDeleteConfirm();
 
   const fetchSurveys = async () => {
     setLoading(true);
