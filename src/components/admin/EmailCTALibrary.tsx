@@ -261,7 +261,7 @@ const EmailCTALibrary = () => {
                   <button onClick={() => startEdit(cta)} className="p-1.5 rounded-lg hover:bg-amber-500/10 text-amber-500 transition-colors" title="Edit">
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
-                  <button onClick={() => deleteConfirm.open(cta.id, cta.name || "this CTA")} disabled={cta.locked} className="p-1.5 rounded-lg hover:bg-destructive/10 text-destructive transition-colors disabled:opacity-30" title="Delete">
+                  <button onClick={() => deleteConfirm.requestDelete(cta.id)} disabled={cta.locked} className="p-1.5 rounded-lg hover:bg-destructive/10 text-destructive transition-colors disabled:opacity-30" title="Delete">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
