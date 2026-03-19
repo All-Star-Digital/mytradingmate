@@ -1148,6 +1148,15 @@ const CampaignsRetentionSection = () => {
                                     🔗 {fp.title} (external)
                                   </option>
                                 ))}
+                                {emailCtas.length > 0 && (
+                                  <optgroup label="📩 Email CTAs">
+                                    {emailCtas.map(cta => (
+                                      <option key={cta.id} value={cta.button_url}>
+                                        📩 {cta.name} → {cta.button_url}
+                                      </option>
+                                    ))}
+                                  </optgroup>
+                                )}
                               </select>
                             </div>
                             <div className="flex gap-2">
