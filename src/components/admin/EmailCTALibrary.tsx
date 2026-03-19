@@ -227,7 +227,7 @@ const EmailCTALibrary = () => {
       {(creating || editingId) && (
         <div className="border border-border rounded-xl p-5 bg-card/50">
           <h4 className="text-sm font-semibold text-foreground mb-4">{editingId ? "✏️ Edit CTA" : "➕ New CTA"}</h4>
-          <FormFields />
+          {formFields}
         </div>
       )}
 
