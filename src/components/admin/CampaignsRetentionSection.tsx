@@ -136,12 +136,13 @@ const CampaignsRetentionSection = () => {
 
   const fetchAll = async () => {
     setLoading(true);
-    const [{ data: cats }, { data: camps }, { data: rules }, { data: pages }, { data: ctas }] = await Promise.all([
+    const [{ data: cats }, { data: camps }, { data: rules }, { data: pages }, { data: ctas }, { data: surveyData }] = await Promise.all([
       supabase.from("admin_campaign_categories").select("*").order("sort_order"),
       supabase.from("admin_campaigns").select("*").order("created_at", { ascending: false }),
       supabase.from("email_send_rules" as any).select("*"),
       supabase.from("funnel_pages").select("id, slug, title, template, is_published").is("deleted_at", null).order("sort_order"),
       supabase.from("admin_email_ctas").select("id, name, button_url, cta_type").order("sort_order"),
+      supabase.from("admin_surveys" as any).select("id, title").eq("is_active", true).order("sort_order") as any,
     ]);
     if (cats) setCategories(cats as any);
     if (camps) setCampaigns((camps as any).map((c: any) => ({ ...c, steps: Array.isArray(c.steps) ? c.steps : [] })));
@@ -152,6 +153,7 @@ const CampaignsRetentionSection = () => {
     }
     if (pages) setFunnelPages(pages as any);
     if (ctas) setEmailCtas(ctas as any);
+    if (surveyData) setSurveys(surveyData as any);
     setLoading(false);
   };
 
