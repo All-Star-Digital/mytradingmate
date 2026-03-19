@@ -279,6 +279,13 @@ const CampaignsRetentionSection = () => {
     setSelectedDripIds(new Set());
   };
 
+  const insertSurveyIntoBody = (surveyId: string, surveyTitle: string) => {
+    const link = `${window.location.origin}/survey/${surveyId}`;
+    const html = `\n\n📋 ${surveyTitle}\n👉 Take the survey: ${link}\n`;
+    setStepMessage(prev => prev + html);
+    toast.success(`Survey "${surveyTitle}" inserted into body`);
+  };
+
   const addStep = async () => {
     if (!openCampaign || !stepTitle.trim()) return;
     const newStep: CampaignStep = { id: crypto.randomUUID(), title: stepTitle.trim(), message: stepMessage.trim(), day_number: stepDay, confirmed: false, icon: stepIcon, cta_url: stepCtaUrl.trim() || undefined };
