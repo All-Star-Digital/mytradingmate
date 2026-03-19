@@ -14,6 +14,7 @@ import SalesPage from "./pages/SalesPage";
 import CampaignLandingPage from "./pages/CampaignLandingPage";
 import CheckItOutPage from "./pages/CheckItOutPage";
 import WebsitePage from "./pages/WebsitePage";
+import SurveyPage from "./pages/SurveyPage";
 
 const queryClient = new QueryClient();
 
