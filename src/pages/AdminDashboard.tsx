@@ -122,7 +122,7 @@ const AdminDashboard = () => {
     return (localStorage.getItem('admin-view-mode') as 'list' | 'cards') || 'list';
   });
   const [activeCard, setActiveCard] = useState<string | null>(null);
-  const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder' | 'campaigns' | 'pages' | 'videos' | 'email-lists' | 'email-verification' | 'all-emails' | 'create-emails' | 'cta-library'>('menu');
+  const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder' | 'campaigns' | 'pages' | 'videos' | 'email-lists' | 'email-verification' | 'all-emails' | 'create-emails' | 'cta-library' | 'surveys'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon'>('menu');
   const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts'>('menu');
   const [contactSubView, setContactSubView] = useState<'menu' | 'submissions' | 'messaging' | 'email-support'>('menu');
