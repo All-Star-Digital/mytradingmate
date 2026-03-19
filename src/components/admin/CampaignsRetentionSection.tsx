@@ -120,6 +120,11 @@ const CampaignsRetentionSection = () => {
   const [loadingDrip, setLoadingDrip] = useState(false);
   const [selectedDripIds, setSelectedDripIds] = useState<Set<string>>(new Set());
 
+  // Import from another campaign
+  const [showCampaignImport, setShowCampaignImport] = useState(false);
+  const [importSourceCampaignId, setImportSourceCampaignId] = useState<string | null>(null);
+  const [selectedImportStepIds, setSelectedImportStepIds] = useState<Set<string>>(new Set());
+
   // AI customization
   const [aiPromptStepId, setAiPromptStepId] = useState<string | null>(null);
   const [aiInstruction, setAiInstruction] = useState("");
@@ -281,6 +286,29 @@ const CampaignsRetentionSection = () => {
     toast.success(`Imported ${toImport.length} email(s) into campaign ✅`);
     setShowDripImport(false);
     setSelectedDripIds(new Set());
+  };
+
+  const importFromCampaign = async (targetCampaignId: string) => {
+    const target = campaigns.find(c => c.id === targetCampaignId);
+    const source = campaigns.find(c => c.id === importSourceCampaignId);
+    if (!target || !source) return;
+    const toImport = source.steps.filter(s => selectedImportStepIds.has(s.id));
+    if (toImport.length === 0) { toast.error("Select at least one email to import"); return; }
+    const newSteps: CampaignStep[] = toImport.map(s => ({
+      id: crypto.randomUUID(),
+      title: s.title,
+      message: s.message,
+      day_number: s.day_number,
+      confirmed: false,
+      icon: s.icon || "📧",
+      cta_url: s.cta_url,
+    }));
+    const merged = [...target.steps, ...newSteps].sort((a, b) => a.day_number - b.day_number);
+    await updateSteps(targetCampaignId, merged);
+    toast.success(`Imported ${toImport.length} email(s) from "${source.name}" ✅`);
+    setShowCampaignImport(false);
+    setImportSourceCampaignId(null);
+    setSelectedImportStepIds(new Set());
   };
 
   const insertAtCursor = (text: string) => {
@@ -1353,6 +1381,12 @@ const CampaignsRetentionSection = () => {
                             >
                               <Download className="w-3.5 h-3.5" /> Import from Drip Flow
                             </button>
+                            <button
+                              onClick={() => { setShowCampaignImport(true); setImportSourceCampaignId(null); setSelectedImportStepIds(new Set()); }}
+                              className="flex-1 py-2 border border-dashed border-primary/30 rounded-lg text-xs text-primary hover:bg-primary/5 transition-colors flex items-center justify-center gap-1"
+                            >
+                              <Download className="w-3.5 h-3.5" /> Import from Campaign
+                            </button>
                           </div>
                           <CampaignEmailAIAssistant
                             campaignName={camp.name}
@@ -1441,6 +1475,94 @@ const CampaignsRetentionSection = () => {
                                 </div>
                               </>
                             )}
+                          </div>
+                        )}
+
+                        {/* Campaign Import Picker */}
+                        {showCampaignImport && (
+                          <div className="border border-primary/30 rounded-lg p-3 bg-primary/5 space-y-3 animate-fade-in">
+                            <div className="flex items-center justify-between">
+                              <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                                <Download className="w-3.5 h-3.5 text-primary" /> Import from Another Campaign
+                              </p>
+                              <button onClick={() => { setShowCampaignImport(false); setImportSourceCampaignId(null); setSelectedImportStepIds(new Set()); }} className="text-muted-foreground hover:text-foreground">
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
+
+                            {/* Source campaign selector */}
+                            <div>
+                              <label className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mb-1 block">Select source campaign</label>
+                              <select
+                                value={importSourceCampaignId || ""}
+                                onChange={e => { setImportSourceCampaignId(e.target.value || null); setSelectedImportStepIds(new Set()); }}
+                                className="w-full h-9 text-xs rounded-md border border-input bg-background px-2 text-foreground"
+                              >
+                                <option value="">— Choose a campaign —</option>
+                                {campaigns.filter(c => c.id !== camp.id && c.steps.length > 0).map(c => (
+                                  <option key={c.id} value={c.id}>{c.icon} {c.name} ({c.steps.length} emails)</option>
+                                ))}
+                              </select>
+                            </div>
+
+                            {/* Steps from selected source */}
+                            {importSourceCampaignId && (() => {
+                              const sourceCamp = campaigns.find(c => c.id === importSourceCampaignId);
+                              if (!sourceCamp || sourceCamp.steps.length === 0) return <p className="text-xs text-muted-foreground text-center py-3">No emails in this campaign</p>;
+                              return (
+                                <>
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <button
+                                      onClick={() => {
+                                        if (selectedImportStepIds.size === sourceCamp.steps.length) setSelectedImportStepIds(new Set());
+                                        else setSelectedImportStepIds(new Set(sourceCamp.steps.map(s => s.id)));
+                                      }}
+                                      className="text-[10px] text-primary hover:underline"
+                                    >
+                                      {selectedImportStepIds.size === sourceCamp.steps.length ? "Deselect all" : "Select all"}
+                                    </button>
+                                    <span className="text-[10px] text-muted-foreground">{selectedImportStepIds.size} selected</span>
+                                  </div>
+                                  <div className="space-y-1.5 max-h-[250px] overflow-y-auto">
+                                    {sourceCamp.steps.map(s => (
+                                      <button
+                                        key={s.id}
+                                        onClick={() => {
+                                          const next = new Set(selectedImportStepIds);
+                                          if (next.has(s.id)) next.delete(s.id); else next.add(s.id);
+                                          setSelectedImportStepIds(next);
+                                        }}
+                                        className={cn(
+                                          "w-full text-left flex items-start gap-2.5 p-2.5 rounded-md border transition-colors",
+                                          selectedImportStepIds.has(s.id) ? "border-primary bg-primary/10" : "border-border bg-card hover:border-primary/30"
+                                        )}
+                                      >
+                                        <div className="flex items-center justify-center w-7 h-7 rounded-full bg-primary/10 text-primary text-[10px] font-bold shrink-0 mt-0.5">
+                                          {s.day_number}
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                          <p className="text-xs font-medium text-foreground truncate">{s.icon || '📧'} {s.title}</p>
+                                          <p className="text-[10px] text-muted-foreground line-clamp-1">{s.message}</p>
+                                          {s.cta_url && <p className="text-[10px] text-primary mt-0.5 font-mono">{s.cta_url}</p>}
+                                        </div>
+                                        {selectedImportStepIds.has(s.id) && <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />}
+                                      </button>
+                                    ))}
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <Button
+                                      size="sm"
+                                      onClick={() => importFromCampaign(camp.id)}
+                                      disabled={selectedImportStepIds.size === 0}
+                                      className="gap-1.5 h-8 text-xs"
+                                    >
+                                      <Download className="w-3.5 h-3.5" /> Import {selectedImportStepIds.size > 0 ? `${selectedImportStepIds.size} Email(s)` : ''}
+                                    </Button>
+                                    <Button size="sm" variant="ghost" onClick={() => { setShowCampaignImport(false); setImportSourceCampaignId(null); setSelectedImportStepIds(new Set()); }} className="h-8 text-xs">Cancel</Button>
+                                  </div>
+                                </>
+                              );
+                            })()}
                           </div>
                         )}
                       </>
