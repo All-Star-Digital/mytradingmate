@@ -391,9 +391,8 @@ const AdminDashboard = () => {
         return (
           <div className="animate-fade-in">
             {revenueSubView === 'menu' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
                 <SubCard cardKey="sub-revenue" icon={DollarSign} label="Revenue & Tiers" desc="Subscription revenue & tier management" fallbackColor="from-emerald-500/20 to-emerald-500/5" fallbackIconColor="text-emerald-400" onClick={() => setRevenueSubView('revenue')} />
-                <SubCard cardKey="sub-referrals" icon={Link2} label="Referrals" desc="Referral codes, referrers & signups" fallbackColor="from-blue-500/20 to-blue-500/5" fallbackIconColor="text-blue-400" onClick={() => setRevenueSubView('referrals')} />
                 <SubCard cardKey="sub-access" icon={Settings} label="Section Control" desc="Feature access & section defaults" fallbackColor="from-amber-500/20 to-amber-500/5" fallbackIconColor="text-amber-400" onClick={() => setRevenueSubView('access')} />
               </div>
             ) : (
@@ -411,8 +410,6 @@ const AdminDashboard = () => {
                       </div>
                     </div>
                   )
-                ) : revenueSubView === 'referrals' ? (
-                  loading ? null : <ReferralSection />
                 ) : (
                   (loading || Object.keys(sectionDefaults).length === 0) ? null : (
                     <SectionControlCard
