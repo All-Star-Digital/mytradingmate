@@ -1387,6 +1387,11 @@ const CampaignsRetentionSection = () => {
                             >
                               <Download className="w-3.5 h-3.5" /> Import from Campaign
                             </button>
+                          </div>
+                          <CampaignEmailAIAssistant
+                            campaignName={camp.name}
+                            campaignType={camp.flow_type}
+                            existingStepCount={camp.steps.length}
                             onApply={async (title, message) => {
                               const newStep = {
                                 id: crypto.randomUUID(),
