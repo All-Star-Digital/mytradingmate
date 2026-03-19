@@ -279,14 +279,33 @@ const CampaignsRetentionSection = () => {
     setSelectedDripIds(new Set());
   };
 
+  const insertAtCursor = (text: string) => {
+    const ta = stepMessageRef.current;
+    if (ta) {
+      const start = ta.selectionStart ?? ta.value.length;
+      const end = ta.selectionEnd ?? start;
+      const before = ta.value.substring(0, start);
+      const after = ta.value.substring(end);
+      const newValue = before + text + after;
+      setStepMessage(newValue);
+      requestAnimationFrame(() => {
+        ta.focus();
+        const pos = start + text.length;
+        ta.setSelectionRange(pos, pos);
+      });
+    } else {
+      setStepMessage(prev => prev + text);
+    }
+  };
+
   const insertSurveyIntoBody = async (surveyId: string, surveyTitle: string) => {
     const { data: qs } = await (supabase.from("admin_survey_questions" as any).select("*").eq("survey_id", surveyId).order("sort_order") as any);
     const questions: any[] = (qs || []).map((q: any) => ({ ...q, options: Array.isArray(q.options) ? q.options : [] }));
     const surveyUrl = `${window.location.origin}/survey/${surveyId}`;
 
     if (!questions.length) {
-      const html = `\n\n📋 ${surveyTitle}\n👉 Take the survey: ${surveyUrl}\n`;
-      setStepMessage(prev => prev + html);
+      const insertText = `\n\n📋 ${surveyTitle}\n👉 Take the survey: ${surveyUrl}\n`;
+      insertAtCursor(insertText);
       toast.success(`Survey inserted (no questions found, link added)`);
       return;
     }
@@ -318,7 +337,7 @@ const CampaignsRetentionSection = () => {
     });
 
     body += `\n━━━━━━━━━━━━━━━━━━━━\n`;
-    setStepMessage(prev => prev + body);
+    insertAtCursor(body);
     toast.success(`Survey "${surveyTitle}" with ${questions.length} question(s) inserted`);
   };
 
