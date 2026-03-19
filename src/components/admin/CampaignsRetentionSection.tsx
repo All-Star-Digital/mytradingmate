@@ -337,7 +337,7 @@ const CampaignsRetentionSection = () => {
     });
 
     body += `\n━━━━━━━━━━━━━━━━━━━━\n`;
-    setStepMessage(prev => prev + body);
+    insertAtCursor(body);
     toast.success(`Survey "${surveyTitle}" with ${questions.length} question(s) inserted`);
   };
 
