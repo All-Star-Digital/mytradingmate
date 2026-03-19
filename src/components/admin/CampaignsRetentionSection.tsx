@@ -1208,6 +1208,15 @@ const CampaignsRetentionSection = () => {
                                     ))}
                                   </optgroup>
                                 )}
+                                {surveys.length > 0 && (
+                                  <optgroup label="📋 Surveys">
+                                    {surveys.map(s => (
+                                      <option key={s.id} value={`/survey/${s.id}`}>
+                                        📋 {s.title}
+                                      </option>
+                                    ))}
+                                  </optgroup>
+                                )}
                               </select>
                             </div>
                             <div className="flex gap-2">
