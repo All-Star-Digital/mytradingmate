@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, Legend } from "recharts";
 import { Loader2, Filter, TrendingDown } from "lucide-react";
-import MarketingContacts from "./MarketingContacts";
 import EmailVerificationBreakdown from "./EmailVerificationBreakdown";
 import { cn } from "@/lib/utils";
 import { format, subDays } from "date-fns";
@@ -303,9 +302,6 @@ const FunnelAnalytics = () => {
 
       {/* Email Verification Breakdown */}
       <EmailVerificationBreakdown />
-
-      {/* Marketing Contacts & UTM Generator */}
-      <MarketingContacts />
     </div>
   );
 };
