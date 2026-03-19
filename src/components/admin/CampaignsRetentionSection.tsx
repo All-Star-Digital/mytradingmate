@@ -7,6 +7,7 @@ import {
   ToggleLeft, ToggleRight, GripVertical, UserPlus, Clock, Users, Sparkles, Loader2, Mail, UserX, Timer, Globe, Copy, ClipboardCheck, Download, ClipboardList
 } from "lucide-react";
 import TrialSignupsSection from "./TrialSignupsSection";
+import CampaignEmailAIAssistant from "./CampaignEmailAIAssistant";
 import InlineEmojiButton from "@/components/admin/InlineEmojiButton";
 import EmailLogsSection from "./EmailLogsSection";
 
@@ -1280,6 +1281,7 @@ const CampaignsRetentionSection = () => {
                             </div>
                           </div>
                         ) : (
+                          <>
                           <div className="flex gap-2">
                             <button onClick={() => { setAddingStep(true); setStepDay(Math.max(...(camp.steps.map(s => s.day_number)), 0) + 1); }} className="flex-1 py-2 border border-dashed border-border rounded-lg text-xs text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors flex items-center justify-center gap-1">
                               <Plus className="w-3.5 h-3.5" /> Add Step
@@ -1291,6 +1293,24 @@ const CampaignsRetentionSection = () => {
                               <Download className="w-3.5 h-3.5" /> Import from Drip Flow
                             </button>
                           </div>
+                          <CampaignEmailAIAssistant
+                            campaignName={camp.name}
+                            campaignType={camp.flow_type}
+                            existingStepCount={camp.steps.length}
+                            onApply={async (title, message) => {
+                              const newStep = {
+                                id: crypto.randomUUID(),
+                                title,
+                                message,
+                                day_number: Math.max(...camp.steps.map(s => s.day_number), 0) + 1,
+                                confirmed: false,
+                                icon: "✨",
+                              };
+                              const newSteps = [...camp.steps, newStep].sort((a, b) => a.day_number - b.day_number);
+                              await updateSteps(camp.id, newSteps);
+                            }}
+                          />
+                          </>
                         )}
 
                         {/* Drip Import Picker */}
