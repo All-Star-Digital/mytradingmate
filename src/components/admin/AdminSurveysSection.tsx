@@ -33,7 +33,7 @@ interface Survey {
   response_count?: number;
 }
 
-type View = "list" | "create" | "edit" | "responses";
+type View = "list" | "create" | "edit" | "responses" | "analytics";
 
 const QUESTION_TYPES = [
   { value: "multiple_choice", label: "Multiple Choice" },
