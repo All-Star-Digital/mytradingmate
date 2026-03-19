@@ -1292,6 +1292,23 @@ const CampaignsRetentionSection = () => {
                               <Download className="w-3.5 h-3.5" /> Import from Drip Flow
                             </button>
                           </div>
+                          <CampaignEmailAIAssistant
+                            campaignName={camp.name}
+                            campaignType={camp.flow_type}
+                            existingStepCount={camp.steps.length}
+                            onApply={async (title, message) => {
+                              const newStep = {
+                                id: crypto.randomUUID(),
+                                title,
+                                message,
+                                day_number: Math.max(...camp.steps.map(s => s.day_number), 0) + 1,
+                                confirmed: false,
+                                icon: "✨",
+                              };
+                              const newSteps = [...camp.steps, newStep].sort((a, b) => a.day_number - b.day_number);
+                              await updateSteps(camp.id, newSteps);
+                            }}
+                          />
                         )}
 
                         {/* Drip Import Picker */}
