@@ -631,6 +631,9 @@ const AdminSurveysSection = () => {
                     <Button variant="ghost" size="icon" title="View responses" onClick={() => openResponses(s)}>
                       <BarChart3 className="w-4 h-4" />
                     </Button>
+                    <Button variant="ghost" size="icon" title="Survey analytics" onClick={() => openAnalytics(s)}>
+                      <PieChart className="w-4 h-4" />
+                    </Button>
                     <Button variant="ghost" size="icon" title={s.locked ? "Unlock" : "Lock"} onClick={() => toggleLock(s)}>
                       {s.locked ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
                     </Button>
