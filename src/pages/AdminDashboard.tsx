@@ -125,7 +125,8 @@ const AdminDashboard = () => {
   const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts'>('menu');
   const [contactSubView, setContactSubView] = useState<'menu' | 'submissions' | 'messaging' | 'email-support'>('menu');
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals' | 'receipts' | 'future-purchases'>('menu');
-  const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access' | 'referrals'>('menu');
+  const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access'>('menu');
+  const [contactsCrmSubView, setContactsCrmSubView] = useState<'menu' | 'crm' | 'marketing' | 'referrals'>('menu');
   const deleteConfirm = useDeleteConfirm();
   const [deletingUser, setDeletingUser] = useState(false);
 
