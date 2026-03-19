@@ -120,6 +120,11 @@ const CampaignsRetentionSection = () => {
   const [loadingDrip, setLoadingDrip] = useState(false);
   const [selectedDripIds, setSelectedDripIds] = useState<Set<string>>(new Set());
 
+  // Import from another campaign
+  const [showCampaignImport, setShowCampaignImport] = useState(false);
+  const [importSourceCampaignId, setImportSourceCampaignId] = useState<string | null>(null);
+  const [selectedImportStepIds, setSelectedImportStepIds] = useState<Set<string>>(new Set());
+
   // AI customization
   const [aiPromptStepId, setAiPromptStepId] = useState<string | null>(null);
   const [aiInstruction, setAiInstruction] = useState("");
