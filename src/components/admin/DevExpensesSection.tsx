@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -281,13 +281,45 @@ const DevExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync }) => {
     else toast.error("Could not load receipt");
   };
 
-  // Totals
-  const totalSpent = useMemo(() => expenses.reduce((s, e) => s + e.amount, 0), [expenses]);
+  // ─── Currency conversion for non-USD expenses ───
+  const [usdRates, setUsdRates] = useState<Record<string, number>>({});
+  const nonUsdCurrenciesKey = useMemo(() => {
+    const currencies = new Set<string>();
+    expenses.forEach(e => { if (e.currency && e.currency !== 'USD') currencies.add(e.currency); });
+    return Array.from(currencies).sort().join(',');
+  }, [expenses]);
+
+  useEffect(() => {
+    if (!nonUsdCurrenciesKey) return;
+    const currencies = nonUsdCurrenciesKey.split(',');
+    let cancelled = false;
+    (async () => {
+      const newRates: Record<string, number> = {};
+      for (const cur of currencies) {
+        try {
+          const res = await fetch(`https://api.frankfurter.dev/v1/latest?base=${cur}&symbols=USD`);
+          const data = await res.json();
+          if (data.rates?.USD) newRates[cur] = data.rates.USD;
+        } catch { /* fallback */ }
+      }
+      if (!cancelled) setUsdRates(newRates);
+    })();
+    return () => { cancelled = true; };
+  }, [nonUsdCurrenciesKey]);
+
+  const toUsd = useCallback((amount: number, currency: string): number => {
+    if (!currency || currency === 'USD') return amount;
+    const rate = usdRates[currency];
+    return rate ? +(amount * rate).toFixed(2) : amount;
+  }, [usdRates]);
+
+  // Totals (converted to USD)
+  const totalSpent = useMemo(() => expenses.reduce((s, e) => s + toUsd(e.amount, e.currency), 0), [expenses, toUsd]);
   const donutData = useMemo(() => {
     const map: Record<string, number> = {};
-    expenses.forEach(e => { map[e.category] = (map[e.category] || 0) + e.amount; });
+    expenses.forEach(e => { map[e.category] = (map[e.category] || 0) + toUsd(e.amount, e.currency); });
     return Object.entries(map).map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 })).sort((a, b) => b.value - a.value);
-  }, [expenses]);
+  }, [expenses, toUsd]);
 
   if (loading) return <div className="text-center py-4 text-muted-foreground text-sm">Loading…</div>;
 
@@ -518,10 +550,10 @@ const DevExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync }) => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-card border border-border rounded-xl p-4">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-muted-foreground">Total Development Spend</span>
+            <span className="text-xs text-muted-foreground">Total Development Spend (USD)</span>
           </div>
           <p className="text-2xl font-bold text-foreground font-mono">${totalSpent.toFixed(2)}</p>
-          <p className="text-[10px] text-muted-foreground mt-1">{expenses.length} items across {donutData.length} categories</p>
+          <p className="text-[10px] text-muted-foreground mt-1">{expenses.length} items across {donutData.length} categories{nonUsdCurrenciesKey ? ' · auto-converted' : ''}</p>
           {donutData.length > 0 && (
             <>
               <ResponsiveContainer width="100%" height={180}>
