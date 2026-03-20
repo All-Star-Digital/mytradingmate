@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Copy, Trash2, ChevronDown, ChevronUp, Link2, BarChart3, Loader2, Pencil, X, Megaphone, DollarSign } from "lucide-react";
+import { Plus, Copy, Trash2, ChevronDown, ChevronUp, Link2, BarChart3, Loader2, Pencil, X, Megaphone, DollarSign, Lock, Unlock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
