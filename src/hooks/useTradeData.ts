@@ -245,7 +245,7 @@ export function useTradeData() {
       .select()
       .single();
     if (data) {
-      setCapitalAdjustments((prev) => [...prev, { id: Date.parse(data.created_at), type: data.type as "deposit" | "withdrawal", amount: Number(data.amount), date: data.date, dbId: data.id, userEmail: (data as any).user_email || '' }]);
+      setCapitalAdjustments((prev) => [...prev, { id: Date.parse(data.created_at), type: data.type as "deposit" | "withdrawal", amount: Number(data.amount), date: data.date, dbId: data.id, userEmail: '' }]);
 
       // Notify shared users about this transaction
       const accountName = accounts.find(a => a.id === activeAccountId)?.name || 'Account';
