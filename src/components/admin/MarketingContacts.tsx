@@ -111,6 +111,7 @@ const MarketingContacts = () => {
   const [showCampaignForm, setShowCampaignForm] = useState<string | null>(null);
   const [campaignForm, setCampaignForm] = useState(EMPTY_CAMPAIGN);
   const [selectedAdminCampaign, setSelectedAdminCampaign] = useState<string>("");
+  const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
 
   useEffect(() => { fetchContacts(); fetchAdminCampaigns(); fetchAllCampaignCounts(); }, []);
 
@@ -271,19 +272,74 @@ const MarketingContacts = () => {
     }
   };
 
+  const handleEditCampaign = (contactId: string, campaign: ContactCampaign) => {
+    setShowCampaignForm(contactId);
+    setSelectedAdminCampaign("");
+    setEditingCampaignId(campaign.id);
+    setCampaignForm({
+      campaign_name: campaign.campaign_name || "",
+      utm_campaign: campaign.utm_campaign || "",
+      utm_source: campaign.utm_source || "",
+      utm_medium: campaign.utm_medium || "",
+      utm_content: campaign.utm_content || "",
+      utm_term: campaign.utm_term || "",
+      base_url: campaign.base_url || "",
+      cost: campaign.cost || 0,
+      cost_currency: campaign.cost_currency || "USD",
+      date_paid: campaign.date_paid || "",
+      start_date: campaign.start_date || "",
+      end_date: campaign.end_date || "",
+      status: campaign.status || "active",
+      notes: campaign.notes || "",
+    });
+  };
+
   const handleSaveCampaign = async (contactId: string) => {
     if (!campaignForm.campaign_name.trim()) { toast.error("Campaign name is required"); return; }
     setSaving(true);
 
-    const { data: inserted } = await supabase.from("marketing_contact_campaigns" as any).insert({
+    const campaignPayload = {
       ...campaignForm,
-      contact_id: contactId,
       cost: campaignForm.cost || 0,
       date_paid: campaignForm.date_paid || null,
       start_date: campaignForm.start_date || null,
       end_date: campaignForm.end_date || null,
-      created_by: user?.id,
-    } as any).select().single();
+    };
+
+    if (editingCampaignId) {
+      const { error: updateError } = await supabase
+        .from("marketing_contact_campaigns" as any)
+        .update(campaignPayload as any)
+        .eq("id", editingCampaignId)
+        .eq("contact_id", contactId);
+
+      if (updateError) {
+        toast.error(`Could not update campaign: ${updateError.message}`);
+        setSaving(false);
+        return;
+      }
+
+      toast.success("Campaign updated");
+      setSaving(false);
+      setShowCampaignForm(null);
+      setCampaignForm(EMPTY_CAMPAIGN);
+      setSelectedAdminCampaign("");
+      setEditingCampaignId(null);
+      fetchCampaigns(contactId);
+      return;
+    }
+
+    const { data: inserted, error: insertError } = await supabase
+      .from("marketing_contact_campaigns" as any)
+      .insert({ ...campaignPayload, contact_id: contactId, created_by: user?.id } as any)
+      .select()
+      .single();
+
+    if (insertError) {
+      toast.error(`Could not add campaign: ${insertError.message}`);
+      setSaving(false);
+      return;
+    }
 
     // If cost > 0, auto-create a marketing expense and notification
     if (campaignForm.cost > 0 && inserted && user) {
@@ -314,7 +370,11 @@ const MarketingContacts = () => {
       toast.success("Campaign added");
     }
 
-    setSaving(false); setShowCampaignForm(null); setCampaignForm(EMPTY_CAMPAIGN); setSelectedAdminCampaign("");
+    setSaving(false);
+    setShowCampaignForm(null);
+    setCampaignForm(EMPTY_CAMPAIGN);
+    setSelectedAdminCampaign("");
+    setEditingCampaignId(null);
     fetchCampaigns(contactId);
   };
 
