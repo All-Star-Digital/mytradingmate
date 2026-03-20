@@ -550,10 +550,10 @@ const DevExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync }) => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-card border border-border rounded-xl p-4">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-muted-foreground">Total Development Spend</span>
+            <span className="text-xs text-muted-foreground">Total Development Spend (USD)</span>
           </div>
           <p className="text-2xl font-bold text-foreground font-mono">${totalSpent.toFixed(2)}</p>
-          <p className="text-[10px] text-muted-foreground mt-1">{expenses.length} items across {donutData.length} categories</p>
+          <p className="text-[10px] text-muted-foreground mt-1">{expenses.length} items across {donutData.length} categories{nonUsdCurrenciesKey ? ' · auto-converted' : ''}</p>
           {donutData.length > 0 && (
             <>
               <ResponsiveContainer width="100%" height={180}>
