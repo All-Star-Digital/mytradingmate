@@ -1,0 +1,6 @@
+ALTER TABLE public.trial_signups
+  ADD COLUMN IF NOT EXISTS utm_source text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS utm_medium text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS utm_campaign text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS utm_content text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS utm_term text NOT NULL DEFAULT '';

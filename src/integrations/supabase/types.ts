@@ -4438,6 +4438,11 @@ export type Database = {
           trial_end: string
           trial_start: string
           user_id: string
+          utm_campaign: string
+          utm_content: string
+          utm_medium: string
+          utm_source: string
+          utm_term: string
         }
         Insert: {
           country_code?: string
@@ -4452,6 +4457,11 @@ export type Database = {
           trial_end?: string
           trial_start?: string
           user_id: string
+          utm_campaign?: string
+          utm_content?: string
+          utm_medium?: string
+          utm_source?: string
+          utm_term?: string
         }
         Update: {
           country_code?: string
@@ -4466,6 +4476,11 @@ export type Database = {
           trial_end?: string
           trial_start?: string
           user_id?: string
+          utm_campaign?: string
+          utm_content?: string
+          utm_medium?: string
+          utm_source?: string
+          utm_term?: string
         }
         Relationships: []
       }
