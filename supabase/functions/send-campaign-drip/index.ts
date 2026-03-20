@@ -68,8 +68,8 @@ Deno.serve(async (req) => {
       immediateCampaignId = body?.campaign_id || null;
     } catch { /* no body */ }
 
-    // Auth check - allow service role, cron, or immediate trigger from paypal-checkout
-    if (!isServiceRole && !isCronCall) {
+    // Auth check - allow service role only (cron jobs must use service role key)
+    if (!isServiceRole) {
       return new Response(
         JSON.stringify({ error: "Forbidden" }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }

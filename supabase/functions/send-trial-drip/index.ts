@@ -125,8 +125,8 @@ Deno.serve(async (req) => {
     // For immediate drip on signup, allow the calling user to trigger their own Day 1
     const isSelfTrigger = immediateUserId && callerUserId && immediateUserId === callerUserId;
 
-    // Batch mode requires service role, cron (anon key), or admin authentication
-    if (!isServiceRole && !isCronCall && !isAdmin && !isSelfTrigger) {
+    // Batch mode requires service role or admin authentication
+    if (!isServiceRole && !isAdmin && !isSelfTrigger) {
       return new Response(
         JSON.stringify({ error: "Forbidden" }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
