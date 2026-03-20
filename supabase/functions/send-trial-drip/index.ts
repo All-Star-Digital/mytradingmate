@@ -59,7 +59,7 @@ async function sendDripToTrial(
           <h2 style="color:#1a1a1a;margin-bottom:16px;">${personalizedTitle}</h2>
           <p style="color:#555;font-size:16px;line-height:1.6;">${personalizedMessage}</p>
           <div style="margin-top:24px;">
-            <a href="https://mytradingmate.lovable.app" 
+            <a href="https://mytradingmate.com" 
                style="display:inline-block;background:#0066ff;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">
               Open My Trading Mate
             </a>
