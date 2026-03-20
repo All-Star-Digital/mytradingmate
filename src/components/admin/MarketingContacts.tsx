@@ -130,14 +130,14 @@ const MarketingContacts = () => {
     if (!camp.utm_source && !camp.utm_campaign) return;
     setLoadingStats(prev => ({ ...prev, [camp.id]: true }));
     try {
-      let query = supabase.from("funnel_events").select("event_type");
+      let query = supabase.from("funnel_events").select("event_type") as any;
       if (camp.utm_source) query = query.eq("utm_source", camp.utm_source);
       if (camp.utm_campaign) query = query.eq("utm_campaign", camp.utm_campaign);
       const { data: events } = await query;
 
-      let trialQuery = supabase.from("trial_signups").select("id");
-      if (camp.utm_source) trialQuery = trialQuery.eq("utm_source" as any, camp.utm_source);
-      if (camp.utm_campaign) trialQuery = trialQuery.eq("utm_campaign" as any, camp.utm_campaign);
+      let trialQuery = supabase.from("trial_signups").select("id") as any;
+      if (camp.utm_source) trialQuery = trialQuery.eq("utm_source", camp.utm_source);
+      if (camp.utm_campaign) trialQuery = trialQuery.eq("utm_campaign", camp.utm_campaign);
       const { data: trials } = await trialQuery;
 
       const evts = (events as any[]) || [];
