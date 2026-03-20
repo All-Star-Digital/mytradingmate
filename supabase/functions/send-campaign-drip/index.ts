@@ -58,7 +58,14 @@ Deno.serve(async (req) => {
     const authHeader = req.headers.get("Authorization");
     const token = authHeader?.replace("Bearer ", "") || "";
     const isServiceRole = token === serviceRoleKey;
-    const isCronCall = token === anonKey;
+
+    // Check for cron secret (stored in app_settings, NOT the public anon key)
+    let isCronCall = false;
+    if (!isServiceRole && token && token !== anonKey) {
+      const cronClient = createClient(supabaseUrl, serviceRoleKey);
+      const { data: cronSetting } = await cronClient.from("app_settings").select("value").eq("key", "cron_secret").single();
+      isCronCall = !!(cronSetting && cronSetting.value === token);
+    }
 
     // Parse body for immediate enrollment trigger
     let immediateUserId: string | null = null;
@@ -69,7 +76,7 @@ Deno.serve(async (req) => {
       immediateCampaignId = body?.campaign_id || null;
     } catch { /* no body */ }
 
-    // Auth check - allow service role, cron, or immediate trigger from paypal-checkout
+    // Auth check - allow service role or cron secret only
     if (!isServiceRole && !isCronCall) {
       return new Response(
         JSON.stringify({ error: "Forbidden" }),

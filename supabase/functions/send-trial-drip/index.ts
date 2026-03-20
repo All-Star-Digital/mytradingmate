@@ -91,11 +91,18 @@ Deno.serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
 
-    // Authenticate: allow service role, anon key (cron), or admin users
+    // Authenticate: allow service role, cron secret, or admin users
     const authHeader = req.headers.get("Authorization");
     const token = authHeader?.replace("Bearer ", "") || "";
     const isServiceRole = token === serviceRoleKey;
-    const isCronCall = token === anonKey;
+
+    // Check for cron secret (stored in app_settings, NOT the public anon key)
+    let isCronCall = false;
+    if (!isServiceRole && token && token !== anonKey) {
+      const cronClient = createClient(supabaseUrl, serviceRoleKey);
+      const { data: cronSetting } = await cronClient.from("app_settings").select("value").eq("key", "cron_secret").single();
+      isCronCall = !!(cronSetting && cronSetting.value === token);
+    }
 
     let isAdmin = false;
     let callerUserId: string | null = null;
@@ -126,7 +133,7 @@ Deno.serve(async (req) => {
     // For immediate drip on signup, allow the calling user to trigger their own Day 1
     const isSelfTrigger = immediateUserId && callerUserId && immediateUserId === callerUserId;
 
-    // Batch mode requires service role, cron (anon key), or admin authentication
+    // Batch mode requires service role, cron secret, or admin authentication
     if (!isServiceRole && !isCronCall && !isAdmin && !isSelfTrigger) {
       return new Response(
         JSON.stringify({ error: "Forbidden" }),

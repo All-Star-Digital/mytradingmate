@@ -135,7 +135,7 @@ export function useTradeData() {
           amount: Number(a.amount),
           date: a.date,
           dbId: a.id,
-          userEmail: (a as any).user_email || '',
+          userEmail: '',
         })));
       } else {
         setCapitalAdjustments([]);
@@ -241,11 +241,11 @@ export function useTradeData() {
     const userEmail = memberEmail || user.email || '';
     const { data } = await supabase
       .from("capital_adjustments")
-      .insert({ user_id: user.id, type, amount, date, account_id: activeAccountId, user_email: userEmail } as never)
+      .insert({ user_id: user.id, type, amount, date, account_id: activeAccountId } as never)
       .select()
       .single();
     if (data) {
-      setCapitalAdjustments((prev) => [...prev, { id: Date.parse(data.created_at), type: data.type as "deposit" | "withdrawal", amount: Number(data.amount), date: data.date, dbId: data.id, userEmail: (data as any).user_email || '' }]);
+      setCapitalAdjustments((prev) => [...prev, { id: Date.parse(data.created_at), type: data.type as "deposit" | "withdrawal", amount: Number(data.amount), date: data.date, dbId: data.id, userEmail: '' }]);
 
       // Notify shared users about this transaction
       const accountName = accounts.find(a => a.id === activeAccountId)?.name || 'Account';
