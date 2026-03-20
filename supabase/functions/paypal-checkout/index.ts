@@ -206,6 +206,54 @@ Deno.serve(async (req) => {
           .delete()
           .eq("paypal_order_id", orderId);
 
+        // Enroll user in the tier-specific drip campaign
+        const tierCampaignNames: Record<string, string> = {
+          gold: "New Gold Subscribers",
+          platinum: "New Platinum Subscribers",
+        };
+        const campaignName = tierCampaignNames[validTier];
+        if (campaignName) {
+          const { data: campaign } = await adminClient
+            .from("admin_campaigns")
+            .select("id")
+            .eq("name", campaignName)
+            .eq("is_active", true)
+            .eq("flow_type", "drip")
+            .maybeSingle();
+
+          if (campaign) {
+            // Upsert enrollment (in case of re-subscription)
+            await adminClient
+              .from("campaign_enrollments")
+              .upsert(
+                {
+                  user_id: userId,
+                  campaign_id: campaign.id,
+                  enrolled_at: now.toISOString(),
+                  last_step_sent: 0,
+                  last_email_sent_at: null,
+                  completed: false,
+                },
+                { onConflict: "user_id,campaign_id" }
+              );
+
+            // Trigger immediate Day 1 email
+            const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+            const svcKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+            fetch(`${supabaseUrl}/functions/v1/send-campaign-drip`, {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${svcKey}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                immediate_user_id: userId,
+                campaign_id: campaign.id,
+              }),
+            }).catch((err) => console.error("Campaign drip trigger error:", err));
+          }
+        }
+
         return new Response(
           JSON.stringify({ success: true, status: capture.status, tier: validTier }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } }

@@ -37,3 +37,5 @@ project_id = "jddbkumapnorbxahqrch"
     verify_jwt = false
   [functions.video-project-gen]
     verify_jwt = false
+  [functions.send-campaign-drip]
+    verify_jwt = false
