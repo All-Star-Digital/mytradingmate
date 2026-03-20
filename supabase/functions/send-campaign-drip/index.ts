@@ -76,8 +76,8 @@ Deno.serve(async (req) => {
       immediateCampaignId = body?.campaign_id || null;
     } catch { /* no body */ }
 
-    // Auth check - allow service role only (cron jobs must use service role key)
-    if (!isServiceRole) {
+    // Auth check - allow service role or cron secret only
+    if (!isServiceRole && !isCronCall) {
       return new Response(
         JSON.stringify({ error: "Forbidden" }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
