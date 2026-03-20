@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -17,6 +18,25 @@ import WebsitePage from "./pages/WebsitePage";
 import SurveyPage from "./pages/SurveyPage";
 
 const queryClient = new QueryClient();
+
+// Persist UTM params from URL on first load (any page)
+const persistUtmOnLoad = () => {
+  const params = new URLSearchParams(window.location.search);
+  const utmSource = params.get("utm_source");
+  if (utmSource) {
+    const utm = {
+      utm_source: utmSource,
+      utm_medium: params.get("utm_medium") || "",
+      utm_campaign: params.get("utm_campaign") || "",
+      utm_content: params.get("utm_content") || "",
+      utm_term: params.get("utm_term") || "",
+    };
+    sessionStorage.setItem("mtm_utm", JSON.stringify(utm));
+  }
+};
+
+// Run immediately on script load (before React renders)
+persistUtmOnLoad();
 
 const App = () => (
   <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
