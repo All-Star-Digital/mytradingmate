@@ -386,7 +386,7 @@ const MarketingContacts = () => {
               <div className="flex items-center gap-3 min-w-0">
                 <div className={cn("w-2 h-2 rounded-full shrink-0", c.status === "active" ? "bg-emerald-500" : c.status === "paused" ? "bg-yellow-500" : "bg-muted-foreground")} />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-foreground truncate">{c.full_name || "Unnamed"}</p>
+                  <p className="text-sm font-semibold text-foreground truncate flex items-center gap-1.5">{c.full_name || "Unnamed"}{c.locked && <Lock className="w-3.5 h-3.5 text-primary shrink-0" />}</p>
                   <p className="text-xs text-muted-foreground truncate">
                     {c.company && `${c.company} · `}{contactCampaigns.length > 0 ? `${contactCampaigns.length} campaign${contactCampaigns.length > 1 ? "s" : ""}` : "No campaigns"}
                     {totalCost > 0 && <span className="ml-1 text-primary"> · ${totalCost.toFixed(2)} spent</span>}
