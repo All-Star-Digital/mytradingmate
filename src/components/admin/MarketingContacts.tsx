@@ -401,6 +401,9 @@ const MarketingContacts = () => {
                     <span className="text-emerald-500">${totals.revenue.toFixed(2)}</span>
                   </div>
                 )}
+                <button onClick={e => toggleLock(c.id, e)} className={cn("p-1.5 rounded-md hover:bg-muted", c.locked ? "text-primary" : "text-muted-foreground hover:text-foreground")} title={c.locked ? "Unlock" : "Lock"}>
+                  {c.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                </button>
                 <button onClick={e => { e.stopPropagation(); handleEdit(c); }} className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground" title="Edit">
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
