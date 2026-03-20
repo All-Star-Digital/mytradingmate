@@ -122,6 +122,42 @@ const MarketingContacts = () => {
   const [selectedAdminCampaign, setSelectedAdminCampaign] = useState<string>("");
   const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
 
+  // Live analytics state
+  const [liveStats, setLiveStats] = useState<Record<string, LiveCampaignStats>>({});
+  const [loadingStats, setLoadingStats] = useState<Record<string, boolean>>({});
+
+  const fetchLiveStats = async (camp: ContactCampaign) => {
+    if (!camp.utm_source && !camp.utm_campaign) return;
+    setLoadingStats(prev => ({ ...prev, [camp.id]: true }));
+    try {
+      let query = supabase.from("funnel_events").select("event_type");
+      if (camp.utm_source) query = query.eq("utm_source", camp.utm_source);
+      if (camp.utm_campaign) query = query.eq("utm_campaign", camp.utm_campaign);
+      const { data: events } = await query;
+
+      let trialQuery = supabase.from("trial_signups").select("id");
+      if (camp.utm_source) trialQuery = trialQuery.eq("utm_source" as any, camp.utm_source);
+      if (camp.utm_campaign) trialQuery = trialQuery.eq("utm_campaign" as any, camp.utm_campaign);
+      const { data: trials } = await trialQuery;
+
+      const evts = (events as any[]) || [];
+      setLiveStats(prev => ({
+        ...prev,
+        [camp.id]: {
+          page_views: evts.filter(e => e.event_type === "page_view").length,
+          cta_clicks: evts.filter(e => e.event_type === "hero_cta_click").length,
+          form_opens: evts.filter(e => e.event_type === "trial_form_open").length,
+          signups: evts.filter(e => e.event_type === "trial_signup_complete").length,
+          total_events: evts.length,
+          trial_signups: (trials as any[] || []).length,
+        }
+      }));
+    } catch (err) {
+      console.error("Failed to fetch live stats:", err);
+    }
+    setLoadingStats(prev => ({ ...prev, [camp.id]: false }));
+  };
+
   useEffect(() => { fetchContacts(); fetchAdminCampaigns(); fetchAllCampaignCounts(); }, []);
 
   const fetchContacts = async () => {
