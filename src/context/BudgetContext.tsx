@@ -180,7 +180,7 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
     budgetCategories.forEach(c => {
       if (!c.isRecurring || c.paused || !c.nextPaymentDate) return;
       const newDate = advanceDate(c.nextPaymentDate, c.paymentFrequency || 'monthly');
-      if (newDate) { c.nextPaymentDate = newDate; catChanged = true; dbUpdates.push(supabase.from('budget_categories').update({ next_payment_date: newDate } as any).eq('id', c.id)); }
+      if (newDate) { c.nextPaymentDate = newDate; catChanged = true; dbUpdates.push(supabase.from('budget_categories').update({ next_payment_date: newDate } as any).eq('id', c.id).then()); }
     });
 
     debts.forEach(d => {
