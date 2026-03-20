@@ -33,6 +33,7 @@ const EVENT_LABELS: Record<string, string> = {
 const FUNNEL_ORDER = [
   "page_view",
   "hero_cta_click",
+  "trial_form_open",
   "trial_form_start",
   "trial_signup_complete",
   "subscription_started",
