@@ -168,7 +168,7 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
       return d.toISOString().split('T')[0];
     };
 
-    const dbUpdates: Promise<any>[] = [];
+    const dbUpdates: PromiseLike<any>[] = [];
     let subChanged = false, catChanged = false, debtChanged = false, incChanged = false;
 
     subscriptions.forEach(s => {
