@@ -58,7 +58,6 @@ Deno.serve(async (req) => {
     const authHeader = req.headers.get("Authorization");
     const token = authHeader?.replace("Bearer ", "") || "";
     const isServiceRole = token === serviceRoleKey;
-    const isCronCall = token === anonKey;
 
     // Parse body for immediate enrollment trigger
     let immediateUserId: string | null = null;
