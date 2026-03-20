@@ -2213,6 +2213,47 @@ export type Database = {
         }
         Relationships: []
       }
+      campaign_enrollments: {
+        Row: {
+          campaign_id: string
+          completed: boolean
+          created_at: string
+          enrolled_at: string
+          id: string
+          last_email_sent_at: string | null
+          last_step_sent: number
+          user_id: string
+        }
+        Insert: {
+          campaign_id: string
+          completed?: boolean
+          created_at?: string
+          enrolled_at?: string
+          id?: string
+          last_email_sent_at?: string | null
+          last_step_sent?: number
+          user_id: string
+        }
+        Update: {
+          campaign_id?: string
+          completed?: boolean
+          created_at?: string
+          enrolled_at?: string
+          id?: string
+          last_email_sent_at?: string | null
+          last_step_sent?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_enrollments_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "admin_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       capital_adjustments: {
         Row: {
           account_id: string | null
