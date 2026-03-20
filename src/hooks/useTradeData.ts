@@ -135,7 +135,7 @@ export function useTradeData() {
           amount: Number(a.amount),
           date: a.date,
           dbId: a.id,
-          userEmail: (a as any).user_email || '',
+          userEmail: '',
         })));
       } else {
         setCapitalAdjustments([]);
