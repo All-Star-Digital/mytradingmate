@@ -282,6 +282,7 @@ const FunnelAnalytics = () => {
                   <th className="text-left px-3 py-2 font-medium">Campaign</th>
                   <th className="text-right px-3 py-2 font-medium">Visitors</th>
                   <th className="text-right px-3 py-2 font-medium">Signups</th>
+                  <th className="text-right px-3 py-2 font-medium">Trials</th>
                   <th className="text-right px-3 py-2 font-medium">Subscribed</th>
                   <th className="text-right px-3 py-2 font-medium">Conv. Rate</th>
                 </tr>
@@ -292,6 +293,7 @@ const FunnelAnalytics = () => {
                     <td className="px-3 py-2.5 font-medium text-foreground">{c.campaign}</td>
                     <td className="px-3 py-2.5 text-right text-foreground">{c.visitors}</td>
                     <td className="px-3 py-2.5 text-right text-accent font-medium">{c.signups}</td>
+                    <td className="px-3 py-2.5 text-right text-primary font-medium">{c.confirmedTrials}</td>
                     <td className="px-3 py-2.5 text-right text-emerald-500 font-medium">{c.subscriptions}</td>
                     <td className="px-3 py-2.5 text-right">
                       <span className={cn("font-bold", c.conversionRate >= 10 ? "text-accent" : c.conversionRate > 0 ? "text-yellow-500" : "text-muted-foreground")}>
