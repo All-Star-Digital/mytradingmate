@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -20,6 +20,7 @@ import MarketingExpensesSection from "./MarketingExpensesSection";
 import BusinessExpensesSection from "./BusinessExpensesSection";
 import { useWidgetOrder } from "@/hooks/useWidgetOrder";
 import { ReorderToggle, WidgetReorderControls } from "@/components/WidgetReorderControls";
+import { convertCurrency } from "@/lib/currencyConversion";
 
 interface Expense {
   id: string;
@@ -215,27 +216,63 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
       .sort((a, b) => a.daysUntil - b.daysUntil);
   }, [expenses]);
 
-  // ─── Donut chart data ───
+  // ─── Donut chart data (converted to USD) ───
+  const [usdRates, setUsdRates] = useState<Record<string, number>>({});
+  const [ratesLoaded, setRatesLoaded] = useState(false);
+
+  // Fetch exchange rates for all non-USD currencies used
+  const nonUsdCurrencies = useMemo(() => {
+    const currencies = new Set<string>();
+    expenses.forEach(e => { if (e.currency && e.currency !== 'USD') currencies.add(e.currency); });
+    incomes.forEach(i => { if (i.currency && i.currency !== 'USD') currencies.add(i.currency); });
+    payments.forEach(p => { if (p.currency && p.currency !== 'USD') currencies.add(p.currency); });
+    return Array.from(currencies);
+  }, [expenses, incomes, payments]);
+
+  useEffect(() => {
+    if (nonUsdCurrencies.length === 0) { setRatesLoaded(true); return; }
+    let cancelled = false;
+    (async () => {
+      const newRates: Record<string, number> = { ...usdRates };
+      for (const cur of nonUsdCurrencies) {
+        if (newRates[cur]) continue;
+        try {
+          const res = await fetch(`https://api.frankfurter.dev/v1/latest?base=${cur}&symbols=USD`);
+          const data = await res.json();
+          if (data.rates?.USD) newRates[cur] = data.rates.USD;
+        } catch { /* fallback to 1:1 */ }
+      }
+      if (!cancelled) { setUsdRates(newRates); setRatesLoaded(true); }
+    })();
+    return () => { cancelled = true; };
+  }, [nonUsdCurrencies]);
+
+  const toUsd = useCallback((amount: number, currency: string): number => {
+    if (!currency || currency === 'USD') return amount;
+    const rate = usdRates[currency];
+    return rate ? +(amount * rate).toFixed(2) : amount;
+  }, [usdRates]);
+
   const donutData = useMemo(() => {
     const categoryMap: Record<string, number> = {};
     expenses.filter(e => e.is_recurring).forEach(e => {
-      // Normalize to monthly
-      let monthly = e.amount;
+      const amtUsd = toUsd(e.amount, e.currency);
+      let monthly = amtUsd;
       switch (e.frequency) {
-        case "weekly": monthly = e.amount * 4.33; break;
-        case "fortnightly": monthly = e.amount * 2.17; break;
-        case "quarterly": monthly = e.amount / 3; break;
-        case "yearly": monthly = e.amount / 12; break;
+        case "weekly": monthly = amtUsd * 4.33; break;
+        case "fortnightly": monthly = amtUsd * 2.17; break;
+        case "quarterly": monthly = amtUsd / 3; break;
+        case "yearly": monthly = amtUsd / 12; break;
       }
       categoryMap[e.category] = (categoryMap[e.category] || 0) + monthly;
     });
     return Object.entries(categoryMap).map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 }));
-  }, [expenses]);
+  }, [expenses, toUsd]);
 
-  // ─── Totals ───
+  // ─── Totals (all converted to USD) ───
   const totalMonthlyExpenses = useMemo(() => donutData.reduce((s, d) => s + d.value, 0), [donutData]);
-  const totalIncome = useMemo(() => incomes.reduce((s, i) => s + i.amount, 0), [incomes]);
-  const totalPayments = useMemo(() => payments.reduce((s, p) => s + p.amount, 0), [payments]);
+  const totalIncome = useMemo(() => incomes.reduce((s, i) => s + toUsd(i.amount, i.currency), 0), [incomes, toUsd]);
+  const totalPayments = useMemo(() => payments.reduce((s, p) => s + toUsd(p.amount, p.currency), 0), [payments, toUsd]);
 
   // ─── Handlers ───
   const resetExpenseForm = () => {
@@ -324,11 +361,13 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     const nextDate = advanceDate(expense.next_payment_date, expense.frequency);
     await supabase.from("admin_expenses").update({ next_payment_date: nextDate, locked: true }).eq("id", expense.id);
     if (paypalBalance) {
+      // Convert to USD if expense is in a different currency (PayPal balance is in USD)
+      const deductAmount = expense.currency !== 'USD' ? await convertCurrency(expense.amount, expense.currency, 'USD') : expense.amount;
       await supabase.from("admin_paypal_balance").update({
-        balance: paypalBalance.balance - expense.amount, updated_by: user.id,
+        balance: paypalBalance.balance - deductAmount, updated_by: user.id,
       }).eq("id", paypalBalance.id);
     }
-    toast.success(`Paid ${expense.name} — ${getCurrencySymbol(expense.currency)}${expense.amount}`);
+    toast.success(`Paid ${expense.name} — ${getCurrencySymbol(expense.currency)}${expense.amount}${expense.currency !== 'USD' ? ` (≈$${toUsd(expense.amount, expense.currency).toFixed(2)} USD)` : ''}`);
     fetchAll();
   };
 
@@ -340,11 +379,12 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
       currency: oneOffCurrency, payment_type: "one-off",
     });
     if (paypalBalance) {
+      const deductAmount = oneOffCurrency !== 'USD' ? await convertCurrency(amt, oneOffCurrency, 'USD') : amt;
       await supabase.from("admin_paypal_balance").update({
-        balance: paypalBalance.balance - amt, updated_by: user.id,
+        balance: paypalBalance.balance - deductAmount, updated_by: user.id,
       }).eq("id", paypalBalance.id);
     }
-    toast.success(`One-off payment: ${getCurrencySymbol(oneOffCurrency)}${amt}`);
+    toast.success(`One-off payment: ${getCurrencySymbol(oneOffCurrency)}${amt}${oneOffCurrency !== 'USD' ? ` (≈$${toUsd(amt, oneOffCurrency).toFixed(2)} USD)` : ''}`);
     setOneOffDesc(""); setOneOffAmount(""); setOneOffCurrency("USD"); setShowOneOffForm(false); setOneOffPaidFrom("");
     fetchAll();
   };
@@ -357,11 +397,12 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
       amount: amt, currency: incCurrency, received_at: new Date(incDate).toISOString(),
     });
     if (paypalBalance) {
+      const addAmount = incCurrency !== 'USD' ? await convertCurrency(amt, incCurrency, 'USD') : amt;
       await supabase.from("admin_paypal_balance").update({
-        balance: paypalBalance.balance + amt, updated_by: user.id,
+        balance: paypalBalance.balance + addAmount, updated_by: user.id,
       }).eq("id", paypalBalance.id);
     }
-    toast.success(`Income recorded: ${getCurrencySymbol(incCurrency)}${amt}`);
+    toast.success(`Income recorded: ${getCurrencySymbol(incCurrency)}${amt}${incCurrency !== 'USD' ? ` (≈$${toUsd(amt, incCurrency).toFixed(2)} USD)` : ''}`);
     setIncSource("Subscription"); setIncDesc(""); setIncAmount(""); setIncCurrency("USD"); setIncDate(format(new Date(), "yyyy-MM-dd"));
     setShowIncomeForm(false);
     fetchAll();
@@ -410,7 +451,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     <span className="ml-2 text-xs text-muted-foreground">in {a.daysUntil} days</span>
                   )}
                 </span>
-                <span className="font-mono text-foreground">${a.amount.toFixed(2)}</span>
+                <span className="font-mono text-foreground">{getCurrencySymbol(a.currency)}{a.amount.toFixed(2)}{a.currency !== 'USD' ? <span className="text-[10px] text-muted-foreground ml-1">(≈${toUsd(a.amount, a.currency).toFixed(2)})</span> : null}</span>
               </div>
             ))}
           </div>
@@ -449,15 +490,15 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
             <div className="bg-card border border-border rounded-xl p-4">
               <div className="flex items-center gap-2 mb-1">
                 <TrendingDown className="w-4 h-4 text-red-400" />
-                <span className="text-xs text-muted-foreground">Monthly Expenses</span>
+                <span className="text-xs text-muted-foreground">Monthly Expenses <span className="text-[9px] opacity-60">(USD)</span></span>
               </div>
               <p className="text-2xl font-bold text-foreground font-mono">${totalMonthlyExpenses.toFixed(2)}</p>
-              <p className="text-[10px] text-muted-foreground mt-1">{expenses.filter(e => e.is_recurring).length} recurring items</p>
+              <p className="text-[10px] text-muted-foreground mt-1">{expenses.filter(e => e.is_recurring).length} recurring items{nonUsdCurrencies.length > 0 ? ' · auto-converted' : ''}</p>
             </div>
             <div className="bg-card border border-border rounded-xl p-4">
               <div className="flex items-center gap-2 mb-1">
                 <TrendingUp className="w-4 h-4 text-profit" />
-                <span className="text-xs text-muted-foreground">Total Income</span>
+                <span className="text-xs text-muted-foreground">Total Income <span className="text-[9px] opacity-60">(USD)</span></span>
               </div>
               <p className="text-2xl font-bold text-foreground font-mono">${totalIncome.toFixed(2)}</p>
               <p className="text-[10px] text-muted-foreground mt-1">{incomes.length} entries</p>
@@ -465,7 +506,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
             <div className="bg-card border border-border rounded-xl p-4">
               <div className="flex items-center gap-2 mb-1">
                 <CreditCard className="w-4 h-4 text-primary" />
-                <span className="text-xs text-muted-foreground">Total Paid Out</span>
+                <span className="text-xs text-muted-foreground">Total Paid Out <span className="text-[9px] opacity-60">(USD)</span></span>
               </div>
               <p className="text-2xl font-bold text-foreground font-mono">${totalPayments.toFixed(2)}</p>
               <p className="text-[10px] text-muted-foreground mt-1">{payments.length} payments</p>
