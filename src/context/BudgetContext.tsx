@@ -174,7 +174,7 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
     subscriptions.forEach(s => {
       if (!s.active || !s.nextBillingDate) return;
       const newDate = advanceDate(s.nextBillingDate, s.billingCycle);
-      if (newDate) { s.nextBillingDate = newDate; subChanged = true; dbUpdates.push(supabase.from('budget_subscriptions').update({ next_billing_date: newDate } as any).eq('id', s.id)); }
+      if (newDate) { s.nextBillingDate = newDate; subChanged = true; dbUpdates.push(supabase.from('budget_subscriptions').update({ next_billing_date: newDate } as any).eq('id', s.id).then()); }
     });
 
     budgetCategories.forEach(c => {
