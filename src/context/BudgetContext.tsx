@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { Transaction, BudgetCategory, Debt, FinancialGoal, BankAccount, Subscription, RecurringIncome, BillingCycle, Currency } from '@/types/budget';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { addMonths, addWeeks } from 'date-fns';
 
 interface BudgetContextType {
   transactions: Transaction[];
@@ -140,6 +141,70 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
   }, [userId]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  // Auto-advance stale next payment dates to the next future occurrence
+  const hasAutoAdvanced = useRef(false);
+  useEffect(() => {
+    if (loading || hasAutoAdvanced.current || !userId) return;
+    hasAutoAdvanced.current = true;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const advanceDate = (dateStr: string, freq: string): string | null => {
+      let d = new Date(dateStr + 'T00:00:00');
+      if (d >= today) return null;
+      let safety = 0;
+      while (d < today && safety < 200) {
+        switch (freq) {
+          case 'weekly': d = addWeeks(d, 1); break;
+          case 'biweekly': d = addWeeks(d, 2); break;
+          case 'quarterly': d = addMonths(d, 3); break;
+          case 'yearly': d = addMonths(d, 12); break;
+          default: d = addMonths(d, 1); break;
+        }
+        safety++;
+      }
+      return d.toISOString().split('T')[0];
+    };
+
+    const dbUpdates: PromiseLike<any>[] = [];
+    let subChanged = false, catChanged = false, debtChanged = false, incChanged = false;
+
+    subscriptions.forEach(s => {
+      if (!s.active || !s.nextBillingDate) return;
+      const newDate = advanceDate(s.nextBillingDate, s.billingCycle);
+      if (newDate) { s.nextBillingDate = newDate; subChanged = true; dbUpdates.push(supabase.from('budget_subscriptions').update({ next_billing_date: newDate } as any).eq('id', s.id).then()); }
+    });
+
+    budgetCategories.forEach(c => {
+      if (!c.isRecurring || c.paused || !c.nextPaymentDate) return;
+      const newDate = advanceDate(c.nextPaymentDate, c.paymentFrequency || 'monthly');
+      if (newDate) { c.nextPaymentDate = newDate; catChanged = true; dbUpdates.push(supabase.from('budget_categories').update({ next_payment_date: newDate } as any).eq('id', c.id).then()); }
+    });
+
+    debts.forEach(d => {
+      if (d.paused || !d.nextPaymentDate) return;
+      const newDate = advanceDate(d.nextPaymentDate, d.paymentFrequency || 'monthly');
+      if (newDate) { d.nextPaymentDate = newDate; debtChanged = true; dbUpdates.push(supabase.from('budget_debts').update({ next_payment_date: newDate } as any).eq('id', d.id).then()); }
+    });
+
+    recurringIncomes.forEach(r => {
+      if (!r.recurring || !r.nextPayDate) return;
+      const newDate = advanceDate(r.nextPayDate, r.frequency);
+      if (newDate) { r.nextPayDate = newDate; incChanged = true; dbUpdates.push(supabase.from('budget_recurring_incomes').update({ next_pay_date: newDate } as any).eq('id', r.id).then()); }
+    });
+
+    if (dbUpdates.length > 0) {
+      Promise.all(dbUpdates).then(() => {
+        if (subChanged) setSubscriptions(prev => [...prev]);
+        if (catChanged) setBudgetCategories(prev => [...prev]);
+        if (debtChanged) setDebts(prev => [...prev]);
+        if (incChanged) setRecurringIncomes(prev => [...prev]);
+        console.log(`Auto-advanced ${dbUpdates.length} stale payment date(s)`);
+      });
+    }
+  }, [loading, userId, subscriptions, budgetCategories, debts, recurringIncomes]);
 
   // Helper to update settings
   const updateSettings = useCallback(async (updates: Record<string, any>) => {
