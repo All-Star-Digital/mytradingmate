@@ -1,0 +1,1 @@
+ALTER TABLE capital_adjustments DROP COLUMN IF EXISTS user_email;
