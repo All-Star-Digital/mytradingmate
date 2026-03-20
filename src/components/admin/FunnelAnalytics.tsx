@@ -89,7 +89,6 @@ const FunnelAnalytics = () => {
     ]);
     setEvents((eventsData as any[]) || []);
     setTrialSignups((trialsData as any[]) || []);
-    setEvents((data as any[]) || []);
     setLoading(false);
   };
 
