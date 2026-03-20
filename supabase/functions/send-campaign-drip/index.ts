@@ -59,6 +59,14 @@ Deno.serve(async (req) => {
     const token = authHeader?.replace("Bearer ", "") || "";
     const isServiceRole = token === serviceRoleKey;
 
+    // Check for cron secret (stored in app_settings, NOT the public anon key)
+    let isCronCall = false;
+    if (!isServiceRole && token && token !== anonKey) {
+      const cronClient = createClient(supabaseUrl, serviceRoleKey);
+      const { data: cronSetting } = await cronClient.from("app_settings").select("value").eq("key", "cron_secret").single();
+      isCronCall = !!(cronSetting && cronSetting.value === token);
+    }
+
     // Parse body for immediate enrollment trigger
     let immediateUserId: string | null = null;
     let immediateCampaignId: string | null = null;
