@@ -451,7 +451,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     <span className="ml-2 text-xs text-muted-foreground">in {a.daysUntil} days</span>
                   )}
                 </span>
-                <span className="font-mono text-foreground">${a.amount.toFixed(2)}</span>
+                <span className="font-mono text-foreground">{getCurrencySymbol(a.currency)}{a.amount.toFixed(2)}{a.currency !== 'USD' ? <span className="text-[10px] text-muted-foreground ml-1">(≈${toUsd(a.amount, a.currency).toFixed(2)})</span> : null}</span>
               </div>
             ))}
           </div>
