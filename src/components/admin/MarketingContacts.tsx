@@ -112,7 +112,7 @@ const MarketingContacts = () => {
   const [campaignForm, setCampaignForm] = useState(EMPTY_CAMPAIGN);
   const [selectedAdminCampaign, setSelectedAdminCampaign] = useState<string>("");
 
-  useEffect(() => { fetchContacts(); fetchAdminCampaigns(); }, []);
+  useEffect(() => { fetchContacts(); fetchAdminCampaigns(); fetchAllCampaignCounts(); }, []);
 
   const fetchContacts = async () => {
     setLoading(true);
@@ -168,6 +168,18 @@ const MarketingContacts = () => {
   const fetchResults = async (contactId: string) => {
     const { data } = await supabase.from("marketing_contact_results" as any).select("*").eq("contact_id", contactId).order("result_date", { ascending: false });
     setResults(prev => ({ ...prev, [contactId]: (data as any[]) || [] }));
+  };
+
+  const fetchAllCampaignCounts = async () => {
+    const { data } = await supabase.from("marketing_contact_campaigns" as any).select("*").order("created_at", { ascending: false });
+    if (data) {
+      const grouped: Record<string, ContactCampaign[]> = {};
+      (data as any[]).forEach((c: any) => {
+        if (!grouped[c.contact_id]) grouped[c.contact_id] = [];
+        grouped[c.contact_id].push(c);
+      });
+      setCampaigns(grouped);
+    }
   };
 
   const toggleExpand = (id: string) => {
