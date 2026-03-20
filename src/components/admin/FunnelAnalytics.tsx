@@ -96,15 +96,10 @@ const FunnelAnalytics = () => {
   const utmCampaigns = events.filter(e => e.utm_campaign).map(e => e.utm_campaign);
   const campaigns = [...new Set([...utmCampaigns, ...adminCampaigns])].sort();
 
-  // Filter by campaign
-  // For admin campaigns (not from UTM data), also include unattributed events
-  const isAdminCampaign = adminCampaigns.includes(selectedCampaign);
+  // Filter by campaign — only match events with the exact campaign UTM, never mix unattributed events
   const filtered = selectedCampaign === "all"
     ? events
-    : events.filter(e =>
-        e.utm_campaign === selectedCampaign ||
-        (isAdminCampaign && (!e.utm_campaign || e.utm_campaign === ""))
-      );
+    : events.filter(e => e.utm_campaign === selectedCampaign);
 
   // Count unique visitors per event type
   const countByType = (type: string) => {
