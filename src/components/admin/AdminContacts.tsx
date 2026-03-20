@@ -748,7 +748,7 @@ const AdminContacts = () => {
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-muted-foreground mb-1 block">First Name *</label>
+              <label className="text-xs text-muted-foreground mb-1 block">First Name</label>
               <Input value={form.first_name} onChange={e => setForm(p => ({ ...p, first_name: e.target.value }))} placeholder="First name" className="h-8 text-xs" />
             </div>
             <div>
