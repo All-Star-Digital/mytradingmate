@@ -385,6 +385,35 @@ const MarketingContacts = () => {
             </div>
           </div>
 
+          {/* UTM & Campaign Details */}
+          <div className="border-t border-border pt-3">
+            <p className="text-xs font-medium text-muted-foreground mb-2">Campaign / UTM Setup</p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {[
+                { label: "Base URL", key: "base_url", placeholder: "https://mytradingmate.com/sales" },
+                { label: "UTM Campaign", key: "utm_campaign" }, { label: "UTM Source", key: "utm_source" },
+                { label: "UTM Medium", key: "utm_medium" }, { label: "UTM Content", key: "utm_content" }, { label: "UTM Term", key: "utm_term" },
+              ].map(f => (
+                <div key={f.key}>
+                  <label className="text-xs text-muted-foreground">{f.label}</label>
+                  <input value={(form as any)[f.key]} onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))}
+                    placeholder={f.placeholder || ""}
+                    className="w-full mt-1 bg-muted border border-border rounded-lg px-3 py-1.5 text-sm text-foreground" />
+                </div>
+              ))}
+              <div>
+                <label className="text-xs text-muted-foreground">Campaign Start</label>
+                <input type="date" value={form.campaign_start_date} onChange={e => setForm(p => ({ ...p, campaign_start_date: e.target.value }))}
+                  className="w-full mt-1 bg-muted border border-border rounded-lg px-3 py-1.5 text-sm text-foreground" />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground">Campaign End</label>
+                <input type="date" value={form.campaign_end_date} onChange={e => setForm(p => ({ ...p, campaign_end_date: e.target.value }))}
+                  className="w-full mt-1 bg-muted border border-border rounded-lg px-3 py-1.5 text-sm text-foreground" />
+              </div>
+            </div>
+          </div>
+
           <div>
             <label className="text-xs text-muted-foreground">Notes</label>
             <textarea value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} rows={3}
