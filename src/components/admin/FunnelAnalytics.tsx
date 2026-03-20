@@ -22,15 +22,18 @@ const EVENT_LABELS: Record<string, string> = {
   hero_cta_click: "CTA Clicks",
   feature_expand: "Feature Previews",
   pricing_view: "Pricing Viewed",
+  trial_form_open: "Form Opened",
   trial_form_start: "Form Started",
   trial_signup_complete: "Signups",
   newsletter_signup: "Newsletter",
+  login_after_trial: "Login After Trial",
   subscription_started: "Subscribed",
 };
 
 const FUNNEL_ORDER = [
   "page_view",
   "hero_cta_click",
+  "trial_form_open",
   "trial_form_start",
   "trial_signup_complete",
   "subscription_started",
@@ -39,6 +42,7 @@ const FUNNEL_ORDER = [
 const FUNNEL_COLORS = [
   "hsl(var(--primary))",
   "hsl(210, 80%, 55%)",
+  "hsl(30, 90%, 55%)",
   "hsl(45, 90%, 50%)",
   "hsl(142, 76%, 36%)",
   "hsl(280, 70%, 55%)",
@@ -48,6 +52,7 @@ type DateRange = "7d" | "30d" | "90d" | "all";
 
 const FunnelAnalytics = () => {
   const [events, setEvents] = useState<FunnelEvent[]>([]);
+  const [trialSignups, setTrialSignups] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [dateRange, setDateRange] = useState<DateRange>("30d");
   const [selectedCampaign, setSelectedCampaign] = useState<string>("all");
@@ -69,14 +74,21 @@ const FunnelAnalytics = () => {
   const fetchEvents = async () => {
     setLoading(true);
     let query = supabase.from("funnel_events" as any).select("*").order("created_at", { ascending: false });
+    let trialQuery = supabase.from("trial_signups").select("id, utm_source, utm_campaign, utm_medium, created_at, is_converted" as any).order("created_at", { ascending: false });
 
     if (dateRange !== "all") {
       const days = dateRange === "7d" ? 7 : dateRange === "30d" ? 30 : 90;
-      query = query.gte("created_at", subDays(new Date(), days).toISOString());
+      const since = subDays(new Date(), days).toISOString();
+      query = query.gte("created_at", since);
+      trialQuery = trialQuery.gte("created_at", since);
     }
 
-    const { data } = await query.limit(10000);
-    setEvents((data as any[]) || []);
+    const [{ data: eventsData }, { data: trialsData }] = await Promise.all([
+      query.limit(10000),
+      trialQuery.limit(5000),
+    ]);
+    setEvents((eventsData as any[]) || []);
+    setTrialSignups((trialsData as any[]) || []);
     setLoading(false);
   };
 
@@ -128,26 +140,30 @@ const FunnelAnalytics = () => {
     total: filtered.filter(e => e.event_type === type).length,
   }));
 
-  // Per-campaign breakdown
+  // Per-campaign breakdown (enriched with trial_signups UTM data)
   const campaignBreakdown = campaigns.map(campaign => {
     const cEvents = events.filter(e => e.utm_campaign === campaign);
+    const cTrials = trialSignups.filter((t: any) => t.utm_campaign === campaign);
     const uniqueVisitors = new Set(cEvents.map(e => e.visitor_id)).size;
     const signups = new Set(cEvents.filter(e => e.event_type === "trial_signup_complete").map(e => e.visitor_id)).size;
+    const confirmedTrials = cTrials.length;
     const subs = new Set(cEvents.filter(e => e.event_type === "subscription_started").map(e => e.visitor_id)).size;
+    const converted = cTrials.filter((t: any) => t.is_converted).length;
     return {
       campaign,
       visitors: uniqueVisitors,
-      signups,
-      subscriptions: subs,
-      conversionRate: uniqueVisitors > 0 ? Math.round((signups / uniqueVisitors) * 100) : 0,
+      signups: Math.max(signups, confirmedTrials),
+      confirmedTrials,
+      subscriptions: Math.max(subs, converted),
+      conversionRate: uniqueVisitors > 0 ? Math.round((Math.max(signups, confirmedTrials) / uniqueVisitors) * 100) : 0,
     };
   });
 
-  // Top-level stats
+  // Top-level stats (enriched with trial_signups)
   const totalVisitors = new Set(filtered.map(e => e.visitor_id)).size;
-  const totalSignups = totalByType("trial_signup_complete");
+  const totalSignups = Math.max(totalByType("trial_signup_complete"), trialSignups.length);
   const totalSubs = totalByType("subscription_started");
-  const uniqueSignupVisitors = countByType("trial_signup_complete");
+  const totalConverted = trialSignups.filter((t: any) => t.is_converted).length;
   const overallConversion = totalVisitors > 0 ? ((totalSignups / totalVisitors) * 100).toFixed(1) : "0";
 
   if (loading) {
@@ -194,7 +210,7 @@ const FunnelAnalytics = () => {
         {[
           { label: "Unique Visitors", value: totalVisitors, color: "text-primary" },
           { label: "Trial Signups", value: totalSignups, color: "text-accent" },
-          { label: "Subscriptions", value: totalSubs, color: "text-emerald-500" },
+          { label: "Subscriptions", value: Math.max(totalSubs, totalConverted), color: "text-emerald-500" },
           { label: "Signup Rate", value: `${overallConversion}%`, color: "text-yellow-500" },
         ].map(s => (
           <div key={s.label} className="bg-muted/50 rounded-lg p-3 text-center">
@@ -266,6 +282,7 @@ const FunnelAnalytics = () => {
                   <th className="text-left px-3 py-2 font-medium">Campaign</th>
                   <th className="text-right px-3 py-2 font-medium">Visitors</th>
                   <th className="text-right px-3 py-2 font-medium">Signups</th>
+                  <th className="text-right px-3 py-2 font-medium">Trials</th>
                   <th className="text-right px-3 py-2 font-medium">Subscribed</th>
                   <th className="text-right px-3 py-2 font-medium">Conv. Rate</th>
                 </tr>
@@ -276,6 +293,7 @@ const FunnelAnalytics = () => {
                     <td className="px-3 py-2.5 font-medium text-foreground">{c.campaign}</td>
                     <td className="px-3 py-2.5 text-right text-foreground">{c.visitors}</td>
                     <td className="px-3 py-2.5 text-right text-accent font-medium">{c.signups}</td>
+                    <td className="px-3 py-2.5 text-right text-primary font-medium">{c.confirmedTrials}</td>
                     <td className="px-3 py-2.5 text-right text-emerald-500 font-medium">{c.subscriptions}</td>
                     <td className="px-3 py-2.5 text-right">
                       <span className={cn("font-bold", c.conversionRate >= 10 ? "text-accent" : c.conversionRate > 0 ? "text-yellow-500" : "text-muted-foreground")}>
