@@ -179,6 +179,7 @@ const MarketingContacts = () => {
   };
 
   const handleEdit = (c: MarketingContact) => {
+    if (c.locked) { toast.error("Contact is locked. Unlock to edit."); return; }
     setForm({
       full_name: c.full_name, email: c.email, phone: c.phone, company: c.company, website: c.website,
       location_country: c.location_country, location_state: c.location_state, notes: c.notes,
@@ -191,9 +192,21 @@ const MarketingContacts = () => {
   };
 
   const handleDelete = async (id: string) => {
+    const contact = contacts.find(c => c.id === id);
+    if (contact?.locked) { toast.error("Contact is locked. Unlock to delete."); return; }
     if (!confirm("Delete this marketing contact and all campaigns?")) return;
     await supabase.from("marketing_contacts" as any).delete().eq("id", id);
     toast.success("Deleted"); fetchContacts();
+  };
+
+  const toggleLock = async (id: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    const contact = contacts.find(c => c.id === id);
+    if (!contact) return;
+    const newLocked = !contact.locked;
+    await supabase.from("marketing_contacts" as any).update({ locked: newLocked } as any).eq("id", id);
+    setContacts(prev => prev.map(c => c.id === id ? { ...c, locked: newLocked } : c));
+    toast.success(newLocked ? "Contact locked" : "Contact unlocked");
   };
 
   // --- Campaign handlers ---
