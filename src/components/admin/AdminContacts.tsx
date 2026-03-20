@@ -167,7 +167,7 @@ const AdminContacts = () => {
   };
 
   const saveContact = async () => {
-    if (!user || !form.first_name.trim()) { toast.error("First name is required"); return; }
+    if (!user || (!form.first_name.trim() && !form.business_name.trim())) { toast.error("First name or business name is required"); return; }
     setSaving(true);
 
     const payload = {
@@ -748,7 +748,7 @@ const AdminContacts = () => {
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-muted-foreground mb-1 block">First Name *</label>
+              <label className="text-xs text-muted-foreground mb-1 block">First Name</label>
               <Input value={form.first_name} onChange={e => setForm(p => ({ ...p, first_name: e.target.value }))} placeholder="First name" className="h-8 text-xs" />
             </div>
             <div>
@@ -794,7 +794,7 @@ const AdminContacts = () => {
         </div>
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={() => setFormOpen(false)}>Cancel</Button>
-          <Button size="sm" onClick={saveContact} disabled={saving || !form.first_name.trim()} className="gap-1.5">
+          <Button size="sm" onClick={saveContact} disabled={saving || (!form.first_name.trim() && !form.business_name.trim())} className="gap-1.5">
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
             {editingContact ? "Update" : "Add Contact"}
           </Button>
