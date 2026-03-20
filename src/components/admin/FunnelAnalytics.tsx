@@ -52,6 +52,7 @@ type DateRange = "7d" | "30d" | "90d" | "all";
 
 const FunnelAnalytics = () => {
   const [events, setEvents] = useState<FunnelEvent[]>([]);
+  const [trialSignups, setTrialSignups] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [dateRange, setDateRange] = useState<DateRange>("30d");
   const [selectedCampaign, setSelectedCampaign] = useState<string>("all");
@@ -73,13 +74,21 @@ const FunnelAnalytics = () => {
   const fetchEvents = async () => {
     setLoading(true);
     let query = supabase.from("funnel_events" as any).select("*").order("created_at", { ascending: false });
+    let trialQuery = supabase.from("trial_signups").select("id, utm_source, utm_campaign, utm_medium, created_at, is_converted" as any).order("created_at", { ascending: false });
 
     if (dateRange !== "all") {
       const days = dateRange === "7d" ? 7 : dateRange === "30d" ? 30 : 90;
-      query = query.gte("created_at", subDays(new Date(), days).toISOString());
+      const since = subDays(new Date(), days).toISOString();
+      query = query.gte("created_at", since);
+      trialQuery = trialQuery.gte("created_at", since);
     }
 
-    const { data } = await query.limit(10000);
+    const [{ data: eventsData }, { data: trialsData }] = await Promise.all([
+      query.limit(10000),
+      trialQuery.limit(5000),
+    ]);
+    setEvents((eventsData as any[]) || []);
+    setTrialSignups((trialsData as any[]) || []);
     setEvents((data as any[]) || []);
     setLoading(false);
   };
