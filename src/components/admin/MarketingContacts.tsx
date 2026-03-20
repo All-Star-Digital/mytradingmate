@@ -112,7 +112,7 @@ const MarketingContacts = () => {
   const [campaignForm, setCampaignForm] = useState(EMPTY_CAMPAIGN);
   const [selectedAdminCampaign, setSelectedAdminCampaign] = useState<string>("");
 
-  useEffect(() => { fetchContacts(); fetchAdminCampaigns(); }, []);
+  useEffect(() => { fetchContacts(); fetchAdminCampaigns(); fetchAllCampaignCounts(); }, []);
 
   const fetchContacts = async () => {
     setLoading(true);
