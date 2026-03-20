@@ -186,7 +186,7 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
     debts.forEach(d => {
       if (d.paused || !d.nextPaymentDate) return;
       const newDate = advanceDate(d.nextPaymentDate, d.paymentFrequency || 'monthly');
-      if (newDate) { d.nextPaymentDate = newDate; debtChanged = true; dbUpdates.push(supabase.from('budget_debts').update({ next_payment_date: newDate } as any).eq('id', d.id)); }
+      if (newDate) { d.nextPaymentDate = newDate; debtChanged = true; dbUpdates.push(supabase.from('budget_debts').update({ next_payment_date: newDate } as any).eq('id', d.id).then()); }
     });
 
     recurringIncomes.forEach(r => {
