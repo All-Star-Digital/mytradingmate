@@ -117,7 +117,41 @@ const MarketingContacts = () => {
   const fetchContacts = async () => {
     setLoading(true);
     const { data } = await supabase.from("marketing_contacts" as any).select("*").order("created_at", { ascending: false });
-    setContacts((data as any[]) || []);
+    const existing = (data as any[]) || [];
+    setContacts(existing);
+
+    // Auto-sync CRM contacts with "Marketer" category
+    if (user) {
+      const { data: crmContacts } = await supabase.from("admin_contacts" as any).select("*");
+      const marketers = ((crmContacts as any[]) || []).filter((c: any) =>
+        Array.isArray(c.categories) && c.categories.some((cat: string) => cat.toLowerCase().includes("market"))
+      );
+      const existingNames = new Set(existing.map((e: any) => `${e.full_name}||${e.company}`.toLowerCase()));
+      const toSync = marketers.filter((m: any) => {
+        const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim() || m.business_name || "";
+        const key = `${fullName}||${m.business_name || ""}`.toLowerCase();
+        return !existingNames.has(key);
+      });
+
+      if (toSync.length > 0) {
+        for (const m of toSync) {
+          const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim() || m.business_name || "";
+          await supabase.from("marketing_contacts" as any).insert({
+            full_name: fullName,
+            email: m.email || "",
+            phone: m.phone || "",
+            company: m.business_name || "",
+            website: m.website || "",
+            notes: `Auto-synced from CRM contact (${m.id})`,
+            created_by: user.id,
+          } as any);
+        }
+        toast.success(`Synced ${toSync.length} contact(s) from CRM`);
+        const { data: refreshed } = await supabase.from("marketing_contacts" as any).select("*").order("created_at", { ascending: false });
+        setContacts((refreshed as any[]) || []);
+      }
+    }
+
     setLoading(false);
   };
 
