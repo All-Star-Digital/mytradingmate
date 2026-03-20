@@ -91,10 +91,18 @@ Deno.serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
 
-    // Authenticate: allow service role or admin users only (anon key is public and must not grant access)
+    // Authenticate: allow service role, cron secret, or admin users
     const authHeader = req.headers.get("Authorization");
     const token = authHeader?.replace("Bearer ", "") || "";
     const isServiceRole = token === serviceRoleKey;
+
+    // Check for cron secret (stored in app_settings, NOT the public anon key)
+    let isCronCall = false;
+    if (!isServiceRole && token && token !== anonKey) {
+      const cronClient = createClient(supabaseUrl, serviceRoleKey);
+      const { data: cronSetting } = await cronClient.from("app_settings").select("value").eq("key", "cron_secret").single();
+      isCronCall = !!(cronSetting && cronSetting.value === token);
+    }
 
     let isAdmin = false;
     let callerUserId: string | null = null;
