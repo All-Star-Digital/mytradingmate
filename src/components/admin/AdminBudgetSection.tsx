@@ -361,11 +361,13 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     const nextDate = advanceDate(expense.next_payment_date, expense.frequency);
     await supabase.from("admin_expenses").update({ next_payment_date: nextDate, locked: true }).eq("id", expense.id);
     if (paypalBalance) {
+      // Convert to USD if expense is in a different currency (PayPal balance is in USD)
+      const deductAmount = expense.currency !== 'USD' ? await convertCurrency(expense.amount, expense.currency, 'USD') : expense.amount;
       await supabase.from("admin_paypal_balance").update({
-        balance: paypalBalance.balance - expense.amount, updated_by: user.id,
+        balance: paypalBalance.balance - deductAmount, updated_by: user.id,
       }).eq("id", paypalBalance.id);
     }
-    toast.success(`Paid ${expense.name} — ${getCurrencySymbol(expense.currency)}${expense.amount}`);
+    toast.success(`Paid ${expense.name} — ${getCurrencySymbol(expense.currency)}${expense.amount}${expense.currency !== 'USD' ? ` (≈$${toUsd(expense.amount, expense.currency).toFixed(2)} USD)` : ''}`);
     fetchAll();
   };
 
