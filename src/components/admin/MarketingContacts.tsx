@@ -802,6 +802,44 @@ const MarketingContacts = () => {
                             <code className="text-[10px] text-muted-foreground break-all block">{generateUtmLink(camp)}</code>
                           )}
                           {camp.notes && <p className="text-[10px] text-muted-foreground mt-1">{camp.notes}</p>}
+
+                          {/* Live Analytics */}
+                          {(camp.utm_campaign || camp.utm_source) && (
+                            <div className="mt-2 border-t border-border/30 pt-2">
+                              <div className="flex items-center justify-between mb-1.5">
+                                <p className="text-[10px] font-semibold text-foreground flex items-center gap-1">
+                                  <Activity className="w-3 h-3 text-primary" /> Live Analytics
+                                </p>
+                                <button
+                                  onClick={() => fetchLiveStats(camp)}
+                                  disabled={loadingStats[camp.id]}
+                                  className="text-[10px] px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-50"
+                                >
+                                  {loadingStats[camp.id] ? "Loading..." : liveStats[camp.id] ? "Refresh" : "Load Stats"}
+                                </button>
+                              </div>
+                              {liveStats[camp.id] && (
+                                <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
+                                  {[
+                                    { label: "Page Views", value: liveStats[camp.id].page_views, color: "text-primary" },
+                                    { label: "CTA Clicks", value: liveStats[camp.id].cta_clicks, color: "text-primary" },
+                                    { label: "Form Opens", value: liveStats[camp.id].form_opens, color: "text-primary" },
+                                    { label: "Signups (event)", value: liveStats[camp.id].signups, color: "text-primary" },
+                                    { label: "Trial Signups", value: liveStats[camp.id].trial_signups, color: "text-primary" },
+                                    { label: "Total Events", value: liveStats[camp.id].total_events, color: "text-muted-foreground" },
+                                  ].map(s => (
+                                    <div key={s.label} className="bg-muted/30 rounded-lg p-1.5 text-center">
+                                      <p className={cn("text-sm font-bold font-mono", s.color)}>{s.value}</p>
+                                      <p className="text-[9px] text-muted-foreground">{s.label}</p>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                              {!liveStats[camp.id] && !loadingStats[camp.id] && (
+                                <p className="text-[10px] text-muted-foreground text-center py-1">Click "Load Stats" to see live data from this link</p>
+                              )}
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
