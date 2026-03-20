@@ -794,7 +794,7 @@ const AdminContacts = () => {
         </div>
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={() => setFormOpen(false)}>Cancel</Button>
-          <Button size="sm" onClick={saveContact} disabled={saving || !form.first_name.trim()} className="gap-1.5">
+          <Button size="sm" onClick={saveContact} disabled={saving || (!form.first_name.trim() && !form.business_name.trim())} className="gap-1.5">
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
             {editingContact ? "Update" : "Add Contact"}
           </Button>
