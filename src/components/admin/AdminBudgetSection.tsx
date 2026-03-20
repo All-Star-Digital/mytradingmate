@@ -494,7 +494,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                 <span className="text-xs text-muted-foreground">Monthly Expenses <span className="text-[9px] opacity-60">(USD)</span></span>
               </div>
               <p className="text-2xl font-bold text-foreground font-mono">${totalMonthlyExpenses.toFixed(2)}</p>
-              <p className="text-[10px] text-muted-foreground mt-1">{expenses.filter(e => e.is_recurring).length} recurring items{nonUsdCurrencies.length > 0 ? ' · auto-converted' : ''}</p>
+              <p className="text-[10px] text-muted-foreground mt-1">{expenses.filter(e => e.is_recurring).length} recurring items{nonUsdCurrenciesKey ? ' · auto-converted' : ''}</p>
             </div>
             <div className="bg-card border border-border rounded-xl p-4">
               <div className="flex items-center gap-2 mb-1">
