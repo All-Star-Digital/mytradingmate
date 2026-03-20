@@ -22,9 +22,11 @@ const EVENT_LABELS: Record<string, string> = {
   hero_cta_click: "CTA Clicks",
   feature_expand: "Feature Previews",
   pricing_view: "Pricing Viewed",
+  trial_form_open: "Form Opened",
   trial_form_start: "Form Started",
   trial_signup_complete: "Signups",
   newsletter_signup: "Newsletter",
+  login_after_trial: "Login After Trial",
   subscription_started: "Subscribed",
 };
 
