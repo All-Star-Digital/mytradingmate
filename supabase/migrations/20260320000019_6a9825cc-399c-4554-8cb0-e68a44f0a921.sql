@@ -1,0 +1,1 @@
+ALTER TABLE public.marketing_contacts ADD COLUMN locked boolean NOT NULL DEFAULT false;

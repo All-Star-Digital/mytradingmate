@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Copy, Trash2, ChevronDown, ChevronUp, Link2, BarChart3, Loader2, Pencil, X, Megaphone, DollarSign } from "lucide-react";
+import { Plus, Copy, Trash2, ChevronDown, ChevronUp, Link2, BarChart3, Loader2, Pencil, X, Megaphone, DollarSign, Lock, Unlock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -25,6 +25,7 @@ interface MarketingContact {
   campaign_end_date: string | null;
   status: string;
   base_url: string;
+  locked: boolean;
   created_at: string;
 }
 
@@ -178,6 +179,7 @@ const MarketingContacts = () => {
   };
 
   const handleEdit = (c: MarketingContact) => {
+    if (c.locked) { toast.error("Contact is locked. Unlock to edit."); return; }
     setForm({
       full_name: c.full_name, email: c.email, phone: c.phone, company: c.company, website: c.website,
       location_country: c.location_country, location_state: c.location_state, notes: c.notes,
@@ -190,9 +192,21 @@ const MarketingContacts = () => {
   };
 
   const handleDelete = async (id: string) => {
+    const contact = contacts.find(c => c.id === id);
+    if (contact?.locked) { toast.error("Contact is locked. Unlock to delete."); return; }
     if (!confirm("Delete this marketing contact and all campaigns?")) return;
     await supabase.from("marketing_contacts" as any).delete().eq("id", id);
     toast.success("Deleted"); fetchContacts();
+  };
+
+  const toggleLock = async (id: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    const contact = contacts.find(c => c.id === id);
+    if (!contact) return;
+    const newLocked = !contact.locked;
+    await supabase.from("marketing_contacts" as any).update({ locked: newLocked } as any).eq("id", id);
+    setContacts(prev => prev.map(c => c.id === id ? { ...c, locked: newLocked } : c));
+    toast.success(newLocked ? "Contact locked" : "Contact unlocked");
   };
 
   // --- Campaign handlers ---
@@ -372,7 +386,7 @@ const MarketingContacts = () => {
               <div className="flex items-center gap-3 min-w-0">
                 <div className={cn("w-2 h-2 rounded-full shrink-0", c.status === "active" ? "bg-emerald-500" : c.status === "paused" ? "bg-yellow-500" : "bg-muted-foreground")} />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-foreground truncate">{c.full_name || "Unnamed"}</p>
+                  <p className="text-sm font-semibold text-foreground truncate flex items-center gap-1.5">{c.full_name || "Unnamed"}{c.locked && <Lock className="w-3.5 h-3.5 text-primary shrink-0" />}</p>
                   <p className="text-xs text-muted-foreground truncate">
                     {c.company && `${c.company} · `}{contactCampaigns.length > 0 ? `${contactCampaigns.length} campaign${contactCampaigns.length > 1 ? "s" : ""}` : "No campaigns"}
                     {totalCost > 0 && <span className="ml-1 text-primary"> · ${totalCost.toFixed(2)} spent</span>}
@@ -387,6 +401,9 @@ const MarketingContacts = () => {
                     <span className="text-emerald-500">${totals.revenue.toFixed(2)}</span>
                   </div>
                 )}
+                <button onClick={e => toggleLock(c.id, e)} className={cn("p-1.5 rounded-md hover:bg-muted", c.locked ? "text-primary" : "text-muted-foreground hover:text-foreground")} title={c.locked ? "Unlock" : "Lock"}>
+                  {c.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                </button>
                 <button onClick={e => { e.stopPropagation(); handleEdit(c); }} className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground" title="Edit">
                   <Pencil className="w-3.5 h-3.5" />
                 </button>

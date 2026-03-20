@@ -3323,6 +3323,7 @@ export type Database = {
           id: string
           location_country: string
           location_state: string
+          locked: boolean
           notes: string
           phone: string
           status: string
@@ -3346,6 +3347,7 @@ export type Database = {
           id?: string
           location_country?: string
           location_state?: string
+          locked?: boolean
           notes?: string
           phone?: string
           status?: string
@@ -3369,6 +3371,7 @@ export type Database = {
           id?: string
           location_country?: string
           location_state?: string
+          locked?: boolean
           notes?: string
           phone?: string
           status?: string
