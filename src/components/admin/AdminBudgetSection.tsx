@@ -379,11 +379,12 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
       currency: oneOffCurrency, payment_type: "one-off",
     });
     if (paypalBalance) {
+      const deductAmount = oneOffCurrency !== 'USD' ? await convertCurrency(amt, oneOffCurrency, 'USD') : amt;
       await supabase.from("admin_paypal_balance").update({
-        balance: paypalBalance.balance - amt, updated_by: user.id,
+        balance: paypalBalance.balance - deductAmount, updated_by: user.id,
       }).eq("id", paypalBalance.id);
     }
-    toast.success(`One-off payment: ${getCurrencySymbol(oneOffCurrency)}${amt}`);
+    toast.success(`One-off payment: ${getCurrencySymbol(oneOffCurrency)}${amt}${oneOffCurrency !== 'USD' ? ` (≈$${toUsd(amt, oneOffCurrency).toFixed(2)} USD)` : ''}`);
     setOneOffDesc(""); setOneOffAmount(""); setOneOffCurrency("USD"); setShowOneOffForm(false); setOneOffPaidFrom("");
     fetchAll();
   };
