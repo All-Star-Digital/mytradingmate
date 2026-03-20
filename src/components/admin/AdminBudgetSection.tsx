@@ -490,15 +490,15 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
             <div className="bg-card border border-border rounded-xl p-4">
               <div className="flex items-center gap-2 mb-1">
                 <TrendingDown className="w-4 h-4 text-red-400" />
-                <span className="text-xs text-muted-foreground">Monthly Expenses</span>
+                <span className="text-xs text-muted-foreground">Monthly Expenses <span className="text-[9px] opacity-60">(USD)</span></span>
               </div>
               <p className="text-2xl font-bold text-foreground font-mono">${totalMonthlyExpenses.toFixed(2)}</p>
-              <p className="text-[10px] text-muted-foreground mt-1">{expenses.filter(e => e.is_recurring).length} recurring items</p>
+              <p className="text-[10px] text-muted-foreground mt-1">{expenses.filter(e => e.is_recurring).length} recurring items{nonUsdCurrencies.length > 0 ? ' · auto-converted' : ''}</p>
             </div>
             <div className="bg-card border border-border rounded-xl p-4">
               <div className="flex items-center gap-2 mb-1">
                 <TrendingUp className="w-4 h-4 text-profit" />
-                <span className="text-xs text-muted-foreground">Total Income</span>
+                <span className="text-xs text-muted-foreground">Total Income <span className="text-[9px] opacity-60">(USD)</span></span>
               </div>
               <p className="text-2xl font-bold text-foreground font-mono">${totalIncome.toFixed(2)}</p>
               <p className="text-[10px] text-muted-foreground mt-1">{incomes.length} entries</p>
@@ -506,7 +506,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
             <div className="bg-card border border-border rounded-xl p-4">
               <div className="flex items-center gap-2 mb-1">
                 <CreditCard className="w-4 h-4 text-primary" />
-                <span className="text-xs text-muted-foreground">Total Paid Out</span>
+                <span className="text-xs text-muted-foreground">Total Paid Out <span className="text-[9px] opacity-60">(USD)</span></span>
               </div>
               <p className="text-2xl font-bold text-foreground font-mono">${totalPayments.toFixed(2)}</p>
               <p className="text-[10px] text-muted-foreground mt-1">{payments.length} payments</p>
