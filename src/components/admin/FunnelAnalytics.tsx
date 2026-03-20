@@ -42,6 +42,7 @@ const FUNNEL_ORDER = [
 const FUNNEL_COLORS = [
   "hsl(var(--primary))",
   "hsl(210, 80%, 55%)",
+  "hsl(30, 90%, 55%)",
   "hsl(45, 90%, 50%)",
   "hsl(142, 76%, 36%)",
   "hsl(280, 70%, 55%)",
