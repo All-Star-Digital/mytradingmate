@@ -167,7 +167,7 @@ const AdminContacts = () => {
   };
 
   const saveContact = async () => {
-    if (!user || !form.first_name.trim()) { toast.error("First name is required"); return; }
+    if (!user || (!form.first_name.trim() && !form.business_name.trim())) { toast.error("First name or business name is required"); return; }
     setSaving(true);
 
     const payload = {
