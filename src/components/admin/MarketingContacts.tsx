@@ -170,6 +170,18 @@ const MarketingContacts = () => {
     setResults(prev => ({ ...prev, [contactId]: (data as any[]) || [] }));
   };
 
+  const fetchAllCampaignCounts = async () => {
+    const { data } = await supabase.from("marketing_contact_campaigns" as any).select("*").order("created_at", { ascending: false });
+    if (data) {
+      const grouped: Record<string, ContactCampaign[]> = {};
+      (data as any[]).forEach((c: any) => {
+        if (!grouped[c.contact_id]) grouped[c.contact_id] = [];
+        grouped[c.contact_id].push(c);
+      });
+      setCampaigns(grouped);
+    }
+  };
+
   const toggleExpand = (id: string) => {
     if (expandedId === id) { setExpandedId(null); return; }
     setExpandedId(id);
