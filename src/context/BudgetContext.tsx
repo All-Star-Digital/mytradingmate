@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { Transaction, BudgetCategory, Debt, FinancialGoal, BankAccount, Subscription, RecurringIncome, BillingCycle, Currency } from '@/types/budget';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { addMonths, addWeeks } from 'date-fns';
 
 interface BudgetContextType {
   transactions: Transaction[];
