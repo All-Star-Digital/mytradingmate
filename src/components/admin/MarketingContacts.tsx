@@ -572,17 +572,27 @@ const MarketingContacts = () => {
                     <h5 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                       <Megaphone className="w-3.5 h-3.5 text-primary" /> Campaigns
                     </h5>
-                    <button onClick={() => { setShowCampaignForm(showCampaignForm === c.id ? null : c.id); setCampaignForm(EMPTY_CAMPAIGN); setSelectedAdminCampaign(""); }}
-                      className="flex items-center gap-1 px-2 py-1 rounded text-xs bg-primary/10 text-primary hover:bg-primary/20">
-                      <Plus className="w-3 h-3" /> Add Campaign
+                    <button
+                      onClick={() => {
+                        const shouldClose = showCampaignForm === c.id && !editingCampaignId;
+                        setShowCampaignForm(shouldClose ? null : c.id);
+                        setEditingCampaignId(null);
+                        setCampaignForm(EMPTY_CAMPAIGN);
+                        setSelectedAdminCampaign("");
+                      }}
+                      className="flex items-center gap-1 px-2 py-1 rounded text-xs bg-primary/10 text-primary hover:bg-primary/20"
+                    >
+                      <Plus className="w-3 h-3" /> {showCampaignForm === c.id && editingCampaignId ? "New Campaign" : "Add Campaign"}
                     </button>
                   </div>
 
                   {/* Add Campaign Form */}
                   {showCampaignForm === c.id && (
                     <div className="bg-muted/30 rounded-lg p-3 mb-3 space-y-3 animate-fade-in">
+                      <p className="text-[10px] font-medium text-foreground">{editingCampaignId ? "Edit Campaign" : "Add Campaign"}</p>
+
                       {/* Link to existing campaign */}
-                      {adminCampaigns.length > 0 && (
+                      {!editingCampaignId && adminCampaigns.length > 0 && (
                         <div>
                           <label className="text-[10px] text-muted-foreground">Link Existing Campaign (optional)</label>
                           <select value={selectedAdminCampaign} onChange={e => handleSelectAdminCampaign(e.target.value)}
@@ -640,7 +650,7 @@ const MarketingContacts = () => {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                         <div>
                           <label className="text-[10px] text-muted-foreground">Start Date</label>
                           <input type="date" value={campaignForm.start_date || ""} onChange={e => setCampaignForm(p => ({ ...p, start_date: e.target.value }))}
@@ -650,6 +660,15 @@ const MarketingContacts = () => {
                           <label className="text-[10px] text-muted-foreground">End Date</label>
                           <input type="date" value={campaignForm.end_date || ""} onChange={e => setCampaignForm(p => ({ ...p, end_date: e.target.value }))}
                             className="w-full mt-0.5 bg-muted border border-border rounded-lg px-2 py-1 text-xs text-foreground" />
+                        </div>
+                        <div>
+                          <label className="text-[10px] text-muted-foreground">Status</label>
+                          <select value={campaignForm.status} onChange={e => setCampaignForm(p => ({ ...p, status: e.target.value }))}
+                            className="w-full mt-0.5 bg-muted border border-border rounded-lg px-2 py-1 text-xs text-foreground">
+                            <option value="active">Active</option>
+                            <option value="paused">Paused</option>
+                            <option value="completed">Completed</option>
+                          </select>
                         </div>
                         <div>
                           <label className="text-[10px] text-muted-foreground">Notes</label>
@@ -672,10 +691,20 @@ const MarketingContacts = () => {
                       )}
 
                       <div className="flex justify-end gap-2">
-                        <button onClick={() => setShowCampaignForm(null)} className="px-3 py-1 rounded text-xs text-muted-foreground hover:text-foreground border border-border">Cancel</button>
+                        <button
+                          onClick={() => {
+                            setShowCampaignForm(null);
+                            setEditingCampaignId(null);
+                            setCampaignForm(EMPTY_CAMPAIGN);
+                            setSelectedAdminCampaign("");
+                          }}
+                          className="px-3 py-1 rounded text-xs text-muted-foreground hover:text-foreground border border-border"
+                        >
+                          Cancel
+                        </button>
                         <button onClick={() => handleSaveCampaign(c.id)} disabled={saving}
                           className="px-3 py-1 rounded text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
-                          {saving ? "Saving..." : "Add Campaign"}
+                          {saving ? "Saving..." : editingCampaignId ? "Update Campaign" : "Add Campaign"}
                         </button>
                       </div>
                     </div>
@@ -703,6 +732,19 @@ const MarketingContacts = () => {
                                   {camp.date_paid && <span className="text-[10px] text-muted-foreground ml-1">({camp.date_paid})</span>}
                                 </span>
                               )}
+                              <button
+                                onClick={() => {
+                                  if (c.locked) {
+                                    toast.error("Contact is locked. Unlock to edit campaigns.");
+                                    return;
+                                  }
+                                  handleEditCampaign(c.id, camp);
+                                }}
+                                className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+                                title="Edit Campaign"
+                              >
+                                <Pencil className="w-3 h-3" />
+                              </button>
                               <button onClick={() => copyLink(camp)} className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground" title="Copy UTM Link">
                                 <Copy className="w-3 h-3" />
                               </button>
