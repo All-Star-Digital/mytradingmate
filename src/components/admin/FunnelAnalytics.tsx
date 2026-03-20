@@ -159,11 +159,11 @@ const FunnelAnalytics = () => {
     };
   });
 
-  // Top-level stats
+  // Top-level stats (enriched with trial_signups)
   const totalVisitors = new Set(filtered.map(e => e.visitor_id)).size;
-  const totalSignups = totalByType("trial_signup_complete");
+  const totalSignups = Math.max(totalByType("trial_signup_complete"), trialSignups.length);
   const totalSubs = totalByType("subscription_started");
-  const uniqueSignupVisitors = countByType("trial_signup_complete");
+  const totalConverted = trialSignups.filter((t: any) => t.is_converted).length;
   const overallConversion = totalVisitors > 0 ? ((totalSignups / totalVisitors) * 100).toFixed(1) : "0";
 
   if (loading) {
