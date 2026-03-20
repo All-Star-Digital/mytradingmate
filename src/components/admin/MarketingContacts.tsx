@@ -1,10 +1,19 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Copy, Trash2, ChevronDown, ChevronUp, Link2, BarChart3, Loader2, Pencil, X, Megaphone, DollarSign, Lock, Unlock } from "lucide-react";
+import { Plus, Copy, Trash2, ChevronDown, ChevronUp, Link2, BarChart3, Loader2, Pencil, X, Megaphone, DollarSign, Lock, Unlock, Activity } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
+
+interface LiveCampaignStats {
+  page_views: number;
+  cta_clicks: number;
+  form_opens: number;
+  signups: number;
+  total_events: number;
+  trial_signups: number;
+}
 
 interface MarketingContact {
   id: string;
@@ -112,6 +121,42 @@ const MarketingContacts = () => {
   const [campaignForm, setCampaignForm] = useState(EMPTY_CAMPAIGN);
   const [selectedAdminCampaign, setSelectedAdminCampaign] = useState<string>("");
   const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
+
+  // Live analytics state
+  const [liveStats, setLiveStats] = useState<Record<string, LiveCampaignStats>>({});
+  const [loadingStats, setLoadingStats] = useState<Record<string, boolean>>({});
+
+  const fetchLiveStats = async (camp: ContactCampaign) => {
+    if (!camp.utm_source && !camp.utm_campaign) return;
+    setLoadingStats(prev => ({ ...prev, [camp.id]: true }));
+    try {
+      let query = supabase.from("funnel_events").select("event_type") as any;
+      if (camp.utm_source) query = query.eq("utm_source", camp.utm_source);
+      if (camp.utm_campaign) query = query.eq("utm_campaign", camp.utm_campaign);
+      const { data: events } = await query;
+
+      let trialQuery = supabase.from("trial_signups").select("id") as any;
+      if (camp.utm_source) trialQuery = trialQuery.eq("utm_source", camp.utm_source);
+      if (camp.utm_campaign) trialQuery = trialQuery.eq("utm_campaign", camp.utm_campaign);
+      const { data: trials } = await trialQuery;
+
+      const evts = (events as any[]) || [];
+      setLiveStats(prev => ({
+        ...prev,
+        [camp.id]: {
+          page_views: evts.filter(e => e.event_type === "page_view").length,
+          cta_clicks: evts.filter(e => e.event_type === "hero_cta_click").length,
+          form_opens: evts.filter(e => e.event_type === "trial_form_open").length,
+          signups: evts.filter(e => e.event_type === "trial_signup_complete").length,
+          total_events: evts.length,
+          trial_signups: (trials as any[] || []).length,
+        }
+      }));
+    } catch (err) {
+      console.error("Failed to fetch live stats:", err);
+    }
+    setLoadingStats(prev => ({ ...prev, [camp.id]: false }));
+  };
 
   useEffect(() => { fetchContacts(); fetchAdminCampaigns(); fetchAllCampaignCounts(); }, []);
 
@@ -757,6 +802,44 @@ const MarketingContacts = () => {
                             <code className="text-[10px] text-muted-foreground break-all block">{generateUtmLink(camp)}</code>
                           )}
                           {camp.notes && <p className="text-[10px] text-muted-foreground mt-1">{camp.notes}</p>}
+
+                          {/* Live Analytics */}
+                          {(camp.utm_campaign || camp.utm_source) && (
+                            <div className="mt-2 border-t border-border/30 pt-2">
+                              <div className="flex items-center justify-between mb-1.5">
+                                <p className="text-[10px] font-semibold text-foreground flex items-center gap-1">
+                                  <Activity className="w-3 h-3 text-primary" /> Live Analytics
+                                </p>
+                                <button
+                                  onClick={() => fetchLiveStats(camp)}
+                                  disabled={loadingStats[camp.id]}
+                                  className="text-[10px] px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-50"
+                                >
+                                  {loadingStats[camp.id] ? "Loading..." : liveStats[camp.id] ? "Refresh" : "Load Stats"}
+                                </button>
+                              </div>
+                              {liveStats[camp.id] && (
+                                <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
+                                  {[
+                                    { label: "Page Views", value: liveStats[camp.id].page_views, color: "text-primary" },
+                                    { label: "CTA Clicks", value: liveStats[camp.id].cta_clicks, color: "text-primary" },
+                                    { label: "Form Opens", value: liveStats[camp.id].form_opens, color: "text-primary" },
+                                    { label: "Signups (event)", value: liveStats[camp.id].signups, color: "text-primary" },
+                                    { label: "Trial Signups", value: liveStats[camp.id].trial_signups, color: "text-primary" },
+                                    { label: "Total Events", value: liveStats[camp.id].total_events, color: "text-muted-foreground" },
+                                  ].map(s => (
+                                    <div key={s.label} className="bg-muted/30 rounded-lg p-1.5 text-center">
+                                      <p className={cn("text-sm font-bold font-mono", s.color)}>{s.value}</p>
+                                      <p className="text-[9px] text-muted-foreground">{s.label}</p>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                              {!liveStats[camp.id] && !loadingStats[camp.id] && (
+                                <p className="text-[10px] text-muted-foreground text-center py-1">Click "Load Stats" to see live data from this link</p>
+                              )}
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>

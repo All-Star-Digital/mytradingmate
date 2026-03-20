@@ -44,7 +44,8 @@ const FunnelSignupForm = ({ accentColor, ctaText = "Create My Account & Launch ð
     if (authErr) { setError(authErr.message); setLoading(false); return; }
     if (authData.user) {
       await supabase.from("profiles").update({ display_name: fullName }).eq("user_id", authData.user.id);
-      await supabase.from("trial_signups").insert({ user_id: authData.user.id, full_name: fullName, email: email.trim(), phone: phone.trim(), country_code: countryCode } as any);
+      const utmParams = (() => { try { const s = sessionStorage.getItem("mtm_utm"); return s ? JSON.parse(s) : {}; } catch { return {}; } })();
+      await supabase.from("trial_signups").insert({ user_id: authData.user.id, full_name: fullName, email: email.trim(), phone: phone.trim(), country_code: countryCode, utm_source: utmParams.utm_source || "", utm_medium: utmParams.utm_medium || "", utm_campaign: utmParams.utm_campaign || "", utm_content: utmParams.utm_content || "", utm_term: utmParams.utm_term || "" } as any);
       // Save to email lists as "verification_sent"
       await supabase.from("newsletter_subscribers" as any).upsert(
         { full_name: fullName, email: email.trim().toLowerCase(), source: "verification_sent", is_active: true } as any,
