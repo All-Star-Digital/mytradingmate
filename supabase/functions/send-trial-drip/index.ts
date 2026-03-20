@@ -91,11 +91,10 @@ Deno.serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
 
-    // Authenticate: allow service role, anon key (cron), or admin users
+    // Authenticate: allow service role or admin users only (anon key is public and must not grant access)
     const authHeader = req.headers.get("Authorization");
     const token = authHeader?.replace("Bearer ", "") || "";
     const isServiceRole = token === serviceRoleKey;
-    const isCronCall = token === anonKey;
 
     let isAdmin = false;
     let callerUserId: string | null = null;
