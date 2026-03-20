@@ -397,11 +397,12 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
       amount: amt, currency: incCurrency, received_at: new Date(incDate).toISOString(),
     });
     if (paypalBalance) {
+      const addAmount = incCurrency !== 'USD' ? await convertCurrency(amt, incCurrency, 'USD') : amt;
       await supabase.from("admin_paypal_balance").update({
-        balance: paypalBalance.balance + amt, updated_by: user.id,
+        balance: paypalBalance.balance + addAmount, updated_by: user.id,
       }).eq("id", paypalBalance.id);
     }
-    toast.success(`Income recorded: ${getCurrencySymbol(incCurrency)}${amt}`);
+    toast.success(`Income recorded: ${getCurrencySymbol(incCurrency)}${amt}${incCurrency !== 'USD' ? ` (≈$${toUsd(amt, incCurrency).toFixed(2)} USD)` : ''}`);
     setIncSource("Subscription"); setIncDesc(""); setIncAmount(""); setIncCurrency("USD"); setIncDate(format(new Date(), "yyyy-MM-dd"));
     setShowIncomeForm(false);
     fetchAll();
