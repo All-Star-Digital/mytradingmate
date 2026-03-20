@@ -140,18 +140,22 @@ const FunnelAnalytics = () => {
     total: filtered.filter(e => e.event_type === type).length,
   }));
 
-  // Per-campaign breakdown
+  // Per-campaign breakdown (enriched with trial_signups UTM data)
   const campaignBreakdown = campaigns.map(campaign => {
     const cEvents = events.filter(e => e.utm_campaign === campaign);
+    const cTrials = trialSignups.filter((t: any) => t.utm_campaign === campaign);
     const uniqueVisitors = new Set(cEvents.map(e => e.visitor_id)).size;
     const signups = new Set(cEvents.filter(e => e.event_type === "trial_signup_complete").map(e => e.visitor_id)).size;
+    const confirmedTrials = cTrials.length;
     const subs = new Set(cEvents.filter(e => e.event_type === "subscription_started").map(e => e.visitor_id)).size;
+    const converted = cTrials.filter((t: any) => t.is_converted).length;
     return {
       campaign,
       visitors: uniqueVisitors,
-      signups,
-      subscriptions: subs,
-      conversionRate: uniqueVisitors > 0 ? Math.round((signups / uniqueVisitors) * 100) : 0,
+      signups: Math.max(signups, confirmedTrials),
+      confirmedTrials,
+      subscriptions: Math.max(subs, converted),
+      conversionRate: uniqueVisitors > 0 ? Math.round((Math.max(signups, confirmedTrials) / uniqueVisitors) * 100) : 0,
     };
   });
 
