@@ -25,6 +25,7 @@ interface MarketingContact {
   campaign_end_date: string | null;
   status: string;
   base_url: string;
+  locked: boolean;
   created_at: string;
 }
 
