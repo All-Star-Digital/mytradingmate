@@ -221,21 +221,22 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const [ratesLoaded, setRatesLoaded] = useState(false);
 
   // Fetch exchange rates for all non-USD currencies used
-  const nonUsdCurrencies = useMemo(() => {
+  const nonUsdCurrenciesKey = useMemo(() => {
     const currencies = new Set<string>();
     expenses.forEach(e => { if (e.currency && e.currency !== 'USD') currencies.add(e.currency); });
     incomes.forEach(i => { if (i.currency && i.currency !== 'USD') currencies.add(i.currency); });
     payments.forEach(p => { if (p.currency && p.currency !== 'USD') currencies.add(p.currency); });
-    return Array.from(currencies);
+    return Array.from(currencies).sort().join(',');
   }, [expenses, incomes, payments]);
 
   useEffect(() => {
-    if (nonUsdCurrencies.length === 0) { setRatesLoaded(true); return; }
+    if (!nonUsdCurrenciesKey) { setRatesLoaded(true); return; }
+    const currencies = nonUsdCurrenciesKey.split(',');
     let cancelled = false;
+    setRatesLoaded(false);
     (async () => {
-      const newRates: Record<string, number> = { ...usdRates };
-      for (const cur of nonUsdCurrencies) {
-        if (newRates[cur]) continue;
+      const newRates: Record<string, number> = {};
+      for (const cur of currencies) {
         try {
           const res = await fetch(`https://api.frankfurter.dev/v1/latest?base=${cur}&symbols=USD`);
           const data = await res.json();
@@ -245,7 +246,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
       if (!cancelled) { setUsdRates(newRates); setRatesLoaded(true); }
     })();
     return () => { cancelled = true; };
-  }, [nonUsdCurrencies]);
+  }, [nonUsdCurrenciesKey]);
 
   const toUsd = useCallback((amount: number, currency: string): number => {
     if (!currency || currency === 'USD') return amount;
@@ -493,7 +494,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                 <span className="text-xs text-muted-foreground">Monthly Expenses <span className="text-[9px] opacity-60">(USD)</span></span>
               </div>
               <p className="text-2xl font-bold text-foreground font-mono">${totalMonthlyExpenses.toFixed(2)}</p>
-              <p className="text-[10px] text-muted-foreground mt-1">{expenses.filter(e => e.is_recurring).length} recurring items{nonUsdCurrencies.length > 0 ? ' · auto-converted' : ''}</p>
+              <p className="text-[10px] text-muted-foreground mt-1">{expenses.filter(e => e.is_recurring).length} recurring items{nonUsdCurrenciesKey ? ' · auto-converted' : ''}</p>
             </div>
             <div className="bg-card border border-border rounded-xl p-4">
               <div className="flex items-center gap-2 mb-1">
