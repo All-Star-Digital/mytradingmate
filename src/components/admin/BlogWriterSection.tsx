@@ -88,7 +88,7 @@ export default function BlogWriterSection() {
   const [isNew, setIsNew] = useState(false);
   const [preview, setPreview] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
-  const deleteConfirm = useDeleteConfirm();
+  const { deleteId, requestDelete, cancelDelete, confirmDelete, isOpen: deleteOpen } = useDeleteConfirm();
 
   // Form state
   const [title, setTitle] = useState("");
