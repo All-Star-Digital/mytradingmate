@@ -295,6 +295,7 @@ const AdminDashboard = () => {
     'content': [
       { label: 'FAQs', icon: HelpCircle },
       { label: 'Coming Soon', icon: Rocket },
+      { label: 'Blog Writer', icon: FileText },
     ],
   };
 
