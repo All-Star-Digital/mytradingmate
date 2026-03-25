@@ -104,7 +104,11 @@ interface ReferrerNote {
 
 // ── Component ──────────────────────────────────────────────────────────────
 
-export default function ReferralSection() {
+interface ReferralSectionProps {
+  viewOnly?: 'pipeline' | 'income' | 'analytics';
+}
+
+export default function ReferralSection({ viewOnly }: ReferralSectionProps = {}) {
   const { toast } = useToast();
   const [referrers, setReferrers] = useState<Referrer[]>([]);
   const [codes, setCodes] = useState<ReferralCode[]>([]);
@@ -113,7 +117,7 @@ export default function ReferralSection() {
   const [referrerNotes, setReferrerNotes] = useState<ReferrerNote[]>([]);
   const [discoverySources, setDiscoverySources] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeCard, setActiveCard] = useState<'pipeline' | 'income' | 'analytics' | null>('pipeline');
+  const [activeCard, setActiveCard] = useState<'pipeline' | 'income' | 'analytics' | null>(viewOnly || 'pipeline');
   const [profiles, setProfiles] = useState<any[]>([]);
 
   // Dialogs
