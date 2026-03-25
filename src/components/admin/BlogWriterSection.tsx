@@ -400,7 +400,7 @@ export default function BlogWriterSection() {
                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => toggleLock(blog)} title={blog.locked ? "Unlock" : "Lock"}>
                   {blog.locked ? <Lock className="w-3.5 h-3.5 text-warning" /> : <Unlock className="w-3.5 h-3.5" />}
                 </Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => deleteConfirm.open(() => deleteBlog(blog.id))} title="Delete" disabled={blog.locked}>
+                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => requestDelete(blog.id)} title="Delete" disabled={blog.locked}>
                   <Trash2 className="w-3.5 h-3.5" />
                 </Button>
               </div>
@@ -408,7 +408,7 @@ export default function BlogWriterSection() {
           ))}
         </div>
       )}
-      <DeleteConfirmDialog {...deleteConfirm.dialogProps} />
+      <DeleteConfirmDialog open={deleteOpen} onOpenChange={(o) => { if (!o) cancelDelete(); }} onConfirm={() => confirmDelete(deleteBlog)} title="Delete Blog" description="Are you sure you want to delete this blog post? This cannot be undone." />
     </div>
   );
 }
