@@ -459,16 +459,17 @@ const AdminDashboard = () => {
         return (
           <div className="animate-fade-in">
             {contentSubView === 'menu' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
                 <SubCard cardKey="sub-faqs" icon={HelpCircle} label="FAQs" desc="Manage frequently asked questions" fallbackColor="from-teal-500/20 to-teal-500/5" fallbackIconColor="text-teal-400" onClick={() => setContentSubView('faqs')} />
                 <SubCard cardKey="sub-coming-soon" icon={Rocket} label="Coming Soon" desc="Manage upcoming feature announcements" fallbackColor="from-rose-500/20 to-rose-500/5" fallbackIconColor="text-rose-400" onClick={() => setContentSubView('coming-soon')} />
+                <SubCard cardKey="sub-blog-writer" icon={FileText} label="Blog Writer" desc="AI-powered blog creation & management" fallbackColor="from-indigo-500/20 to-indigo-500/5" fallbackIconColor="text-indigo-400" onClick={() => setContentSubView('blog-writer')} />
               </div>
             ) : (
               <div>
                 <button onClick={() => setContentSubView('menu')} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
                   <ArrowLeft className="w-4 h-4" /> Back to Content
                 </button>
-                {contentSubView === 'faqs' ? <FAQAdminSection /> : <ComingSoonAdminSection />}
+                {contentSubView === 'faqs' ? <FAQAdminSection /> : contentSubView === 'coming-soon' ? <ComingSoonAdminSection /> : <BlogWriterSection />}
               </div>
             )}
           </div>
