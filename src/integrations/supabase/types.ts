@@ -79,6 +79,48 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_blogs: {
+        Row: {
+          category: string
+          content: string
+          created_at: string
+          created_by: string
+          icon: string
+          id: string
+          locked: boolean
+          sort_order: number
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          content?: string
+          created_at?: string
+          created_by: string
+          icon?: string
+          id?: string
+          locked?: boolean
+          sort_order?: number
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          content?: string
+          created_at?: string
+          created_by?: string
+          icon?: string
+          id?: string
+          locked?: boolean
+          sort_order?: number
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       admin_business_expense_categories: {
         Row: {
           created_at: string
