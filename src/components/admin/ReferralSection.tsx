@@ -104,7 +104,11 @@ interface ReferrerNote {
 
 // ── Component ──────────────────────────────────────────────────────────────
 
-export default function ReferralSection() {
+interface ReferralSectionProps {
+  viewOnly?: 'pipeline' | 'income' | 'analytics';
+}
+
+export default function ReferralSection({ viewOnly }: ReferralSectionProps = {}) {
   const { toast } = useToast();
   const [referrers, setReferrers] = useState<Referrer[]>([]);
   const [codes, setCodes] = useState<ReferralCode[]>([]);
@@ -113,7 +117,7 @@ export default function ReferralSection() {
   const [referrerNotes, setReferrerNotes] = useState<ReferrerNote[]>([]);
   const [discoverySources, setDiscoverySources] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeCard, setActiveCard] = useState<'pipeline' | 'income' | 'analytics' | null>('pipeline');
+  const [activeCard, setActiveCard] = useState<'pipeline' | 'income' | 'analytics' | null>(viewOnly || 'pipeline');
   const [profiles, setProfiles] = useState<any[]>([]);
 
   // Dialogs
@@ -462,7 +466,7 @@ export default function ReferralSection() {
 
   return (
     <div className="space-y-4">
-      {/* ─── Card Selectors ─── */}
+      {!viewOnly && (
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <button
           onClick={() => setActiveCard(activeCard === 'pipeline' ? null : 'pipeline')}
@@ -513,7 +517,7 @@ export default function ReferralSection() {
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <DollarSign className="h-5 w-5 text-amber-400" />
+              <DollarSign className="h-5 w-5 text-warning" />
               <span className="text-sm font-bold text-foreground">Referrer Income & Payments</span>
             </div>
             {activeCard === 'income' ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
@@ -523,6 +527,7 @@ export default function ReferralSection() {
           </p>
         </button>
       </div>
+      )}
 
       {/* ─── Referral Pipeline Card ─── */}
       {activeCard === 'pipeline' && (
