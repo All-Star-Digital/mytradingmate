@@ -48,6 +48,7 @@ import AdminContacts from "@/components/admin/AdminContacts";
 import MarketingContacts from "@/components/admin/MarketingContacts";
 import EmailCTALibrary from "@/components/admin/EmailCTALibrary";
 import AdminSurveysSection from "@/components/admin/AdminSurveysSection";
+import BlogWriterSection from "@/components/admin/BlogWriterSection";
 
 interface UserRow {
   id: string;
