@@ -466,7 +466,7 @@ export default function ReferralSection({ viewOnly }: ReferralSectionProps = {})
 
   return (
     <div className="space-y-4">
-      {/* ─── Card Selectors ─── */}
+      {!viewOnly && (
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <button
           onClick={() => setActiveCard(activeCard === 'pipeline' ? null : 'pipeline')}
@@ -517,7 +517,7 @@ export default function ReferralSection({ viewOnly }: ReferralSectionProps = {})
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <DollarSign className="h-5 w-5 text-amber-400" />
+              <DollarSign className="h-5 w-5 text-warning" />
               <span className="text-sm font-bold text-foreground">Referrer Income & Payments</span>
             </div>
             {activeCard === 'income' ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
@@ -527,6 +527,7 @@ export default function ReferralSection({ viewOnly }: ReferralSectionProps = {})
           </p>
         </button>
       </div>
+      )}
 
       {/* ─── Referral Pipeline Card ─── */}
       {activeCard === 'pipeline' && (
