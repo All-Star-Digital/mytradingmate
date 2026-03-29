@@ -46,7 +46,7 @@ const CampaignLandingPage = () => {
         trackFunnelEvent("hero_cta_click", { page_slug: slug, lead_name: trimmedName, lead_email: trimmedEmail });
         // Add to mailing list (newsletter_subscribers)
         supabase.from("newsletter_subscribers" as any)
-          .insert({ full_name: trimmedName, email: trimmedEmail, source: "funnel_landing" } as any)
+          .upsert({ full_name: trimmedName, email: trimmedEmail, source: "funnel_landing" } as any, { onConflict: "email" })
           .then(() => {});
         // Log funnel event
         supabase.from("funnel_events" as any).insert({
