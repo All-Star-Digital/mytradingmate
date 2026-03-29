@@ -16,6 +16,7 @@ import CampaignLandingPage from "./pages/CampaignLandingPage";
 import CheckItOutPage from "./pages/CheckItOutPage";
 import WebsitePage from "./pages/WebsitePage";
 import SurveyPage from "./pages/SurveyPage";
+import UnsubscribePage from "./pages/UnsubscribePage";
 
 const queryClient = new QueryClient();
 
@@ -57,6 +58,7 @@ const App = () => (
               <Route path="/website" element={<WebsitePage />} />
               <Route path="/go/:slug" element={<CampaignLandingPage />} />
               <Route path="/survey/:surveyId" element={<SurveyPage />} />
+              <Route path="/unsubscribe" element={<UnsubscribePage />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
