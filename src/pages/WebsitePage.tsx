@@ -312,14 +312,10 @@ const WebsitePage = () => {
 
     const { error } = await supabase
       .from("newsletter_subscribers" as any)
-      .insert({ full_name: name, email, source: "website_landing" } as any);
+      .upsert({ full_name: name, email, source: "website_landing" } as any, { onConflict: "email" });
 
     if (error) {
-      if (error.code === "23505") {
-        setNlError("You're already subscribed!");
-      } else {
-        setNlError("Something went wrong. Please try again.");
-      }
+      setNlError("Something went wrong. Please try again.");
       setNlLoading(false);
       return;
     }
