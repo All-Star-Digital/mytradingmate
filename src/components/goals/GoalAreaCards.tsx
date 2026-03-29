@@ -58,6 +58,10 @@ const AREA_ACCENT: Record<string, string> = {
   emerald: "from-emerald-500/10 to-emerald-600/5 border-emerald-500/30",
 };
 
+const AREA_COLORS = Object.keys(AREA_ACCENT);
+
+const AREA_ICONS = ["🎯", "💰", "📈", "🏋️", "🧠", "❤️", "📚", "🎨", "🏠", "✈️", "🎵", "💼", "🌱", "⚡", "🔥", "🌟", "🏆", "💡", "🎓", "🛡️"];
+
 interface GoalAreaCardsProps {
   areas: GoalArea[];
   items: PlanItem[];
@@ -69,6 +73,7 @@ interface GoalAreaCardsProps {
   onEditItem: (id: string, newTitle: string) => void;
   onCompleteAll: (periodType: PlanItem["periodType"], areaId: string) => void;
   onDeleteArea: (areaId: string) => void;
+  onEditArea: (areaId: string, updates: { name?: string; icon?: string; color?: string }) => void;
 }
 
 export default function GoalAreaCards({
@@ -82,12 +87,18 @@ export default function GoalAreaCards({
   onEditItem,
   onCompleteAll,
   onDeleteArea,
+  onEditArea,
 }: GoalAreaCardsProps) {
   const [expandedAreas, setExpandedAreas] = useState<Set<string>>(new Set());
   const [expandedPeriods, setExpandedPeriods] = useState<Set<string>>(new Set());
   const [newTexts, setNewTexts] = useState<Record<string, string>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
+  const [editingAreaId, setEditingAreaId] = useState<string | null>(null);
+  const [editAreaName, setEditAreaName] = useState("");
+  const [editAreaIcon, setEditAreaIcon] = useState("");
+  const [editAreaColor, setEditAreaColor] = useState("");
+  const [showIconPicker, setShowIconPicker] = useState(false);
 
   const toggleArea = (id: string) => {
     setExpandedAreas(prev => {
@@ -125,6 +136,34 @@ export default function GoalAreaCards({
     setEditText("");
   };
 
+  const startEditArea = (area: GoalArea) => {
+    setEditingAreaId(area.id);
+    setEditAreaName(area.name);
+    setEditAreaIcon(area.icon);
+    setEditAreaColor(area.color);
+    setShowIconPicker(false);
+  };
+
+  const saveAreaEdit = () => {
+    if (!editingAreaId || !editAreaName.trim()) return;
+    const area = areas.find(a => a.id === editingAreaId);
+    if (!area) return;
+    const updates: { name?: string; icon?: string; color?: string } = {};
+    if (editAreaName.trim() !== area.name) updates.name = editAreaName.trim();
+    if (editAreaIcon !== area.icon) updates.icon = editAreaIcon;
+    if (editAreaColor !== area.color) updates.color = editAreaColor;
+    if (Object.keys(updates).length > 0) {
+      onEditArea(editingAreaId, updates);
+    }
+    setEditingAreaId(null);
+    setShowIconPicker(false);
+  };
+
+  const cancelAreaEdit = () => {
+    setEditingAreaId(null);
+    setShowIconPicker(false);
+  };
+
   if (areas.length === 0) return null;
 
   return (
@@ -139,54 +178,130 @@ export default function GoalAreaCards({
           const total = areaItems.length;
           const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
           const isExpanded = expandedAreas.has(area.id);
-          const accent = AREA_ACCENT[area.color] || AREA_ACCENT.emerald;
+          const isEditingThis = editingAreaId === area.id;
+          const accent = AREA_ACCENT[isEditingThis ? editAreaColor : area.color] || AREA_ACCENT.emerald;
 
           return (
             <Card
               key={area.id}
               className={cn(
-                "overflow-hidden border transition-all cursor-pointer bg-gradient-to-br",
+                "overflow-hidden border transition-all bg-gradient-to-br",
                 accent,
-                isExpanded && "col-span-full"
+                isExpanded && "col-span-full",
+                !isEditingThis && "cursor-pointer"
               )}
             >
-              <div className="p-4" onClick={() => toggleArea(area.id)}>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="text-3xl">{area.icon}</span>
-                    <div>
-                      <p className="font-semibold text-foreground">{area.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {total} goal{total !== 1 ? "s" : ""} · {completed} completed
-                      </p>
+              <div className="p-4" onClick={() => !isEditingThis && toggleArea(area.id)}>
+                {isEditingThis ? (
+                  <div className="space-y-3" onClick={e => e.stopPropagation()}>
+                    {/* Edit area header */}
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setShowIconPicker(!showIconPicker)}
+                        className="text-3xl hover:scale-110 transition-transform"
+                        title="Change icon"
+                      >
+                        {editAreaIcon}
+                      </button>
+                      <Input
+                        value={editAreaName}
+                        onChange={e => setEditAreaName(e.target.value)}
+                        onKeyDown={e => {
+                          if (e.key === "Enter") saveAreaEdit();
+                          if (e.key === "Escape") cancelAreaEdit();
+                        }}
+                        className="h-8 text-sm font-semibold bg-background/80 border-primary/30"
+                        autoFocus
+                      />
+                      <button onClick={saveAreaEdit} className="text-emerald-400 hover:text-emerald-300">
+                        <Save className="w-4 h-4" />
+                      </button>
+                      <button onClick={cancelAreaEdit} className="text-muted-foreground hover:text-foreground">
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {/* Icon picker */}
+                    {showIconPicker && (
+                      <div className="flex flex-wrap gap-1.5 p-2 rounded-md bg-background/80 border border-border">
+                        {AREA_ICONS.map(icon => (
+                          <button
+                            key={icon}
+                            onClick={() => { setEditAreaIcon(icon); setShowIconPicker(false); }}
+                            className={cn(
+                              "text-xl p-1 rounded hover:bg-muted/80 transition-colors",
+                              editAreaIcon === icon && "bg-primary/20 ring-1 ring-primary/50"
+                            )}
+                          >
+                            {icon}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Color picker */}
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider mr-1">Color:</span>
+                      {AREA_COLORS.map(color => (
+                        <button
+                          key={color}
+                          onClick={() => setEditAreaColor(color)}
+                          className={cn(
+                            "w-5 h-5 rounded-full border-2 transition-all",
+                            `bg-${color}-500`,
+                            editAreaColor === color ? "border-foreground scale-110" : "border-transparent opacity-60 hover:opacity-100"
+                          )}
+                          title={color}
+                        />
+                      ))}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="text-[10px] font-mono">
-                      {pct}%
-                    </Badge>
-                    {isExpanded ? (
-                      <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                    ) : (
-                      <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className="text-3xl">{area.icon}</span>
+                        <div>
+                          <p className="font-semibold text-foreground">{area.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {total} goal{total !== 1 ? "s" : ""} · {completed} completed
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); startEditArea(area); }}
+                          className="text-muted-foreground hover:text-foreground transition-colors"
+                          title="Edit area"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <Badge variant="outline" className="text-[10px] font-mono">
+                          {pct}%
+                        </Badge>
+                        {isExpanded ? (
+                          <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                        )}
+                      </div>
+                    </div>
+                    {/* Progress bar */}
+                    {total > 0 && (
+                      <div className="mt-3 h-1.5 rounded-full bg-muted/50 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-primary transition-all duration-500"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
                     )}
-                  </div>
-                </div>
-                {/* Progress bar */}
-                {total > 0 && (
-                  <div className="mt-3 h-1.5 rounded-full bg-muted/50 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-primary transition-all duration-500"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
+                  </>
                 )}
               </div>
 
               {/* Expanded: show goals by period type */}
-              {isExpanded && (
+              {isExpanded && !isEditingThis && (
                 <CardContent className="pt-0 pb-4 space-y-3">
-                  {/* Period breakdown */}
                   {(["yearly", "quarterly", "monthly", "weekly", "daily"] as const).map(period => {
                     const periodItems = getAreaPeriodItems(area.id, period);
                     const periodKey = `${area.id}-${period}`;
@@ -264,7 +379,6 @@ export default function GoalAreaCards({
                               </div>
                             ))}
 
-                            {/* Add goal input */}
                             <div className="flex gap-1.5">
                               <Input
                                 placeholder={`Add ${period} goal...`}
@@ -316,7 +430,6 @@ export default function GoalAreaCards({
                     );
                   })}
 
-                  {/* Delete area button */}
                   <div className="pt-2 border-t border-border/50">
                     <Button
                       variant="ghost"
