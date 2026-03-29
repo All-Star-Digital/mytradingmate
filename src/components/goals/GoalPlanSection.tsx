@@ -703,6 +703,17 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
     setShowAreaCreator(false);
   };
 
+  const editArea = async (areaId: string, updates: { name?: string; icon?: string; color?: string }) => {
+    const dbUpdates: Record<string, any> = {};
+    if (updates.name !== undefined) dbUpdates.name = updates.name.trim();
+    if (updates.icon !== undefined) dbUpdates.icon = updates.icon;
+    if (updates.color !== undefined) dbUpdates.color = updates.color;
+    if (Object.keys(dbUpdates).length === 0) return;
+    await supabase.from("goal_areas" as any).update(dbUpdates).eq("id", areaId);
+    setAreas(prev => prev.map(a => a.id === areaId ? { ...a, ...updates } : a));
+    toast.success("Area updated ✏️");
+  };
+
   const deleteArea = async (areaId: string) => {
     await supabase.from("goal_areas" as any).delete().eq("id", areaId);
     setAreas(prev => prev.filter(a => a.id !== areaId));
@@ -1399,6 +1410,7 @@ const GoalPlanSection = ({ userId, open, onToggle, context = "trading" }: GoalPl
               onEditItem={editItemDirect}
               onCompleteAll={completeAllByArea}
               onDeleteArea={(id) => deleteConfirm.requestDelete(`area-${id}`)}
+              onEditArea={editArea}
             />
           )}
 
