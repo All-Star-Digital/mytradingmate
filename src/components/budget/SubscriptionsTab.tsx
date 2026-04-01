@@ -66,6 +66,18 @@ export default function SubscriptionsTab() {
   const [oneOffDebtAmount, setOneOffDebtAmount] = useState('');
   const [oneOffDebtAccountId, setOneOffDebtAccountId] = useState('');
   const [oneOffDebtDate, setOneOffDebtDate] = useState(new Date().toISOString().slice(0, 10));
+  // Business expenses
+  const [bizExpenses, setBizExpenses] = useState<BusinessExpense[]>([]);
+  const [confirmBizId, setConfirmBizId] = useState<string | null>(null);
+  const [confirmBizDate, setConfirmBizDate] = useState(new Date().toISOString().slice(0, 10));
+
+  const fetchBizExpenses = useCallback(async () => {
+    if (!user?.id) return;
+    const { data } = await supabase.from('budget_business_expenses' as any).select('*').eq('user_id', user.id).eq('is_recurring', true);
+    if (data) setBizExpenses((data as any[]).map(d => ({ ...d, amount: Number(d.amount), reminder_days: Array.isArray(d.reminder_days) ? d.reminder_days as number[] : [], is_recurring: d.is_recurring ?? false, payment_frequency: d.payment_frequency || 'monthly', next_payment_date: d.next_payment_date || null, paused: d.paused ?? false })));
+  }, [user?.id]);
+
+  useEffect(() => { fetchBizExpenses(); }, [fetchBizExpenses]);
 
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
