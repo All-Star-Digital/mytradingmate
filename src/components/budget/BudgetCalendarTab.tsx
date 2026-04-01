@@ -243,13 +243,14 @@ export default function BudgetCalendarTab() {
       'debt': monthEvents.filter(e => e.type === 'debt').length,
       'income': monthEvents.filter(e => e.type === 'income').length,
       'future-expense': monthEvents.filter(e => e.type === 'future-expense').length,
+      'business-expense': monthEvents.filter(e => e.type === 'business-expense').length,
       total: monthEvents.length,
     };
   }, [allEvents, currentMonth]);
 
   const monthSummary = useMemo(() => {
     const monthEvents = allEvents.filter(e => isSameMonth(e.date, currentMonth));
-    const byType: Record<string, number> = { 'recurring-payment': 0, 'subscription': 0, 'debt': 0, 'income': 0, 'future-expense': 0 };
+    const byType: Record<string, number> = { 'recurring-payment': 0, 'subscription': 0, 'debt': 0, 'income': 0, 'future-expense': 0, 'business-expense': 0 };
     monthEvents.forEach(e => { byType[e.type] = (byType[e.type] || 0) + e.amount; });
     return byType;
   }, [allEvents, currentMonth]);
