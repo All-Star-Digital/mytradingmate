@@ -514,21 +514,23 @@ export default function SubscriptionsTab() {
                       )}
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setHistoryItemId(item.id); setHistoryItemType(item.type as 'sub' | 'cat'); }} title="Payment History"><History className="h-4 w-4" /></Button>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => {
-                          if (item.type === 'sub') toggleActive(item.raw as any);
-                          else if (item.type === 'biz') {
-                            supabase.from('budget_business_expenses' as any).update({ paused: !item.paused } as any).eq('id', item.id).then(() => fetchBizExpenses());
-                          } else updateBudgetCategory({ ...(item.raw as any), paused: !item.paused });
-                        }} title={item.paused ? 'Resume' : 'Pause'}>{item.paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => {
-                          const newLocked = !item.locked;
-                          if (item.type === 'sub') updateSubscription({ ...(item.raw as any), locked: newLocked });
-                          else if (item.type === 'biz') supabase.from('budget_business_expenses' as any).update({ locked: newLocked } as any).eq('id', item.id).then(() => fetchBizExpenses());
-                          else updateBudgetCategory({ ...(item.raw as any), locked: newLocked });
-                          if (!newLocked) subAutoLock.trackUnlock(item.id); else subAutoLock.trackLock(item.id);
-                        }} title={item.locked ? 'Unlock' : 'Lock'}>{item.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
-                        {!item.locked && item.type !== 'biz' && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => item.type === 'sub' ? startEdit(item.raw as any) : startEditCat(item.raw as any)}><Pencil className="h-4 w-4" /></Button>}
-                        {!item.locked && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => subDeleteConfirm.requestDelete(`${item.type}:${item.id}`)}><Trash2 className="h-4 w-4" /></Button>}
+                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => {
+                           if (item.type === 'sub') toggleActive(item.raw as any);
+                           else if (item.type === 'biz') {
+                             supabase.from('budget_business_expenses' as any).update({ paused: !item.paused } as any).eq('id', item.id).then(() => fetchBizExpenses());
+                           } else if (item.type === 'debt') { updateDebt({ ...(item.raw as any), paused: !item.paused }); toast({ title: item.paused ? '▶️ Resumed' : '⏸️ Paused', description: `${item.name} ${item.paused ? 'included in' : 'excluded from'} monthly totals` }); }
+                           else updateBudgetCategory({ ...(item.raw as any), paused: !item.paused });
+                         }} title={item.paused ? 'Resume' : 'Pause'}>{item.paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</Button>
+                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => {
+                           const newLocked = !item.locked;
+                           if (item.type === 'sub') updateSubscription({ ...(item.raw as any), locked: newLocked });
+                           else if (item.type === 'biz') supabase.from('budget_business_expenses' as any).update({ locked: newLocked } as any).eq('id', item.id).then(() => fetchBizExpenses());
+                           else if (item.type === 'debt') updateDebt({ ...(item.raw as any), locked: newLocked });
+                           else updateBudgetCategory({ ...(item.raw as any), locked: newLocked });
+                           if (!newLocked) subAutoLock.trackUnlock(item.id); else subAutoLock.trackLock(item.id);
+                         }} title={item.locked ? 'Unlock' : 'Lock'}>{item.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
+                         {!item.locked && item.type !== 'biz' && item.type !== 'debt' && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => item.type === 'sub' ? startEdit(item.raw as any) : startEditCat(item.raw as any)}><Pencil className="h-4 w-4" /></Button>}
+                         {!item.locked && item.type !== 'debt' && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => subDeleteConfirm.requestDelete(`${item.type}:${item.id}`)}><Trash2 className="h-4 w-4" /></Button>}
                       </div>
                     </div>
                   </div>
