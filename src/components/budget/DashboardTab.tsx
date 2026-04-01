@@ -23,8 +23,10 @@ import { useAuth } from '@/hooks/useAuth';
 import { differenceInDays } from 'date-fns';
 import type { FutureExpense } from '@/components/budget/FutureExpensesTab';
 
-const formatCurrency = (n: number) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+const formatCurrency = (n: number, cur: string = 'USD') => {
+  const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
+  return `${sym}${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
 
 const getMonthlyAmount = (amount: number, cycle: string) => {
   switch (cycle) {
