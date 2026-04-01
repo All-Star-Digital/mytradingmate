@@ -736,7 +736,7 @@ export default function BudgetTab({ autoAddTransaction = false, onNavigateToAcco
                   draggedAcctId === a.id && "opacity-50 scale-95",
                   dragOverAcctId === a.id && "ring-2 ring-primary scale-[1.02]"
                 )}
-                onClick={() => setSelectedAccount(a)}
+                onClick={() => onNavigateToAccount ? onNavigateToAccount(a.id) : setSelectedAccount(a)}
               >
                 <div className="flex items-center gap-2">
                   <GripVertical className="w-3.5 h-3.5 text-muted-foreground shrink-0 cursor-grab" />

@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Plus, Trash2, CheckCircle2, Pencil, Lock, Unlock, Search, ArrowUpDown, CalendarIcon, X, Download, ArrowRightLeft } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, Pencil, Lock, Unlock, Search, ArrowUpDown, CalendarIcon, X, Download, ArrowRightLeft, Landmark } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -56,6 +56,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const [showNewCat, setShowNewCat] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('date-desc');
+  const [filterAccountId, setFilterAccountId] = useState<string>('all');
   const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
   // Transfer-specific state
@@ -186,6 +187,11 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const filtered = useMemo(() => {
     let result = filter === 'all' ? displayTransactions : displayTransactions.filter(t => t.type === filter);
     
+    // Account filter
+    if (filterAccountId && filterAccountId !== 'all') {
+      result = result.filter(t => t.accountId === filterAccountId);
+    }
+
     // Search
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -216,7 +222,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
     }
 
     return result;
-  }, [displayTransactions, filter, searchQuery, sortBy, dateFrom, dateTo]);
+  }, [displayTransactions, filter, filterAccountId, searchQuery, sortBy, dateFrom, dateTo]);
 
   // Expense data for chart — filtered by date range too
   const expenseTransactions = useMemo(() => {
@@ -476,6 +482,27 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
           </Popover>
           {(dateFrom || dateTo) && (
             <Button variant="ghost" size="sm" className="h-8 px-2 text-xs gap-1 text-muted-foreground" onClick={() => { setDateFrom(undefined); setDateTo(undefined); }}>
+              <X className="h-3 w-3" /> Clear
+            </Button>
+          )}
+
+          {/* Bank Account Filter */}
+          {!preselectedAccountId && accounts.length > 0 && (
+            <Select value={filterAccountId} onValueChange={setFilterAccountId}>
+              <SelectTrigger className="h-8 w-[160px] text-xs">
+                <Landmark className="h-3 w-3 mr-1.5 shrink-0" />
+                <SelectValue placeholder="All accounts" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Accounts</SelectItem>
+                {accounts.map(a => (
+                  <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {filterAccountId !== 'all' && (
+            <Button variant="ghost" size="sm" className="h-8 px-2 text-xs gap-1 text-muted-foreground" onClick={() => setFilterAccountId('all')}>
               <X className="h-3 w-3" /> Clear
             </Button>
           )}
