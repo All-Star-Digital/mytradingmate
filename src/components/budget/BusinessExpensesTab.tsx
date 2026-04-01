@@ -598,6 +598,31 @@ export default function BusinessExpensesTab() {
               </Select>
             </div>
 
+            {/* Recurring Payment Toggle */}
+            <div className="space-y-2 rounded-lg border border-border/50 p-3">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <Checkbox checked={isRecurring} onCheckedChange={(v) => setIsRecurring(!!v)} />
+                <span className="text-xs font-medium flex items-center gap-1.5">
+                  <RefreshCcw className="w-3 h-3 text-primary" /> This is a recurring expense
+                </span>
+              </label>
+              {isRecurring && (
+                <div className="grid grid-cols-2 gap-2 mt-2">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Frequency</Label>
+                    <Select value={paymentFrequency} onValueChange={v => setPaymentFrequency(v as BillingCycle)}>
+                      <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Next Payment Date</Label>
+                    <Input type="date" value={nextPaymentDate} onChange={e => setNextPaymentDate(e.target.value)} className="h-8 text-xs" />
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* Reminder notifications */}
             <div className="space-y-2">
               <Label className="text-xs flex items-center gap-1.5">
