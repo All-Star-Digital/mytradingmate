@@ -374,13 +374,13 @@ export default function FutureExpensesTab() {
       )}
 
       {/* Status Filter */}
-      {expenses.length > 0 && (
+      {activeExpenses.length > 0 && (
         <div className="flex gap-1.5 flex-wrap">
           <button onClick={() => setFilterStatus(null)} className={cn("px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors", !filterStatus ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>
-            All ({expenses.length})
+            All ({activeExpenses.length})
           </button>
-          {STATUSES.map(s => {
-            const count = expenses.filter(e => e.status === s).length;
+          {STATUSES.filter(s => s !== 'purchased').map(s => {
+            const count = activeExpenses.filter(e => e.status === s).length;
             if (count === 0) return null;
             return (
               <button key={s} onClick={() => setFilterStatus(s)} className={cn("px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors capitalize", filterStatus === s ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>
