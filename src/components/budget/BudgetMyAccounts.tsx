@@ -215,7 +215,7 @@ export default function BudgetMyAccounts() {
               <div className="bg-muted/50 border border-border rounded-lg px-4 py-3">
                 <p className="text-xs text-muted-foreground mb-0.5">Balance</p>
                 <p className="text-lg font-bold text-foreground">
-                  {isHidden ? '••••••' : `$${account.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                  {isHidden ? '••••••' : `${CURRENCIES.find(c => c.value === (account.currency || 'USD'))?.symbol || '$'}${account.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
                 </p>
               </div>
 
