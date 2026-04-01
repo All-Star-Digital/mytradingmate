@@ -23,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { useWidgetOrder } from '@/hooks/useWidgetOrder';
 import { WidgetReorderControls, ReorderToggle } from '@/components/WidgetReorderControls';
 import { cn } from '@/lib/utils';
+import BudgetEmojiPicker from '@/components/budget/BudgetEmojiPicker';
 
 const formatCurrencyAmount = (n: number, cur: Currency = 'USD') => {
   const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
