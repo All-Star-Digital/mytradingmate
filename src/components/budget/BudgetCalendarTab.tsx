@@ -549,6 +549,13 @@ export default function BudgetCalendarTab() {
                 <span>{monthCounts['future-expense'] || 0} future expenses</span>
               </button>
               <button
+                onClick={() => handleFilterClick('business-expense')}
+                className={cn("flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1.5 py-1 -mx-1", filterType === 'business-expense' && "bg-primary/10 text-primary font-semibold")}
+              >
+                <CalendarIcon className="w-3 h-3" style={{ color: 'hsl(220, 70%, 55%)' }} />
+                <span>{monthCounts['business-expense'] || 0} business expenses</span>
+              </button>
+              <button
                 onClick={() => { setFilterType(null); setSelectedDate(null); }}
                 className="flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1.5 py-1 -mx-1 col-span-2"
               >
