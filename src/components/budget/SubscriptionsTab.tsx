@@ -480,7 +480,8 @@ export default function SubscriptionsTab() {
                           {!item.paused && daysUntil !== null && daysUntil <= 3 && daysUntil >= 0 && <Badge variant={daysUntil === 0 ? 'destructive' : 'secondary'} className="text-[10px] px-1.5 py-0">{daysUntil === 0 ? 'Due today' : `${daysUntil}d left`}</Badge>}
                         </div>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-                          <Badge variant="outline" className="text-[10px] h-4 px-1">Recurring</Badge>
+                          <Badge variant="outline" className="text-[10px] h-4 px-1">{item.type === 'biz' ? 'Business' : 'Recurring'}</Badge>
+                          {item.type === 'biz' && <Briefcase className="h-3 w-3 text-primary" />}
                           {item.category && <span>{item.category}</span>}
                           <span className="capitalize">· {freqLabel}</span>
                           {item.linkedAccount && <><span>·</span><span>{item.linkedAccount.icon} {item.linkedAccount.name}</span></>}
