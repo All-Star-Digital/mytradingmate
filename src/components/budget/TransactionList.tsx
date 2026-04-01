@@ -56,6 +56,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const [showNewCat, setShowNewCat] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('date-desc');
+  const [filterAccountId, setFilterAccountId] = useState<string>('all');
   const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
   // Transfer-specific state
