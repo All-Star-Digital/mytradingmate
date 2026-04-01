@@ -225,6 +225,8 @@ export default function BusinessExpensesTab() {
     setIcon(exp.icon); setCategory(exp.category); setExpenseDate(exp.expense_date);
     setAccountId(exp.account_id || ''); setReminderDays(exp.reminder_days);
     setPriority(exp.priority); setStatus(exp.status);
+    setIsRecurring(exp.is_recurring); setPaymentFrequency((exp.payment_frequency || 'monthly') as BillingCycle);
+    setNextPaymentDate(exp.next_payment_date || '');
     setOpen(true);
   };
 
