@@ -9,6 +9,7 @@ import BudgetMyAccounts from '@/components/budget/BudgetMyAccounts';
 import AccountFullView from '@/components/budget/AccountFullView';
 import BudgetCalendarTab from '@/components/budget/BudgetCalendarTab';
 import FutureExpensesTab from '@/components/budget/FutureExpensesTab';
+import BusinessExpensesTab from '@/components/budget/BusinessExpensesTab';
 
 interface BudgetViewProps {
   initialTab?: string;
