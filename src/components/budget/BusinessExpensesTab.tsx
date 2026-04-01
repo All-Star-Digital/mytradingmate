@@ -116,6 +116,9 @@ export default function BusinessExpensesTab() {
   const [reminderDays, setReminderDays] = useState<number[]>([60, 30, 14, 7, 3]);
   const [priority, setPriority] = useState('medium');
   const [status, setStatus] = useState('planned');
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [paymentFrequency, setPaymentFrequency] = useState<BillingCycle>('monthly');
+  const [nextPaymentDate, setNextPaymentDate] = useState('');
 
   // Confirm Paid state
   const [confirmPaidOpen, setConfirmPaidOpen] = useState(false);
