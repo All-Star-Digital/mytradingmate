@@ -87,6 +87,7 @@ export default function DebtSnowballTab() {
   const [debtReviewOpen, setDebtReviewOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [name, setName] = useState('');
+  const [debtIcon, setDebtIcon] = useState('💳');
   const [balance, setBalance] = useState('');
   const [minPayment, setMinPayment] = useState('');
   const [rate, setRate] = useState('');
