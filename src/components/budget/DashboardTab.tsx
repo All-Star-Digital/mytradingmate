@@ -23,8 +23,10 @@ import { useAuth } from '@/hooks/useAuth';
 import { differenceInDays } from 'date-fns';
 import type { FutureExpense } from '@/components/budget/FutureExpensesTab';
 
-const formatCurrency = (n: number) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+const formatCurrency = (n: number, cur: string = 'USD') => {
+  const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
+  return `${sym}${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
 
 const getMonthlyAmount = (amount: number, cycle: string) => {
   switch (cycle) {
@@ -93,21 +95,37 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
   const isTransfer = (t: { category: string; description: string }) =>
     t.category.toLowerCase() === 'transfer' || t.description.toLowerCase().startsWith('transfer from') || t.description.toLowerCase().startsWith('transfer to');
 
-  const stats = useMemo(() => {
+  const statsByCurrency = useMemo(() => {
     const now = new Date();
     const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const monthlyTx = transactions.filter(t => t.date.startsWith(currentMonth));
-    const income = monthlyTx.filter(t => t.type === 'income' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
-    const expenses = monthlyTx.filter(t => t.type === 'expense' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
-    const transfers = monthlyTx.filter(t => isTransfer(t) && t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-    return { income, expenses, net: income - expenses, savingsRate: income > 0 ? ((income - expenses) / income) * 100 : 0, transfers };
+    const currencies = new Set<string>();
+    monthlyTx.forEach(t => currencies.add(t.currency || 'USD'));
+    if (currencies.size === 0) currencies.add('USD');
+    const byCur: Record<string, { income: number; expenses: number; transfers: number; net: number; savingsRate: number }> = {};
+    currencies.forEach(cur => {
+      const txs = monthlyTx.filter(t => (t.currency || 'USD') === cur);
+      const income = txs.filter(t => t.type === 'income' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
+      const expenses = txs.filter(t => t.type === 'expense' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
+      const transfers = txs.filter(t => isTransfer(t) && t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      byCur[cur] = { income, expenses, transfers, net: income - expenses, savingsRate: income > 0 ? ((income - expenses) / income) * 100 : 0 };
+    });
+    return byCur;
   }, [transactions]);
 
-  const allTimeStats = useMemo(() => {
-    const income = transactions.filter(t => t.type === 'income' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
-    const expenses = transactions.filter(t => t.type === 'expense' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
-    const transfers = transactions.filter(t => isTransfer(t) && t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-    return { income, expenses, net: income - expenses, txCount: transactions.length, transfers };
+  const allTimeStatsByCurrency = useMemo(() => {
+    const currencies = new Set<string>();
+    transactions.forEach(t => currencies.add(t.currency || 'USD'));
+    if (currencies.size === 0) currencies.add('USD');
+    const byCur: Record<string, { income: number; expenses: number; transfers: number; net: number; txCount: number }> = {};
+    currencies.forEach(cur => {
+      const txs = transactions.filter(t => (t.currency || 'USD') === cur);
+      const income = txs.filter(t => t.type === 'income' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
+      const expenses = txs.filter(t => t.type === 'expense' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
+      const transfers = txs.filter(t => isTransfer(t) && t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      byCur[cur] = { income, expenses, transfers, net: income - expenses, txCount: txs.length };
+    });
+    return byCur;
   }, [transactions]);
 
   const transferHistory = useMemo(() => {
@@ -220,12 +238,13 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
 
   const totalAccountBalance = accounts.reduce((s, a) => s + a.balance, 0);
 
-  const statCards = [
-    { label: 'Monthly Income', value: stats.income, icon: TrendingUp, className: 'text-profit' },
-    { label: 'Monthly Expenses', value: stats.expenses, icon: TrendingDown, className: 'text-loss' },
-    { label: 'Transfers', value: stats.transfers, icon: ArrowLeftRight, className: 'text-[hsl(270,60%,65%)]' },
-    { label: 'Net Balance', value: stats.net, icon: Wallet, className: 'text-primary' },
-    { label: 'Savings Rate', value: stats.savingsRate, icon: PiggyBank, className: 'text-primary', isSuffix: '%' },
+  const currencyKeys = Object.keys(statsByCurrency).sort();
+  const statCardDefs = [
+    { label: 'Monthly Income', key: 'income' as const, icon: TrendingUp, className: 'text-profit' },
+    { label: 'Monthly Expenses', key: 'expenses' as const, icon: TrendingDown, className: 'text-loss' },
+    { label: 'Transfers', key: 'transfers' as const, icon: ArrowLeftRight, className: 'text-[hsl(270,60%,65%)]' },
+    { label: 'Net Balance', key: 'net' as const, icon: Wallet, className: 'text-primary' },
+    { label: 'Savings Rate', key: 'savingsRate' as const, icon: PiggyBank, className: 'text-primary', isSuffix: '%' },
   ];
 
   const wrapCollapsible = (sectionId: string, idx: number, label: string, content: React.ReactNode) => {
@@ -260,51 +279,68 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
       case 'stat-cards':
         return wrapCollapsible(sectionId, idx, label, (
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-            {statCards.map(s => (
+            {statCardDefs.map(s => (
               <Card key={s.label} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
                 <CardContent className="pt-5 pb-4">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{s.label}</span>
                     <s.icon className={`h-4 w-4 ${s.className}`} />
                   </div>
-                  <p className={`text-2xl font-bold tracking-tight font-mono ${s.className}`}>
-                    {s.isSuffix ? `${s.value.toFixed(1)}${s.isSuffix}` : formatCurrency(s.value)}
-                  </p>
+                  <div className="space-y-0.5">
+                    {currencyKeys.map(cur => {
+                      const val = statsByCurrency[cur]?.[s.key] || 0;
+                      return (
+                        <p key={cur} className={`text-xl font-bold tracking-tight font-mono ${s.className}`}>
+                          {s.isSuffix ? `${val.toFixed(1)}${s.isSuffix}` : `${val < 0 ? '-' : ''}${formatCurrency(val, cur)}`}
+                          {currencyKeys.length > 1 && <span className="text-xs font-normal text-muted-foreground ml-1">{cur}</span>}
+                        </p>
+                      );
+                    })}
+                  </div>
                 </CardContent>
               </Card>
             ))}
           </div>
         ));
 
-      case 'all-time-summary':
+      case 'all-time-summary': {
+        const allTimeCurKeys = Object.keys(allTimeStatsByCurrency).sort();
         return wrapCollapsible(sectionId, idx, label, (
           <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
             <CardContent className="pt-4">
               <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-                <div className="p-3 rounded-lg bg-muted/30">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Income</p>
-                  <p className="text-lg font-bold font-mono text-profit">{formatCurrency(allTimeStats.income)}</p>
-                </div>
-                <div className="p-3 rounded-lg bg-muted/30">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Expenses</p>
-                  <p className="text-lg font-bold font-mono text-loss">{formatCurrency(allTimeStats.expenses)}</p>
-                </div>
-                <div className="p-3 rounded-lg bg-muted/30">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Transfers</p>
-                  <p className="text-lg font-bold font-mono text-[hsl(270,60%,65%)]">{formatCurrency(allTimeStats.transfers)}</p>
-                </div>
-                <div className="p-3 rounded-lg bg-muted/30">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Net Balance</p>
-                  <p className={`text-lg font-bold font-mono ${allTimeStats.net >= 0 ? 'text-profit' : 'text-loss'}`}>{formatCurrency(allTimeStats.net)}</p>
-                </div>
-                <div className="p-3 rounded-lg bg-muted/30">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Transactions</p>
-                  <p className="text-lg font-bold font-mono text-primary">{allTimeStats.txCount}</p>
-                </div>
+                {[
+                  { label: 'Total Income', key: 'income' as const, cls: 'text-profit' },
+                  { label: 'Total Expenses', key: 'expenses' as const, cls: 'text-loss' },
+                  { label: 'Total Transfers', key: 'transfers' as const, cls: 'text-[hsl(270,60%,65%)]' },
+                  { label: 'Net Balance', key: 'net' as const, cls: '' },
+                  { label: 'Transactions', key: 'txCount' as const, cls: 'text-primary' },
+                ].map(item => (
+                  <div key={item.label} className="p-3 rounded-lg bg-muted/30">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">{item.label}</p>
+                    {item.key === 'txCount' ? (
+                      <p className="text-lg font-bold font-mono text-primary">{transactions.length}</p>
+                    ) : (
+                      <div className="space-y-0.5">
+                        {allTimeCurKeys.map(cur => {
+                          const val = allTimeStatsByCurrency[cur]?.[item.key] || 0;
+                          const colorCls = item.key === 'net' ? (val >= 0 ? 'text-profit' : 'text-loss') : item.cls;
+                          return (
+                            <p key={cur} className={`text-lg font-bold font-mono ${colorCls}`}>
+                              {`${val < 0 ? '-' : ''}${formatCurrency(val, cur)}`}
+                              {allTimeCurKeys.length > 1 && <span className="text-xs font-normal text-muted-foreground ml-1">{cur}</span>}
+                            </p>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             </CardContent>
           </Card>
         ));
+      }
 
       case 'transfer-history':
         return wrapCollapsible(sectionId, idx, label, (
