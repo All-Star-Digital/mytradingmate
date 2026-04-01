@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock, DollarSign, History, CheckCircle2, CreditCard, Trophy, ChevronDown } from 'lucide-react';
+import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock, DollarSign, History, CheckCircle2, CreditCard, Trophy, ChevronDown, Repeat } from 'lucide-react';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import DebtCelebration from '@/components/budget/DebtCelebration';
 import { supabase } from '@/integrations/supabase/client';
@@ -78,7 +78,7 @@ export default function DebtSnowballTab() {
   const displayName = useDisplayName();
   const { toast } = useToast();
 
-  const DEBT_SECTIONS = ['stat-cards', 'savings-summary', 'keep-going', 'extra-payment', 'payoff-order', 'payoff-timeline', 'paid-history'];
+  const DEBT_SECTIONS = ['stat-cards', 'savings-summary', 'keep-going', 'extra-payment', 'recurring-payments', 'payoff-order', 'payoff-timeline', 'paid-history'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('debt-snowball-widget-order', DEBT_SECTIONS);
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
   const toggleCollapse = (id: string) => setCollapsedSections(prev => ({ ...prev, [id]: !prev[id] }));
@@ -446,6 +446,7 @@ export default function DebtSnowballTab() {
       'savings-summary': 'Snowball Savings',
       'keep-going': 'Keep Going',
       'extra-payment': 'Extra Payment Slider',
+      'recurring-payments': 'Recurring Payments',
       'payoff-order': 'Payoff Order',
       'payoff-timeline': 'Payoff Timeline',
       'paid-history': 'Debts Paid Off',
@@ -659,6 +660,82 @@ export default function DebtSnowballTab() {
               </CardContent>
             </Card>
           );
+      }
+      case 'recurring-payments': {
+        const recurringDebts = sortedDebts.filter(d => d.balance > 0);
+        if (recurringDebts.length === 0) return null;
+        const totalRecurringMonthly = recurringDebts.reduce((s, d) => s + toMonthlyPayment(d.minimumPayment, (d.paymentFrequency || 'monthly') as BillingCycle), 0);
+        return wrapCollapsible(sectionId,
+          <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
+            <CardContent className="pt-5 pb-4">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <Repeat className="h-5 w-5 text-primary" />
+                  <h2 className="text-lg font-semibold">Recurring Debt Payments</h2>
+                  <Badge variant="secondary" className="text-xs">{recurringDebts.length}</Badge>
+                </div>
+                <div className="text-right">
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Total /mo</p>
+                  <p className="font-mono font-bold text-sm text-primary">{formatCurrencyAmount(totalRecurringMonthly)}</p>
+                </div>
+              </div>
+              <div className="space-y-2">
+                {recurringDebts.map(d => {
+                  const freq = (d.paymentFrequency || 'monthly') as BillingCycle;
+                  const freqLabel = BILLING_CYCLES.find(b => b.value === freq)?.label || 'Monthly';
+                  const linkedAccount = d.accountId ? accounts.find(a => a.id === d.accountId) : null;
+                  const actualPayment = Math.min(d.minimumPayment, d.balance);
+                  const today = new Date(); today.setHours(0,0,0,0);
+                  const nextDt = d.nextPaymentDate ? new Date(d.nextPaymentDate) : null;
+                  if (nextDt) nextDt.setHours(0,0,0,0);
+                  const daysUntil = nextDt ? Math.ceil((nextDt.getTime() - today.getTime()) / (1000*60*60*24)) : null;
+
+                  return (
+                    <div key={d.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/30 hover:bg-muted/50 transition-colors">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
+                          <CreditCard className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-sm flex items-center gap-1.5">
+                            {d.name}
+                            {d.paused && <Badge variant="outline" className="text-[10px] px-1 py-0">Paused</Badge>}
+                            {daysUntil !== null && daysUntil < 0 && <Badge variant="destructive" className="text-[10px] px-1.5 py-0 animate-pulse">Overdue</Badge>}
+                            {daysUntil !== null && daysUntil === 0 && <Badge variant="destructive" className="text-[10px] px-1.5 py-0">Due today</Badge>}
+                            {daysUntil !== null && daysUntil > 0 && daysUntil <= 3 && <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{daysUntil}d left</Badge>}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {freqLabel}
+                            {d.nextPaymentDate && <> · Next: {d.nextPaymentDate}</>}
+                            {linkedAccount && <> · {linkedAccount.icon} {linkedAccount.name}</>}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="text-right">
+                          <p className={`font-mono font-semibold text-sm ${CURRENCY_COLORS[d.currency || 'USD'] || 'text-foreground'}`}>
+                            {formatCurrencyAmount(actualPayment, d.currency || 'USD')}{freqSuffix(freq)}
+                          </p>
+                          {d.balance < d.minimumPayment && (
+                            <p className="text-[9px] text-profit">Final payment</p>
+                          )}
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs gap-1 text-profit border-profit/30 hover:bg-profit/10"
+                          onClick={() => openConfirmPaidReview(d.id)}
+                        >
+                          <CheckCircle2 className="h-3 w-3" /> Pay
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        );
       }
       case 'payoff-order':
         return wrapCollapsible(sectionId,
