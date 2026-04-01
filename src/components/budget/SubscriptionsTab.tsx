@@ -66,6 +66,18 @@ export default function SubscriptionsTab() {
   const [oneOffDebtAmount, setOneOffDebtAmount] = useState('');
   const [oneOffDebtAccountId, setOneOffDebtAccountId] = useState('');
   const [oneOffDebtDate, setOneOffDebtDate] = useState(new Date().toISOString().slice(0, 10));
+  // Edit debt state
+  const [editDebtOpen, setEditDebtOpen] = useState(false);
+  const [editDebtId, setEditDebtId] = useState<string | null>(null);
+  const [edName, setEdName] = useState('');
+  const [edBalance, setEdBalance] = useState('');
+  const [edMinPayment, setEdMinPayment] = useState('');
+  const [edInterestRate, setEdInterestRate] = useState('');
+  const [edCurrency, setEdCurrency] = useState<Currency>('USD');
+  const [edFrequency, setEdFrequency] = useState<BillingCycle>('monthly');
+  const [edNextDate, setEdNextDate] = useState('');
+  const [edAccountId, setEdAccountId] = useState('');
+  const [edPersonId, setEdPersonId] = useState('');
   // Business expenses
   const [bizExpenses, setBizExpenses] = useState<BusinessExpense[]>([]);
   const [confirmBizId, setConfirmBizId] = useState<string | null>(null);
