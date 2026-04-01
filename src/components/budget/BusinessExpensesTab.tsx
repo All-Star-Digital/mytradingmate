@@ -44,6 +44,10 @@ export interface BusinessExpense {
   locked: boolean;
   priority: string;
   status: string;
+  is_recurring: boolean;
+  payment_frequency: string;
+  next_payment_date: string | null;
+  paused: boolean;
   created_at: string;
 }
 
