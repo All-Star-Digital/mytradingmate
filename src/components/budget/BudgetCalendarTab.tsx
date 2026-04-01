@@ -176,8 +176,33 @@ export default function BudgetCalendarTab() {
       });
     });
 
+    // Business expenses (recurring ones get projected, one-off get single date)
+    bizExpenses.forEach(biz => {
+      if (biz.is_recurring && !biz.paused && biz.next_payment_date) {
+        const dates = getAllFuturePaymentDates(biz.next_payment_date, biz.payment_frequency || 'monthly');
+        dates.forEach(date => {
+          events.push({
+            id: `biz-${biz.id}-${date.getTime()}`,
+            date, title: biz.name, amount: biz.amount,
+            currency: biz.currency, icon: biz.icon,
+            type: 'business-expense', color: 'hsl(220, 70%, 55%)',
+            meta: `${biz.payment_frequency} · ${biz.category}`,
+          });
+        });
+      } else {
+        const date = parseLocalDate(biz.expense_date);
+        events.push({
+          id: `biz-${biz.id}`,
+          date, title: biz.name, amount: biz.amount,
+          currency: biz.currency, icon: biz.icon,
+          type: 'business-expense', color: 'hsl(220, 70%, 55%)',
+          meta: `${biz.category}${biz.description ? ' · ' + biz.description : ''}`,
+        });
+      }
+    });
+
     return events;
-  }, [budgetCategories, subscriptions, debts, recurringIncomes, futureExpenses]);
+  }, [budgetCategories, subscriptions, debts, recurringIncomes, futureExpenses, bizExpenses]);
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
