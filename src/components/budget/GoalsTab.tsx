@@ -16,6 +16,7 @@ import { useDisplayName } from '@/hooks/useDisplayName';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
+import BudgetEmojiPicker from '@/components/budget/BudgetEmojiPicker';
 
 const formatCurrencyAmount = (n: number, cur: Currency = 'USD') => {
   const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
