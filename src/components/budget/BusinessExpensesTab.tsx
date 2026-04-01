@@ -486,7 +486,9 @@ export default function BusinessExpensesTab() {
                             <CalendarIcon className="w-3 h-3" />
                             {new Date(exp.expense_date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
                           </span>
-                          <Badge variant="outline" className="text-[10px]">{exp.category}</Badge>
+                          {(exp.categories?.length > 0 ? exp.categories : [exp.category || 'Other']).map(cat => (
+                            <Badge key={cat} variant="outline" className="text-[10px]">{cat}</Badge>
+                          ))}
                           <span className={cn("px-1.5 py-0.5 rounded-full text-[10px] font-medium capitalize", PRIORITY_COLORS[exp.priority] || PRIORITY_COLORS.medium)}>
                             {exp.priority}
                           </span>
