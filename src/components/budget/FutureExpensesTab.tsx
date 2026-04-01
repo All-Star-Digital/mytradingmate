@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
-import { Plus, Pencil, Trash2, Lock, Unlock, Bell, CalendarIcon, FolderOpen, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, Lock, Unlock, Bell, CalendarIcon, FolderOpen, X, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CURRENCIES, Currency, EXPENSE_CATEGORIES } from '@/types/budget';
 import { useBudget } from '@/context/BudgetContext';
