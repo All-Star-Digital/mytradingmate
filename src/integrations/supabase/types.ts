@@ -1948,6 +1948,7 @@ export type Database = {
           balance: number
           created_at: string
           currency: string
+          icon: string
           id: string
           interest_rate: number
           locked: boolean
@@ -1965,6 +1966,7 @@ export type Database = {
           balance?: number
           created_at?: string
           currency?: string
+          icon?: string
           id?: string
           interest_rate?: number
           locked?: boolean
@@ -1982,6 +1984,7 @@ export type Database = {
           balance?: number
           created_at?: string
           currency?: string
+          icon?: string
           id?: string
           interest_rate?: number
           locked?: boolean
