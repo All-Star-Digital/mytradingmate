@@ -67,6 +67,7 @@ export default function BudgetCalendarTab() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [filterType, setFilterType] = useState<string | null>(null);
   const [futureExpenses, setFutureExpenses] = useState<FutureExpense[]>([]);
+  const [bizExpenses, setBizExpenses] = useState<BusinessExpense[]>([]);
 
   const fetchFutureExpenses = useCallback(async () => {
     if (!user?.id) return;
@@ -74,7 +75,13 @@ export default function BudgetCalendarTab() {
     if (data) setFutureExpenses(data.map(d => ({ ...d, amount: Number(d.amount), reminder_days: Array.isArray(d.reminder_days) ? (d.reminder_days as number[]) : [] })));
   }, [user?.id]);
 
-  useEffect(() => { fetchFutureExpenses(); }, [fetchFutureExpenses]);
+  const fetchBizExpenses = useCallback(async () => {
+    if (!user?.id) return;
+    const { data } = await supabase.from('budget_business_expenses' as any).select('*').eq('user_id', user.id);
+    if (data) setBizExpenses((data as any[]).map(d => ({ ...d, amount: Number(d.amount), reminder_days: Array.isArray(d.reminder_days) ? d.reminder_days as number[] : [], is_recurring: d.is_recurring ?? false, payment_frequency: d.payment_frequency || 'monthly', next_payment_date: d.next_payment_date || null, paused: d.paused ?? false })));
+  }, [user?.id]);
+
+  useEffect(() => { fetchFutureExpenses(); fetchBizExpenses(); }, [fetchFutureExpenses, fetchBizExpenses]);
 
   const allEvents = useMemo((): PaymentEvent[] => {
     const events: PaymentEvent[] = [];
