@@ -187,6 +187,7 @@ export default function BusinessExpensesTab() {
     setName(''); setDescription(''); setAmount(''); setCurrency('USD');
     setIcon('💼'); setCategory('Other'); setExpenseDate(''); setAccountId('');
     setReminderDays([60, 30, 14, 7, 3]); setPriority('medium'); setStatus('planned');
+    setIsRecurring(false); setPaymentFrequency('monthly'); setNextPaymentDate('');
     setEditId(null); setOpen(false);
   };
 
