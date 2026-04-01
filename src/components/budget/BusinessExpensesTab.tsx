@@ -38,6 +38,7 @@ export interface BusinessExpense {
   currency: string;
   icon: string;
   category: string;
+  categories: string[];
   expense_date: string;
   account_id: string | null;
   reminder_days: number[];
@@ -110,7 +111,7 @@ export default function BusinessExpensesTab() {
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState<Currency>('USD');
   const [icon, setIcon] = useState('💼');
-  const [category, setCategory] = useState('Other');
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(['Other']);
   const [expenseDate, setExpenseDate] = useState('');
   const [accountId, setAccountId] = useState('');
   const [reminderDays, setReminderDays] = useState<number[]>([60, 30, 14, 7, 3]);
@@ -119,6 +120,12 @@ export default function BusinessExpensesTab() {
   const [isRecurring, setIsRecurring] = useState(false);
   const [paymentFrequency, setPaymentFrequency] = useState<BillingCycle>('monthly');
   const [nextPaymentDate, setNextPaymentDate] = useState('');
+
+  const toggleCategory = (cat: string) => {
+    setSelectedCategories(prev =>
+      prev.includes(cat) ? (prev.length > 1 ? prev.filter(c => c !== cat) : prev) : [...prev, cat]
+    );
+  };
 
   // Confirm Paid state
   const [confirmPaidOpen, setConfirmPaidOpen] = useState(false);
@@ -149,6 +156,7 @@ export default function BusinessExpensesTab() {
       reminder_days: Array.isArray(d.reminder_days) ? (d.reminder_days as number[]) : [60, 30, 14, 7, 3],
       priority: d.priority || 'medium',
       status: d.status || 'planned',
+      categories: Array.isArray(d.categories) && d.categories.length > 0 ? d.categories : (d.category ? [d.category] : ['Other']),
       is_recurring: d.is_recurring ?? false,
       payment_frequency: d.payment_frequency || 'monthly',
       next_payment_date: d.next_payment_date || null,
@@ -185,7 +193,7 @@ export default function BusinessExpensesTab() {
 
   const resetForm = () => {
     setName(''); setDescription(''); setAmount(''); setCurrency('USD');
-    setIcon('💼'); setCategory('Other'); setExpenseDate(''); setAccountId('');
+    setIcon('💼'); setSelectedCategories(['Other']); setExpenseDate(''); setAccountId('');
     setReminderDays([60, 30, 14, 7, 3]); setPriority('medium'); setStatus('planned');
     setIsRecurring(false); setPaymentFrequency('monthly'); setNextPaymentDate('');
     setEditId(null); setOpen(false);
@@ -197,7 +205,9 @@ export default function BusinessExpensesTab() {
 
     const payload = {
       user_id: user.id,
-      name, description, amount: parseFloat(amount), currency, icon, category,
+      name, description, amount: parseFloat(amount), currency, icon,
+      category: selectedCategories[0] || 'Other',
+      categories: selectedCategories,
       expense_date: expenseDate,
       account_id: accountId && accountId !== 'none' ? accountId : null,
       reminder_days: reminderDays,
@@ -222,7 +232,7 @@ export default function BusinessExpensesTab() {
     if (exp.locked) return;
     setEditId(exp.id); setName(exp.name); setDescription(exp.description);
     setAmount(String(exp.amount)); setCurrency(exp.currency as Currency);
-    setIcon(exp.icon); setCategory(exp.category); setExpenseDate(exp.expense_date);
+    setIcon(exp.icon); setSelectedCategories(exp.categories?.length > 0 ? exp.categories : [exp.category || 'Other']); setExpenseDate(exp.expense_date);
     setAccountId(exp.account_id || ''); setReminderDays(exp.reminder_days);
     setPriority(exp.priority); setStatus(exp.status);
     setIsRecurring(exp.is_recurring); setPaymentFrequency((exp.payment_frequency || 'monthly') as BillingCycle);
@@ -260,7 +270,7 @@ export default function BusinessExpensesTab() {
     addTransaction({
       type: 'expense',
       amount: exp.amount,
-      category: exp.category || 'Other',
+      category: (exp.categories?.length > 0 ? exp.categories : [exp.category || 'Other']).join(', '),
       description: `Business expense paid — ${exp.name}`,
       date: confirmPaidDate,
       accountId: payAccountId || undefined,
@@ -293,12 +303,39 @@ export default function BusinessExpensesTab() {
     return <Badge variant="outline" className="text-[10px]">{daysUntil}d away</Badge>;
   };
 
-  const totalPlanned = useMemo(() => expenses.filter(e => e.status !== 'cancelled' && e.status !== 'purchased').reduce((s, e) => s + e.amount, 0), [expenses]);
+  const recurringMonthly = useMemo(() => {
+    const byCurrency: Record<string, number> = {};
+    expenses.filter(e => e.is_recurring && !e.paused && e.status !== 'cancelled').forEach(e => {
+      const freq = e.payment_frequency;
+      let monthly = e.amount;
+      if (freq === 'weekly') monthly = e.amount * 4.33;
+      else if (freq === 'biweekly') monthly = e.amount * 2.17;
+      else if (freq === 'quarterly') monthly = e.amount / 3;
+      else if (freq === 'yearly') monthly = e.amount / 12;
+      const cur = e.currency || 'USD';
+      byCurrency[cur] = (byCurrency[cur] || 0) + monthly;
+    });
+    return byCurrency;
+  }, [expenses]);
+
+  const totalPlannedByCurrency = useMemo(() => {
+    const byCurrency: Record<string, number> = {};
+    expenses.filter(e => e.status !== 'cancelled' && e.status !== 'purchased').forEach(e => {
+      const cur = e.currency || 'USD';
+      byCurrency[cur] = (byCurrency[cur] || 0) + e.amount;
+    });
+    return byCurrency;
+  }, [expenses]);
+
   const totalPurchased = useMemo(() => expenses.filter(e => e.status === 'purchased').reduce((s, e) => s + e.amount, 0), [expenses]);
 
   const donutData = useMemo(() => {
     const map: Record<string, number> = {};
-    expenses.filter(e => e.status !== 'cancelled' && e.status !== 'purchased').forEach(e => { map[e.category] = (map[e.category] || 0) + e.amount; });
+    expenses.filter(e => e.status !== 'cancelled' && e.status !== 'purchased').forEach(e => {
+      const cats = e.categories?.length > 0 ? e.categories : [e.category || 'Other'];
+      const share = e.amount / cats.length;
+      cats.forEach(cat => { map[cat] = (map[cat] || 0) + share; });
+    });
     return Object.entries(map).map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 })).sort((a, b) => b.value - a.value);
   }, [expenses]);
 
@@ -337,8 +374,16 @@ export default function BusinessExpensesTab() {
         <div className="grid grid-cols-3 gap-3">
           <Card>
             <CardContent className="p-3">
-              <div className="text-[10px] text-muted-foreground">Planned Spend</div>
-              <div className="text-lg font-bold font-mono text-loss">{formatCurrency(totalPlanned)}</div>
+              <div className="text-[10px] text-muted-foreground">Monthly Recurring</div>
+              {Object.keys(recurringMonthly).length > 0 ? (
+                <div className="space-y-0.5">
+                  {Object.entries(recurringMonthly).map(([cur, val]) => (
+                    <div key={cur} className="text-sm font-bold font-mono text-loss">{formatCurrency(val, cur)}</div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-sm font-bold font-mono text-muted-foreground">—</div>
+              )}
             </CardContent>
           </Card>
           <Card>
@@ -441,7 +486,9 @@ export default function BusinessExpensesTab() {
                             <CalendarIcon className="w-3 h-3" />
                             {new Date(exp.expense_date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
                           </span>
-                          <Badge variant="outline" className="text-[10px]">{exp.category}</Badge>
+                          {(exp.categories?.length > 0 ? exp.categories : [exp.category || 'Other']).map(cat => (
+                            <Badge key={cat} variant="outline" className="text-[10px]">{cat}</Badge>
+                          ))}
                           <span className={cn("px-1.5 py-0.5 rounded-full text-[10px] font-medium capitalize", PRIORITY_COLORS[exp.priority] || PRIORITY_COLORS.medium)}>
                             {exp.priority}
                           </span>
@@ -507,11 +554,13 @@ export default function BusinessExpensesTab() {
       {activeExpenses.length > 0 && (
         <Card>
           <CardContent className="py-3 px-4">
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground font-medium">Total Planned</span>
-              <span className="font-mono font-bold text-loss">
-                {formatCurrency(totalPlanned)}
-              </span>
+            <div className="space-y-1">
+              {Object.entries(totalPlannedByCurrency).map(([cur, val]) => (
+                <div key={cur} className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground font-medium">Total Planned ({cur})</span>
+                  <span className="font-mono font-bold text-loss">{formatCurrency(val, cur)}</span>
+                </div>
+              ))}
             </div>
             <div className="flex justify-between items-center mt-1">
               <span className="text-xs text-muted-foreground">{activeExpenses.filter(e => getDaysUntil(e.expense_date) <= 30 && getDaysUntil(e.expense_date) >= 0 && e.status !== 'cancelled').length} due within 30 days</span>
@@ -555,17 +604,28 @@ export default function BusinessExpensesTab() {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <Label className="text-xs">Date <span className="text-destructive">*</span></Label>
-                <Input type="date" value={expenseDate} onChange={e => setExpenseDate(e.target.value)} required className="h-8 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Category</Label>
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                  <SelectContent>{allCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-                </Select>
+            <div className="space-y-1">
+              <Label className="text-xs">Date <span className="text-destructive">*</span></Label>
+              <Input type="date" value={expenseDate} onChange={e => setExpenseDate(e.target.value)} required className="h-8 text-xs" />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Categories (select multiple)</Label>
+              <div className="flex flex-wrap gap-1.5 p-2 rounded-md border border-input bg-background min-h-[36px]">
+                {allCategories.map(c => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => toggleCategory(c)}
+                    className={cn(
+                      "px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors",
+                      selectedCategories.includes(c)
+                        ? "border-primary bg-primary/15 text-primary"
+                        : "border-border text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {c}
+                  </button>
+                ))}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
