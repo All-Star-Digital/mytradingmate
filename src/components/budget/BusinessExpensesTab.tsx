@@ -608,25 +608,24 @@ export default function BusinessExpensesTab() {
               <Label className="text-xs">Date <span className="text-destructive">*</span></Label>
               <Input type="date" value={expenseDate} onChange={e => setExpenseDate(e.target.value)} required className="h-8 text-xs" />
             </div>
-              <div className="space-y-1 col-span-2">
-                <Label className="text-xs">Categories (select multiple)</Label>
-                <div className="flex flex-wrap gap-1.5 p-2 rounded-md border border-input bg-background min-h-[36px]">
-                  {allCategories.map(c => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => toggleCategory(c)}
-                      className={cn(
-                        "px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors",
-                        selectedCategories.includes(c)
-                          ? "border-primary bg-primary/15 text-primary"
-                          : "border-border text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Categories (select multiple)</Label>
+              <div className="flex flex-wrap gap-1.5 p-2 rounded-md border border-input bg-background min-h-[36px]">
+                {allCategories.map(c => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => toggleCategory(c)}
+                    className={cn(
+                      "px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors",
+                      selectedCategories.includes(c)
+                        ? "border-primary bg-primary/15 text-primary"
+                        : "border-border text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {c}
+                  </button>
+                ))}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
