@@ -149,6 +149,10 @@ export default function BusinessExpensesTab() {
       reminder_days: Array.isArray(d.reminder_days) ? (d.reminder_days as number[]) : [60, 30, 14, 7, 3],
       priority: d.priority || 'medium',
       status: d.status || 'planned',
+      is_recurring: d.is_recurring ?? false,
+      payment_frequency: d.payment_frequency || 'monthly',
+      next_payment_date: d.next_payment_date || null,
+      paused: d.paused ?? false,
     })));
     setLoading(false);
   }, [user?.id]);
