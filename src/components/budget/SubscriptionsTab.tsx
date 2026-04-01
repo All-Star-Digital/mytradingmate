@@ -298,11 +298,32 @@ export default function SubscriptionsTab() {
     setOneOffDebtId(null); setOneOffDebtAmount(''); setOneOffDebtAccountId(''); setOneOffDebtDate(new Date().toISOString().slice(0, 10));
   };
 
+  const handleConfirmBizPaid = async (bizId: string) => {
+    const biz = bizExpenses.find(b => b.id === bizId);
+    if (!biz) return;
+    addTransaction({ type: 'expense', amount: biz.amount, category: biz.category || 'Business', description: `${biz.name} - business expense payment`, date: confirmBizDate, accountId: biz.account_id || undefined, currency: biz.currency });
+    if (biz.account_id) {
+      const acct = accounts.find(a => a.id === biz.account_id);
+      if (acct) {
+        const acctCur = acct.currency || 'USD';
+        const bizCur = biz.currency || 'USD';
+        const deductAmount = acctCur !== bizCur ? await convertCurrency(biz.amount, bizCur, acctCur) : biz.amount;
+        updateAccount({ ...acct, balance: acct.balance - deductAmount });
+      }
+    }
+    const nextDate = getNextDate(biz.next_payment_date || new Date().toISOString().slice(0, 10), (biz.payment_frequency || 'monthly') as BillingCycle);
+    await supabase.from('budget_business_expenses' as any).update({ next_payment_date: nextDate } as any).eq('id', biz.id);
+    toast({ title: '✅ Payment recorded', description: `${biz.name} marked as paid on ${confirmBizDate}. Next due: ${nextDate}` });
+    setConfirmBizId(null);
+    setConfirmBizDate(new Date().toISOString().slice(0, 10));
+    fetchBizExpenses();
+  };
+
   const handleAddCategory = () => { if (!newCatName.trim()) return; addSubscriptionCategory(newCatName.trim()); setNewCatName(''); };
   const handleUpdateCategory = (oldName: string) => { if (!editCatName.trim()) return; updateSubscriptionCategory(oldName, editCatName.trim()); setEditingCat(null); setEditCatName(''); };
 
-  const activeCount = subscriptions.filter(s => s.active).length + recurringCategories.filter(c => !c.paused).length + debts.filter(d => !d.paused).length;
-  const pausedCount = subscriptions.filter(s => !s.active).length + recurringCategories.filter(c => c.paused).length + debts.filter(d => d.paused).length;
+  const activeCount = subscriptions.filter(s => s.active).length + recurringCategories.filter(c => !c.paused).length + debts.filter(d => !d.paused).length + bizExpenses.filter(b => !b.paused).length;
+  const pausedCount = subscriptions.filter(s => !s.active).length + recurringCategories.filter(c => c.paused).length + debts.filter(d => d.paused).length + bizExpenses.filter(b => b.paused).length;
 
   return (
     <div className="space-y-6 animate-fade-in">
