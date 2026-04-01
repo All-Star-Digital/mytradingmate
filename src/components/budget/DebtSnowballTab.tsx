@@ -695,8 +695,8 @@ export default function DebtSnowballTab() {
                   return (
                     <div key={d.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/30 hover:bg-muted/50 transition-colors">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
-                          <CreditCard className="h-4 w-4" />
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-lg">
+                          {d.icon || '💳'}
                         </div>
                         <div>
                           <p className="font-medium text-sm flex items-center gap-1.5">
