@@ -1,0 +1,1 @@
+DROP POLICY "Authenticated users can view goal images" ON storage.objects;
