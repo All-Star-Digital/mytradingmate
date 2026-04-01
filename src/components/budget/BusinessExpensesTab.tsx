@@ -449,6 +449,11 @@ export default function BusinessExpensesTab() {
                             {exp.status}
                           </span>
                           {acct && <span className="text-[10px] text-muted-foreground">{acct.icon} {acct.name}</span>}
+                          {exp.is_recurring && (
+                            <Badge className="text-[10px] bg-primary/10 text-primary border-primary/30">
+                              <RefreshCcw className="w-2.5 h-2.5 mr-0.5" /> {exp.payment_frequency}
+                            </Badge>
+                          )}
                         </div>
                         {exp.reminder_days.length > 0 && exp.status !== 'purchased' && exp.status !== 'cancelled' && (
                           <div className="flex items-center gap-1 mt-1.5">
