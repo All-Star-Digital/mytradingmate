@@ -541,68 +541,6 @@ export default function SubscriptionsTab() {
         })()}
       </div>
 
-      {/* Debt Repayments */}
-      {debts.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="text-lg font-semibold flex items-center gap-2"><Snowflake className="h-4 w-4 text-primary" /> Debt Repayments</h2>
-          {debts.filter(d => {
-            if (!searchQuery.trim()) return true;
-            return d.name.toLowerCase().includes(searchQuery.toLowerCase());
-          }).sort((a, b) => {
-            if (!a.nextPaymentDate) return 1;
-            if (!b.nextPaymentDate) return -1;
-            return new Date(a.nextPaymentDate).getTime() - new Date(b.nextPaymentDate).getTime();
-          }).map(debt => {
-            const freq = (debt.paymentFrequency || 'monthly') as BillingCycle;
-            const monthly = getMonthlyEquivalent(debt.minimumPayment, freq);
-            const linkedAccount = debt.accountId ? accounts.find(a => a.id === debt.accountId) : null;
-            const daysUntil = debt.nextPaymentDate ? getDaysUntil(debt.nextPaymentDate) : null;
-            const sym = CURRENCIES.find(c => c.value === (debt.currency || 'USD'))?.symbol || '$';
-            return (
-              <Card key={debt.id} className={`bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group ${debt.paused ? 'opacity-60' : ''}`}>
-                <CardContent className="pt-4 pb-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4 flex-1 min-w-0">
-                      <span className="text-3xl">💳</span>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="font-medium text-base truncate flex items-center gap-1.5">{debt.name}{debt.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
-                          {debt.paused && <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Paused</Badge>}
-                          {!debt.paused && daysUntil !== null && daysUntil < 0 && <Badge variant="destructive" className="text-[10px] px-1.5 py-0 animate-pulse">⚠ Overdue {Math.abs(daysUntil)}d</Badge>}
-                          {!debt.paused && daysUntil !== null && daysUntil <= 3 && daysUntil >= 0 && <Badge variant={daysUntil === 0 ? 'destructive' : 'secondary'} className="text-[10px] px-1.5 py-0">{daysUntil === 0 ? 'Due today' : `${daysUntil}d left`}</Badge>}
-                        </div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-                          <Badge variant="outline" className="text-[10px] h-4 px-1">Debt</Badge>
-                          <span>{debt.interestRate}% APR</span>
-                          <span className="capitalize">· {BILLING_CYCLES.find(b => b.value === freq)?.label || 'Monthly'}</span>
-                          {linkedAccount && <><span>·</span><span>{linkedAccount.icon} {linkedAccount.name}</span></>}
-                        </div>
-                        {debt.nextPaymentDate && (
-                          <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground"><CalendarClock className="h-3 w-3" /><span>Next: {debt.nextPaymentDate}</span></div>
-                        )}
-                        <p className="text-xs text-muted-foreground mt-0.5">Balance: {sym}{debt.balance.toFixed(2)}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <p className={`font-mono font-semibold text-lg ${debt.paused ? 'text-muted-foreground line-through' : 'text-loss'}`}>{sym}{debt.minimumPayment.toFixed(2)}<span className="text-sm text-muted-foreground font-normal">/{freq === 'yearly' ? 'yr' : freq === 'quarterly' ? 'qtr' : freq === 'biweekly' ? '2wk' : freq === 'weekly' ? 'wk' : 'mo'}</span></p>
-                      {!debt.paused && (
-                        <>
-                          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-profit border-profit/30 hover:bg-profit/10" onClick={() => setConfirmDebtId(debt.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /> Confirm Paid</Button>
-                          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/30 hover:bg-primary/10" onClick={() => { setOneOffDebtId(debt.id); setOneOffDebtAccountId(debt.accountId || ''); }}><DollarSign className="h-3.5 w-3.5" /> One-Off Payment</Button>
-                        </>
-                      )}
-                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { updateDebt({ ...debt, paused: !debt.paused }); toast({ title: debt.paused ? '▶️ Debt resumed' : '⏸️ Debt paused', description: `${debt.name} ${debt.paused ? 'included in' : 'excluded from'} monthly totals` }); }} title={debt.paused ? 'Resume' : 'Pause'}>{debt.paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { const newLocked = !debt.locked; updateDebt({ ...debt, locked: newLocked }); if (!newLocked) subAutoLock.trackUnlock(debt.id); else subAutoLock.trackLock(debt.id); }} title={debt.locked ? 'Unlock' : 'Lock'}>{debt.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
 
       {/* Confirm Subscription Payment Dialog */}
       <Dialog open={!!confirmSubId} onOpenChange={(v) => { if (!v) setConfirmSubId(null); }}>
