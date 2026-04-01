@@ -279,16 +279,24 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
       case 'stat-cards':
         return wrapCollapsible(sectionId, idx, label, (
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-            {statCards.map(s => (
+            {statCardDefs.map(s => (
               <Card key={s.label} className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
                 <CardContent className="pt-5 pb-4">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{s.label}</span>
                     <s.icon className={`h-4 w-4 ${s.className}`} />
                   </div>
-                  <p className={`text-2xl font-bold tracking-tight font-mono ${s.className}`}>
-                    {s.isSuffix ? `${s.value.toFixed(1)}${s.isSuffix}` : formatCurrency(s.value)}
-                  </p>
+                  <div className="space-y-0.5">
+                    {currencyKeys.map(cur => {
+                      const val = statsByCurrency[cur]?.[s.key] || 0;
+                      return (
+                        <p key={cur} className={`text-xl font-bold tracking-tight font-mono ${s.className}`}>
+                          {s.isSuffix ? `${val.toFixed(1)}${s.isSuffix}` : `${val < 0 ? '-' : ''}${formatCurrency(val, cur)}`}
+                          {currencyKeys.length > 1 && <span className="text-xs font-normal text-muted-foreground ml-1">{cur}</span>}
+                        </p>
+                      );
+                    })}
+                  </div>
                 </CardContent>
               </Card>
             ))}
