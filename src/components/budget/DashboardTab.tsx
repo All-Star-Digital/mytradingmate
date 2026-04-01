@@ -238,12 +238,13 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
 
   const totalAccountBalance = accounts.reduce((s, a) => s + a.balance, 0);
 
-  const statCards = [
-    { label: 'Monthly Income', value: stats.income, icon: TrendingUp, className: 'text-profit' },
-    { label: 'Monthly Expenses', value: stats.expenses, icon: TrendingDown, className: 'text-loss' },
-    { label: 'Transfers', value: stats.transfers, icon: ArrowLeftRight, className: 'text-[hsl(270,60%,65%)]' },
-    { label: 'Net Balance', value: stats.net, icon: Wallet, className: 'text-primary' },
-    { label: 'Savings Rate', value: stats.savingsRate, icon: PiggyBank, className: 'text-primary', isSuffix: '%' },
+  const currencyKeys = Object.keys(statsByCurrency).sort();
+  const statCardDefs = [
+    { label: 'Monthly Income', key: 'income' as const, icon: TrendingUp, className: 'text-profit' },
+    { label: 'Monthly Expenses', key: 'expenses' as const, icon: TrendingDown, className: 'text-loss' },
+    { label: 'Transfers', key: 'transfers' as const, icon: ArrowLeftRight, className: 'text-[hsl(270,60%,65%)]' },
+    { label: 'Net Balance', key: 'net' as const, icon: Wallet, className: 'text-primary' },
+    { label: 'Savings Rate', key: 'savingsRate' as const, icon: PiggyBank, className: 'text-primary', isSuffix: '%' },
   ];
 
   const wrapCollapsible = (sectionId: string, idx: number, label: string, content: React.ReactNode) => {
