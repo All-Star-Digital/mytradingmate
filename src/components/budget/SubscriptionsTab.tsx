@@ -149,8 +149,13 @@ export default function SubscriptionsTab() {
       const cur = d.currency || 'USD';
       map[cur] = (map[cur] || 0) + getMonthlyEquivalent(d.minimumPayment, (d.paymentFrequency || 'monthly') as BillingCycle);
     });
+    // Include recurring business expenses
+    bizExpenses.filter(b => !b.paused).forEach(b => {
+      const cur = b.currency || 'USD';
+      map[cur] = (map[cur] || 0) + getMonthlyEquivalent(b.amount, (b.payment_frequency || 'monthly') as BillingCycle);
+    });
     return Object.entries(map).sort(([a], [b]) => a.localeCompare(b));
-  }, [subscriptions, budgetCategories, debts]);
+  }, [subscriptions, budgetCategories, debts, bizExpenses]);
 
   const recurringCategories = useMemo(() =>
     budgetCategories,
