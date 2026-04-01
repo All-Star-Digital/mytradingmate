@@ -285,11 +285,12 @@ export default function FutureExpensesTab() {
 
   const donutData = useMemo(() => {
     const map: Record<string, number> = {};
-    expenses.filter(e => e.status !== 'cancelled').forEach(e => { map[e.category] = (map[e.category] || 0) + e.amount; });
+    expenses.filter(e => e.status !== 'cancelled' && e.status !== 'purchased').forEach(e => { map[e.category] = (map[e.category] || 0) + e.amount; });
     return Object.entries(map).map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 })).sort((a, b) => b.value - a.value);
   }, [expenses]);
 
-  const filtered = filterStatus ? expenses.filter(e => e.status === filterStatus) : expenses;
+  const activeExpenses = expenses.filter(e => e.status !== 'purchased');
+  const filtered = filterStatus ? activeExpenses.filter(e => e.status === filterStatus) : activeExpenses;
 
   if (loading) return <div className="text-center py-8 text-muted-foreground text-sm">Loading...</div>;
 
@@ -319,7 +320,7 @@ export default function FutureExpensesTab() {
       </Card>
 
       {/* Stats Cards */}
-      {expenses.length > 0 && (
+      {activeExpenses.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
           <Card>
             <CardContent className="p-3">
@@ -336,7 +337,7 @@ export default function FutureExpensesTab() {
           <Card>
             <CardContent className="p-3">
               <div className="text-[10px] text-muted-foreground">Total Items</div>
-              <div className="text-lg font-bold text-foreground">{expenses.length}</div>
+              <div className="text-lg font-bold text-foreground">{activeExpenses.length}</div>
             </CardContent>
           </Card>
         </div>
@@ -373,13 +374,13 @@ export default function FutureExpensesTab() {
       )}
 
       {/* Status Filter */}
-      {expenses.length > 0 && (
+      {activeExpenses.length > 0 && (
         <div className="flex gap-1.5 flex-wrap">
           <button onClick={() => setFilterStatus(null)} className={cn("px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors", !filterStatus ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>
-            All ({expenses.length})
+            All ({activeExpenses.length})
           </button>
-          {STATUSES.map(s => {
-            const count = expenses.filter(e => e.status === s).length;
+          {STATUSES.filter(s => s !== 'purchased').map(s => {
+            const count = activeExpenses.filter(e => e.status === s).length;
             if (count === 0) return null;
             return (
               <button key={s} onClick={() => setFilterStatus(s)} className={cn("px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors capitalize", filterStatus === s ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>
@@ -391,7 +392,7 @@ export default function FutureExpensesTab() {
       )}
 
       {/* Expense List */}
-      {filtered.length === 0 && expenses.length === 0 ? (
+      {filtered.length === 0 && activeExpenses.length === 0 ? (
         <Card>
           <CardContent className="py-8 text-center">
             <p className="text-muted-foreground text-sm">No future expenses planned yet.</p>
@@ -485,7 +486,7 @@ export default function FutureExpensesTab() {
       )}
 
       {/* Summary */}
-      {expenses.length > 0 && (
+      {activeExpenses.length > 0 && (
         <Card>
           <CardContent className="py-3 px-4">
             <div className="flex justify-between items-center">
@@ -495,8 +496,8 @@ export default function FutureExpensesTab() {
               </span>
             </div>
             <div className="flex justify-between items-center mt-1">
-              <span className="text-xs text-muted-foreground">{expenses.filter(e => getDaysUntil(e.expense_date) <= 30 && getDaysUntil(e.expense_date) >= 0 && e.status !== 'purchased' && e.status !== 'cancelled').length} due within 30 days</span>
-              <span className="text-xs text-muted-foreground">{expenses.filter(e => getDaysUntil(e.expense_date) < 0 && e.status !== 'purchased' && e.status !== 'cancelled').length} overdue</span>
+              <span className="text-xs text-muted-foreground">{activeExpenses.filter(e => getDaysUntil(e.expense_date) <= 30 && getDaysUntil(e.expense_date) >= 0 && e.status !== 'cancelled').length} due within 30 days</span>
+              <span className="text-xs text-muted-foreground">{activeExpenses.filter(e => getDaysUntil(e.expense_date) < 0 && e.status !== 'cancelled').length} overdue</span>
             </div>
           </CardContent>
         </Card>
