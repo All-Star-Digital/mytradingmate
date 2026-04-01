@@ -320,7 +320,7 @@ export default function FutureExpensesTab() {
       </Card>
 
       {/* Stats Cards */}
-      {expenses.length > 0 && (
+      {activeExpenses.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
           <Card>
             <CardContent className="p-3">
