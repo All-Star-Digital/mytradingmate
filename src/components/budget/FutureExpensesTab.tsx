@@ -229,6 +229,42 @@ export default function FutureExpensesTab() {
     setReminderDays(prev => prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day].sort((a, b) => b - a));
   };
 
+  const openConfirmPaid = (exp: FutureExpense) => {
+    setConfirmPaidExpense(exp);
+    setConfirmPaidAccountId(exp.account_id || '');
+    setConfirmPaidDate(new Date().toISOString().slice(0, 10));
+    setConfirmPaidOpen(true);
+  };
+
+  const handleConfirmPaid = async () => {
+    if (!confirmPaidExpense || !user?.id) return;
+    const exp = confirmPaidExpense;
+    const payAccountId = confirmPaidAccountId && confirmPaidAccountId !== 'none' ? confirmPaidAccountId : null;
+
+    // Record a transaction in the budget
+    addTransaction({
+      type: 'expense',
+      amount: exp.amount,
+      category: exp.category || 'Other',
+      description: `Future expense paid — ${exp.name}`,
+      date: confirmPaidDate,
+      accountId: payAccountId || undefined,
+      currency: exp.currency as any,
+    });
+
+    // Update expense status to purchased
+    await supabase.from('budget_future_expenses').update({ status: 'purchased' }).eq('id', exp.id);
+
+    toast({
+      title: '✅ Expense confirmed as paid',
+      description: `${formatCurrency(exp.amount, exp.currency)} for "${exp.name}" recorded${payAccountId ? ` and deducted from ${accounts.find(a => a.id === payAccountId)?.name || 'account'}` : ''}.`,
+    });
+
+    setConfirmPaidOpen(false);
+    setConfirmPaidExpense(null);
+    fetchExpenses();
+  };
+
   const getDaysUntil = (dateStr: string) => {
     const d = new Date(dateStr + 'T00:00:00');
     return differenceInDays(d, new Date());
