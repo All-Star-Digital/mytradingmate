@@ -205,7 +205,9 @@ export default function BusinessExpensesTab() {
 
     const payload = {
       user_id: user.id,
-      name, description, amount: parseFloat(amount), currency, icon, category,
+      name, description, amount: parseFloat(amount), currency, icon,
+      category: selectedCategories[0] || 'Other',
+      categories: selectedCategories,
       expense_date: expenseDate,
       account_id: accountId && accountId !== 'none' ? accountId : null,
       reminder_days: reminderDays,
