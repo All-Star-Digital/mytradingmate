@@ -265,7 +265,7 @@ export default function BudgetCalendarTab() {
   };
 
   const panelTitle = filterType
-    ? `${filterType === 'recurring-payment' ? 'Recurring Bills' : filterType === 'subscription' ? 'Subscriptions' : filterType === 'debt' ? 'Debt Payments' : filterType === 'future-expense' ? 'Future Expenses' : 'Income'} — ${format(currentMonth, 'MMMM')}`
+    ? `${filterType === 'recurring-payment' ? 'Recurring Bills' : filterType === 'subscription' ? 'Subscriptions' : filterType === 'debt' ? 'Debt Payments' : filterType === 'future-expense' ? 'Future Expenses' : filterType === 'business-expense' ? 'Business Expenses' : 'Income'} — ${format(currentMonth, 'MMMM')}`
     : selectedDate
       ? format(selectedDate, 'EEEE, MMMM d, yyyy')
       : 'Select a date';
