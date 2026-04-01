@@ -12,9 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
-import { Plus, Pencil, Trash2, Lock, Unlock, Bell, CalendarIcon, FolderOpen, X, CheckCircle2, Briefcase } from 'lucide-react';
+import { Plus, Pencil, Trash2, Lock, Unlock, Bell, CalendarIcon, FolderOpen, X, CheckCircle2, Briefcase, RefreshCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { CURRENCIES, Currency, EXPENSE_CATEGORIES } from '@/types/budget';
+import { CURRENCIES, Currency, EXPENSE_CATEGORIES, BILLING_CYCLES, BillingCycle } from '@/types/budget';
 import { useBudget } from '@/context/BudgetContext';
 import { differenceInDays } from 'date-fns';
 import BudgetEmojiPicker from '@/components/budget/BudgetEmojiPicker';
@@ -44,6 +44,10 @@ export interface BusinessExpense {
   locked: boolean;
   priority: string;
   status: string;
+  is_recurring: boolean;
+  payment_frequency: string;
+  next_payment_date: string | null;
+  paused: boolean;
   created_at: string;
 }
 
@@ -112,6 +116,9 @@ export default function BusinessExpensesTab() {
   const [reminderDays, setReminderDays] = useState<number[]>([60, 30, 14, 7, 3]);
   const [priority, setPriority] = useState('medium');
   const [status, setStatus] = useState('planned');
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [paymentFrequency, setPaymentFrequency] = useState<BillingCycle>('monthly');
+  const [nextPaymentDate, setNextPaymentDate] = useState('');
 
   // Confirm Paid state
   const [confirmPaidOpen, setConfirmPaidOpen] = useState(false);
@@ -142,6 +149,10 @@ export default function BusinessExpensesTab() {
       reminder_days: Array.isArray(d.reminder_days) ? (d.reminder_days as number[]) : [60, 30, 14, 7, 3],
       priority: d.priority || 'medium',
       status: d.status || 'planned',
+      is_recurring: d.is_recurring ?? false,
+      payment_frequency: d.payment_frequency || 'monthly',
+      next_payment_date: d.next_payment_date || null,
+      paused: d.paused ?? false,
     })));
     setLoading(false);
   }, [user?.id]);
@@ -176,6 +187,7 @@ export default function BusinessExpensesTab() {
     setName(''); setDescription(''); setAmount(''); setCurrency('USD');
     setIcon('💼'); setCategory('Other'); setExpenseDate(''); setAccountId('');
     setReminderDays([60, 30, 14, 7, 3]); setPriority('medium'); setStatus('planned');
+    setIsRecurring(false); setPaymentFrequency('monthly'); setNextPaymentDate('');
     setEditId(null); setOpen(false);
   };
 
@@ -190,6 +202,9 @@ export default function BusinessExpensesTab() {
       account_id: accountId && accountId !== 'none' ? accountId : null,
       reminder_days: reminderDays,
       priority, status,
+      is_recurring: isRecurring,
+      payment_frequency: paymentFrequency,
+      next_payment_date: isRecurring && nextPaymentDate ? nextPaymentDate : null,
     };
 
     if (editId) {
@@ -210,6 +225,8 @@ export default function BusinessExpensesTab() {
     setIcon(exp.icon); setCategory(exp.category); setExpenseDate(exp.expense_date);
     setAccountId(exp.account_id || ''); setReminderDays(exp.reminder_days);
     setPriority(exp.priority); setStatus(exp.status);
+    setIsRecurring(exp.is_recurring); setPaymentFrequency((exp.payment_frequency || 'monthly') as BillingCycle);
+    setNextPaymentDate(exp.next_payment_date || '');
     setOpen(true);
   };
 
@@ -432,6 +449,11 @@ export default function BusinessExpensesTab() {
                             {exp.status}
                           </span>
                           {acct && <span className="text-[10px] text-muted-foreground">{acct.icon} {acct.name}</span>}
+                          {exp.is_recurring && (
+                            <Badge className="text-[10px] bg-primary/10 text-primary border-primary/30">
+                              <RefreshCcw className="w-2.5 h-2.5 mr-0.5" /> {exp.payment_frequency}
+                            </Badge>
+                          )}
                         </div>
                         {exp.reminder_days.length > 0 && exp.status !== 'purchased' && exp.status !== 'cancelled' && (
                           <div className="flex items-center gap-1 mt-1.5">
@@ -579,6 +601,31 @@ export default function BusinessExpensesTab() {
                   {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}
                 </SelectContent>
               </Select>
+            </div>
+
+            {/* Recurring Payment Toggle */}
+            <div className="space-y-2 rounded-lg border border-border/50 p-3">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <Checkbox checked={isRecurring} onCheckedChange={(v) => setIsRecurring(!!v)} />
+                <span className="text-xs font-medium flex items-center gap-1.5">
+                  <RefreshCcw className="w-3 h-3 text-primary" /> This is a recurring expense
+                </span>
+              </label>
+              {isRecurring && (
+                <div className="grid grid-cols-2 gap-2 mt-2">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Frequency</Label>
+                    <Select value={paymentFrequency} onValueChange={v => setPaymentFrequency(v as BillingCycle)}>
+                      <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Next Payment Date</Label>
+                    <Input type="date" value={nextPaymentDate} onChange={e => setNextPaymentDate(e.target.value)} className="h-8 text-xs" />
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Reminder notifications */}

@@ -8,9 +8,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock, CheckCircle2, Search, Landmark, Snowflake, DollarSign, History } from 'lucide-react';
+import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock, CheckCircle2, Search, Landmark, Snowflake, DollarSign, History, Briefcase } from 'lucide-react';
 import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
 import { useState, useMemo, useEffect, useCallback } from 'react';
+import type { BusinessExpense } from '@/components/budget/BusinessExpensesTab';
 import { useAutoLock } from '@/hooks/useAutoLock';
 import { Subscription, BillingCycle, Currency, BILLING_CYCLES, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
 import { addWeeks, addMonths, format } from 'date-fns';
@@ -65,6 +66,18 @@ export default function SubscriptionsTab() {
   const [oneOffDebtAmount, setOneOffDebtAmount] = useState('');
   const [oneOffDebtAccountId, setOneOffDebtAccountId] = useState('');
   const [oneOffDebtDate, setOneOffDebtDate] = useState(new Date().toISOString().slice(0, 10));
+  // Business expenses
+  const [bizExpenses, setBizExpenses] = useState<BusinessExpense[]>([]);
+  const [confirmBizId, setConfirmBizId] = useState<string | null>(null);
+  const [confirmBizDate, setConfirmBizDate] = useState(new Date().toISOString().slice(0, 10));
+
+  const fetchBizExpenses = useCallback(async () => {
+    if (!user?.id) return;
+    const { data } = await supabase.from('budget_business_expenses' as any).select('*').eq('user_id', user.id).eq('is_recurring', true);
+    if (data) setBizExpenses((data as any[]).map(d => ({ ...d, amount: Number(d.amount), reminder_days: Array.isArray(d.reminder_days) ? d.reminder_days as number[] : [], is_recurring: d.is_recurring ?? false, payment_frequency: d.payment_frequency || 'monthly', next_payment_date: d.next_payment_date || null, paused: d.paused ?? false })));
+  }, [user?.id]);
+
+  useEffect(() => { fetchBizExpenses(); }, [fetchBizExpenses]);
 
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -136,8 +149,13 @@ export default function SubscriptionsTab() {
       const cur = d.currency || 'USD';
       map[cur] = (map[cur] || 0) + getMonthlyEquivalent(d.minimumPayment, (d.paymentFrequency || 'monthly') as BillingCycle);
     });
+    // Include recurring business expenses
+    bizExpenses.filter(b => !b.paused).forEach(b => {
+      const cur = b.currency || 'USD';
+      map[cur] = (map[cur] || 0) + getMonthlyEquivalent(b.amount, (b.payment_frequency || 'monthly') as BillingCycle);
+    });
     return Object.entries(map).sort(([a], [b]) => a.localeCompare(b));
-  }, [subscriptions, budgetCategories, debts]);
+  }, [subscriptions, budgetCategories, debts, bizExpenses]);
 
   const recurringCategories = useMemo(() =>
     budgetCategories,
@@ -280,11 +298,32 @@ export default function SubscriptionsTab() {
     setOneOffDebtId(null); setOneOffDebtAmount(''); setOneOffDebtAccountId(''); setOneOffDebtDate(new Date().toISOString().slice(0, 10));
   };
 
+  const handleConfirmBizPaid = async (bizId: string) => {
+    const biz = bizExpenses.find(b => b.id === bizId);
+    if (!biz) return;
+    addTransaction({ type: 'expense', amount: biz.amount, category: biz.category || 'Business', description: `${biz.name} - business expense payment`, date: confirmBizDate, accountId: biz.account_id || undefined, currency: biz.currency as Currency });
+    if (biz.account_id) {
+      const acct = accounts.find(a => a.id === biz.account_id);
+      if (acct) {
+        const acctCur = acct.currency || 'USD';
+        const bizCur = biz.currency || 'USD';
+        const deductAmount = acctCur !== bizCur ? await convertCurrency(biz.amount, bizCur, acctCur) : biz.amount;
+        updateAccount({ ...acct, balance: acct.balance - deductAmount });
+      }
+    }
+    const nextDate = getNextDate(biz.next_payment_date || new Date().toISOString().slice(0, 10), (biz.payment_frequency || 'monthly') as BillingCycle);
+    await supabase.from('budget_business_expenses' as any).update({ next_payment_date: nextDate } as any).eq('id', biz.id);
+    toast({ title: '✅ Payment recorded', description: `${biz.name} marked as paid on ${confirmBizDate}. Next due: ${nextDate}` });
+    setConfirmBizId(null);
+    setConfirmBizDate(new Date().toISOString().slice(0, 10));
+    fetchBizExpenses();
+  };
+
   const handleAddCategory = () => { if (!newCatName.trim()) return; addSubscriptionCategory(newCatName.trim()); setNewCatName(''); };
   const handleUpdateCategory = (oldName: string) => { if (!editCatName.trim()) return; updateSubscriptionCategory(oldName, editCatName.trim()); setEditingCat(null); setEditCatName(''); };
 
-  const activeCount = subscriptions.filter(s => s.active).length + recurringCategories.filter(c => !c.paused).length + debts.filter(d => !d.paused).length;
-  const pausedCount = subscriptions.filter(s => !s.active).length + recurringCategories.filter(c => c.paused).length + debts.filter(d => d.paused).length;
+  const activeCount = subscriptions.filter(s => s.active).length + recurringCategories.filter(c => !c.paused).length + debts.filter(d => !d.paused).length + bizExpenses.filter(b => !b.paused).length;
+  const pausedCount = subscriptions.filter(s => !s.active).length + recurringCategories.filter(c => c.paused).length + debts.filter(d => d.paused).length + bizExpenses.filter(b => b.paused).length;
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -397,7 +436,14 @@ export default function SubscriptionsTab() {
             linkedAccount: cat.accountId ? accounts.find(a => a.id === cat.accountId) : undefined,
             category: cat.category || '', raw: cat,
           }));
-          const allItems = [...subItems, ...catItems].sort((a, b) => {
+          const bizItems = bizExpenses.filter(b => !q || b.name.toLowerCase().includes(q) || (b.category || '').toLowerCase().includes(q)).map(biz => ({
+            type: 'biz' as const, id: biz.id, name: biz.name, icon: biz.icon, amount: biz.amount,
+            currency: (biz.currency || 'USD') as string, frequency: (biz.payment_frequency || 'monthly') as BillingCycle,
+            nextDate: biz.next_payment_date || '', paused: biz.paused ?? false, locked: biz.locked ?? false,
+            linkedAccount: biz.account_id ? accounts.find(a => a.id === biz.account_id) : undefined,
+            category: biz.category || '', raw: biz,
+          }));
+          const allItems = [...subItems, ...catItems, ...bizItems].sort((a, b) => {
             if (!a.nextDate) return 1;
             if (!b.nextDate) return -1;
             return new Date(a.nextDate).getTime() - new Date(b.nextDate).getTime();
@@ -434,7 +480,8 @@ export default function SubscriptionsTab() {
                           {!item.paused && daysUntil !== null && daysUntil <= 3 && daysUntil >= 0 && <Badge variant={daysUntil === 0 ? 'destructive' : 'secondary'} className="text-[10px] px-1.5 py-0">{daysUntil === 0 ? 'Due today' : `${daysUntil}d left`}</Badge>}
                         </div>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-                          <Badge variant="outline" className="text-[10px] h-4 px-1">Recurring</Badge>
+                          <Badge variant="outline" className="text-[10px] h-4 px-1">{item.type === 'biz' ? 'Business' : 'Recurring'}</Badge>
+                          {item.type === 'biz' && <Briefcase className="h-3 w-3 text-primary" />}
                           {item.category && <span>{item.category}</span>}
                           <span className="capitalize">· {freqLabel}</span>
                           {item.linkedAccount && <><span>·</span><span>{item.linkedAccount.icon} {item.linkedAccount.name}</span></>}
@@ -447,14 +494,25 @@ export default function SubscriptionsTab() {
                     <div className="flex items-center gap-3">
                       <p className={`font-mono font-semibold text-lg ${item.paused ? 'text-muted-foreground line-through' : 'text-loss'}`}>{sym}{item.amount.toFixed(2)}<span className="text-sm text-muted-foreground font-normal">/{freqShort}</span></p>
                       {!item.paused && (
-                        <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-profit border-profit/30 hover:bg-profit/10" onClick={() => item.type === 'sub' ? setConfirmSubId(item.id) : setConfirmCatId(item.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /> Confirm Paid</Button>
+                        <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-profit border-profit/30 hover:bg-profit/10" onClick={() => item.type === 'sub' ? setConfirmSubId(item.id) : item.type === 'biz' ? setConfirmBizId(item.id) : setConfirmCatId(item.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /> Confirm Paid</Button>
                       )}
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setHistoryItemId(item.id); setHistoryItemType(item.type as 'sub' | 'cat'); }} title="Payment History"><History className="h-4 w-4" /></Button>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => item.type === 'sub' ? toggleActive(item.raw as any) : updateBudgetCategory({ ...(item.raw as any), paused: !item.paused })} title={item.paused ? 'Resume' : 'Pause'}>{item.paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { const newLocked = !item.locked; if (item.type === 'sub') updateSubscription({ ...(item.raw as any), locked: newLocked }); else updateBudgetCategory({ ...(item.raw as any), locked: newLocked }); if (!newLocked) subAutoLock.trackUnlock(item.id); else subAutoLock.trackLock(item.id); }} title={item.locked ? 'Unlock' : 'Lock'}>{item.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
-                        {!item.locked && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => item.type === 'sub' ? startEdit(item.raw as any) : startEditCat(item.raw as any)}><Pencil className="h-4 w-4" /></Button>}
-                        {!item.locked && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => subDeleteConfirm.requestDelete(`${item.type === 'sub' ? 'sub' : 'cat'}:${item.id}`)}><Trash2 className="h-4 w-4" /></Button>}
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => {
+                          if (item.type === 'sub') toggleActive(item.raw as any);
+                          else if (item.type === 'biz') {
+                            supabase.from('budget_business_expenses' as any).update({ paused: !item.paused } as any).eq('id', item.id).then(() => fetchBizExpenses());
+                          } else updateBudgetCategory({ ...(item.raw as any), paused: !item.paused });
+                        }} title={item.paused ? 'Resume' : 'Pause'}>{item.paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => {
+                          const newLocked = !item.locked;
+                          if (item.type === 'sub') updateSubscription({ ...(item.raw as any), locked: newLocked });
+                          else if (item.type === 'biz') supabase.from('budget_business_expenses' as any).update({ locked: newLocked } as any).eq('id', item.id).then(() => fetchBizExpenses());
+                          else updateBudgetCategory({ ...(item.raw as any), locked: newLocked });
+                          if (!newLocked) subAutoLock.trackUnlock(item.id); else subAutoLock.trackLock(item.id);
+                        }} title={item.locked ? 'Unlock' : 'Lock'}>{item.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
+                        {!item.locked && item.type !== 'biz' && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => item.type === 'sub' ? startEdit(item.raw as any) : startEditCat(item.raw as any)}><Pencil className="h-4 w-4" /></Button>}
+                        {!item.locked && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => subDeleteConfirm.requestDelete(`${item.type}:${item.id}`)}><Trash2 className="h-4 w-4" /></Button>}
                       </div>
                     </div>
                   </div>
@@ -722,12 +780,30 @@ export default function SubscriptionsTab() {
           </form>
         </DialogContent>
       </Dialog>
+      {/* Confirm Business Expense Payment Dialog */}
+      <Dialog open={!!confirmBizId} onOpenChange={(v) => { if (!v) setConfirmBizId(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Confirm Business Expense Payment</DialogTitle></DialogHeader>
+          {(() => { const biz = bizExpenses.find(b => b.id === confirmBizId); if (!biz) return null; const linkedAcct = biz.account_id ? accounts.find(a => a.id === biz.account_id) : null; return (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">Has <strong>{biz.name}</strong> ({CURRENCIES.find(c => c.value === biz.currency)?.symbol}{biz.amount.toFixed(2)}) been paid?</p>
+              {linkedAcct && <p className="text-xs text-muted-foreground">Will be deducted from: {linkedAcct.icon} {linkedAcct.name}</p>}
+              <div className="space-y-2"><Label>Payment Date</Label><Input type="date" value={confirmBizDate} onChange={e => setConfirmBizDate(e.target.value)} /></div>
+              <div className="flex gap-2">
+                <Button className="flex-1 gap-2" onClick={() => handleConfirmBizPaid(biz.id)}><CheckCircle2 className="h-4 w-4" /> Yes, Mark as Paid</Button>
+                <Button variant="outline" className="flex-1" onClick={() => { setConfirmBizId(null); setConfirmBizDate(new Date().toISOString().slice(0, 10)); }}>Not Yet</Button>
+              </div>
+            </div>
+          ); })()}
+        </DialogContent>
+      </Dialog>
       <DeleteConfirmDialog
         open={subDeleteConfirm.isOpen}
         onOpenChange={() => subDeleteConfirm.cancelDelete()}
         onConfirm={() => subDeleteConfirm.confirmDelete((id) => {
           if (id.startsWith('subCat:')) deleteSubscriptionCategory(id.replace('subCat:', ''));
           else if (id.startsWith('sub:')) deleteSubscription(id.replace('sub:', ''));
+          else if (id.startsWith('biz:')) { supabase.from('budget_business_expenses' as any).delete().eq('id', id.replace('biz:', '')).then(() => fetchBizExpenses()); }
           else if (id.startsWith('cat:')) deleteBudgetCategory(id.replace('cat:', ''));
         })}
         title="Delete Item"

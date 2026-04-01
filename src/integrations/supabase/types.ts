@@ -1819,8 +1819,12 @@ export type Database = {
           expense_date: string
           icon: string
           id: string
+          is_recurring: boolean
           locked: boolean
           name: string
+          next_payment_date: string | null
+          paused: boolean
+          payment_frequency: string
           priority: string
           reminder_days: Json
           status: string
@@ -1836,8 +1840,12 @@ export type Database = {
           expense_date?: string
           icon?: string
           id?: string
+          is_recurring?: boolean
           locked?: boolean
           name?: string
+          next_payment_date?: string | null
+          paused?: boolean
+          payment_frequency?: string
           priority?: string
           reminder_days?: Json
           status?: string
@@ -1853,8 +1861,12 @@ export type Database = {
           expense_date?: string
           icon?: string
           id?: string
+          is_recurring?: boolean
           locked?: boolean
           name?: string
+          next_payment_date?: string | null
+          paused?: boolean
+          payment_frequency?: string
           priority?: string
           reminder_days?: Json
           status?: string

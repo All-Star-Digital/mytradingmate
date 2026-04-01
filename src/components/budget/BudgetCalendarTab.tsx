@@ -8,6 +8,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import type { FutureExpense } from '@/components/budget/FutureExpensesTab';
+import type { BusinessExpense } from '@/components/budget/BusinessExpensesTab';
 
 type PaymentEvent = {
   id: string;
@@ -16,7 +17,7 @@ type PaymentEvent = {
   amount: number;
   currency: string;
   icon: string;
-  type: 'recurring-payment' | 'subscription' | 'debt' | 'income' | 'future-expense';
+  type: 'recurring-payment' | 'subscription' | 'debt' | 'income' | 'future-expense' | 'business-expense';
   color: string;
   meta?: string;
 };
@@ -66,6 +67,7 @@ export default function BudgetCalendarTab() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [filterType, setFilterType] = useState<string | null>(null);
   const [futureExpenses, setFutureExpenses] = useState<FutureExpense[]>([]);
+  const [bizExpenses, setBizExpenses] = useState<BusinessExpense[]>([]);
 
   const fetchFutureExpenses = useCallback(async () => {
     if (!user?.id) return;
@@ -73,7 +75,13 @@ export default function BudgetCalendarTab() {
     if (data) setFutureExpenses(data.map(d => ({ ...d, amount: Number(d.amount), reminder_days: Array.isArray(d.reminder_days) ? (d.reminder_days as number[]) : [] })));
   }, [user?.id]);
 
-  useEffect(() => { fetchFutureExpenses(); }, [fetchFutureExpenses]);
+  const fetchBizExpenses = useCallback(async () => {
+    if (!user?.id) return;
+    const { data } = await supabase.from('budget_business_expenses' as any).select('*').eq('user_id', user.id);
+    if (data) setBizExpenses((data as any[]).map(d => ({ ...d, amount: Number(d.amount), reminder_days: Array.isArray(d.reminder_days) ? d.reminder_days as number[] : [], is_recurring: d.is_recurring ?? false, payment_frequency: d.payment_frequency || 'monthly', next_payment_date: d.next_payment_date || null, paused: d.paused ?? false })));
+  }, [user?.id]);
+
+  useEffect(() => { fetchFutureExpenses(); fetchBizExpenses(); }, [fetchFutureExpenses, fetchBizExpenses]);
 
   const allEvents = useMemo((): PaymentEvent[] => {
     const events: PaymentEvent[] = [];
@@ -168,8 +176,33 @@ export default function BudgetCalendarTab() {
       });
     });
 
+    // Business expenses (recurring ones get projected, one-off get single date)
+    bizExpenses.forEach(biz => {
+      if (biz.is_recurring && !biz.paused && biz.next_payment_date) {
+        const dates = getAllFuturePaymentDates(biz.next_payment_date, biz.payment_frequency || 'monthly');
+        dates.forEach(date => {
+          events.push({
+            id: `biz-${biz.id}-${date.getTime()}`,
+            date, title: biz.name, amount: biz.amount,
+            currency: biz.currency, icon: biz.icon,
+            type: 'business-expense', color: 'hsl(220, 70%, 55%)',
+            meta: `${biz.payment_frequency} · ${biz.category}`,
+          });
+        });
+      } else {
+        const date = parseLocalDate(biz.expense_date);
+        events.push({
+          id: `biz-${biz.id}`,
+          date, title: biz.name, amount: biz.amount,
+          currency: biz.currency, icon: biz.icon,
+          type: 'business-expense', color: 'hsl(220, 70%, 55%)',
+          meta: `${biz.category}${biz.description ? ' · ' + biz.description : ''}`,
+        });
+      }
+    });
+
     return events;
-  }, [budgetCategories, subscriptions, debts, recurringIncomes, futureExpenses]);
+  }, [budgetCategories, subscriptions, debts, recurringIncomes, futureExpenses, bizExpenses]);
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
@@ -210,13 +243,14 @@ export default function BudgetCalendarTab() {
       'debt': monthEvents.filter(e => e.type === 'debt').length,
       'income': monthEvents.filter(e => e.type === 'income').length,
       'future-expense': monthEvents.filter(e => e.type === 'future-expense').length,
+      'business-expense': monthEvents.filter(e => e.type === 'business-expense').length,
       total: monthEvents.length,
     };
   }, [allEvents, currentMonth]);
 
   const monthSummary = useMemo(() => {
     const monthEvents = allEvents.filter(e => isSameMonth(e.date, currentMonth));
-    const byType: Record<string, number> = { 'recurring-payment': 0, 'subscription': 0, 'debt': 0, 'income': 0, 'future-expense': 0 };
+    const byType: Record<string, number> = { 'recurring-payment': 0, 'subscription': 0, 'debt': 0, 'income': 0, 'future-expense': 0, 'business-expense': 0 };
     monthEvents.forEach(e => { byType[e.type] = (byType[e.type] || 0) + e.amount; });
     return byType;
   }, [allEvents, currentMonth]);
@@ -231,7 +265,7 @@ export default function BudgetCalendarTab() {
   };
 
   const panelTitle = filterType
-    ? `${filterType === 'recurring-payment' ? 'Recurring Bills' : filterType === 'subscription' ? 'Subscriptions' : filterType === 'debt' ? 'Debt Payments' : filterType === 'future-expense' ? 'Future Expenses' : 'Income'} — ${format(currentMonth, 'MMMM')}`
+    ? `${filterType === 'recurring-payment' ? 'Recurring Bills' : filterType === 'subscription' ? 'Subscriptions' : filterType === 'debt' ? 'Debt Payments' : filterType === 'future-expense' ? 'Future Expenses' : filterType === 'business-expense' ? 'Business Expenses' : 'Income'} — ${format(currentMonth, 'MMMM')}`
     : selectedDate
       ? format(selectedDate, 'EEEE, MMMM d, yyyy')
       : 'Select a date';
@@ -513,6 +547,13 @@ export default function BudgetCalendarTab() {
               >
                 <CalendarIcon className="w-3 h-3" style={{ color: 'hsl(36, 90%, 55%)' }} />
                 <span>{monthCounts['future-expense'] || 0} future expenses</span>
+              </button>
+              <button
+                onClick={() => handleFilterClick('business-expense')}
+                className={cn("flex items-center gap-1.5 hover:text-foreground transition-colors rounded px-1.5 py-1 -mx-1", filterType === 'business-expense' && "bg-primary/10 text-primary font-semibold")}
+              >
+                <CalendarIcon className="w-3 h-3" style={{ color: 'hsl(220, 70%, 55%)' }} />
+                <span>{monthCounts['business-expense'] || 0} business expenses</span>
               </button>
               <button
                 onClick={() => { setFilterType(null); setSelectedDate(null); }}
