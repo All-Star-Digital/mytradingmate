@@ -270,7 +270,7 @@ export default function BusinessExpensesTab() {
     addTransaction({
       type: 'expense',
       amount: exp.amount,
-      category: exp.category || 'Other',
+      category: (exp.categories?.length > 0 ? exp.categories : [exp.category || 'Other']).join(', '),
       description: `Business expense paid — ${exp.name}`,
       date: confirmPaidDate,
       accountId: payAccountId || undefined,
