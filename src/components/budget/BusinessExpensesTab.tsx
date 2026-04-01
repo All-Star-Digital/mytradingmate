@@ -374,8 +374,16 @@ export default function BusinessExpensesTab() {
         <div className="grid grid-cols-3 gap-3">
           <Card>
             <CardContent className="p-3">
-              <div className="text-[10px] text-muted-foreground">Planned Spend</div>
-              <div className="text-lg font-bold font-mono text-loss">{formatCurrency(totalPlanned)}</div>
+              <div className="text-[10px] text-muted-foreground">Monthly Recurring</div>
+              {Object.keys(recurringMonthly).length > 0 ? (
+                <div className="space-y-0.5">
+                  {Object.entries(recurringMonthly).map(([cur, val]) => (
+                    <div key={cur} className="text-sm font-bold font-mono text-loss">{formatCurrency(val, cur)}</div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-sm font-bold font-mono text-muted-foreground">—</div>
+              )}
             </CardContent>
           </Card>
           <Card>
