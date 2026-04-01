@@ -475,17 +475,30 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
                   <span>My Calendar</span>
                 </button>
                 {isAdmin && (
-                  <button
-                    onClick={() => handleTabChange("budget-future-expenses")}
-                    className={cn(
-                      "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-                      activeTab === "budget-future-expenses" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
-                    )}
-                  >
-                    <Clock className="w-3.5 h-3.5 shrink-0" />
-                    <span className="flex-1 text-left">Future Expenses</span>
-                    <span className="text-amber-500" title="Admin only"><Shield className="w-3 h-3 shrink-0" /></span>
-                  </button>
+                  <>
+                    <button
+                      onClick={() => handleTabChange("budget-future-expenses")}
+                      className={cn(
+                        "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                        activeTab === "budget-future-expenses" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                      )}
+                    >
+                      <Clock className="w-3.5 h-3.5 shrink-0" />
+                      <span className="flex-1 text-left">Future Expenses</span>
+                      <span className="text-amber-500" title="Admin only"><Shield className="w-3 h-3 shrink-0" /></span>
+                    </button>
+                    <button
+                      onClick={() => handleTabChange("budget-business-expenses")}
+                      className={cn(
+                        "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                        activeTab === "budget-business-expenses" ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                      )}
+                    >
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                      <span className="flex-1 text-left">Business Expenses</span>
+                      <span className="text-amber-500" title="Admin only"><Shield className="w-3 h-3 shrink-0" /></span>
+                    </button>
+                  </>
                 )}
                 <button
                   onClick={() => handleTabChange("budget-goals")}
