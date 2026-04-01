@@ -679,6 +679,76 @@ export default function FutureExpensesTab() {
         title="Delete Future Expense"
         description="Are you sure you want to delete this planned expense?"
       />
+
+      {/* Confirm Paid Dialog */}
+      <Dialog open={confirmPaidOpen} onOpenChange={(v) => { if (!v) { setConfirmPaidOpen(false); setConfirmPaidExpense(null); } }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-profit" /> Confirm Expense Paid
+            </DialogTitle>
+          </DialogHeader>
+          {confirmPaidExpense && (
+            <div className="space-y-4">
+              <div className="rounded-lg border border-border/50 p-3 space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Expense</span>
+                  <span className="font-semibold">{confirmPaidExpense.icon} {confirmPaidExpense.name}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Amount</span>
+                  <span className="font-mono font-bold text-loss">{formatCurrency(confirmPaidExpense.amount, confirmPaidExpense.currency)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Category</span>
+                  <span>{confirmPaidExpense.category}</span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-xs">Payment Date</Label>
+                <Input type="date" value={confirmPaidDate} onChange={e => setConfirmPaidDate(e.target.value)} className="h-8 text-xs" />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-xs">Deduct From Account</Label>
+                <Select value={confirmPaidAccountId || 'none'} onValueChange={setConfirmPaidAccountId}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select account" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No account</SelectItem>
+                    {accounts.map(a => (
+                      <SelectItem key={a.id} value={a.id}>
+                        {a.icon} {a.name} ({formatCurrency(a.balance, a.currency || 'USD')})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {confirmPaidAccountId && confirmPaidAccountId !== 'none' && (() => {
+                const acct = accounts.find(a => a.id === confirmPaidAccountId);
+                if (!acct) return null;
+                const newBal = acct.balance - confirmPaidExpense.amount;
+                return (
+                  <div className="rounded-lg bg-muted/50 p-2.5 text-xs space-y-1">
+                    <div className="flex justify-between"><span className="text-muted-foreground">Current balance</span><span className="font-mono">{formatCurrency(acct.balance, acct.currency || 'USD')}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">After payment</span><span className={cn("font-mono font-semibold", newBal < 0 ? "text-destructive" : "text-profit")}>{formatCurrency(newBal, acct.currency || 'USD')}</span></div>
+                  </div>
+                );
+              })()}
+
+              <div className="flex gap-2">
+                <Button className="flex-1 gap-2 text-xs h-8" onClick={handleConfirmPaid}>
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Confirm Paid
+                </Button>
+                <Button variant="outline" className="flex-1 text-xs h-8" onClick={() => { setConfirmPaidOpen(false); setConfirmPaidExpense(null); }}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
