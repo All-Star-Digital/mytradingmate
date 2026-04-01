@@ -187,6 +187,11 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
   const filtered = useMemo(() => {
     let result = filter === 'all' ? displayTransactions : displayTransactions.filter(t => t.type === filter);
     
+    // Account filter
+    if (filterAccountId && filterAccountId !== 'all') {
+      result = result.filter(t => t.accountId === filterAccountId);
+    }
+
     // Search
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -217,7 +222,7 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
     }
 
     return result;
-  }, [displayTransactions, filter, searchQuery, sortBy, dateFrom, dateTo]);
+  }, [displayTransactions, filter, filterAccountId, searchQuery, sortBy, dateFrom, dateTo]);
 
   // Expense data for chart — filtered by date range too
   const expenseTransactions = useMemo(() => {
