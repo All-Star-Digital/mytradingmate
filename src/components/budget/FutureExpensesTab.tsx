@@ -392,7 +392,7 @@ export default function FutureExpensesTab() {
       )}
 
       {/* Expense List */}
-      {filtered.length === 0 && expenses.length === 0 ? (
+      {filtered.length === 0 && activeExpenses.length === 0 ? (
         <Card>
           <CardContent className="py-8 text-center">
             <p className="text-muted-foreground text-sm">No future expenses planned yet.</p>
