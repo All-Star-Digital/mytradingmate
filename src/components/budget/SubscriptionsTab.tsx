@@ -780,6 +780,23 @@ export default function SubscriptionsTab() {
           </form>
         </DialogContent>
       </Dialog>
+      {/* Confirm Business Expense Payment Dialog */}
+      <Dialog open={!!confirmBizId} onOpenChange={(v) => { if (!v) setConfirmBizId(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Confirm Business Expense Payment</DialogTitle></DialogHeader>
+          {(() => { const biz = bizExpenses.find(b => b.id === confirmBizId); if (!biz) return null; const linkedAcct = biz.account_id ? accounts.find(a => a.id === biz.account_id) : null; return (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">Has <strong>{biz.name}</strong> ({CURRENCIES.find(c => c.value === biz.currency)?.symbol}{biz.amount.toFixed(2)}) been paid?</p>
+              {linkedAcct && <p className="text-xs text-muted-foreground">Will be deducted from: {linkedAcct.icon} {linkedAcct.name}</p>}
+              <div className="space-y-2"><Label>Payment Date</Label><Input type="date" value={confirmBizDate} onChange={e => setConfirmBizDate(e.target.value)} /></div>
+              <div className="flex gap-2">
+                <Button className="flex-1 gap-2" onClick={() => handleConfirmBizPaid(biz.id)}><CheckCircle2 className="h-4 w-4" /> Yes, Mark as Paid</Button>
+                <Button variant="outline" className="flex-1" onClick={() => { setConfirmBizId(null); setConfirmBizDate(new Date().toISOString().slice(0, 10)); }}>Not Yet</Button>
+              </div>
+            </div>
+          ); })()}
+        </DialogContent>
+      </Dialog>
       <DeleteConfirmDialog
         open={subDeleteConfirm.isOpen}
         onOpenChange={() => subDeleteConfirm.cancelDelete()}
