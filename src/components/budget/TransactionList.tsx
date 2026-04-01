@@ -486,6 +486,27 @@ export default function TransactionList({ preselectedAccountId, autoOpen = false
             </Button>
           )}
 
+          {/* Bank Account Filter */}
+          {!preselectedAccountId && accounts.length > 0 && (
+            <Select value={filterAccountId} onValueChange={setFilterAccountId}>
+              <SelectTrigger className="h-8 w-[160px] text-xs">
+                <Landmark className="h-3 w-3 mr-1.5 shrink-0" />
+                <SelectValue placeholder="All accounts" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Accounts</SelectItem>
+                {accounts.map(a => (
+                  <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {filterAccountId !== 'all' && (
+            <Button variant="ghost" size="sm" className="h-8 px-2 text-xs gap-1 text-muted-foreground" onClick={() => setFilterAccountId('all')}>
+              <X className="h-3 w-3" /> Clear
+            </Button>
+          )}
+
           {/* Quick month presets */}
           <div className="flex gap-1 ml-auto">
             {(() => {
