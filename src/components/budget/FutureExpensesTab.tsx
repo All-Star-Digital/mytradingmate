@@ -114,6 +114,12 @@ export default function FutureExpensesTab() {
   const [priority, setPriority] = useState('medium');
   const [status, setStatus] = useState('planned');
 
+  // Confirm Paid state
+  const [confirmPaidOpen, setConfirmPaidOpen] = useState(false);
+  const [confirmPaidExpense, setConfirmPaidExpense] = useState<FutureExpense | null>(null);
+  const [confirmPaidAccountId, setConfirmPaidAccountId] = useState('');
+  const [confirmPaidDate, setConfirmPaidDate] = useState(new Date().toISOString().slice(0, 10));
+
   const fetchCategories = useCallback(async () => {
     if (!user?.id) return;
     const { data } = await supabase
