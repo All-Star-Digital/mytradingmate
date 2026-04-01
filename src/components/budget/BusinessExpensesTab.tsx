@@ -232,7 +232,7 @@ export default function BusinessExpensesTab() {
     if (exp.locked) return;
     setEditId(exp.id); setName(exp.name); setDescription(exp.description);
     setAmount(String(exp.amount)); setCurrency(exp.currency as Currency);
-    setIcon(exp.icon); setCategory(exp.category); setExpenseDate(exp.expense_date);
+    setIcon(exp.icon); setSelectedCategories(exp.categories?.length > 0 ? exp.categories : [exp.category || 'Other']); setExpenseDate(exp.expense_date);
     setAccountId(exp.account_id || ''); setReminderDays(exp.reminder_days);
     setPriority(exp.priority); setStatus(exp.status);
     setIsRecurring(exp.is_recurring); setPaymentFrequency((exp.payment_frequency || 'monthly') as BillingCycle);
