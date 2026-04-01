@@ -443,7 +443,15 @@ export default function SubscriptionsTab() {
             linkedAccount: biz.account_id ? accounts.find(a => a.id === biz.account_id) : undefined,
             category: biz.category || '', raw: biz,
           }));
-          const allItems = [...subItems, ...catItems, ...bizItems].sort((a, b) => {
+          const debtItems = debts.filter(d => !q || d.name.toLowerCase().includes(q)).map(debt => ({
+            type: 'debt' as const, id: debt.id, name: debt.name, icon: '💳', amount: debt.minimumPayment,
+            currency: (debt.currency || 'USD') as string, frequency: (debt.paymentFrequency || 'monthly') as BillingCycle,
+            nextDate: debt.nextPaymentDate || '', paused: debt.paused ?? false, locked: debt.locked ?? false,
+            linkedAccount: debt.accountId ? accounts.find(a => a.id === debt.accountId) : undefined,
+            category: 'Debt Payment', raw: debt,
+            interestRate: debt.interestRate, balance: debt.balance,
+          }));
+          const allItems = [...subItems, ...catItems, ...bizItems, ...debtItems].sort((a, b) => {
             if (!a.nextDate) return 1;
             if (!b.nextDate) return -1;
             return new Date(a.nextDate).getTime() - new Date(b.nextDate).getTime();
