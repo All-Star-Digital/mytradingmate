@@ -443,7 +443,15 @@ export default function SubscriptionsTab() {
             linkedAccount: biz.account_id ? accounts.find(a => a.id === biz.account_id) : undefined,
             category: biz.category || '', raw: biz,
           }));
-          const allItems = [...subItems, ...catItems, ...bizItems].sort((a, b) => {
+          const debtItems = debts.filter(d => !q || d.name.toLowerCase().includes(q)).map(debt => ({
+            type: 'debt' as const, id: debt.id, name: debt.name, icon: '💳', amount: debt.minimumPayment,
+            currency: (debt.currency || 'USD') as string, frequency: (debt.paymentFrequency || 'monthly') as BillingCycle,
+            nextDate: debt.nextPaymentDate || '', paused: debt.paused ?? false, locked: debt.locked ?? false,
+            linkedAccount: debt.accountId ? accounts.find(a => a.id === debt.accountId) : undefined,
+            category: 'Debt Payment', raw: debt,
+            interestRate: debt.interestRate, balance: debt.balance,
+          }));
+          const allItems = [...subItems, ...catItems, ...bizItems, ...debtItems].sort((a, b) => {
             if (!a.nextDate) return 1;
             if (!b.nextDate) return -1;
             return new Date(a.nextDate).getTime() - new Date(b.nextDate).getTime();
@@ -480,39 +488,49 @@ export default function SubscriptionsTab() {
                           {!item.paused && daysUntil !== null && daysUntil <= 3 && daysUntil >= 0 && <Badge variant={daysUntil === 0 ? 'destructive' : 'secondary'} className="text-[10px] px-1.5 py-0">{daysUntil === 0 ? 'Due today' : `${daysUntil}d left`}</Badge>}
                         </div>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-                          <Badge variant="outline" className="text-[10px] h-4 px-1">{item.type === 'biz' ? 'Business' : 'Recurring'}</Badge>
+                          <Badge variant="outline" className="text-[10px] h-4 px-1">{item.type === 'biz' ? 'Business' : item.type === 'debt' ? 'Debt' : 'Recurring'}</Badge>
                           {item.type === 'biz' && <Briefcase className="h-3 w-3 text-primary" />}
-                          {item.category && <span>{item.category}</span>}
+                          {item.type === 'debt' && <Snowflake className="h-3 w-3 text-primary" />}
+                          {item.type === 'debt' && 'interestRate' in item && <span>{(item as any).interestRate}% APR</span>}
+                          {item.category && item.type !== 'debt' && <span>{item.category}</span>}
                           <span className="capitalize">· {freqLabel}</span>
                           {item.linkedAccount && <><span>·</span><span>{item.linkedAccount.icon} {item.linkedAccount.name}</span></>}
                         </div>
                         {item.nextDate && (
-                          <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground"><CalendarClock className="h-3 w-3" /><span>Next: {item.nextDate}</span></div>
-                        )}
+                           <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground"><CalendarClock className="h-3 w-3" /><span>Next: {item.nextDate}</span></div>
+                         )}
+                         {item.type === 'debt' && 'balance' in item && (
+                           <p className="text-xs text-muted-foreground mt-0.5">Balance: {sym}{(item as any).balance.toFixed(2)}</p>
+                         )}
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
                       <p className={`font-mono font-semibold text-lg ${item.paused ? 'text-muted-foreground line-through' : 'text-loss'}`}>{sym}{item.amount.toFixed(2)}<span className="text-sm text-muted-foreground font-normal">/{freqShort}</span></p>
                       {!item.paused && (
-                        <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-profit border-profit/30 hover:bg-profit/10" onClick={() => item.type === 'sub' ? setConfirmSubId(item.id) : item.type === 'biz' ? setConfirmBizId(item.id) : setConfirmCatId(item.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /> Confirm Paid</Button>
+                        <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-profit border-profit/30 hover:bg-profit/10" onClick={() => item.type === 'sub' ? setConfirmSubId(item.id) : item.type === 'biz' ? setConfirmBizId(item.id) : item.type === 'debt' ? setConfirmDebtId(item.id) : setConfirmCatId(item.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /> Confirm Paid</Button>
+                      )}
+                      {!item.paused && item.type === 'debt' && (
+                        <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/30 hover:bg-primary/10" onClick={() => { setOneOffDebtId(item.id); setOneOffDebtAccountId((item.raw as any).accountId || ''); }}><DollarSign className="h-3.5 w-3.5" /> One-Off Payment</Button>
                       )}
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setHistoryItemId(item.id); setHistoryItemType(item.type as 'sub' | 'cat'); }} title="Payment History"><History className="h-4 w-4" /></Button>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => {
-                          if (item.type === 'sub') toggleActive(item.raw as any);
-                          else if (item.type === 'biz') {
-                            supabase.from('budget_business_expenses' as any).update({ paused: !item.paused } as any).eq('id', item.id).then(() => fetchBizExpenses());
-                          } else updateBudgetCategory({ ...(item.raw as any), paused: !item.paused });
-                        }} title={item.paused ? 'Resume' : 'Pause'}>{item.paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => {
-                          const newLocked = !item.locked;
-                          if (item.type === 'sub') updateSubscription({ ...(item.raw as any), locked: newLocked });
-                          else if (item.type === 'biz') supabase.from('budget_business_expenses' as any).update({ locked: newLocked } as any).eq('id', item.id).then(() => fetchBizExpenses());
-                          else updateBudgetCategory({ ...(item.raw as any), locked: newLocked });
-                          if (!newLocked) subAutoLock.trackUnlock(item.id); else subAutoLock.trackLock(item.id);
-                        }} title={item.locked ? 'Unlock' : 'Lock'}>{item.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
-                        {!item.locked && item.type !== 'biz' && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => item.type === 'sub' ? startEdit(item.raw as any) : startEditCat(item.raw as any)}><Pencil className="h-4 w-4" /></Button>}
-                        {!item.locked && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => subDeleteConfirm.requestDelete(`${item.type}:${item.id}`)}><Trash2 className="h-4 w-4" /></Button>}
+                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => {
+                           if (item.type === 'sub') toggleActive(item.raw as any);
+                           else if (item.type === 'biz') {
+                             supabase.from('budget_business_expenses' as any).update({ paused: !item.paused } as any).eq('id', item.id).then(() => fetchBizExpenses());
+                           } else if (item.type === 'debt') { updateDebt({ ...(item.raw as any), paused: !item.paused }); toast({ title: item.paused ? '▶️ Resumed' : '⏸️ Paused', description: `${item.name} ${item.paused ? 'included in' : 'excluded from'} monthly totals` }); }
+                           else updateBudgetCategory({ ...(item.raw as any), paused: !item.paused });
+                         }} title={item.paused ? 'Resume' : 'Pause'}>{item.paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</Button>
+                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => {
+                           const newLocked = !item.locked;
+                           if (item.type === 'sub') updateSubscription({ ...(item.raw as any), locked: newLocked });
+                           else if (item.type === 'biz') supabase.from('budget_business_expenses' as any).update({ locked: newLocked } as any).eq('id', item.id).then(() => fetchBizExpenses());
+                           else if (item.type === 'debt') updateDebt({ ...(item.raw as any), locked: newLocked });
+                           else updateBudgetCategory({ ...(item.raw as any), locked: newLocked });
+                           if (!newLocked) subAutoLock.trackUnlock(item.id); else subAutoLock.trackLock(item.id);
+                         }} title={item.locked ? 'Unlock' : 'Lock'}>{item.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
+                         {!item.locked && item.type !== 'biz' && item.type !== 'debt' && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => item.type === 'sub' ? startEdit(item.raw as any) : startEditCat(item.raw as any)}><Pencil className="h-4 w-4" /></Button>}
+                         {!item.locked && item.type !== 'debt' && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => subDeleteConfirm.requestDelete(`${item.type}:${item.id}`)}><Trash2 className="h-4 w-4" /></Button>}
                       </div>
                     </div>
                   </div>
@@ -523,68 +541,6 @@ export default function SubscriptionsTab() {
         })()}
       </div>
 
-      {/* Debt Repayments */}
-      {debts.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="text-lg font-semibold flex items-center gap-2"><Snowflake className="h-4 w-4 text-primary" /> Debt Repayments</h2>
-          {debts.filter(d => {
-            if (!searchQuery.trim()) return true;
-            return d.name.toLowerCase().includes(searchQuery.toLowerCase());
-          }).sort((a, b) => {
-            if (!a.nextPaymentDate) return 1;
-            if (!b.nextPaymentDate) return -1;
-            return new Date(a.nextPaymentDate).getTime() - new Date(b.nextPaymentDate).getTime();
-          }).map(debt => {
-            const freq = (debt.paymentFrequency || 'monthly') as BillingCycle;
-            const monthly = getMonthlyEquivalent(debt.minimumPayment, freq);
-            const linkedAccount = debt.accountId ? accounts.find(a => a.id === debt.accountId) : null;
-            const daysUntil = debt.nextPaymentDate ? getDaysUntil(debt.nextPaymentDate) : null;
-            const sym = CURRENCIES.find(c => c.value === (debt.currency || 'USD'))?.symbol || '$';
-            return (
-              <Card key={debt.id} className={`bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm group ${debt.paused ? 'opacity-60' : ''}`}>
-                <CardContent className="pt-4 pb-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4 flex-1 min-w-0">
-                      <span className="text-3xl">💳</span>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="font-medium text-base truncate flex items-center gap-1.5">{debt.name}{debt.locked && <Lock className="h-3 w-3 text-muted-foreground" />}</p>
-                          {debt.paused && <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Paused</Badge>}
-                          {!debt.paused && daysUntil !== null && daysUntil < 0 && <Badge variant="destructive" className="text-[10px] px-1.5 py-0 animate-pulse">⚠ Overdue {Math.abs(daysUntil)}d</Badge>}
-                          {!debt.paused && daysUntil !== null && daysUntil <= 3 && daysUntil >= 0 && <Badge variant={daysUntil === 0 ? 'destructive' : 'secondary'} className="text-[10px] px-1.5 py-0">{daysUntil === 0 ? 'Due today' : `${daysUntil}d left`}</Badge>}
-                        </div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-                          <Badge variant="outline" className="text-[10px] h-4 px-1">Debt</Badge>
-                          <span>{debt.interestRate}% APR</span>
-                          <span className="capitalize">· {BILLING_CYCLES.find(b => b.value === freq)?.label || 'Monthly'}</span>
-                          {linkedAccount && <><span>·</span><span>{linkedAccount.icon} {linkedAccount.name}</span></>}
-                        </div>
-                        {debt.nextPaymentDate && (
-                          <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground"><CalendarClock className="h-3 w-3" /><span>Next: {debt.nextPaymentDate}</span></div>
-                        )}
-                        <p className="text-xs text-muted-foreground mt-0.5">Balance: {sym}{debt.balance.toFixed(2)}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <p className={`font-mono font-semibold text-lg ${debt.paused ? 'text-muted-foreground line-through' : 'text-loss'}`}>{sym}{debt.minimumPayment.toFixed(2)}<span className="text-sm text-muted-foreground font-normal">/{freq === 'yearly' ? 'yr' : freq === 'quarterly' ? 'qtr' : freq === 'biweekly' ? '2wk' : freq === 'weekly' ? 'wk' : 'mo'}</span></p>
-                      {!debt.paused && (
-                        <>
-                          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-profit border-profit/30 hover:bg-profit/10" onClick={() => setConfirmDebtId(debt.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /> Confirm Paid</Button>
-                          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/30 hover:bg-primary/10" onClick={() => { setOneOffDebtId(debt.id); setOneOffDebtAccountId(debt.accountId || ''); }}><DollarSign className="h-3.5 w-3.5" /> One-Off Payment</Button>
-                        </>
-                      )}
-                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { updateDebt({ ...debt, paused: !debt.paused }); toast({ title: debt.paused ? '▶️ Debt resumed' : '⏸️ Debt paused', description: `${debt.name} ${debt.paused ? 'included in' : 'excluded from'} monthly totals` }); }} title={debt.paused ? 'Resume' : 'Pause'}>{debt.paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { const newLocked = !debt.locked; updateDebt({ ...debt, locked: newLocked }); if (!newLocked) subAutoLock.trackUnlock(debt.id); else subAutoLock.trackLock(debt.id); }} title={debt.locked ? 'Unlock' : 'Lock'}>{debt.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
 
       {/* Confirm Subscription Payment Dialog */}
       <Dialog open={!!confirmSubId} onOpenChange={(v) => { if (!v) setConfirmSubId(null); }}>
