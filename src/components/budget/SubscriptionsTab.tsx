@@ -66,6 +66,18 @@ export default function SubscriptionsTab() {
   const [oneOffDebtAmount, setOneOffDebtAmount] = useState('');
   const [oneOffDebtAccountId, setOneOffDebtAccountId] = useState('');
   const [oneOffDebtDate, setOneOffDebtDate] = useState(new Date().toISOString().slice(0, 10));
+  // Edit debt state
+  const [editDebtOpen, setEditDebtOpen] = useState(false);
+  const [editDebtId, setEditDebtId] = useState<string | null>(null);
+  const [edName, setEdName] = useState('');
+  const [edBalance, setEdBalance] = useState('');
+  const [edMinPayment, setEdMinPayment] = useState('');
+  const [edInterestRate, setEdInterestRate] = useState('');
+  const [edCurrency, setEdCurrency] = useState<Currency>('USD');
+  const [edFrequency, setEdFrequency] = useState<BillingCycle>('monthly');
+  const [edNextDate, setEdNextDate] = useState('');
+  const [edAccountId, setEdAccountId] = useState('');
+  const [edPersonId, setEdPersonId] = useState('');
   // Business expenses
   const [bizExpenses, setBizExpenses] = useState<BusinessExpense[]>([]);
   const [confirmBizId, setConfirmBizId] = useState<string | null>(null);
@@ -187,6 +199,22 @@ export default function SubscriptionsTab() {
     updateBudgetCategory({ id: editCatId, name: ecName, budgeted: parseFloat(editCatAmount), icon: editCatIcon, currency: editCatCurrency, paymentFrequency: editCatFrequency, nextPaymentDate: editCatNextDate || undefined, accountId: editCatAccountId && editCatAccountId !== 'none' ? editCatAccountId : undefined, isRecurring: true, personId: editCatPersonId && editCatPersonId !== 'none' ? editCatPersonId : undefined, category: editCatCategory });
     toast({ title: '✅ Updated', description: `${ecName} has been updated` });
     resetEditCat();
+  };
+
+  const startEditDebt = (debt: typeof debts[0]) => {
+    setEditDebtId(debt.id); setEdName(debt.name); setEdBalance(String(debt.balance)); setEdMinPayment(String(debt.minimumPayment));
+    setEdInterestRate(String(debt.interestRate)); setEdCurrency((debt.currency || 'USD') as Currency);
+    setEdFrequency((debt.paymentFrequency || 'monthly') as BillingCycle); setEdNextDate(debt.nextPaymentDate || '');
+    setEdAccountId(debt.accountId || ''); setEdPersonId(debt.personId || ''); setEditDebtOpen(true);
+  };
+  const resetEditDebt = () => { setEditDebtId(null); setEdName(''); setEdBalance(''); setEdMinPayment(''); setEdInterestRate(''); setEdCurrency('USD'); setEdFrequency('monthly'); setEdNextDate(''); setEdAccountId(''); setEdPersonId(''); setEditDebtOpen(false); };
+  const handleEditDebtSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const debt = debts.find(d => d.id === editDebtId);
+    if (!editDebtId || !edName || !edBalance || !edMinPayment || !debt) return;
+    updateDebt({ ...debt, name: edName, balance: parseFloat(edBalance), minimumPayment: parseFloat(edMinPayment), interestRate: parseFloat(edInterestRate || '0'), currency: edCurrency, paymentFrequency: edFrequency, nextPaymentDate: edNextDate || undefined, accountId: edAccountId && edAccountId !== 'none' ? edAccountId : undefined, personId: edPersonId && edPersonId !== 'none' ? edPersonId : undefined });
+    toast({ title: '✅ Updated', description: `${edName} has been updated` });
+    resetEditDebt();
   };
 
   const getNextDate = (currentDate: string, frequency: BillingCycle): string => {
@@ -529,7 +557,7 @@ export default function SubscriptionsTab() {
                            else updateBudgetCategory({ ...(item.raw as any), locked: newLocked });
                            if (!newLocked) subAutoLock.trackUnlock(item.id); else subAutoLock.trackLock(item.id);
                          }} title={item.locked ? 'Unlock' : 'Lock'}>{item.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
-                         {!item.locked && item.type !== 'biz' && item.type !== 'debt' && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => item.type === 'sub' ? startEdit(item.raw as any) : startEditCat(item.raw as any)}><Pencil className="h-4 w-4" /></Button>}
+                         {!item.locked && item.type !== 'biz' && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => item.type === 'sub' ? startEdit(item.raw as any) : item.type === 'debt' ? startEditDebt(item.raw as any) : startEditCat(item.raw as any)}><Pencil className="h-4 w-4" /></Button>}
                          {!item.locked && item.type !== 'debt' && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => subDeleteConfirm.requestDelete(`${item.type}:${item.id}`)}><Trash2 className="h-4 w-4" /></Button>}
                       </div>
                     </div>
@@ -751,6 +779,36 @@ export default function SubscriptionsTab() {
               </div>
             </div>
           ); })()}
+        </DialogContent>
+      </Dialog>
+      {/* Edit Debt Dialog */}
+      <Dialog open={editDebtOpen} onOpenChange={(v) => { if (!v) resetEditDebt(); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Edit Debt Repayment</DialogTitle></DialogHeader>
+          <form onSubmit={handleEditDebtSubmit} className="space-y-4">
+            <div className="space-y-2"><Label>Name</Label><Input value={edName} onChange={e => setEdName(e.target.value)} placeholder="e.g., Credit Card" required /></div>
+            <div className="flex gap-3">
+              <div className="space-y-2 flex-1"><Label>Balance</Label><Input type="number" step="0.01" min="0" value={edBalance} onChange={e => setEdBalance(e.target.value)} required /></div>
+              <div className="space-y-2"><Label>Currency</Label><Select value={edCurrency} onValueChange={(v) => setEdCurrency(v as Currency)}><SelectTrigger className="w-24"><SelectValue /></SelectTrigger><SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent></Select></div>
+            </div>
+            <div className="flex gap-3">
+              <div className="space-y-2 flex-1"><Label>Minimum Payment</Label><Input type="number" step="0.01" min="0.01" value={edMinPayment} onChange={e => setEdMinPayment(e.target.value)} required /></div>
+              <div className="space-y-2 flex-1"><Label>Interest Rate (%)</Label><Input type="number" step="0.01" min="0" value={edInterestRate} onChange={e => setEdInterestRate(e.target.value)} /></div>
+            </div>
+            <div className="space-y-2">
+              <Label>Payment Frequency</Label>
+              <Select value={edFrequency} onValueChange={(v) => setEdFrequency(v as BillingCycle)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent></Select>
+            </div>
+            <div className="space-y-2"><Label>Next Payment Date</Label><Input type="date" value={edNextDate} onChange={e => setEdNextDate(e.target.value)} /></div>
+            {accounts.length > 0 && (
+              <div className="space-y-2">
+                <Label>Linked Account</Label>
+                <Select value={edAccountId} onValueChange={setEdAccountId}><SelectTrigger><SelectValue placeholder="None (optional)" /></SelectTrigger><SelectContent><SelectItem value="none">None</SelectItem>{accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}</SelectContent></Select>
+              </div>
+            )}
+            <PersonPicker value={edPersonId} onChange={setEdPersonId} />
+            <Button type="submit" className="w-full" disabled={!edName || !edBalance || !edMinPayment}>Update Debt</Button>
+          </form>
         </DialogContent>
       </Dialog>
       <DeleteConfirmDialog
