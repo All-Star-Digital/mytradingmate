@@ -501,12 +501,16 @@ export default function SubscriptionsTab() {
                          )}
                          {item.type === 'debt' && 'balance' in item && (
                            <p className="text-xs text-muted-foreground mt-0.5">Balance: {sym}{(item as any).balance.toFixed(2)}</p>
+                         )}
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
                       <p className={`font-mono font-semibold text-lg ${item.paused ? 'text-muted-foreground line-through' : 'text-loss'}`}>{sym}{item.amount.toFixed(2)}<span className="text-sm text-muted-foreground font-normal">/{freqShort}</span></p>
                       {!item.paused && (
-                        <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-profit border-profit/30 hover:bg-profit/10" onClick={() => item.type === 'sub' ? setConfirmSubId(item.id) : item.type === 'biz' ? setConfirmBizId(item.id) : setConfirmCatId(item.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /> Confirm Paid</Button>
+                        <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-profit border-profit/30 hover:bg-profit/10" onClick={() => item.type === 'sub' ? setConfirmSubId(item.id) : item.type === 'biz' ? setConfirmBizId(item.id) : item.type === 'debt' ? setConfirmDebtId(item.id) : setConfirmCatId(item.id)} title="Confirm Paid"><CheckCircle2 className="h-3.5 w-3.5" /> Confirm Paid</Button>
+                      )}
+                      {!item.paused && item.type === 'debt' && (
+                        <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/30 hover:bg-primary/10" onClick={() => { setOneOffDebtId(item.id); setOneOffDebtAccountId((item.raw as any).accountId || ''); }}><DollarSign className="h-3.5 w-3.5" /> One-Off Payment</Button>
                       )}
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setHistoryItemId(item.id); setHistoryItemType(item.type as 'sub' | 'cat'); }} title="Payment History"><History className="h-4 w-4" /></Button>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
