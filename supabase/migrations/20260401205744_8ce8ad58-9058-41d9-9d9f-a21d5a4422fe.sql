@@ -1,0 +1,1 @@
+ALTER TABLE public.budget_debts ADD COLUMN icon TEXT NOT NULL DEFAULT '💳';

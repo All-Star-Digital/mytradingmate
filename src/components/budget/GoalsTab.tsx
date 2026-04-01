@@ -16,6 +16,7 @@ import { useDisplayName } from '@/hooks/useDisplayName';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
+import BudgetEmojiPicker from '@/components/budget/BudgetEmojiPicker';
 
 const formatCurrencyAmount = (n: number, cur: Currency = 'USD') => {
   const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
@@ -156,8 +157,8 @@ export default function GoalsTab() {
             <DialogContent>
               <DialogHeader><DialogTitle>{editId ? 'Edit' : 'Create'} Goal</DialogTitle></DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="flex gap-3">
-                  <div className="space-y-2"><Label>Icon</Label><Input value={icon} onChange={e => setIcon(e.target.value)} maxLength={2} className="w-16 text-center text-xl" /></div>
+                <div className="flex gap-3 items-end">
+                  <div className="space-y-2"><Label>Icon</Label><BudgetEmojiPicker value={icon} onChange={setIcon} /></div>
                   <div className="space-y-2 flex-1"><Label>Goal Name</Label><Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Emergency Fund" required /></div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">

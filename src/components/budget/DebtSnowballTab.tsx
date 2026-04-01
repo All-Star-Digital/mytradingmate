@@ -23,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { useWidgetOrder } from '@/hooks/useWidgetOrder';
 import { WidgetReorderControls, ReorderToggle } from '@/components/WidgetReorderControls';
 import { cn } from '@/lib/utils';
+import BudgetEmojiPicker from '@/components/budget/BudgetEmojiPicker';
 
 const formatCurrencyAmount = (n: number, cur: Currency = 'USD') => {
   const sym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
@@ -86,6 +87,7 @@ export default function DebtSnowballTab() {
   const [debtReviewOpen, setDebtReviewOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [name, setName] = useState('');
+  const [debtIcon, setDebtIcon] = useState('💳');
   const [balance, setBalance] = useState('');
   const [minPayment, setMinPayment] = useState('');
   const [rate, setRate] = useState('');
@@ -284,7 +286,7 @@ export default function DebtSnowballTab() {
 
   const confirmDebt = () => {
     const data = {
-      name, balance: parseFloat(balance), minimumPayment: parseFloat(minPayment), interestRate: parseFloat(rate),
+      name, icon: debtIcon, balance: parseFloat(balance), minimumPayment: parseFloat(minPayment), interestRate: parseFloat(rate),
       currency: debtCurrency, personId: debtPersonId && debtPersonId !== 'none' ? debtPersonId : undefined,
       paymentFrequency, nextPaymentDate, accountId: accountId && accountId !== 'none' ? accountId : undefined,
       priority,
@@ -294,8 +296,8 @@ export default function DebtSnowballTab() {
     setDebtReviewOpen(false);
     resetForm();
   };
-  const resetForm = () => { setName(''); setBalance(''); setMinPayment(''); setRate(''); setEditId(null); setOpen(false); setDebtCurrency('USD'); setDebtPersonId(''); setPaymentFrequency('monthly'); setNextPaymentDate(new Date().toISOString().slice(0, 10)); setAccountId(''); setPriority('medium'); };
-  const startEdit = (d: typeof debts[0]) => { setEditId(d.id); setName(d.name); setBalance(String(d.balance)); setMinPayment(String(d.minimumPayment)); setRate(String(d.interestRate)); setDebtCurrency(d.currency || 'USD'); setDebtPersonId(d.personId || ''); setPaymentFrequency((d.paymentFrequency || 'monthly') as BillingCycle); setNextPaymentDate(d.nextPaymentDate || new Date().toISOString().slice(0, 10)); setAccountId(d.accountId || ''); setPriority((d.priority || 'medium') as DebtPriority); setOpen(true); };
+  const resetForm = () => { setName(''); setDebtIcon('💳'); setBalance(''); setMinPayment(''); setRate(''); setEditId(null); setOpen(false); setDebtCurrency('USD'); setDebtPersonId(''); setPaymentFrequency('monthly'); setNextPaymentDate(new Date().toISOString().slice(0, 10)); setAccountId(''); setPriority('medium'); };
+  const startEdit = (d: typeof debts[0]) => { setEditId(d.id); setName(d.name); setDebtIcon(d.icon || '💳'); setBalance(String(d.balance)); setMinPayment(String(d.minimumPayment)); setRate(String(d.interestRate)); setDebtCurrency(d.currency || 'USD'); setDebtPersonId(d.personId || ''); setPaymentFrequency((d.paymentFrequency || 'monthly') as BillingCycle); setNextPaymentDate(d.nextPaymentDate || new Date().toISOString().slice(0, 10)); setAccountId(d.accountId || ''); setPriority((d.priority || 'medium') as DebtPriority); setOpen(true); };
   const priorityOrder: Record<string, number> = { high: 0, medium: 1, low: 2 };
   const sortedDebts = useMemo(() => [...debts].sort((a, b) => {
     const pa = priorityOrder[(a.priority || 'medium')] ?? 1;
@@ -693,8 +695,8 @@ export default function DebtSnowballTab() {
                   return (
                     <div key={d.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/30 hover:bg-muted/50 transition-colors">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
-                          <CreditCard className="h-4 w-4" />
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-lg">
+                          {d.icon || '💳'}
                         </div>
                         <div>
                           <p className="font-medium text-sm flex items-center gap-1.5">
@@ -1005,7 +1007,10 @@ export default function DebtSnowballTab() {
             <DialogContent>
               <DialogHeader><DialogTitle>{editId ? 'Edit' : 'Add'} Debt</DialogTitle></DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2"><Label>Debt Name</Label><Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Credit Card" required /></div>
+                <div className="flex gap-3 items-end">
+                  <div className="space-y-2"><Label>Icon</Label><BudgetEmojiPicker value={debtIcon} onChange={setDebtIcon} /></div>
+                  <div className="space-y-2 flex-1"><Label>Debt Name</Label><Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Credit Card" required /></div>
+                </div>
                 <div className="space-y-2"><Label>Current Balance</Label><Input type="number" step="0.01" min="0" value={balance} onChange={e => setBalance(e.target.value)} placeholder="0.00" required /></div>
                 <div className="space-y-2"><Label>Minimum {BILLING_CYCLES.find(b => b.value === paymentFrequency)?.label || 'Monthly'} Payment</Label><Input type="number" step="0.01" min="0" value={minPayment} onChange={e => setMinPayment(e.target.value)} placeholder="0.00" required /></div>
                 <div className="space-y-2"><Label>Interest Rate (%)</Label><Input type="number" step="0.01" min="0" value={rate} onChange={e => setRate(e.target.value)} placeholder="0.00" required /></div>
