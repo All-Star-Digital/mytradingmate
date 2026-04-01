@@ -337,7 +337,7 @@ export default function FutureExpensesTab() {
           <Card>
             <CardContent className="p-3">
               <div className="text-[10px] text-muted-foreground">Total Items</div>
-              <div className="text-lg font-bold text-foreground">{expenses.length}</div>
+              <div className="text-lg font-bold text-foreground">{activeExpenses.length}</div>
             </CardContent>
           </Card>
         </div>
