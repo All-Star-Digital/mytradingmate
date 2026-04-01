@@ -252,8 +252,8 @@ export default function FutureExpensesTab() {
       currency: exp.currency as any,
     });
 
-    // Update expense status to purchased
-    await supabase.from('budget_future_expenses').update({ status: 'purchased' }).eq('id', exp.id);
+    // Remove the expense from the list now that it's paid
+    await supabase.from('budget_future_expenses').delete().eq('id', exp.id);
 
     toast({
       title: '✅ Expense confirmed as paid',
