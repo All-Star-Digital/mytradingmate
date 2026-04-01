@@ -557,7 +557,7 @@ export default function SubscriptionsTab() {
                            else updateBudgetCategory({ ...(item.raw as any), locked: newLocked });
                            if (!newLocked) subAutoLock.trackUnlock(item.id); else subAutoLock.trackLock(item.id);
                          }} title={item.locked ? 'Unlock' : 'Lock'}>{item.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>
-                         {!item.locked && item.type !== 'biz' && item.type !== 'debt' && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => item.type === 'sub' ? startEdit(item.raw as any) : startEditCat(item.raw as any)}><Pencil className="h-4 w-4" /></Button>}
+                         {!item.locked && item.type !== 'biz' && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => item.type === 'sub' ? startEdit(item.raw as any) : item.type === 'debt' ? startEditDebt(item.raw as any) : startEditCat(item.raw as any)}><Pencil className="h-4 w-4" /></Button>}
                          {!item.locked && item.type !== 'debt' && <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => subDeleteConfirm.requestDelete(`${item.type}:${item.id}`)}><Trash2 className="h-4 w-4" /></Button>}
                       </div>
                     </div>
