@@ -604,11 +604,10 @@ export default function BusinessExpensesTab() {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <Label className="text-xs">Date <span className="text-destructive">*</span></Label>
-                <Input type="date" value={expenseDate} onChange={e => setExpenseDate(e.target.value)} required className="h-8 text-xs" />
-              </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Date <span className="text-destructive">*</span></Label>
+              <Input type="date" value={expenseDate} onChange={e => setExpenseDate(e.target.value)} required className="h-8 text-xs" />
+            </div>
               <div className="space-y-1 col-span-2">
                 <Label className="text-xs">Categories (select multiple)</Label>
                 <div className="flex flex-wrap gap-1.5 p-2 rounded-md border border-input bg-background min-h-[36px]">
