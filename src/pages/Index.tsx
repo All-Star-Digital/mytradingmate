@@ -288,6 +288,7 @@ const Index = () => {
       case "budget-goals": return gated("budget-goals", "Budget Goals", <BudgetView initialTab="goals" />);
       case "budget-debt": return gated("budget-debt", "Debt Snowball", <BudgetView initialTab="debt" />);
       case "budget-future-expenses": return gated("budget-future-expenses", "Future Expenses", <BudgetView initialTab="future-expenses" />);
+      case "budget-business-expenses": return gated("budget-business-expenses", "Business Expenses", <BudgetView initialTab="business-expenses" />);
       case "budget-addtx": return gated("budget-addtx", "Add Transaction", <BudgetView initialTab="budget" autoAddTransaction />);
       default:
         if (activeTab.startsWith("budget-account-view:")) {
