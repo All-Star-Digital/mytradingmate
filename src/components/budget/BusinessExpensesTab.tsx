@@ -552,11 +552,13 @@ export default function BusinessExpensesTab() {
       {activeExpenses.length > 0 && (
         <Card>
           <CardContent className="py-3 px-4">
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground font-medium">Total Planned</span>
-              <span className="font-mono font-bold text-loss">
-                {formatCurrency(totalPlanned)}
-              </span>
+            <div className="space-y-1">
+              {Object.entries(totalPlannedByCurrency).map(([cur, val]) => (
+                <div key={cur} className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground font-medium">Total Planned ({cur})</span>
+                  <span className="font-mono font-bold text-loss">{formatCurrency(val, cur)}</span>
+                </div>
+              ))}
             </div>
             <div className="flex justify-between items-center mt-1">
               <span className="text-xs text-muted-foreground">{activeExpenses.filter(e => getDaysUntil(e.expense_date) <= 30 && getDaysUntil(e.expense_date) >= 0 && e.status !== 'cancelled').length} due within 30 days</span>
