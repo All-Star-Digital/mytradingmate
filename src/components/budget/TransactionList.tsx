@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Plus, Trash2, CheckCircle2, Pencil, Lock, Unlock, Search, ArrowUpDown, CalendarIcon, X, Download, ArrowRightLeft } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, Pencil, Lock, Unlock, Search, ArrowUpDown, CalendarIcon, X, Download, ArrowRightLeft, Landmark } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
