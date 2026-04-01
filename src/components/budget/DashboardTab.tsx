@@ -113,11 +113,19 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
     return byCur;
   }, [transactions]);
 
-  const allTimeStats = useMemo(() => {
-    const income = transactions.filter(t => t.type === 'income' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
-    const expenses = transactions.filter(t => t.type === 'expense' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
-    const transfers = transactions.filter(t => isTransfer(t) && t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-    return { income, expenses, net: income - expenses, txCount: transactions.length, transfers };
+  const allTimeStatsByCurrency = useMemo(() => {
+    const currencies = new Set<string>();
+    transactions.forEach(t => currencies.add(t.currency || 'USD'));
+    if (currencies.size === 0) currencies.add('USD');
+    const byCur: Record<string, { income: number; expenses: number; transfers: number; net: number; txCount: number }> = {};
+    currencies.forEach(cur => {
+      const txs = transactions.filter(t => (t.currency || 'USD') === cur);
+      const income = txs.filter(t => t.type === 'income' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
+      const expenses = txs.filter(t => t.type === 'expense' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
+      const transfers = txs.filter(t => isTransfer(t) && t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      byCur[cur] = { income, expenses, transfers, net: income - expenses, txCount: txs.length };
+    });
+    return byCur;
   }, [transactions]);
 
   const transferHistory = useMemo(() => {
