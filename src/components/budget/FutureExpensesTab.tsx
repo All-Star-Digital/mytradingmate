@@ -80,7 +80,7 @@ const formatCurrency = (n: number, cur: string = 'USD') => {
 
 export default function FutureExpensesTab() {
   const { user } = useAuth();
-  const { accounts } = useBudget();
+  const { accounts, addTransaction, updateAccount } = useBudget();
   const { toast } = useToast();
   const deleteConfirm = useDeleteConfirm();
   const [expenses, setExpenses] = useState<FutureExpense[]>([]);
