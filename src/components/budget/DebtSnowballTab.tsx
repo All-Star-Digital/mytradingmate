@@ -296,8 +296,8 @@ export default function DebtSnowballTab() {
     setDebtReviewOpen(false);
     resetForm();
   };
-  const resetForm = () => { setName(''); setBalance(''); setMinPayment(''); setRate(''); setEditId(null); setOpen(false); setDebtCurrency('USD'); setDebtPersonId(''); setPaymentFrequency('monthly'); setNextPaymentDate(new Date().toISOString().slice(0, 10)); setAccountId(''); setPriority('medium'); };
-  const startEdit = (d: typeof debts[0]) => { setEditId(d.id); setName(d.name); setBalance(String(d.balance)); setMinPayment(String(d.minimumPayment)); setRate(String(d.interestRate)); setDebtCurrency(d.currency || 'USD'); setDebtPersonId(d.personId || ''); setPaymentFrequency((d.paymentFrequency || 'monthly') as BillingCycle); setNextPaymentDate(d.nextPaymentDate || new Date().toISOString().slice(0, 10)); setAccountId(d.accountId || ''); setPriority((d.priority || 'medium') as DebtPriority); setOpen(true); };
+  const resetForm = () => { setName(''); setDebtIcon('💳'); setBalance(''); setMinPayment(''); setRate(''); setEditId(null); setOpen(false); setDebtCurrency('USD'); setDebtPersonId(''); setPaymentFrequency('monthly'); setNextPaymentDate(new Date().toISOString().slice(0, 10)); setAccountId(''); setPriority('medium'); };
+  const startEdit = (d: typeof debts[0]) => { setEditId(d.id); setName(d.name); setDebtIcon(d.icon || '💳'); setBalance(String(d.balance)); setMinPayment(String(d.minimumPayment)); setRate(String(d.interestRate)); setDebtCurrency(d.currency || 'USD'); setDebtPersonId(d.personId || ''); setPaymentFrequency((d.paymentFrequency || 'monthly') as BillingCycle); setNextPaymentDate(d.nextPaymentDate || new Date().toISOString().slice(0, 10)); setAccountId(d.accountId || ''); setPriority((d.priority || 'medium') as DebtPriority); setOpen(true); };
   const priorityOrder: Record<string, number> = { high: 0, medium: 1, low: 2 };
   const sortedDebts = useMemo(() => [...debts].sort((a, b) => {
     const pa = priorityOrder[(a.priority || 'medium')] ?? 1;
