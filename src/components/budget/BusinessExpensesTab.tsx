@@ -111,7 +111,7 @@ export default function BusinessExpensesTab() {
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState<Currency>('USD');
   const [icon, setIcon] = useState('💼');
-  const [category, setCategory] = useState('Other');
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(['Other']);
   const [expenseDate, setExpenseDate] = useState('');
   const [accountId, setAccountId] = useState('');
   const [reminderDays, setReminderDays] = useState<number[]>([60, 30, 14, 7, 3]);
@@ -120,6 +120,12 @@ export default function BusinessExpensesTab() {
   const [isRecurring, setIsRecurring] = useState(false);
   const [paymentFrequency, setPaymentFrequency] = useState<BillingCycle>('monthly');
   const [nextPaymentDate, setNextPaymentDate] = useState('');
+
+  const toggleCategory = (cat: string) => {
+    setSelectedCategories(prev =>
+      prev.includes(cat) ? (prev.length > 1 ? prev.filter(c => c !== cat) : prev) : [...prev, cat]
+    );
+  };
 
   // Confirm Paid state
   const [confirmPaidOpen, setConfirmPaidOpen] = useState(false);
