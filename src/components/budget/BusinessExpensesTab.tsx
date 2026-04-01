@@ -38,6 +38,7 @@ export interface BusinessExpense {
   currency: string;
   icon: string;
   category: string;
+  categories: string[];
   expense_date: string;
   account_id: string | null;
   reminder_days: number[];
