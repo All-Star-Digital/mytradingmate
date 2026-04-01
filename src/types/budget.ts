@@ -34,6 +34,7 @@ export interface BudgetCategory {
 export interface Debt {
   id: string;
   name: string;
+  icon?: string;
   balance: number;
   minimumPayment: number;
   interestRate: number;
