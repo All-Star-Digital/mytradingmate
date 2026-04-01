@@ -1007,7 +1007,10 @@ export default function DebtSnowballTab() {
             <DialogContent>
               <DialogHeader><DialogTitle>{editId ? 'Edit' : 'Add'} Debt</DialogTitle></DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2"><Label>Debt Name</Label><Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Credit Card" required /></div>
+                <div className="flex gap-3 items-end">
+                  <div className="space-y-2"><Label>Icon</Label><BudgetEmojiPicker value={debtIcon} onChange={setDebtIcon} /></div>
+                  <div className="space-y-2 flex-1"><Label>Debt Name</Label><Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Credit Card" required /></div>
+                </div>
                 <div className="space-y-2"><Label>Current Balance</Label><Input type="number" step="0.01" min="0" value={balance} onChange={e => setBalance(e.target.value)} placeholder="0.00" required /></div>
                 <div className="space-y-2"><Label>Minimum {BILLING_CYCLES.find(b => b.value === paymentFrequency)?.label || 'Monthly'} Payment</Label><Input type="number" step="0.01" min="0" value={minPayment} onChange={e => setMinPayment(e.target.value)} placeholder="0.00" required /></div>
                 <div className="space-y-2"><Label>Interest Rate (%)</Label><Input type="number" step="0.01" min="0" value={rate} onChange={e => setRate(e.target.value)} placeholder="0.00" required /></div>
