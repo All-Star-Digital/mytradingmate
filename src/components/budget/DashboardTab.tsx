@@ -95,15 +95,28 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
   const isTransfer = (t: { category: string; description: string }) =>
     t.category.toLowerCase() === 'transfer' || t.description.toLowerCase().startsWith('transfer from') || t.description.toLowerCase().startsWith('transfer to');
 
+  const summaryCurrencies = useMemo(() => {
+    const preferred = ['AUD', 'USD'];
+    const codes = new Set<string>(preferred);
+    transactions.forEach(t => codes.add(t.currency || 'USD'));
+    return Array.from(codes).sort((a, b) => {
+      const aIndex = preferred.indexOf(a);
+      const bIndex = preferred.indexOf(b);
+      if (aIndex !== -1 || bIndex !== -1) {
+        if (aIndex === -1) return 1;
+        if (bIndex === -1) return -1;
+        return aIndex - bIndex;
+      }
+      return a.localeCompare(b);
+    });
+  }, [transactions]);
+
   const statsByCurrency = useMemo(() => {
     const now = new Date();
     const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const monthlyTx = transactions.filter(t => t.date.startsWith(currentMonth));
-    const currencies = new Set<string>();
-    monthlyTx.forEach(t => currencies.add(t.currency || 'USD'));
-    if (currencies.size === 0) currencies.add('USD');
     const byCur: Record<string, { income: number; expenses: number; transfers: number; net: number; savingsRate: number }> = {};
-    currencies.forEach(cur => {
+    summaryCurrencies.forEach(cur => {
       const txs = monthlyTx.filter(t => (t.currency || 'USD') === cur);
       const income = txs.filter(t => t.type === 'income' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
       const expenses = txs.filter(t => t.type === 'expense' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
@@ -111,14 +124,11 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
       byCur[cur] = { income, expenses, transfers, net: income - expenses, savingsRate: income > 0 ? ((income - expenses) / income) * 100 : 0 };
     });
     return byCur;
-  }, [transactions]);
+  }, [transactions, summaryCurrencies]);
 
   const allTimeStatsByCurrency = useMemo(() => {
-    const currencies = new Set<string>();
-    transactions.forEach(t => currencies.add(t.currency || 'USD'));
-    if (currencies.size === 0) currencies.add('USD');
     const byCur: Record<string, { income: number; expenses: number; transfers: number; net: number; txCount: number }> = {};
-    currencies.forEach(cur => {
+    summaryCurrencies.forEach(cur => {
       const txs = transactions.filter(t => (t.currency || 'USD') === cur);
       const income = txs.filter(t => t.type === 'income' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
       const expenses = txs.filter(t => t.type === 'expense' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
@@ -126,7 +136,7 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
       byCur[cur] = { income, expenses, transfers, net: income - expenses, txCount: txs.length };
     });
     return byCur;
-  }, [transactions]);
+  }, [transactions, summaryCurrencies]);
 
   const transferHistory = useMemo(() => {
     return transactions
