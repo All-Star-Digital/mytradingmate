@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Plus, Pencil, Trash2, CalendarClock, Pause, Play, Settings2, Lock, Unlock, CheckCircle2, Search, Landmark, Snowflake, DollarSign, History, Briefcase } from 'lucide-react';
 import { DeleteConfirmDialog, useDeleteConfirm } from '@/components/ui/delete-confirm-dialog';
 import { useState, useMemo, useEffect, useCallback } from 'react';
+import type { BusinessExpense } from '@/components/budget/BusinessExpensesTab';
 import { useAutoLock } from '@/hooks/useAutoLock';
 import { Subscription, BillingCycle, Currency, BILLING_CYCLES, CURRENCIES, CURRENCY_COLORS } from '@/types/budget';
 import { addWeeks, addMonths, format } from 'date-fns';
