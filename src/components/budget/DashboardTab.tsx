@@ -95,14 +95,22 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
   const isTransfer = (t: { category: string; description: string }) =>
     t.category.toLowerCase() === 'transfer' || t.description.toLowerCase().startsWith('transfer from') || t.description.toLowerCase().startsWith('transfer to');
 
-  const stats = useMemo(() => {
+  const statsByCurrency = useMemo(() => {
     const now = new Date();
     const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const monthlyTx = transactions.filter(t => t.date.startsWith(currentMonth));
-    const income = monthlyTx.filter(t => t.type === 'income' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
-    const expenses = monthlyTx.filter(t => t.type === 'expense' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
-    const transfers = monthlyTx.filter(t => isTransfer(t) && t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-    return { income, expenses, net: income - expenses, savingsRate: income > 0 ? ((income - expenses) / income) * 100 : 0, transfers };
+    const currencies = new Set<string>();
+    monthlyTx.forEach(t => currencies.add(t.currency || 'USD'));
+    if (currencies.size === 0) currencies.add('USD');
+    const byCur: Record<string, { income: number; expenses: number; transfers: number; net: number; savingsRate: number }> = {};
+    currencies.forEach(cur => {
+      const txs = monthlyTx.filter(t => (t.currency || 'USD') === cur);
+      const income = txs.filter(t => t.type === 'income' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
+      const expenses = txs.filter(t => t.type === 'expense' && !isTransfer(t)).reduce((s, t) => s + t.amount, 0);
+      const transfers = txs.filter(t => isTransfer(t) && t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      byCur[cur] = { income, expenses, transfers, net: income - expenses, savingsRate: income > 0 ? ((income - expenses) / income) * 100 : 0 };
+    });
+    return byCur;
   }, [transactions]);
 
   const allTimeStats = useMemo(() => {
