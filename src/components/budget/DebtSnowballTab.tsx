@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock, DollarSign, History, CheckCircle2, CreditCard, Trophy, ChevronDown } from 'lucide-react';
+import { Plus, Trash2, Pencil, Snowflake, TrendingDown, Calendar, Lock, Unlock, DollarSign, History, CheckCircle2, CreditCard, Trophy, ChevronDown, Repeat } from 'lucide-react';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import DebtCelebration from '@/components/budget/DebtCelebration';
 import { supabase } from '@/integrations/supabase/client';
