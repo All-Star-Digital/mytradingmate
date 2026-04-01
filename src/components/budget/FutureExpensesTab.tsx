@@ -451,6 +451,16 @@ export default function FutureExpensesTab() {
                         {formatCurrency(exp.amount, exp.currency)}
                       </span>
                       <div className="flex gap-0.5">
+                        {exp.status !== 'purchased' && exp.status !== 'cancelled' && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 text-xs gap-1 text-profit border-profit/30 hover:bg-profit/10"
+                            onClick={() => openConfirmPaid(exp)}
+                          >
+                            <CheckCircle2 className="h-3 w-3" /> Confirm Paid
+                          </Button>
+                        )}
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => toggleLock(exp)}>
                           {exp.locked ? <Unlock className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
                         </Button>
