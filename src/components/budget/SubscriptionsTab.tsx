@@ -217,6 +217,7 @@ export default function SubscriptionsTab() {
     resetEditDebt();
   };
 
+  const getNextDate = (currentDate: string, frequency: BillingCycle): string => {
     const base = new Date(currentDate);
     switch (frequency) {
       case 'weekly': return format(addWeeks(base, 1), 'yyyy-MM-dd');
