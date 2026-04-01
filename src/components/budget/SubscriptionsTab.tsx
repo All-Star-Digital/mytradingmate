@@ -497,8 +497,10 @@ export default function SubscriptionsTab() {
                           {item.linkedAccount && <><span>·</span><span>{item.linkedAccount.icon} {item.linkedAccount.name}</span></>}
                         </div>
                         {item.nextDate && (
-                          <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground"><CalendarClock className="h-3 w-3" /><span>Next: {item.nextDate}</span></div>
-                        )}
+                           <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground"><CalendarClock className="h-3 w-3" /><span>Next: {item.nextDate}</span></div>
+                         )}
+                         {item.type === 'debt' && 'balance' in item && (
+                           <p className="text-xs text-muted-foreground mt-0.5">Balance: {sym}{(item as any).balance.toFixed(2)}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
