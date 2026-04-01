@@ -201,7 +201,22 @@ export default function SubscriptionsTab() {
     resetEditCat();
   };
 
-  const getNextDate = (currentDate: string, frequency: BillingCycle): string => {
+  const startEditDebt = (debt: typeof debts[0]) => {
+    setEditDebtId(debt.id); setEdName(debt.name); setEdBalance(String(debt.balance)); setEdMinPayment(String(debt.minimumPayment));
+    setEdInterestRate(String(debt.interestRate)); setEdCurrency((debt.currency || 'USD') as Currency);
+    setEdFrequency((debt.paymentFrequency || 'monthly') as BillingCycle); setEdNextDate(debt.nextPaymentDate || '');
+    setEdAccountId(debt.accountId || ''); setEdPersonId(debt.personId || ''); setEditDebtOpen(true);
+  };
+  const resetEditDebt = () => { setEditDebtId(null); setEdName(''); setEdBalance(''); setEdMinPayment(''); setEdInterestRate(''); setEdCurrency('USD'); setEdFrequency('monthly'); setEdNextDate(''); setEdAccountId(''); setEdPersonId(''); setEditDebtOpen(false); };
+  const handleEditDebtSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const debt = debts.find(d => d.id === editDebtId);
+    if (!editDebtId || !edName || !edBalance || !edMinPayment || !debt) return;
+    updateDebt({ ...debt, name: edName, balance: parseFloat(edBalance), minimumPayment: parseFloat(edMinPayment), interestRate: parseFloat(edInterestRate || '0'), currency: edCurrency, paymentFrequency: edFrequency, nextPaymentDate: edNextDate || undefined, accountId: edAccountId && edAccountId !== 'none' ? edAccountId : undefined, personId: edPersonId && edPersonId !== 'none' ? edPersonId : undefined });
+    toast({ title: '✅ Updated', description: `${edName} has been updated` });
+    resetEditDebt();
+  };
+
     const base = new Date(currentDate);
     switch (frequency) {
       case 'weekly': return format(addWeeks(base, 1), 'yyyy-MM-dd');
