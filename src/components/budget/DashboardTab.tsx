@@ -303,35 +303,44 @@ export default function DashboardTab({ onNavigate = () => {} }: DashboardTabProp
           </div>
         ));
 
-      case 'all-time-summary':
+      case 'all-time-summary': {
+        const allTimeCurKeys = Object.keys(allTimeStatsByCurrency).sort();
         return wrapCollapsible(sectionId, idx, label, (
           <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
             <CardContent className="pt-4">
               <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-                <div className="p-3 rounded-lg bg-muted/30">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Income</p>
-                  <p className="text-lg font-bold font-mono text-profit">{formatCurrency(allTimeStats.income)}</p>
-                </div>
-                <div className="p-3 rounded-lg bg-muted/30">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Expenses</p>
-                  <p className="text-lg font-bold font-mono text-loss">{formatCurrency(allTimeStats.expenses)}</p>
-                </div>
-                <div className="p-3 rounded-lg bg-muted/30">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Transfers</p>
-                  <p className="text-lg font-bold font-mono text-[hsl(270,60%,65%)]">{formatCurrency(allTimeStats.transfers)}</p>
-                </div>
-                <div className="p-3 rounded-lg bg-muted/30">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Net Balance</p>
-                  <p className={`text-lg font-bold font-mono ${allTimeStats.net >= 0 ? 'text-profit' : 'text-loss'}`}>{formatCurrency(allTimeStats.net)}</p>
-                </div>
-                <div className="p-3 rounded-lg bg-muted/30">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Transactions</p>
-                  <p className="text-lg font-bold font-mono text-primary">{allTimeStats.txCount}</p>
-                </div>
+                {[
+                  { label: 'Total Income', key: 'income' as const, cls: 'text-profit' },
+                  { label: 'Total Expenses', key: 'expenses' as const, cls: 'text-loss' },
+                  { label: 'Total Transfers', key: 'transfers' as const, cls: 'text-[hsl(270,60%,65%)]' },
+                  { label: 'Net Balance', key: 'net' as const, cls: '' },
+                  { label: 'Transactions', key: 'txCount' as const, cls: 'text-primary' },
+                ].map(item => (
+                  <div key={item.label} className="p-3 rounded-lg bg-muted/30">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">{item.label}</p>
+                    {item.key === 'txCount' ? (
+                      <p className="text-lg font-bold font-mono text-primary">{transactions.length}</p>
+                    ) : (
+                      <div className="space-y-0.5">
+                        {allTimeCurKeys.map(cur => {
+                          const val = allTimeStatsByCurrency[cur]?.[item.key] || 0;
+                          const colorCls = item.key === 'net' ? (val >= 0 ? 'text-profit' : 'text-loss') : item.cls;
+                          return (
+                            <p key={cur} className={`text-lg font-bold font-mono ${colorCls}`}>
+                              {`${val < 0 ? '-' : ''}${formatCurrency(val, cur)}`}
+                              {allTimeCurKeys.length > 1 && <span className="text-xs font-normal text-muted-foreground ml-1">{cur}</span>}
+                            </p>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             </CardContent>
           </Card>
         ));
+      }
 
       case 'transfer-history':
         return wrapCollapsible(sectionId, idx, label, (
