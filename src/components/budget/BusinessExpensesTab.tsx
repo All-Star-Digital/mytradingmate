@@ -303,12 +303,39 @@ export default function BusinessExpensesTab() {
     return <Badge variant="outline" className="text-[10px]">{daysUntil}d away</Badge>;
   };
 
-  const totalPlanned = useMemo(() => expenses.filter(e => e.status !== 'cancelled' && e.status !== 'purchased').reduce((s, e) => s + e.amount, 0), [expenses]);
+  const recurringMonthly = useMemo(() => {
+    const byCurrency: Record<string, number> = {};
+    expenses.filter(e => e.is_recurring && !e.paused && e.status !== 'cancelled').forEach(e => {
+      const freq = e.payment_frequency;
+      let monthly = e.amount;
+      if (freq === 'weekly') monthly = e.amount * 4.33;
+      else if (freq === 'biweekly') monthly = e.amount * 2.17;
+      else if (freq === 'quarterly') monthly = e.amount / 3;
+      else if (freq === 'yearly') monthly = e.amount / 12;
+      const cur = e.currency || 'USD';
+      byCurrency[cur] = (byCurrency[cur] || 0) + monthly;
+    });
+    return byCurrency;
+  }, [expenses]);
+
+  const totalPlannedByCurrency = useMemo(() => {
+    const byCurrency: Record<string, number> = {};
+    expenses.filter(e => e.status !== 'cancelled' && e.status !== 'purchased').forEach(e => {
+      const cur = e.currency || 'USD';
+      byCurrency[cur] = (byCurrency[cur] || 0) + e.amount;
+    });
+    return byCurrency;
+  }, [expenses]);
+
   const totalPurchased = useMemo(() => expenses.filter(e => e.status === 'purchased').reduce((s, e) => s + e.amount, 0), [expenses]);
 
   const donutData = useMemo(() => {
     const map: Record<string, number> = {};
-    expenses.filter(e => e.status !== 'cancelled' && e.status !== 'purchased').forEach(e => { map[e.category] = (map[e.category] || 0) + e.amount; });
+    expenses.filter(e => e.status !== 'cancelled' && e.status !== 'purchased').forEach(e => {
+      const cats = e.categories?.length > 0 ? e.categories : [e.category || 'Other'];
+      const share = e.amount / cats.length;
+      cats.forEach(cat => { map[cat] = (map[cat] || 0) + share; });
+    });
     return Object.entries(map).map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 })).sort((a, b) => b.value - a.value);
   }, [expenses]);
 
