@@ -464,12 +464,12 @@ export default function SubscriptionsTab() {
             linkedAccount: cat.accountId ? accounts.find(a => a.id === cat.accountId) : undefined,
             category: cat.category || '', raw: cat,
           }));
-          const bizItems = bizExpenses.filter(b => !q || b.name.toLowerCase().includes(q) || (b.category || '').toLowerCase().includes(q)).map(biz => ({
+          const bizItems = bizExpenses.filter(b => !q || b.name.toLowerCase().includes(q) || (b.categories?.join(' ') || b.category || '').toLowerCase().includes(q)).map(biz => ({
             type: 'biz' as const, id: biz.id, name: biz.name, icon: biz.icon, amount: biz.amount,
             currency: (biz.currency || 'USD') as string, frequency: (biz.payment_frequency || 'monthly') as BillingCycle,
             nextDate: biz.next_payment_date || '', paused: biz.paused ?? false, locked: biz.locked ?? false,
             linkedAccount: biz.account_id ? accounts.find(a => a.id === biz.account_id) : undefined,
-            category: biz.category || '', raw: biz,
+            category: (biz.categories?.length > 0 ? biz.categories : [biz.category || '']).join(', '), raw: biz,
           }));
           const debtItems = debts.filter(d => !q || d.name.toLowerCase().includes(q)).map(debt => ({
             type: 'debt' as const, id: debt.id, name: debt.name, icon: '💳', amount: debt.minimumPayment,

@@ -801,8 +801,8 @@ export default function BusinessExpensesTab() {
                   <span className="font-mono font-bold text-loss">{formatCurrency(confirmPaidExpense.amount, confirmPaidExpense.currency)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Category</span>
-                  <span>{confirmPaidExpense.category}</span>
+                  <span className="text-muted-foreground">Categories</span>
+                  <span>{(confirmPaidExpense.categories?.length > 0 ? confirmPaidExpense.categories : [confirmPaidExpense.category || 'Other']).join(', ')}</span>
                 </div>
               </div>
 
