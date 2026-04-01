@@ -491,7 +491,7 @@ export default function FutureExpensesTab() {
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground font-medium">Total Planned</span>
               <span className="font-mono font-bold text-loss">
-                {formatCurrency(expenses.reduce((s, e) => s + e.amount, 0))}
+                {formatCurrency(totalPlanned)}
               </span>
             </div>
             <div className="flex justify-between items-center mt-1">
