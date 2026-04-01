@@ -446,6 +446,7 @@ export default function DebtSnowballTab() {
       'savings-summary': 'Snowball Savings',
       'keep-going': 'Keep Going',
       'extra-payment': 'Extra Payment Slider',
+      'recurring-payments': 'Recurring Payments',
       'payoff-order': 'Payoff Order',
       'payoff-timeline': 'Payoff Timeline',
       'paid-history': 'Debts Paid Off',
