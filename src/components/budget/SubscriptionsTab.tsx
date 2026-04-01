@@ -301,7 +301,7 @@ export default function SubscriptionsTab() {
   const handleConfirmBizPaid = async (bizId: string) => {
     const biz = bizExpenses.find(b => b.id === bizId);
     if (!biz) return;
-    addTransaction({ type: 'expense', amount: biz.amount, category: biz.category || 'Business', description: `${biz.name} - business expense payment`, date: confirmBizDate, accountId: biz.account_id || undefined, currency: biz.currency });
+    addTransaction({ type: 'expense', amount: biz.amount, category: biz.category || 'Business', description: `${biz.name} - business expense payment`, date: confirmBizDate, accountId: biz.account_id || undefined, currency: biz.currency as Currency });
     if (biz.account_id) {
       const acct = accounts.find(a => a.id === biz.account_id);
       if (acct) {
