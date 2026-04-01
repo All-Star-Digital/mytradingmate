@@ -285,7 +285,7 @@ export default function FutureExpensesTab() {
 
   const donutData = useMemo(() => {
     const map: Record<string, number> = {};
-    expenses.filter(e => e.status !== 'cancelled').forEach(e => { map[e.category] = (map[e.category] || 0) + e.amount; });
+    expenses.filter(e => e.status !== 'cancelled' && e.status !== 'purchased').forEach(e => { map[e.category] = (map[e.category] || 0) + e.amount; });
     return Object.entries(map).map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 })).sort((a, b) => b.value - a.value);
   }, [expenses]);
 
