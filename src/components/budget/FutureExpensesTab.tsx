@@ -289,7 +289,8 @@ export default function FutureExpensesTab() {
     return Object.entries(map).map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 })).sort((a, b) => b.value - a.value);
   }, [expenses]);
 
-  const filtered = filterStatus ? expenses.filter(e => e.status === filterStatus) : expenses;
+  const activeExpenses = expenses.filter(e => e.status !== 'purchased');
+  const filtered = filterStatus ? activeExpenses.filter(e => e.status === filterStatus) : activeExpenses;
 
   if (loading) return <div className="text-center py-8 text-muted-foreground text-sm">Loading...</div>;
 
