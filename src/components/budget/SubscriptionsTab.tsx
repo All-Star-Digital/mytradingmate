@@ -786,6 +786,7 @@ export default function SubscriptionsTab() {
         onConfirm={() => subDeleteConfirm.confirmDelete((id) => {
           if (id.startsWith('subCat:')) deleteSubscriptionCategory(id.replace('subCat:', ''));
           else if (id.startsWith('sub:')) deleteSubscription(id.replace('sub:', ''));
+          else if (id.startsWith('biz:')) { supabase.from('budget_business_expenses' as any).delete().eq('id', id.replace('biz:', '')).then(() => fetchBizExpenses()); }
           else if (id.startsWith('cat:')) deleteBudgetCategory(id.replace('cat:', ''));
         })}
         title="Delete Item"
