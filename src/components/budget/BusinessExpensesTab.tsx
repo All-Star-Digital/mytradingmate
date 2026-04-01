@@ -202,6 +202,9 @@ export default function BusinessExpensesTab() {
       account_id: accountId && accountId !== 'none' ? accountId : null,
       reminder_days: reminderDays,
       priority, status,
+      is_recurring: isRecurring,
+      payment_frequency: paymentFrequency,
+      next_payment_date: isRecurring && nextPaymentDate ? nextPaymentDate : null,
     };
 
     if (editId) {
