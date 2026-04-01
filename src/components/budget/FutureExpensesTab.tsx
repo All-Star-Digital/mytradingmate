@@ -486,7 +486,7 @@ export default function FutureExpensesTab() {
       )}
 
       {/* Summary */}
-      {expenses.length > 0 && (
+      {activeExpenses.length > 0 && (
         <Card>
           <CardContent className="py-3 px-4">
             <div className="flex justify-between items-center">
@@ -496,8 +496,8 @@ export default function FutureExpensesTab() {
               </span>
             </div>
             <div className="flex justify-between items-center mt-1">
-              <span className="text-xs text-muted-foreground">{expenses.filter(e => getDaysUntil(e.expense_date) <= 30 && getDaysUntil(e.expense_date) >= 0 && e.status !== 'purchased' && e.status !== 'cancelled').length} due within 30 days</span>
-              <span className="text-xs text-muted-foreground">{expenses.filter(e => getDaysUntil(e.expense_date) < 0 && e.status !== 'purchased' && e.status !== 'cancelled').length} overdue</span>
+              <span className="text-xs text-muted-foreground">{activeExpenses.filter(e => getDaysUntil(e.expense_date) <= 30 && getDaysUntil(e.expense_date) >= 0 && e.status !== 'cancelled').length} due within 30 days</span>
+              <span className="text-xs text-muted-foreground">{activeExpenses.filter(e => getDaysUntil(e.expense_date) < 0 && e.status !== 'cancelled').length} overdue</span>
             </div>
           </CardContent>
         </Card>
