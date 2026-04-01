@@ -17,7 +17,7 @@ type PaymentEvent = {
   amount: number;
   currency: string;
   icon: string;
-  type: 'recurring-payment' | 'subscription' | 'debt' | 'income' | 'future-expense';
+  type: 'recurring-payment' | 'subscription' | 'debt' | 'income' | 'future-expense' | 'business-expense';
   color: string;
   meta?: string;
 };
