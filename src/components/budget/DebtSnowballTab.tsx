@@ -78,7 +78,7 @@ export default function DebtSnowballTab() {
   const displayName = useDisplayName();
   const { toast } = useToast();
 
-  const DEBT_SECTIONS = ['stat-cards', 'savings-summary', 'keep-going', 'extra-payment', 'payoff-order', 'payoff-timeline', 'paid-history'];
+  const DEBT_SECTIONS = ['stat-cards', 'savings-summary', 'keep-going', 'extra-payment', 'recurring-payments', 'payoff-order', 'payoff-timeline', 'paid-history'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('debt-snowball-widget-order', DEBT_SECTIONS);
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
   const toggleCollapse = (id: string) => setCollapsedSections(prev => ({ ...prev, [id]: !prev[id] }));
