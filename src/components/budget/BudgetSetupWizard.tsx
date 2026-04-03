@@ -152,10 +152,11 @@ function ExistingAccountsSection({ accounts, updateAccount, deleteAccount, accou
     setEditBalance(String(acc.balance));
     setEditType(acc.type);
     setEditIcon(acc.icon);
+    setEditCurrency(acc.currency || 'USD');
   };
 
   const saveEdit = (acc: typeof accounts[0]) => {
-    updateAccount({ ...acc, name: editName.trim() || acc.name, balance: parseFloat(editBalance) || acc.balance, type: editType, icon: editIcon });
+    updateAccount({ ...acc, name: editName.trim() || acc.name, balance: parseFloat(editBalance) || acc.balance, type: editType, icon: editIcon, currency: editCurrency });
     setEditingId(null);
     toast.success('Account updated');
   };
