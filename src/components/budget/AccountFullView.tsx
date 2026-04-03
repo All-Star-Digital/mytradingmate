@@ -145,13 +145,19 @@ export default function AccountFullView({ accountId, onBack }: AccountFullViewPr
         <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
           <CardContent className="pt-5 pb-4">
             <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Income</p>
-            <p className="text-2xl font-bold font-mono text-profit">{sym}{totalIncome.toFixed(2)}</p>
+            {statsByCurrency.map(s => (
+              <p key={s.currency} className="text-lg font-bold font-mono text-profit">{s.symbol}{s.income.toFixed(2)} <span className="text-xs text-muted-foreground font-normal">{s.currency}</span></p>
+            ))}
+            {statsByCurrency.length === 0 && <p className="text-lg font-bold font-mono text-profit">{sym}0.00</p>}
           </CardContent>
         </Card>
         <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
           <CardContent className="pt-5 pb-4">
             <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Expenses</p>
-            <p className="text-2xl font-bold font-mono text-loss">{sym}{totalExpenses.toFixed(2)}</p>
+            {statsByCurrency.map(s => (
+              <p key={s.currency} className="text-lg font-bold font-mono text-loss">{s.symbol}{s.expenses.toFixed(2)} <span className="text-xs text-muted-foreground font-normal">{s.currency}</span></p>
+            ))}
+            {statsByCurrency.length === 0 && <p className="text-lg font-bold font-mono text-loss">{sym}0.00</p>}
           </CardContent>
         </Card>
         <Card className="bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
