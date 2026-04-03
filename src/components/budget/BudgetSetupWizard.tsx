@@ -282,7 +282,16 @@ function ExistingAccountsSection({ accounts, updateAccount, deleteAccount, accou
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Currency</Label>
+                      <Select value={editCurrency} onValueChange={setEditCurrency}>
+                        <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {CURRENCIES.map(c => (
+                            <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <Button size="sm" className="flex-1 h-8 text-xs" onClick={() => saveEdit(acc)}>Save</Button>
                       <Button size="sm" variant="outline" className="flex-1 h-8 text-xs" onClick={() => setEditingId(null)}>Cancel</Button>
                     </div>
