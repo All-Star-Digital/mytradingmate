@@ -229,7 +229,10 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
       if (t.accountId) {
         const acct = accounts.find(a => a.id === t.accountId);
         if (acct) {
-          const adjustment = t.type === 'income' ? t.amount : -t.amount;
+          const txCurrency = t.currency || 'USD';
+          const acctCurrency = acct.currency || 'USD';
+          const convertedAmount = await convertCurrency(t.amount, txCurrency, acctCurrency);
+          const adjustment = t.type === 'income' ? convertedAmount : -convertedAmount;
           const newBalance = acct.balance + adjustment;
           await supabase.from('budget_bank_accounts').update({ balance: newBalance } as any).eq('id', acct.id);
           setAccounts(prev => prev.map(a => a.id === acct.id ? { ...a, balance: newBalance } : a));
