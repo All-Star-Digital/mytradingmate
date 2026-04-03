@@ -3,6 +3,7 @@ import { Transaction, BudgetCategory, Debt, FinancialGoal, BankAccount, Subscrip
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { addMonths, addWeeks } from 'date-fns';
+import { convertCurrency } from '@/lib/currencyConversion';
 
 interface BudgetContextType {
   transactions: Transaction[];
@@ -228,7 +229,10 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
       if (t.accountId) {
         const acct = accounts.find(a => a.id === t.accountId);
         if (acct) {
-          const adjustment = t.type === 'income' ? t.amount : -t.amount;
+          const txCurrency = t.currency || 'USD';
+          const acctCurrency = acct.currency || 'USD';
+          const convertedAmount = await convertCurrency(t.amount, txCurrency, acctCurrency);
+          const adjustment = t.type === 'income' ? convertedAmount : -convertedAmount;
           const newBalance = acct.balance + adjustment;
           await supabase.from('budget_bank_accounts').update({ balance: newBalance } as any).eq('id', acct.id);
           setAccounts(prev => prev.map(a => a.id === acct.id ? { ...a, balance: newBalance } : a));
@@ -251,7 +255,10 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
     if (tx?.accountId) {
       const acct = accounts.find(a => a.id === tx.accountId);
       if (acct) {
-        const reversal = tx.type === 'income' ? -tx.amount : tx.amount;
+        const txCurrency = tx.currency || 'USD';
+        const acctCurrency = acct.currency || 'USD';
+        const convertedAmount = await convertCurrency(tx.amount, txCurrency, acctCurrency);
+        const reversal = tx.type === 'income' ? -convertedAmount : convertedAmount;
         const newBalance = acct.balance + reversal;
         await supabase.from('budget_bank_accounts').update({ balance: newBalance } as any).eq('id', acct.id);
         setAccounts(prev => prev.map(a => a.id === acct.id ? { ...a, balance: newBalance } : a));
