@@ -3,6 +3,7 @@ import { Transaction, BudgetCategory, Debt, FinancialGoal, BankAccount, Subscrip
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { addMonths, addWeeks } from 'date-fns';
+import { convertCurrency } from '@/lib/currencyConversion';
 
 interface BudgetContextType {
   transactions: Transaction[];
