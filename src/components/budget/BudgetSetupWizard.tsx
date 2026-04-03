@@ -86,6 +86,7 @@ function ExistingAccountsSection({ accounts, updateAccount, deleteAccount, accou
   const [editBalance, setEditBalance] = useState('');
   const [editType, setEditType] = useState('');
   const [editIcon, setEditIcon] = useState('');
+  const [editCurrency, setEditCurrency] = useState('USD');
   const [hiddenBalances, setHiddenBalances] = useState<Set<string>>(new Set());
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [quickEditBalanceId, setQuickEditBalanceId] = useState<string | null>(null);
@@ -151,10 +152,11 @@ function ExistingAccountsSection({ accounts, updateAccount, deleteAccount, accou
     setEditBalance(String(acc.balance));
     setEditType(acc.type);
     setEditIcon(acc.icon);
+    setEditCurrency(acc.currency || 'USD');
   };
 
   const saveEdit = (acc: typeof accounts[0]) => {
-    updateAccount({ ...acc, name: editName.trim() || acc.name, balance: parseFloat(editBalance) || acc.balance, type: editType, icon: editIcon });
+    updateAccount({ ...acc, name: editName.trim() || acc.name, balance: parseFloat(editBalance) || acc.balance, type: editType, icon: editIcon, currency: editCurrency });
     setEditingId(null);
     toast.success('Account updated');
   };
@@ -280,7 +282,16 @@ function ExistingAccountsSection({ accounts, updateAccount, deleteAccount, accou
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Currency</Label>
+                      <Select value={editCurrency} onValueChange={setEditCurrency}>
+                        <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {CURRENCIES.map(c => (
+                            <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <Button size="sm" className="flex-1 h-8 text-xs" onClick={() => saveEdit(acc)}>Save</Button>
                       <Button size="sm" variant="outline" className="flex-1 h-8 text-xs" onClick={() => setEditingId(null)}>Cancel</Button>
                     </div>
