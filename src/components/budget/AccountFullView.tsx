@@ -51,8 +51,17 @@ export default function AccountFullView({ accountId, onBack }: AccountFullViewPr
   const sym = CURRENCIES.find(c => c.value === (account.currency || 'USD'))?.symbol || '$';
 
   const accountTx = transactions.filter(t => t.accountId === accountId);
-  const totalIncome = accountTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-  const totalExpenses = accountTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+
+  // Group stats by currency
+  const txCurrencies = [...new Set(accountTx.map(t => t.currency || 'USD'))];
+  const statsByCurrency = txCurrencies.map(cur => {
+    const txs = accountTx.filter(t => (t.currency || 'USD') === cur);
+    const income = txs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+    const expenses = txs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+    const curSym = CURRENCIES.find(c => c.value === cur)?.symbol || '$';
+    return { currency: cur, symbol: curSym, income, expenses, count: txs.length };
+  });
+
   const unconfirmedCount = accountTx.filter(t => !t.confirmed).length;
   const confirmedCount = accountTx.filter(t => t.confirmed).length;
 
