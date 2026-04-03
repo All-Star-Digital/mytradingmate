@@ -86,6 +86,7 @@ function ExistingAccountsSection({ accounts, updateAccount, deleteAccount, accou
   const [editBalance, setEditBalance] = useState('');
   const [editType, setEditType] = useState('');
   const [editIcon, setEditIcon] = useState('');
+  const [editCurrency, setEditCurrency] = useState('USD');
   const [hiddenBalances, setHiddenBalances] = useState<Set<string>>(new Set());
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [quickEditBalanceId, setQuickEditBalanceId] = useState<string | null>(null);
