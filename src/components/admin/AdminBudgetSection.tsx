@@ -985,6 +985,10 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                           className={cn("p-1 rounded transition-colors", p.locked ? "text-amber-400" : "text-muted-foreground hover:text-foreground")}>
                           {p.locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
                         </button>
+                        <button onClick={() => !p.locked && setEditingPayment(p)} title="Edit"
+                          className={cn("p-1 rounded transition-colors", p.locked ? "text-muted-foreground/30 cursor-not-allowed" : "text-muted-foreground hover:text-primary")}>
+                          <Edit2 className="w-3 h-3" />
+                        </button>
                         <div>
                           <span className={cn("text-foreground font-medium", p.confirmed && "line-through text-muted-foreground")}>{p.description}</span>
                           <span className={cn("ml-2 text-[10px] px-1.5 py-0.5 rounded-full",
@@ -992,6 +996,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                           )}>
                             {p.payment_type}
                           </span>
+                          {(p as any).invoice_number && <span className="ml-1.5 text-[10px] text-muted-foreground">#{(p as any).invoice_number}</span>}
+                          {(p as any).receipt_url && <FileText className="inline w-3 h-3 ml-1 text-primary" />}
                         </div>
                       </div>
                       <div className="text-right">
@@ -1001,6 +1007,15 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     </div>
                   ))}
                 </div>
+              )}
+              {editingPayment && (
+                <PaymentEditDialog
+                  open={!!editingPayment}
+                  onOpenChange={open => { if (!open) setEditingPayment(null); }}
+                  payment={editingPayment}
+                  currencies={ADMIN_CURRENCIES}
+                  onSaved={fetchData}
+                />
               )}
             </div>
           </div>
