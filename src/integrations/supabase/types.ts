@@ -1192,9 +1192,12 @@ export type Database = {
           description: string
           expense_id: string | null
           id: string
+          invoice_number: string
           locked: boolean
           paid_at: string
           payment_type: string
+          receipt_number: string
+          receipt_url: string
         }
         Insert: {
           amount?: number
@@ -1205,9 +1208,12 @@ export type Database = {
           description?: string
           expense_id?: string | null
           id?: string
+          invoice_number?: string
           locked?: boolean
           paid_at?: string
           payment_type?: string
+          receipt_number?: string
+          receipt_url?: string
         }
         Update: {
           amount?: number
@@ -1218,9 +1224,12 @@ export type Database = {
           description?: string
           expense_id?: string | null
           id?: string
+          invoice_number?: string
           locked?: boolean
           paid_at?: string
           payment_type?: string
+          receipt_number?: string
+          receipt_url?: string
         }
         Relationships: [
           {
