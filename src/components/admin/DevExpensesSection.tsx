@@ -562,7 +562,8 @@ const DevExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync }) => {
                     {donutData.map((d) => <Cell key={d.name} fill={getCategoryColor(d.name)} />)}
                   </Pie>
                   <Tooltip formatter={(v: number) => `$${v.toFixed(2)}`}
-                    contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, color: "hsl(var(--foreground))", fontSize: 12 }} />
+                    contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, color: "hsl(var(--foreground))", fontSize: 12 }}
+                    itemStyle={{ color: "hsl(var(--foreground))" }} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="grid grid-cols-2 gap-1 mt-2">
