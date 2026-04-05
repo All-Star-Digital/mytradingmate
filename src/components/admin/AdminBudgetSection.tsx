@@ -21,6 +21,7 @@ import BusinessExpensesSection from "./BusinessExpensesSection";
 import { useWidgetOrder } from "@/hooks/useWidgetOrder";
 import { ReorderToggle, WidgetReorderControls } from "@/components/WidgetReorderControls";
 import { convertCurrency } from "@/lib/currencyConversion";
+import PaymentEditDialog from "./PaymentEditDialog";
 
 interface Expense {
   id: string;
