@@ -185,10 +185,10 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const [oneOffAmount, setOneOffAmount] = useState("");
   const [oneOffCurrency, setOneOffCurrency] = useState("USD");
 
-  useEffect(() => { fetchAll(); }, []);
+  useEffect(() => { fetchAll(true); }, []);
 
-  const fetchAll = async () => {
-    setLoading(true);
+  const fetchAll = async (isInitial = false) => {
+    if (isInitial) setLoading(true);
     const [expRes, payRes, incRes, balRes, codesRes, signupsRes] = await Promise.all([
       supabase.from("admin_expenses").select("*").order("next_payment_date", { ascending: true }),
       supabase.from("admin_payments").select("*").order("paid_at", { ascending: false }).limit(50),
@@ -807,7 +807,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                         ))}
                       </Pie>
                       <Tooltip formatter={(v: number) => `$${v.toFixed(2)}/mo`}
-                        contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, color: "hsl(var(--foreground))", fontSize: 12 }} />
+                        contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, color: "hsl(var(--foreground))", fontSize: 12 }}
+                        itemStyle={{ color: "hsl(var(--foreground))" }} />
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="grid grid-cols-2 gap-1 mt-2">
