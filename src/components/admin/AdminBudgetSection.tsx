@@ -1014,7 +1014,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                   onOpenChange={open => { if (!open) setEditingPayment(null); }}
                   payment={editingPayment}
                   currencies={ADMIN_CURRENCIES}
-                  onSaved={fetchData}
+                  onSaved={fetchAll}
                 />
               )}
             </div>
