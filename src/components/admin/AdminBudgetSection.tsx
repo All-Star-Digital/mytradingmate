@@ -155,6 +155,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const [balanceInput, setBalanceInput] = useState("");
   const [expenseSearch, setExpenseSearch] = useState("");
   const [expenseCategoryFilter, setExpenseCategoryFilter] = useState("all");
+  const [editingPayment, setEditingPayment] = useState<Payment | null>(null);
 
   // Expense form
   const [expName, setExpName] = useState("");
