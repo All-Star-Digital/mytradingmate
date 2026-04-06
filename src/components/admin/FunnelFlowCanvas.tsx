@@ -347,6 +347,9 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
                   <button onClick={e => { e.stopPropagation(); toggleLock(node); }} className={cn("p-1 rounded hover:bg-muted/50", node.locked ? "text-amber-400" : "text-muted-foreground hover:text-foreground")} title={node.locked ? "Unlock" : "Lock"}>
                     {node.locked ? <Lock style={{ width: 11 * zoom, height: 11 * zoom }} /> : <Unlock style={{ width: 11 * zoom, height: 11 * zoom }} />}
                   </button>
+                  <button onClick={e => { e.stopPropagation(); setPreviewNode(previewNode?.id === node.id ? null : node); }} className="p-1 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground" title="Preview">
+                    <Eye style={{ width: 11 * zoom, height: 11 * zoom }} />
+                  </button>
                   <button onClick={e => { e.stopPropagation(); startConnect(node.id, "accept"); }} className="p-1 rounded hover:bg-emerald-500/20 text-emerald-400" title="Connect (Accept)" style={{ fontSize: 9 * zoom }}>
                     ✓
                   </button>
