@@ -22,10 +22,17 @@ interface FunnelProduct {
 }
 
 const PRODUCT_TYPES = [
-  { value: "digital", label: "Digital Product", icon: "📦" },
-  { value: "subscription", label: "Subscription", icon: "🔄" },
-  { value: "bundle", label: "Bundle", icon: "📚" },
-  { value: "oto", label: "One Time Offer", icon: "⚡" },
+  { value: "digital", label: "Digital Product", icon: "📦", tip: "A downloadable or access-based product like an ebook, course, or template — purchased once." },
+  { value: "subscription", label: "Subscription", icon: "🔄", tip: "Recurring billing product — customers are charged weekly, monthly, quarterly or yearly." },
+  { value: "bundle", label: "Bundle", icon: "📚", tip: "A grouped package of multiple products sold together at a combined price." },
+  { value: "oto", label: "One Time Offer", icon: "⚡", tip: "A limited-time, single-chance offer shown during checkout or post-purchase — typically discounted." },
+];
+
+const CURRENCIES = [
+  { value: "USD", label: "USD ($)" },
+  { value: "AUD", label: "AUD (A$)" },
+  { value: "EUR", label: "EUR (€)" },
+  { value: "GBP", label: "GBP (£)" },
 ];
 
 const FunnelProductManager = () => {
