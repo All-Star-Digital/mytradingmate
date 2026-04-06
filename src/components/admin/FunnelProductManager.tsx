@@ -304,7 +304,7 @@ const FunnelProductManager = () => {
             <button
               key={f.id}
               onClick={() => setFlowMapFunnel({ id: f.id, name: f.name })}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 border border-purple-500/30 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-600 text-white hover:bg-purple-500 border border-purple-500 transition-colors"
             >
               <span>{f.icon || "🔗"}</span> {f.name}
             </button>
