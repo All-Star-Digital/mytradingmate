@@ -102,7 +102,7 @@ const FunnelProductManager = () => {
     setForm(f => ({ ...f, image_urls: f.image_urls.filter((_, i) => i !== idx) }));
   };
 
-  const saveProduct = async () => {
+  const saveProduct = async (goToFlow = false) => {
     if (!form.name.trim() || !user) return;
     setSaving(true);
     if (editing) {
@@ -123,6 +123,29 @@ const FunnelProductManager = () => {
     setSaving(false);
     cancel();
     fetchProducts();
+    if (goToFlow && funnels.length > 0) {
+      setFlowMapFunnel({ id: funnels[0].id, name: funnels[0].name });
+    } else if (goToFlow) {
+      setCreatingFunnel(true);
+    }
+  };
+
+  const [creatingFunnel, setCreatingFunnel] = useState(false);
+  const [newFunnelName, setNewFunnelName] = useState("");
+
+  const createFunnelFromCatalog = async () => {
+    if (!newFunnelName.trim() || !user) return;
+    const { data, error } = await supabase.from("funnels").insert({
+      name: newFunnelName.trim(),
+      created_by: user.id,
+      status: "draft",
+    } as any).select("id,name").single();
+    if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
+    setNewFunnelName("");
+    setCreatingFunnel(false);
+    fetchFunnels();
+    toast({ title: "Funnel created — opening Flow Map" });
+    if (data) setFlowMapFunnel({ id: (data as any).id, name: (data as any).name });
   };
 
   const deleteProduct = async (id: string) => {
