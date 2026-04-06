@@ -315,13 +315,14 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
                 zIndex: dragging === node.id ? 20 : 10,
                 transform: `scale(${zoom > 1 ? 1 : 1})`,
               }}
-              onMouseDown={e => connecting ? finishConnect(node.id) : startDrag(e, node)}
+              onMouseDown={e => connecting ? finishConnect(node.id) : (!node.locked && startDrag(e, node))}
             >
               <div className="px-3 py-2" style={{ fontSize: 11 * zoom }}>
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-bold flex items-center gap-1">
-                    <span style={{ fontSize: 14 * zoom }}>{style.icon}</span> {node.title || node.node_type}
+                    <span style={{ fontSize: 14 * zoom }}>{node.icon || style.icon}</span> {node.title || node.node_type}
                   </span>
+                  {node.locked && <Lock style={{ width: 10 * zoom, height: 10 * zoom }} className="text-amber-400" />}
                 </div>
                 {product && (
                   <div className="flex items-center gap-1.5 mb-1">
@@ -336,8 +337,14 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
                 )}
                 {/* Action buttons */}
                 <div className="flex items-center gap-1 mt-2 border-t border-border/50 pt-1.5">
-                  <button onClick={e => { e.stopPropagation(); setEditingNode(node); }} className="p-1 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground" title="Edit">
+                  <button onClick={e => { e.stopPropagation(); if (!node.locked) setEditingNode(node); }} className={cn("p-1 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground", node.locked && "opacity-40 cursor-not-allowed")} title="Edit">
                     <Edit2 style={{ width: 11 * zoom, height: 11 * zoom }} />
+                  </button>
+                  <div onClick={e => e.stopPropagation()} className="flex items-center">
+                    <InlineEmojiButton onInsert={(emoji) => updateNodeIcon(node.id, emoji)} />
+                  </div>
+                  <button onClick={e => { e.stopPropagation(); toggleLock(node); }} className={cn("p-1 rounded hover:bg-muted/50", node.locked ? "text-amber-400" : "text-muted-foreground hover:text-foreground")} title={node.locked ? "Unlock" : "Lock"}>
+                    {node.locked ? <Lock style={{ width: 11 * zoom, height: 11 * zoom }} /> : <Unlock style={{ width: 11 * zoom, height: 11 * zoom }} />}
                   </button>
                   <button onClick={e => { e.stopPropagation(); startConnect(node.id, "accept"); }} className="p-1 rounded hover:bg-emerald-500/20 text-emerald-400" title="Connect (Accept)" style={{ fontSize: 9 * zoom }}>
                     ✓
@@ -345,7 +352,7 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
                   <button onClick={e => { e.stopPropagation(); startConnect(node.id, "decline"); }} className="p-1 rounded hover:bg-red-500/20 text-red-400" title="Connect (Decline)" style={{ fontSize: 9 * zoom }}>
                     ✗
                   </button>
-                  <button onClick={e => { e.stopPropagation(); deleteNode(node.id); }} className="p-1 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive ml-auto" title="Delete">
+                  <button onClick={e => { e.stopPropagation(); if (!node.locked) deleteNode(node.id); }} className={cn("p-1 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive ml-auto", node.locked && "opacity-40 cursor-not-allowed")} title="Delete">
                     <Trash2 style={{ width: 11 * zoom, height: 11 * zoom }} />
                   </button>
                 </div>
