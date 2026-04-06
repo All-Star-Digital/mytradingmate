@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, Edit2, Image, Video, Package, Save, X, Loader2, Info, Map } from "lucide-react";
+import { Plus, Trash2, Edit2, Image, Video, Package, Save, X, Loader2, Info, Map, Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -54,6 +54,7 @@ const FunnelProductManager = () => {
   });
   const [uploadingImage, setUploadingImage] = useState(false);
   const [flowMapFunnel, setFlowMapFunnel] = useState<{ id: string; name: string } | null>(null);
+  const [aiGenFunnel, setAiGenFunnel] = useState<{ id: string; name: string } | null>(null);
 
   useEffect(() => { fetchProducts(); fetchFunnels(); }, []);
 
