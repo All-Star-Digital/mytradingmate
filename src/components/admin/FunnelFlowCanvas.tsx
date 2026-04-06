@@ -233,6 +233,9 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
               </div>
             )}
           </div>
+          <button onClick={saveAll} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-medium hover:bg-emerald-500 transition-colors">
+            <Save className="w-3.5 h-3.5" /> Save
+          </button>
           <button onClick={() => setZoom(z => Math.min(z + 0.1, 2))} className="p-1.5 bg-muted rounded-lg hover:bg-muted/80"><ZoomIn className="w-4 h-4 text-muted-foreground" /></button>
           <span className="text-[10px] text-muted-foreground w-10 text-center">{Math.round(zoom * 100)}%</span>
           <button onClick={() => setZoom(z => Math.max(z - 0.1, 0.3))} className="p-1.5 bg-muted rounded-lg hover:bg-muted/80"><ZoomOut className="w-4 h-4 text-muted-foreground" /></button>
