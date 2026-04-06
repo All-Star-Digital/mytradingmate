@@ -10,6 +10,7 @@ import { toast } from "@/hooks/use-toast";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import FunnelFlowCanvas from "./FunnelFlowCanvas";
 import FunnelNodeEditor from "./FunnelNodeEditor";
+import InlineEmojiButton from "./InlineEmojiButton";
 
 interface FunnelProduct {
   id: string;
@@ -48,7 +49,7 @@ const FunnelProductManager = () => {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     name: "", description: "", price: 0, currency: "USD",
-    product_type: "digital", video_url: "", image_urls: [] as string[],
+    product_type: "digital", video_url: "", image_urls: [] as string[], icon: "📦",
   });
   const [uploadingImage, setUploadingImage] = useState(false);
   const [flowMapFunnel, setFlowMapFunnel] = useState<{ id: string; name: string } | null>(null);
