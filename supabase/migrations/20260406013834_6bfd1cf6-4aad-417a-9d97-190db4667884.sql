@@ -1,0 +1,1 @@
+ALTER TABLE public.funnel_products ADD COLUMN icon TEXT NOT NULL DEFAULT '📦';
