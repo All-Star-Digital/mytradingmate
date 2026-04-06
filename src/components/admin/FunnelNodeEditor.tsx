@@ -52,6 +52,8 @@ const FunnelNodeEditor = ({ node, onClose, onSave }: Props) => {
   const [nodeType, setNodeType] = useState(node.node_type);
   const [productId, setProductId] = useState(node.product_id || "");
   const [config, setConfig] = useState<any>(node.config || {});
+  const [icon, setIcon] = useState(node.icon || "📦");
+  const [locked, setLocked] = useState(node.locked || false);
   const [products, setProducts] = useState<FunnelProduct[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -65,7 +67,7 @@ const FunnelNodeEditor = ({ node, onClose, onSave }: Props) => {
   const save = async () => {
     setSaving(true);
     const { error } = await supabase.from("funnel_flow_nodes").update({
-      title, node_type: nodeType, product_id: productId || null, config,
+      title, node_type: nodeType, product_id: productId || null, config, icon, locked,
     } as any).eq("id", node.id);
     if (error) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
