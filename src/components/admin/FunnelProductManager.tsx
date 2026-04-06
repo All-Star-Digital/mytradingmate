@@ -163,7 +163,22 @@ const FunnelProductManager = () => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label className="text-xs">Name</Label>
-              <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} className="h-8 text-xs mt-1" />
+              <div className="flex gap-2 mt-1 items-center">
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {}}
+                    className="w-8 h-8 rounded-lg border border-border bg-muted flex items-center justify-center text-base hover:border-primary/50 transition-colors"
+                    title="Pick emoji"
+                  >
+                    {form.icon}
+                  </button>
+                  <div className="absolute top-0 left-0 w-8 h-8 opacity-0">
+                    <InlineEmojiButton onInsert={(emoji) => setForm(f => ({ ...f, icon: emoji }))} />
+                  </div>
+                </div>
+                <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} className="h-8 text-xs flex-1" />
+              </div>
             </div>
             <div>
               <Label className="text-xs">Price</Label>
