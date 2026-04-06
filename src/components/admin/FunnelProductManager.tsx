@@ -259,6 +259,26 @@ const FunnelProductManager = () => {
           </div>
         ))}
       </div>
+
+      {/* Flow Map Quick Access */}
+      {funnels.length > 0 && (
+        <div className="space-y-2 pt-2 border-t border-border">
+          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+            <Map className="w-3.5 h-3.5" /> Funnel Flow Maps
+          </h4>
+          <div className="flex flex-wrap gap-2">
+            {funnels.map(f => (
+              <button
+                key={f.id}
+                onClick={() => setFlowMapFunnel({ id: f.id, name: f.name })}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 border border-purple-500/30 transition-colors"
+              >
+                <span>{f.icon || "🔗"}</span> {f.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
