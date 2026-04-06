@@ -111,6 +111,7 @@ const AdminContacts = () => {
   const [catDialogOpen, setCatDialogOpen] = useState(false);
   const [newCatName, setNewCatName] = useState("");
   const [newCatIcon, setNewCatIcon] = useState("📁");
+  const [editingCat, setEditingCat] = useState<{ id: string; name: string; icon: string } | null>(null);
 
   useEffect(() => {
     fetchData();
