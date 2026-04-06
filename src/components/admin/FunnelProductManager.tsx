@@ -252,10 +252,15 @@ const FunnelProductManager = () => {
               </label>
             </div>
           </div>
-          <div className="flex gap-2">
-            <button onClick={saveProduct} disabled={saving || !form.name.trim()} className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-medium hover:bg-emerald-500 disabled:opacity-50 transition-colors">
+          <div className="flex gap-2 flex-wrap">
+            <button onClick={() => saveProduct(false)} disabled={saving || !form.name.trim()} className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-medium hover:bg-emerald-500 disabled:opacity-50 transition-colors">
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} {editing ? "Update" : "Create"}
             </button>
+            {!editing && (
+              <button onClick={() => saveProduct(true)} disabled={saving || !form.name.trim()} className="flex items-center gap-1.5 px-4 py-2 bg-purple-600 text-white rounded-lg text-xs font-medium hover:bg-purple-500 disabled:opacity-50 transition-colors">
+                <Map className="w-3.5 h-3.5" /> Create & Go to Flow Map
+              </button>
+            )}
             <button onClick={cancel} className="px-4 py-2 bg-muted text-muted-foreground rounded-lg text-xs hover:bg-muted/80 transition-colors">Cancel</button>
           </div>
         </div>
