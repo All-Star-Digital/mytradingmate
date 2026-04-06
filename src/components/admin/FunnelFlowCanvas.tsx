@@ -405,6 +405,9 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
                   <button onClick={e => { e.stopPropagation(); startConnect(node.id, "decline"); }} className="p-1 rounded hover:bg-red-500/20 text-red-400" title="Connect (Decline)" style={{ fontSize: 9 * zoom }}>
                     ✗
                   </button>
+                  <button onClick={e => { e.stopPropagation(); startConnect(node.id, "link"); }} className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground" title="Connect (Link)" style={{ fontSize: 9 * zoom }}>
+                    →
+                  </button>
                   <button onClick={e => { e.stopPropagation(); if (!node.locked) deleteNode(node.id); }} className={cn("p-1 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive ml-auto", node.locked && "opacity-40 cursor-not-allowed")} title="Delete">
                     <Trash2 style={{ width: 11 * zoom, height: 11 * zoom }} />
                   </button>
