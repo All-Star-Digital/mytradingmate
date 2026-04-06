@@ -96,8 +96,12 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
 
   const addNode = async (nodeType: string) => {
     if (!user) return;
-    const x = 100 + nodes.length * 220;
-    const y = 200;
+    // Place new node in the center of the current visible viewport
+    const canvasEl = canvasRef.current;
+    const viewW = canvasEl ? canvasEl.clientWidth : 800;
+    const viewH = canvasEl ? canvasEl.clientHeight : 500;
+    const x = Math.round(((viewW / 2) - pan.x) / zoom - 90 + (Math.random() * 40 - 20));
+    const y = Math.round(((viewH / 2) - pan.y) / zoom - 40 + (Math.random() * 40 - 20));
     await supabase.from("funnel_flow_nodes").insert({
       funnel_id: funnelId, node_type: nodeType, title: `New ${nodeType}`,
       position_x: x, position_y: y, sort_order: nodes.length, icon: NODE_STYLES[nodeType]?.icon || "📦", locked: false,
