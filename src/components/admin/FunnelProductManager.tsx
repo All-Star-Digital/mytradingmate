@@ -102,7 +102,7 @@ const FunnelProductManager = () => {
     setForm(f => ({ ...f, image_urls: f.image_urls.filter((_, i) => i !== idx) }));
   };
 
-  const saveProduct = async () => {
+  const saveProduct = async (goToFlow = false) => {
     if (!form.name.trim() || !user) return;
     setSaving(true);
     if (editing) {
@@ -123,6 +123,29 @@ const FunnelProductManager = () => {
     setSaving(false);
     cancel();
     fetchProducts();
+    if (goToFlow && funnels.length > 0) {
+      setFlowMapFunnel({ id: funnels[0].id, name: funnels[0].name });
+    } else if (goToFlow) {
+      setCreatingFunnel(true);
+    }
+  };
+
+  const [creatingFunnel, setCreatingFunnel] = useState(false);
+  const [newFunnelName, setNewFunnelName] = useState("");
+
+  const createFunnelFromCatalog = async () => {
+    if (!newFunnelName.trim() || !user) return;
+    const { data, error } = await supabase.from("funnels").insert({
+      name: newFunnelName.trim(),
+      created_by: user.id,
+      status: "draft",
+    } as any).select("id,name").single();
+    if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
+    setNewFunnelName("");
+    setCreatingFunnel(false);
+    fetchFunnels();
+    toast({ title: "Funnel created — opening Flow Map" });
+    if (data) setFlowMapFunnel({ id: (data as any).id, name: (data as any).name });
   };
 
   const deleteProduct = async (id: string) => {
@@ -229,10 +252,15 @@ const FunnelProductManager = () => {
               </label>
             </div>
           </div>
-          <div className="flex gap-2">
-            <button onClick={saveProduct} disabled={saving || !form.name.trim()} className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-medium hover:bg-emerald-500 disabled:opacity-50 transition-colors">
+          <div className="flex gap-2 flex-wrap">
+            <button onClick={() => saveProduct(false)} disabled={saving || !form.name.trim()} className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-medium hover:bg-emerald-500 disabled:opacity-50 transition-colors">
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} {editing ? "Update" : "Create"}
             </button>
+            {!editing && (
+              <button onClick={() => saveProduct(true)} disabled={saving || !form.name.trim()} className="flex items-center gap-1.5 px-4 py-2 bg-purple-600 text-white rounded-lg text-xs font-medium hover:bg-purple-500 disabled:opacity-50 transition-colors">
+                <Map className="w-3.5 h-3.5" /> Create & Go to Flow Map
+              </button>
+            )}
             <button onClick={cancel} className="px-4 py-2 bg-muted text-muted-foreground rounded-lg text-xs hover:bg-muted/80 transition-colors">Cancel</button>
           </div>
         </div>
@@ -267,24 +295,43 @@ const FunnelProductManager = () => {
       </div>
 
       {/* Flow Map Quick Access */}
-      {funnels.length > 0 && (
-        <div className="space-y-2 pt-2 border-t border-border">
-          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-            <Map className="w-3.5 h-3.5" /> Funnel Flow Maps
-          </h4>
-          <div className="flex flex-wrap gap-2">
-            {funnels.map(f => (
-              <button
-                key={f.id}
-                onClick={() => setFlowMapFunnel({ id: f.id, name: f.name })}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 border border-purple-500/30 transition-colors"
-              >
-                <span>{f.icon || "🔗"}</span> {f.name}
-              </button>
-            ))}
-          </div>
+      <div className="space-y-2 pt-2 border-t border-border">
+        <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+          <Map className="w-3.5 h-3.5" /> Funnel Flow Maps
+        </h4>
+        <div className="flex flex-wrap gap-2">
+          {funnels.map(f => (
+            <button
+              key={f.id}
+              onClick={() => setFlowMapFunnel({ id: f.id, name: f.name })}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 border border-purple-500/30 transition-colors"
+            >
+              <span>{f.icon || "🔗"}</span> {f.name}
+            </button>
+          ))}
+          {!creatingFunnel ? (
+            <button
+              onClick={() => setCreatingFunnel(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/30 transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" /> New Funnel
+            </button>
+          ) : (
+            <div className="flex items-center gap-2">
+              <input
+                value={newFunnelName}
+                onChange={e => setNewFunnelName(e.target.value)}
+                placeholder="Funnel name..."
+                className="h-7 px-2 text-xs bg-muted border border-border rounded-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
+                onKeyDown={e => e.key === "Enter" && createFunnelFromCatalog()}
+                autoFocus
+              />
+              <button onClick={createFunnelFromCatalog} disabled={!newFunnelName.trim()} className="px-2.5 py-1 text-xs font-medium bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50">Create</button>
+              <button onClick={() => { setCreatingFunnel(false); setNewFunnelName(""); }} className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground">Cancel</button>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 };
