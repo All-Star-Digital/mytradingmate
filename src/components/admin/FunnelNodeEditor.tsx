@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { X, Save, Loader2, Image, Video, Package } from "lucide-react";
+import { X, Save, Loader2, Image, Video, Package, Lock, Unlock } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
+import InlineEmojiButton from "./InlineEmojiButton";
 
 interface FlowNode {
   id: string;
@@ -17,6 +18,8 @@ interface FlowNode {
   config: any;
   product_id: string | null;
   sort_order: number;
+  icon: string;
+  locked: boolean;
 }
 
 interface FunnelProduct {
