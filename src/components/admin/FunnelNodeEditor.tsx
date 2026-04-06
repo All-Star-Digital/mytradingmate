@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { X, Save, Loader2, Image, Video, Package, Lock, Unlock } from "lucide-react";
+import { X, Save, Loader2, Video, Package, Lock, Unlock, Eye, Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import InlineEmojiButton from "./InlineEmojiButton";
+import { useAuth } from "@/hooks/useAuth";
 
 interface FlowNode {
   id: string;
@@ -30,6 +31,7 @@ interface FunnelProduct {
   product_type: string;
   image_urls: string[];
   video_url: string;
+  is_active: boolean;
 }
 
 interface Props {
@@ -48,6 +50,7 @@ const NODE_TYPES = [
 ];
 
 const FunnelNodeEditor = ({ node, onClose, onSave }: Props) => {
+  const { user } = useAuth();
   const [title, setTitle] = useState(node.title);
   const [nodeType, setNodeType] = useState(node.node_type);
   const [productId, setProductId] = useState(node.product_id || "");
@@ -56,11 +59,17 @@ const FunnelNodeEditor = ({ node, onClose, onSave }: Props) => {
   const [locked, setLocked] = useState(node.locked || false);
   const [products, setProducts] = useState<FunnelProduct[]>([]);
   const [saving, setSaving] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
+  const [showCreateProduct, setShowCreateProduct] = useState(false);
+  const [newProduct, setNewProduct] = useState({ name: "", price: "", currency: "USD", product_type: "one_time" });
+  const [creatingProduct, setCreatingProduct] = useState(false);
 
-  useEffect(() => {
-    supabase.from("funnel_products").select("*").eq("is_active", true).order("name")
+  const fetchProducts = () => {
+    supabase.from("funnel_products").select("*").order("name")
       .then(({ data }) => setProducts((data as any[]) || []));
-  }, []);
+  };
+
+  useEffect(() => { fetchProducts(); }, []);
 
   const selectedProduct = products.find(p => p.id === productId);
 
@@ -78,13 +87,88 @@ const FunnelNodeEditor = ({ node, onClose, onSave }: Props) => {
     setSaving(false);
   };
 
+  const createProduct = async () => {
+    if (!newProduct.name || !newProduct.price || !user) return;
+    setCreatingProduct(true);
+    const { data, error } = await supabase.from("funnel_products").insert({
+      name: newProduct.name,
+      price: parseFloat(newProduct.price) || 0,
+      currency: newProduct.currency,
+      product_type: newProduct.product_type,
+      created_by: user.id,
+      is_active: false,
+    } as any).select().single();
+    if (error) {
+      toast({ title: "Error creating product", description: error.message, variant: "destructive" });
+    } else if (data) {
+      toast({ title: "Product created" });
+      setProductId((data as any).id);
+      setShowCreateProduct(false);
+      setNewProduct({ name: "", price: "", currency: "USD", product_type: "one_time" });
+      fetchProducts();
+    }
+    setCreatingProduct(false);
+  };
+
+  const hasContent = !!(title && (config.headline || config.body || config.cta_text || productId));
+
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-card border border-border rounded-xl w-full max-w-lg max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <h3 className="font-bold text-foreground">Edit Node</h3>
-          <button onClick={onClose} className="p-1.5 text-muted-foreground hover:text-foreground"><X className="w-4 h-4" /></button>
+          <div className="flex items-center gap-2">
+            {hasContent && (
+              <button onClick={() => setShowPreview(!showPreview)}
+                className={cn("flex items-center gap-1 px-2 py-1 rounded-lg text-xs border transition-all",
+                  showPreview ? "bg-primary/10 border-primary/30 text-primary" : "border-border text-muted-foreground hover:text-foreground"
+                )}>
+                <Eye className="w-3 h-3" /> Preview
+              </button>
+            )}
+            <button onClick={onClose} className="p-1.5 text-muted-foreground hover:text-foreground"><X className="w-4 h-4" /></button>
+          </div>
         </div>
+
+        {showPreview && (
+          <div className="border-b border-border bg-muted/20 p-4">
+            <div className="bg-card border border-border rounded-xl p-5 max-w-sm mx-auto space-y-3 shadow-lg">
+              <div className="text-center">
+                <span className="text-2xl">{icon}</span>
+                <h2 className="font-bold text-foreground text-lg mt-1">{config.headline || title}</h2>
+                {config.body && <p className="text-xs text-muted-foreground mt-1">{config.body}</p>}
+              </div>
+              {selectedProduct && (
+                <div className="border border-border rounded-lg p-3 flex items-center gap-3">
+                  {selectedProduct.image_urls?.[0] && (
+                    <img src={selectedProduct.image_urls[0]} alt="" className="w-12 h-12 rounded object-cover border border-border" />
+                  )}
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-foreground">{selectedProduct.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {config.price_override ? `$${config.price_override}` : `$${selectedProduct.price}`} {config.currency_override || selectedProduct.currency}
+                    </p>
+                  </div>
+                </div>
+              )}
+              {config.cta_text && (
+                <button className="w-full py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-semibold">
+                  {config.cta_text}
+                </button>
+              )}
+              {config.decline_text && (nodeType === "upsell" || nodeType === "downsell" || nodeType === "oto") && (
+                <button className="w-full py-1.5 text-muted-foreground text-xs underline">
+                  {config.decline_text}
+                </button>
+              )}
+              {config.one_click_enabled && (
+                <p className="text-[10px] text-center text-emerald-400">⚡ 1-Click Purchase enabled</p>
+              )}
+            </div>
+            <p className="text-[10px] text-muted-foreground text-center mt-2">Preview — actual page may vary</p>
+          </div>
+        )}
+
         <div className="p-5 space-y-4">
           <div>
             <Label className="text-xs">Title & Icon</Label>
@@ -122,14 +206,49 @@ const FunnelNodeEditor = ({ node, onClose, onSave }: Props) => {
             <>
               <div>
                 <Label className="text-xs flex items-center gap-1.5"><Package className="w-3 h-3" /> Link Product</Label>
-                <select value={productId} onChange={e => setProductId(e.target.value)}
-                  className="w-full h-8 px-2 text-xs bg-muted border border-border rounded-md mt-1">
-                  <option value="">— No product —</option>
-                  {products.map(p => (
-                    <option key={p.id} value={p.id}>{p.name} (${p.price} {p.currency})</option>
-                  ))}
-                </select>
+                <div className="flex gap-2 mt-1">
+                  <select value={productId} onChange={e => setProductId(e.target.value)}
+                    className="flex-1 h-8 px-2 text-xs bg-muted border border-border rounded-md text-foreground">
+                    <option value="">— No product —</option>
+                    {products.map(p => (
+                      <option key={p.id} value={p.id}>{p.name} (${p.price} {p.currency}){!p.is_active ? " [inactive]" : ""}</option>
+                    ))}
+                  </select>
+                  <button onClick={() => setShowCreateProduct(!showCreateProduct)}
+                    className="flex items-center gap-1 px-2 py-1 bg-primary text-primary-foreground rounded-md text-xs hover:bg-primary/90 transition-colors">
+                    <Plus className="w-3 h-3" /> New
+                  </button>
+                </div>
               </div>
+
+              {showCreateProduct && (
+                <div className="bg-muted/30 border border-border rounded-lg p-3 space-y-2">
+                  <p className="text-xs font-semibold text-foreground">Quick Create Product</p>
+                  <Input value={newProduct.name} onChange={e => setNewProduct(p => ({ ...p, name: e.target.value }))}
+                    placeholder="Product name" className="h-8 text-xs" />
+                  <div className="flex gap-2">
+                    <Input type="number" step="0.01" value={newProduct.price} onChange={e => setNewProduct(p => ({ ...p, price: e.target.value }))}
+                      placeholder="Price" className="h-8 text-xs flex-1" />
+                    <select value={newProduct.currency} onChange={e => setNewProduct(p => ({ ...p, currency: e.target.value }))}
+                      className="h-8 px-2 text-xs bg-muted border border-border rounded-md text-foreground">
+                      <option value="USD">USD</option><option value="AUD">AUD</option><option value="EUR">EUR</option><option value="GBP">GBP</option>
+                    </select>
+                  </div>
+                  <select value={newProduct.product_type} onChange={e => setNewProduct(p => ({ ...p, product_type: e.target.value }))}
+                    className="w-full h-8 px-2 text-xs bg-muted border border-border rounded-md text-foreground">
+                    <option value="one_time">One Time</option><option value="subscription">Subscription</option>
+                    <option value="bundle">Bundle</option><option value="custom">Custom Offer</option>
+                  </select>
+                  <div className="flex gap-2">
+                    <button onClick={createProduct} disabled={creatingProduct || !newProduct.name || !newProduct.price}
+                      className="flex items-center gap-1 px-3 py-1.5 bg-primary text-primary-foreground rounded-md text-xs font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
+                      {creatingProduct ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />} Create & Link
+                    </button>
+                    <button onClick={() => setShowCreateProduct(false)} className="px-3 py-1.5 bg-muted text-muted-foreground rounded-md text-xs">Cancel</button>
+                  </div>
+                </div>
+              )}
+
               {selectedProduct && (
                 <div className="bg-muted/30 border border-border rounded-lg p-3 space-y-2">
                   <div className="flex items-center gap-2">
@@ -161,7 +280,7 @@ const FunnelNodeEditor = ({ node, onClose, onSave }: Props) => {
                     className="h-8 text-xs flex-1" />
                   <select value={config.currency_override || "USD"}
                     onChange={e => setConfig((c: any) => ({ ...c, currency_override: e.target.value }))}
-                    className="h-8 px-2 text-xs bg-muted border border-border rounded-md">
+                    className="h-8 px-2 text-xs bg-muted border border-border rounded-md text-foreground">
                     <option value="USD">USD</option><option value="AUD">AUD</option><option value="EUR">EUR</option><option value="GBP">GBP</option>
                   </select>
                 </div>
