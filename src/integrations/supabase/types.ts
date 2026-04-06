@@ -3168,6 +3168,7 @@ export type Database = {
           created_by: string
           currency: string
           description: string
+          icon: string
           id: string
           image_urls: Json
           is_active: boolean
@@ -3182,6 +3183,7 @@ export type Database = {
           created_by: string
           currency?: string
           description?: string
+          icon?: string
           id?: string
           image_urls?: Json
           is_active?: boolean
@@ -3196,6 +3198,7 @@ export type Database = {
           created_by?: string
           currency?: string
           description?: string
+          icon?: string
           id?: string
           image_urls?: Json
           is_active?: boolean

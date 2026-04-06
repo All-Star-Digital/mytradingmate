@@ -10,6 +10,7 @@ import { toast } from "@/hooks/use-toast";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import FunnelFlowCanvas from "./FunnelFlowCanvas";
 import FunnelNodeEditor from "./FunnelNodeEditor";
+import InlineEmojiButton from "./InlineEmojiButton";
 
 interface FunnelProduct {
   id: string;
@@ -48,7 +49,7 @@ const FunnelProductManager = () => {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     name: "", description: "", price: 0, currency: "USD",
-    product_type: "digital", video_url: "", image_urls: [] as string[],
+    product_type: "digital", video_url: "", image_urls: [] as string[], icon: "📦",
   });
   const [uploadingImage, setUploadingImage] = useState(false);
   const [flowMapFunnel, setFlowMapFunnel] = useState<{ id: string; name: string } | null>(null);
@@ -72,6 +73,7 @@ const FunnelProductManager = () => {
       name: p.name, description: p.description, price: p.price,
       currency: p.currency, product_type: p.product_type,
       video_url: p.video_url, image_urls: p.image_urls || [],
+      icon: (p as any).icon || "📦",
     });
     setAdding(false);
   };
@@ -79,7 +81,7 @@ const FunnelProductManager = () => {
   const startAdd = () => {
     setAdding(true);
     setEditing(null);
-    setForm({ name: "", description: "", price: 0, currency: "USD", product_type: "digital", video_url: "", image_urls: [] });
+    setForm({ name: "", description: "", price: 0, currency: "USD", product_type: "digital", video_url: "", image_urls: [], icon: "📦" });
   };
 
   const cancel = () => { setAdding(false); setEditing(null); };
@@ -107,14 +109,14 @@ const FunnelProductManager = () => {
       await supabase.from("funnel_products").update({
         name: form.name, description: form.description, price: form.price,
         currency: form.currency, product_type: form.product_type,
-        video_url: form.video_url, image_urls: form.image_urls as any,
+        video_url: form.video_url, image_urls: form.image_urls as any, icon: form.icon,
       } as any).eq("id", editing.id);
       toast({ title: "Product updated" });
     } else {
       await supabase.from("funnel_products").insert({
         created_by: user.id, name: form.name, description: form.description,
         price: form.price, currency: form.currency, product_type: form.product_type,
-        video_url: form.video_url, image_urls: form.image_urls as any,
+        video_url: form.video_url, image_urls: form.image_urls as any, icon: form.icon,
       } as any);
       toast({ title: "Product created" });
     }
@@ -160,8 +162,12 @@ const FunnelProductManager = () => {
         <div className="bg-muted/30 border border-border rounded-xl p-4 space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs">Name</Label>
-              <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} className="h-8 text-xs mt-1" />
+              <Label className="text-xs">Name & Icon</Label>
+              <div className="flex gap-2 mt-1 items-center">
+                <InlineEmojiButton onInsert={(emoji) => setForm(f => ({ ...f, icon: emoji }))} />
+                <span className="text-lg w-6 text-center">{form.icon}</span>
+                <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} className="h-8 text-xs flex-1" />
+              </div>
             </div>
             <div>
               <Label className="text-xs">Price</Label>
@@ -242,7 +248,7 @@ const FunnelProductManager = () => {
               <img src={p.image_urls[0]} alt="" className="w-10 h-10 rounded object-cover border border-border" />
             ) : (
               <div className="w-10 h-10 rounded bg-muted flex items-center justify-center text-lg">
-                {PRODUCT_TYPES.find(t => t.value === p.product_type)?.icon || "📦"}
+                {(p as any).icon || PRODUCT_TYPES.find(t => t.value === p.product_type)?.icon || "📦"}
               </div>
             )}
             <div className="flex-1 min-w-0">
