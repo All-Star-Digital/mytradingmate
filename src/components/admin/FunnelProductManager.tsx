@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, Edit2, Image, Video, Package, Save, X, Loader2, Info, Map } from "lucide-react";
+import { Plus, Trash2, Edit2, Image, Video, Package, Save, X, Loader2, Info, Map, Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -11,6 +11,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import FunnelFlowCanvas from "./FunnelFlowCanvas";
 import FunnelNodeEditor from "./FunnelNodeEditor";
 import InlineEmojiButton from "./InlineEmojiButton";
+import AIFlowMapGenerator from "./AIFlowMapGenerator";
 
 interface FunnelProduct {
   id: string;
@@ -53,6 +54,7 @@ const FunnelProductManager = () => {
   });
   const [uploadingImage, setUploadingImage] = useState(false);
   const [flowMapFunnel, setFlowMapFunnel] = useState<{ id: string; name: string } | null>(null);
+  const [aiGenFunnel, setAiGenFunnel] = useState<{ id: string; name: string } | null>(null);
 
   useEffect(() => { fetchProducts(); fetchFunnels(); }, []);
 
@@ -293,6 +295,34 @@ const FunnelProductManager = () => {
           </div>
         ))}
       </div>
+
+      {/* AI Flow Map Generator */}
+      {funnels.length > 0 && (
+        <div className="space-y-2 pt-2 border-t border-border">
+          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5" /> AI Flow Map Generator
+          </h4>
+          <div className="space-y-2">
+            <Label className="text-xs text-muted-foreground">Select a funnel to generate a flow map for:</Label>
+            <div className="flex flex-wrap gap-2">
+              {funnels.map(f => (
+                <button key={f.id} onClick={() => setAiGenFunnel(aiGenFunnel?.id === f.id ? null : { id: f.id, name: f.name })}
+                  className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
+                    aiGenFunnel?.id === f.id ? "bg-purple-600 text-white border-purple-500" : "bg-muted border-border text-muted-foreground hover:border-purple-500/40"
+                  )}>
+                  <span>{f.icon || "🔗"}</span> {f.name}
+                </button>
+              ))}
+            </div>
+            {aiGenFunnel && (
+              <AIFlowMapGenerator
+                funnelId={aiGenFunnel.id}
+                onCreated={() => { setAiGenFunnel(null); setFlowMapFunnel(aiGenFunnel); }}
+              />
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Flow Map Quick Access */}
       <div className="space-y-2 pt-2 border-t border-border">
