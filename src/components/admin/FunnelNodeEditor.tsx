@@ -87,8 +87,22 @@ const FunnelNodeEditor = ({ node, onClose, onSave }: Props) => {
         </div>
         <div className="p-5 space-y-4">
           <div>
-            <Label className="text-xs">Title</Label>
-            <Input value={title} onChange={e => setTitle(e.target.value)} className="h-8 text-xs mt-1" />
+            <Label className="text-xs">Title & Icon</Label>
+            <div className="flex gap-2 mt-1 items-center">
+              <InlineEmojiButton onInsert={(emoji) => setIcon(emoji)} />
+              <span className="text-lg w-6 text-center">{icon}</span>
+              <Input value={title} onChange={e => setTitle(e.target.value)} className="h-8 text-xs flex-1" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setLocked(!locked)}
+              className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
+                locked ? "bg-amber-500/10 border-amber-500/40 text-amber-400" : "bg-muted border-border text-muted-foreground hover:text-foreground"
+              )}>
+              {locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+              {locked ? "Locked" : "Unlocked"}
+            </button>
+            <span className="text-[10px] text-muted-foreground">Locked nodes can't be dragged or deleted</span>
           </div>
           <div>
             <Label className="text-xs">Node Type</Label>
