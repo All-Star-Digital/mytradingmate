@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import InlineEmojiButton from "./InlineEmojiButton";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -788,7 +789,10 @@ const AdminContacts = () => {
             </div>
           </div>
           <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Notes</label>
+            <label className="text-xs text-muted-foreground mb-1 flex items-center justify-between">
+              <span>Notes</span>
+              <InlineEmojiButton onInsert={(emoji) => setForm(p => ({ ...p, notes: p.notes + emoji }))} />
+            </label>
             <Textarea value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." className="text-xs min-h-[60px] resize-none" />
           </div>
         </div>
@@ -817,8 +821,9 @@ const AdminContacts = () => {
               </div>
             ))}
           </div>
-          <div className="flex gap-2">
-            <Input value={newCatIcon} onChange={e => setNewCatIcon(e.target.value)} className="h-8 text-xs w-12 text-center" maxLength={2} />
+          <div className="flex gap-2 items-center">
+            <InlineEmojiButton onInsert={(emoji) => setNewCatIcon(emoji)} />
+            <span className="text-lg w-6 text-center">{newCatIcon}</span>
             <Input value={newCatName} onChange={e => setNewCatName(e.target.value)} placeholder="New category name" className="h-8 text-xs flex-1" />
             <Button size="sm" onClick={addCategory} disabled={!newCatName.trim()} className="gap-1"><Plus className="w-3.5 h-3.5" /></Button>
           </div>
