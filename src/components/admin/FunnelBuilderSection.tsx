@@ -682,7 +682,6 @@ const FunnelBuilderSection = () => {
       )}
     </div>
   );
-  );
 };
 
 export default FunnelBuilderSection;
