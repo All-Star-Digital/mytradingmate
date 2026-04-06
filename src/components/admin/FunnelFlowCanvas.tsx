@@ -75,6 +75,7 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
   const [connecting, setConnecting] = useState<{ nodeId: string; type: string } | null>(null);
   const [editingNode, setEditingNode] = useState<FlowNode | null>(null);
   const [showAddMenu, setShowAddMenu] = useState(false);
+  const [previewNode, setPreviewNode] = useState<FlowNode | null>(null);
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
 
