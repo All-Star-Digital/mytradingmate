@@ -398,7 +398,7 @@ const FunnelBuilderSection = () => {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={e => { e.stopPropagation(); setFlowMapFunnel({ id: funnel.id, name: funnel.name }); }}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 border border-purple-500/30 transition-colors"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 border border-purple-500 transition-colors"
                     >
                       <Map className="w-3.5 h-3.5" /> 🗺️ Flow Map
                     </button>
