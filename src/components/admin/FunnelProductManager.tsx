@@ -248,7 +248,7 @@ const FunnelProductManager = () => {
               <img src={p.image_urls[0]} alt="" className="w-10 h-10 rounded object-cover border border-border" />
             ) : (
               <div className="w-10 h-10 rounded bg-muted flex items-center justify-center text-lg">
-                {PRODUCT_TYPES.find(t => t.value === p.product_type)?.icon || "📦"}
+                {(p as any).icon || PRODUCT_TYPES.find(t => t.value === p.product_type)?.icon || "📦"}
               </div>
             )}
             <div className="flex-1 min-w-0">
