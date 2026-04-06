@@ -8,7 +8,7 @@ import {
   Users, Plus, Search, Phone, Mail, Globe, Building2,
   ChevronDown, ArrowLeft, Send, Pencil, Trash2, Clock,
   StickyNote, PhoneCall, MailOpen, Video, Calendar, Tag, X, Save, Loader2,
-  Lock, Unlock, FileUp, Paperclip, Download, File as FileIcon, CalendarPlus
+  Lock, Unlock, FileUp, Paperclip, Download, File as FileIcon, CalendarPlus, Edit2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
