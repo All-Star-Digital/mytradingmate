@@ -3007,7 +3007,9 @@ export type Database = {
           config: Json
           created_at: string
           funnel_id: string
+          icon: string
           id: string
+          locked: boolean
           node_type: string
           position_x: number
           position_y: number
@@ -3020,7 +3022,9 @@ export type Database = {
           config?: Json
           created_at?: string
           funnel_id: string
+          icon?: string
           id?: string
+          locked?: boolean
           node_type?: string
           position_x?: number
           position_y?: number
@@ -3033,7 +3037,9 @@ export type Database = {
           config?: Json
           created_at?: string
           funnel_id?: string
+          icon?: string
           id?: string
+          locked?: boolean
           node_type?: string
           position_x?: number
           position_y?: number

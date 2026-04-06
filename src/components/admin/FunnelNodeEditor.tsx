@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { X, Save, Loader2, Image, Video, Package } from "lucide-react";
+import { X, Save, Loader2, Image, Video, Package, Lock, Unlock } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
+import InlineEmojiButton from "./InlineEmojiButton";
 
 interface FlowNode {
   id: string;
@@ -17,6 +18,8 @@ interface FlowNode {
   config: any;
   product_id: string | null;
   sort_order: number;
+  icon: string;
+  locked: boolean;
 }
 
 interface FunnelProduct {
@@ -49,6 +52,8 @@ const FunnelNodeEditor = ({ node, onClose, onSave }: Props) => {
   const [nodeType, setNodeType] = useState(node.node_type);
   const [productId, setProductId] = useState(node.product_id || "");
   const [config, setConfig] = useState<any>(node.config || {});
+  const [icon, setIcon] = useState(node.icon || "📦");
+  const [locked, setLocked] = useState(node.locked || false);
   const [products, setProducts] = useState<FunnelProduct[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -62,7 +67,7 @@ const FunnelNodeEditor = ({ node, onClose, onSave }: Props) => {
   const save = async () => {
     setSaving(true);
     const { error } = await supabase.from("funnel_flow_nodes").update({
-      title, node_type: nodeType, product_id: productId || null, config,
+      title, node_type: nodeType, product_id: productId || null, config, icon, locked,
     } as any).eq("id", node.id);
     if (error) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -82,8 +87,22 @@ const FunnelNodeEditor = ({ node, onClose, onSave }: Props) => {
         </div>
         <div className="p-5 space-y-4">
           <div>
-            <Label className="text-xs">Title</Label>
-            <Input value={title} onChange={e => setTitle(e.target.value)} className="h-8 text-xs mt-1" />
+            <Label className="text-xs">Title & Icon</Label>
+            <div className="flex gap-2 mt-1 items-center">
+              <InlineEmojiButton onInsert={(emoji) => setIcon(emoji)} />
+              <span className="text-lg w-6 text-center">{icon}</span>
+              <Input value={title} onChange={e => setTitle(e.target.value)} className="h-8 text-xs flex-1" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setLocked(!locked)}
+              className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
+                locked ? "bg-amber-500/10 border-amber-500/40 text-amber-400" : "bg-muted border-border text-muted-foreground hover:text-foreground"
+              )}>
+              {locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+              {locked ? "Locked" : "Unlocked"}
+            </button>
+            <span className="text-[10px] text-muted-foreground">Locked nodes can't be dragged or deleted</span>
           </div>
           <div>
             <Label className="text-xs">Node Type</Label>
