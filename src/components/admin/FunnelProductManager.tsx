@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, Edit2, Image, Video, Package, Save, X, Loader2 } from "lucide-react";
+import { Plus, Trash2, Edit2, Image, Video, Package, Save, X, Loader2, Info } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface FunnelProduct {
   id: string;
@@ -146,9 +147,14 @@ const FunnelProductManager = () => {
             <div>
               <Label className="text-xs">Price</Label>
               <div className="flex gap-2 mt-1">
-                <Input type="number" value={form.price} onChange={e => setForm(f => ({ ...f, price: parseFloat(e.target.value) || 0 }))} className="h-8 text-xs flex-1" />
+                <Input type="text" inputMode="decimal" value={form.price === 0 ? "" : form.price.toString()} onChange={e => {
+                  const val = e.target.value;
+                  if (val === "" || /^\d*\.?\d{0,2}$/.test(val)) {
+                    setForm(f => ({ ...f, price: val === "" ? 0 : parseFloat(val) || 0 }));
+                  }
+                }} placeholder="0.00" className="h-8 text-xs flex-1" />
                 <select value={form.currency} onChange={e => setForm(f => ({ ...f, currency: e.target.value }))} className="h-8 px-2 text-xs bg-muted border border-border rounded-md">
-                  <option value="USD">USD</option><option value="AUD">AUD</option>
+                  {CURRENCIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </select>
               </div>
             </div>
