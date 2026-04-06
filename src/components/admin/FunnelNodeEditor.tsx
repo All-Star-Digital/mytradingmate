@@ -298,22 +298,22 @@ const FunnelNodeEditor = ({ node, onClose, onSave }: Props) => {
           )}
 
           <div>
-            <Label className="text-xs">CTA Button Text</Label>
+            <Label className="text-xs flex items-center gap-1.5">CTA Button Text <InlineEmojiButton onInsert={(emoji) => setConfig((c: any) => ({ ...c, cta_text: (c.cta_text || "") + emoji }))} /></Label>
             <Input value={config.cta_text || ""} onChange={e => setConfig((c: any) => ({ ...c, cta_text: e.target.value }))}
               placeholder="Yes, I Want This!" className="h-8 text-xs mt-1" />
           </div>
           <div>
-            <Label className="text-xs">Decline Button Text (for upsells/downsells)</Label>
+            <Label className="text-xs flex items-center gap-1.5">Decline Button Text <InlineEmojiButton onInsert={(emoji) => setConfig((c: any) => ({ ...c, decline_text: (c.decline_text || "") + emoji }))} /></Label>
             <Input value={config.decline_text || ""} onChange={e => setConfig((c: any) => ({ ...c, decline_text: e.target.value }))}
               placeholder="No thanks, skip this offer" className="h-8 text-xs mt-1" />
           </div>
           <div>
-            <Label className="text-xs">Page Headline</Label>
+            <Label className="text-xs flex items-center gap-1.5">Page Headline <InlineEmojiButton onInsert={(emoji) => setConfig((c: any) => ({ ...c, headline: (c.headline || "") + emoji }))} /></Label>
             <Input value={config.headline || ""} onChange={e => setConfig((c: any) => ({ ...c, headline: e.target.value }))}
               className="h-8 text-xs mt-1" />
           </div>
           <div>
-            <Label className="text-xs">Page Description</Label>
+            <Label className="text-xs flex items-center gap-1.5">Page Description <InlineEmojiButton onInsert={(emoji) => setConfig((c: any) => ({ ...c, body: (c.body || "") + emoji }))} /></Label>
             <Textarea value={config.body || ""} onChange={e => setConfig((c: any) => ({ ...c, body: e.target.value }))}
               rows={3} className="text-xs mt-1" />
           </div>
