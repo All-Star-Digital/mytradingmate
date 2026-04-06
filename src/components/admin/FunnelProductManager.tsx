@@ -295,6 +295,34 @@ const FunnelProductManager = () => {
         ))}
       </div>
 
+      {/* AI Flow Map Generator */}
+      {funnels.length > 0 && (
+        <div className="space-y-2 pt-2 border-t border-border">
+          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5" /> AI Flow Map Generator
+          </h4>
+          <div className="space-y-2">
+            <Label className="text-xs text-muted-foreground">Select a funnel to generate a flow map for:</Label>
+            <div className="flex flex-wrap gap-2">
+              {funnels.map(f => (
+                <button key={f.id} onClick={() => setAiGenFunnel(aiGenFunnel?.id === f.id ? null : { id: f.id, name: f.name })}
+                  className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
+                    aiGenFunnel?.id === f.id ? "bg-purple-600 text-white border-purple-500" : "bg-muted border-border text-muted-foreground hover:border-purple-500/40"
+                  )}>
+                  <span>{f.icon || "🔗"}</span> {f.name}
+                </button>
+              ))}
+            </div>
+            {aiGenFunnel && (
+              <AIFlowMapGenerator
+                funnelId={aiGenFunnel.id}
+                onCreated={() => { setAiGenFunnel(null); setFlowMapFunnel(aiGenFunnel); }}
+              />
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Flow Map Quick Access */}
       <div className="space-y-2 pt-2 border-t border-border">
         <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
