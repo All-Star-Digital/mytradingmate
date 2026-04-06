@@ -506,10 +506,17 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
                     <div className={cn("border-2 rounded-xl p-5 space-y-3", style.color, style.border)}>
                       <div className="flex items-center gap-2">
                         <span className="text-xl">{node.icon || style.icon}</span>
-                        <div>
+                        <div className="flex-1">
                           <p className="font-bold text-foreground text-sm">Step {i + 1}: {node.title}</p>
                           <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{node.node_type}</p>
                         </div>
+                        <button
+                          onClick={() => { deleteNode(node.id); }}
+                          className="p-1.5 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors"
+                          title="Delete this step"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                       {node.config?.headline && <h3 className="font-bold text-foreground text-lg">{node.config.headline}</h3>}
                       {node.config?.body && <p className="text-xs text-muted-foreground">{node.config.body}</p>}
