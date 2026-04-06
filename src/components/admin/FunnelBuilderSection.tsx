@@ -129,10 +129,11 @@ const FunnelBuilderSection = () => {
     const { error } = await supabase.from("funnels").insert({
       name: newFunnelName.trim(),
       created_by: user.id,
+      status: "draft",
     } as any);
     if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
     setNewFunnelName("");
-    toast({ title: "Funnel created" });
+    toast({ title: "Funnel created as Draft — activate when ready" });
     fetchAll();
   };
 
@@ -144,9 +145,11 @@ const FunnelBuilderSection = () => {
   };
 
   const toggleFunnelStatus = async (funnel: Funnel) => {
-    const newStatus = funnel.status === "active" ? "draft" : "active";
+    const cycle: Record<string, string> = { draft: "testing", testing: "active", active: "draft" };
+    const newStatus = cycle[funnel.status] || "draft";
     await supabase.from("funnels").update({ status: newStatus } as any).eq("id", funnel.id);
-    toast({ title: `Funnel ${newStatus === "active" ? "activated" : "set to draft"}` });
+    const labels: Record<string, string> = { draft: "set to Draft", testing: "set to Test Mode 🧪", active: "activated ✅" };
+    toast({ title: `Funnel ${labels[newStatus]}` });
     fetchAll();
   };
 
