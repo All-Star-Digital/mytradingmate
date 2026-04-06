@@ -166,14 +166,21 @@ const FunnelProductManager = () => {
           <div>
             <Label className="text-xs">Product Type</Label>
             <div className="flex gap-2 mt-1 flex-wrap">
+              <TooltipProvider delayDuration={200}>
               {PRODUCT_TYPES.map(t => (
-                <button key={t.value} onClick={() => setForm(f => ({ ...f, product_type: t.value }))}
-                  className={cn("px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
-                    form.product_type === t.value ? "border-primary bg-primary/10 text-foreground" : "border-border bg-muted/30 text-muted-foreground hover:border-primary/30"
-                  )}>
-                  {t.icon} {t.label}
-                </button>
+                <Tooltip key={t.value}>
+                  <TooltipTrigger asChild>
+                    <button onClick={() => setForm(f => ({ ...f, product_type: t.value }))}
+                      className={cn("px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
+                        form.product_type === t.value ? "border-primary bg-primary/10 text-foreground" : "border-border bg-muted/30 text-muted-foreground hover:border-primary/30"
+                      )}>
+                      {t.icon} {t.label}
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="max-w-[220px] text-xs">{t.tip}</TooltipContent>
+                </Tooltip>
               ))}
+              </TooltipProvider>
             </div>
           </div>
           <div>
