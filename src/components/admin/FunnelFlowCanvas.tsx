@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, ZoomIn, ZoomOut, Maximize2, Loader2, Edit2, ArrowRight, Save, Lock, Unlock, Eye } from "lucide-react";
+import { Plus, Trash2, ZoomIn, ZoomOut, Maximize2, Loader2, Edit2, ArrowRight, Save, Lock, Unlock, Eye, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import FunnelNodeEditor from "./FunnelNodeEditor";
@@ -381,43 +381,47 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
       </div>
 
       {previewNode && (
-        <div className="bg-muted/20 border border-border rounded-xl p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h4 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <Eye className="w-3.5 h-3.5" /> Page Preview: {previewNode.title}
-            </h4>
-            <button onClick={() => setPreviewNode(null)} className="text-xs text-muted-foreground hover:text-foreground">Close</button>
-          </div>
-          <div className="bg-card border border-border rounded-xl p-5 max-w-sm mx-auto space-y-3 shadow-lg">
-            <div className="text-center">
-              <span className="text-2xl">{previewNode.icon || "📦"}</span>
-              <h2 className="font-bold text-foreground text-lg mt-1">{previewNode.config?.headline || previewNode.title}</h2>
-              {previewNode.config?.body && <p className="text-xs text-muted-foreground mt-1">{previewNode.config.body}</p>}
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={() => setPreviewNode(null)}>
+          <div className="bg-card border border-border rounded-xl w-full max-w-md max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-5 py-3 border-b border-border">
+              <h4 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                <Eye className="w-4 h-4" /> Page Preview: {previewNode.title}
+              </h4>
+              <button onClick={() => setPreviewNode(null)} className="p-1.5 text-muted-foreground hover:text-foreground"><X className="w-4 h-4" /></button>
             </div>
-            {previewNode.product_id && (() => {
-              const prod = products.find(p => p.id === previewNode.product_id);
-              if (!prod) return null;
-              return (
-                <div className="border border-border rounded-lg p-3 flex items-center gap-3">
-                  {prod.image_urls?.[0] && <img src={prod.image_urls[0]} alt="" className="w-12 h-12 rounded object-cover border border-border" />}
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{prod.name}</p>
-                    <p className="text-xs text-muted-foreground">${previewNode.config?.price_override || prod.price} {previewNode.config?.currency_override || prod.currency}</p>
-                  </div>
+            <div className="p-5">
+              <div className="bg-muted/20 border border-border rounded-xl p-5 max-w-sm mx-auto space-y-3 shadow-lg">
+                <div className="text-center">
+                  <span className="text-2xl">{previewNode.icon || "📦"}</span>
+                  <h2 className="font-bold text-foreground text-lg mt-1">{previewNode.config?.headline || previewNode.title}</h2>
+                  {previewNode.config?.body && <p className="text-xs text-muted-foreground mt-1">{previewNode.config.body}</p>}
                 </div>
-              );
-            })()}
-            {previewNode.config?.cta_text && (
-              <button className="w-full py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-semibold">{previewNode.config.cta_text}</button>
-            )}
-            {previewNode.config?.decline_text && (previewNode.node_type === "upsell" || previewNode.node_type === "downsell" || previewNode.node_type === "oto") && (
-              <button className="w-full py-1.5 text-muted-foreground text-xs underline">{previewNode.config.decline_text}</button>
-            )}
-            {previewNode.config?.one_click_enabled && (
-              <p className="text-[10px] text-center text-emerald-400">⚡ 1-Click Purchase enabled</p>
-            )}
+                {previewNode.product_id && (() => {
+                  const prod = products.find(p => p.id === previewNode.product_id);
+                  if (!prod) return null;
+                  return (
+                    <div className="border border-border rounded-lg p-3 flex items-center gap-3">
+                      {prod.image_urls?.[0] && <img src={prod.image_urls[0]} alt="" className="w-12 h-12 rounded object-cover border border-border" />}
+                      <div>
+                        <p className="text-sm font-semibold text-foreground">{prod.name}</p>
+                        <p className="text-xs text-muted-foreground">${previewNode.config?.price_override || prod.price} {previewNode.config?.currency_override || prod.currency}</p>
+                      </div>
+                    </div>
+                  );
+                })()}
+                {previewNode.config?.cta_text && (
+                  <button className="w-full py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-semibold">{previewNode.config.cta_text}</button>
+                )}
+                {previewNode.config?.decline_text && (previewNode.node_type === "upsell" || previewNode.node_type === "downsell" || previewNode.node_type === "oto") && (
+                  <button className="w-full py-1.5 text-muted-foreground text-xs underline">{previewNode.config.decline_text}</button>
+                )}
+                {previewNode.config?.one_click_enabled && (
+                  <p className="text-[10px] text-center text-emerald-400">⚡ 1-Click Purchase enabled</p>
+                )}
+              </div>
+              <p className="text-[10px] text-muted-foreground text-center mt-3">Preview — actual page may vary</p>
+            </div>
           </div>
-          <p className="text-[10px] text-muted-foreground text-center mt-2">Preview — actual page may vary</p>
         </div>
       )}
 
