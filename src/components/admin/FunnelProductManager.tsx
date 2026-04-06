@@ -109,14 +109,14 @@ const FunnelProductManager = () => {
       await supabase.from("funnel_products").update({
         name: form.name, description: form.description, price: form.price,
         currency: form.currency, product_type: form.product_type,
-        video_url: form.video_url, image_urls: form.image_urls as any,
+        video_url: form.video_url, image_urls: form.image_urls as any, icon: form.icon,
       } as any).eq("id", editing.id);
       toast({ title: "Product updated" });
     } else {
       await supabase.from("funnel_products").insert({
         created_by: user.id, name: form.name, description: form.description,
         price: form.price, currency: form.currency, product_type: form.product_type,
-        video_url: form.video_url, image_urls: form.image_urls as any,
+        video_url: form.video_url, image_urls: form.image_urls as any, icon: form.icon,
       } as any);
       toast({ title: "Product created" });
     }
