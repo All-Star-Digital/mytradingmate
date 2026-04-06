@@ -19,6 +19,7 @@ interface GeneratedNode {
     cta_text?: string;
     decline_text?: string;
     one_click_enabled?: boolean;
+    oto_timer_minutes?: number;
   };
 }
 
