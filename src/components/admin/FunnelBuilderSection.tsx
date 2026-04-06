@@ -129,10 +129,11 @@ const FunnelBuilderSection = () => {
     const { error } = await supabase.from("funnels").insert({
       name: newFunnelName.trim(),
       created_by: user.id,
+      status: "draft",
     } as any);
     if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
     setNewFunnelName("");
-    toast({ title: "Funnel created" });
+    toast({ title: "Funnel created as Draft — activate when ready" });
     fetchAll();
   };
 
@@ -144,9 +145,11 @@ const FunnelBuilderSection = () => {
   };
 
   const toggleFunnelStatus = async (funnel: Funnel) => {
-    const newStatus = funnel.status === "active" ? "draft" : "active";
+    const cycle: Record<string, string> = { draft: "testing", testing: "active", active: "draft" };
+    const newStatus = cycle[funnel.status] || "draft";
     await supabase.from("funnels").update({ status: newStatus } as any).eq("id", funnel.id);
-    toast({ title: `Funnel ${newStatus === "active" ? "activated" : "set to draft"}` });
+    const labels: Record<string, string> = { draft: "set to Draft", testing: "set to Test Mode 🧪", active: "activated ✅" };
+    toast({ title: `Funnel ${labels[newStatus]}` });
     fetchAll();
   };
 
@@ -401,9 +404,16 @@ const FunnelBuilderSection = () => {
                     </button>
                     <button
                       onClick={e => { e.stopPropagation(); toggleFunnelStatus(funnel); }}
-                      className={cn("px-2.5 py-1 rounded-md text-xs font-medium transition-colors", funnel.status === "active" ? "bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30" : "bg-muted text-muted-foreground hover:bg-muted/80")}
+                      className={cn("px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
+                        funnel.status === "active" ? "bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30"
+                          : funnel.status === "testing" ? "bg-amber-500/20 text-amber-400 hover:bg-amber-500/30"
+                          : "bg-muted text-muted-foreground hover:bg-muted/80"
+                      )}
+                      title="Click to cycle: Draft → Testing → Active"
                     >
-                      {funnel.status === "active" ? <><Globe className="w-3 h-3 inline mr-1" />Active</> : "Draft"}
+                      {funnel.status === "active" ? <><Globe className="w-3 h-3 inline mr-1" />Active</>
+                        : funnel.status === "testing" ? <><FlaskConical className="w-3 h-3 inline mr-1" />Testing</>
+                        : "Draft"}
                     </button>
                     <button onClick={e => { e.stopPropagation(); deleteFunnel(funnel.id); }} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors">
                       <Trash2 className="w-4 h-4" />

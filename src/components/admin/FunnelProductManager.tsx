@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, Edit2, Image, Video, Package, Save, X, Loader2 } from "lucide-react";
+import { Plus, Trash2, Edit2, Image, Video, Package, Save, X, Loader2, Info } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface FunnelProduct {
   id: string;
@@ -22,10 +23,17 @@ interface FunnelProduct {
 }
 
 const PRODUCT_TYPES = [
-  { value: "digital", label: "Digital Product", icon: "📦" },
-  { value: "subscription", label: "Subscription", icon: "🔄" },
-  { value: "bundle", label: "Bundle", icon: "📚" },
-  { value: "oto", label: "One Time Offer", icon: "⚡" },
+  { value: "digital", label: "Digital Product", icon: "📦", tip: "A downloadable or access-based product like an ebook, course, or template — purchased once." },
+  { value: "subscription", label: "Subscription", icon: "🔄", tip: "Recurring billing product — customers are charged weekly, monthly, quarterly or yearly." },
+  { value: "bundle", label: "Bundle", icon: "📚", tip: "A grouped package of multiple products sold together at a combined price." },
+  { value: "oto", label: "One Time Offer", icon: "⚡", tip: "A limited-time, single-chance offer shown during checkout or post-purchase — typically discounted." },
+];
+
+const CURRENCIES = [
+  { value: "USD", label: "USD ($)" },
+  { value: "AUD", label: "AUD (A$)" },
+  { value: "EUR", label: "EUR (€)" },
+  { value: "GBP", label: "GBP (£)" },
 ];
 
 const FunnelProductManager = () => {
@@ -139,9 +147,14 @@ const FunnelProductManager = () => {
             <div>
               <Label className="text-xs">Price</Label>
               <div className="flex gap-2 mt-1">
-                <Input type="number" value={form.price} onChange={e => setForm(f => ({ ...f, price: parseFloat(e.target.value) || 0 }))} className="h-8 text-xs flex-1" />
+                <Input type="text" inputMode="decimal" value={form.price === 0 ? "" : form.price.toString()} onChange={e => {
+                  const val = e.target.value;
+                  if (val === "" || /^\d*\.?\d{0,2}$/.test(val)) {
+                    setForm(f => ({ ...f, price: val === "" ? 0 : parseFloat(val) || 0 }));
+                  }
+                }} placeholder="0.00" className="h-8 text-xs flex-1" />
                 <select value={form.currency} onChange={e => setForm(f => ({ ...f, currency: e.target.value }))} className="h-8 px-2 text-xs bg-muted border border-border rounded-md">
-                  <option value="USD">USD</option><option value="AUD">AUD</option>
+                  {CURRENCIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </select>
               </div>
             </div>
@@ -153,14 +166,21 @@ const FunnelProductManager = () => {
           <div>
             <Label className="text-xs">Product Type</Label>
             <div className="flex gap-2 mt-1 flex-wrap">
+              <TooltipProvider delayDuration={200}>
               {PRODUCT_TYPES.map(t => (
-                <button key={t.value} onClick={() => setForm(f => ({ ...f, product_type: t.value }))}
-                  className={cn("px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
-                    form.product_type === t.value ? "border-primary bg-primary/10 text-foreground" : "border-border bg-muted/30 text-muted-foreground hover:border-primary/30"
-                  )}>
-                  {t.icon} {t.label}
-                </button>
+                <Tooltip key={t.value}>
+                  <TooltipTrigger asChild>
+                    <button onClick={() => setForm(f => ({ ...f, product_type: t.value }))}
+                      className={cn("px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
+                        form.product_type === t.value ? "border-primary bg-primary/10 text-foreground" : "border-border bg-muted/30 text-muted-foreground hover:border-primary/30"
+                      )}>
+                      {t.icon} {t.label}
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="max-w-[220px] text-xs">{t.tip}</TooltipContent>
+                </Tooltip>
               ))}
+              </TooltipProvider>
             </div>
           </div>
           <div>

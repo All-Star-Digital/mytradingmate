@@ -143,7 +143,7 @@ const FunnelNodeEditor = ({ node, onClose, onSave }: Props) => {
                   <select value={config.currency_override || "USD"}
                     onChange={e => setConfig((c: any) => ({ ...c, currency_override: e.target.value }))}
                     className="h-8 px-2 text-xs bg-muted border border-border rounded-md">
-                    <option value="USD">USD</option><option value="AUD">AUD</option>
+                    <option value="USD">USD</option><option value="AUD">AUD</option><option value="EUR">EUR</option><option value="GBP">GBP</option>
                   </select>
                 </div>
               </div>
