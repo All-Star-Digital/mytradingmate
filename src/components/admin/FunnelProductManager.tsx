@@ -41,6 +41,7 @@ const CURRENCIES = [
 const FunnelProductManager = () => {
   const { user } = useAuth();
   const [products, setProducts] = useState<FunnelProduct[]>([]);
+  const [funnels, setFunnels] = useState<{ id: string; name: string; icon: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<FunnelProduct | null>(null);
   const [adding, setAdding] = useState(false);
@@ -50,8 +51,14 @@ const FunnelProductManager = () => {
     product_type: "digital", video_url: "", image_urls: [] as string[],
   });
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [flowMapFunnel, setFlowMapFunnel] = useState<{ id: string; name: string } | null>(null);
 
-  useEffect(() => { fetchProducts(); }, []);
+  useEffect(() => { fetchProducts(); fetchFunnels(); }, []);
+
+  const fetchFunnels = async () => {
+    const { data } = await supabase.from("funnels").select("id,name,icon").order("created_at", { ascending: false });
+    setFunnels((data as any[]) || []);
+  };
 
   const fetchProducts = async () => {
     const { data } = await supabase.from("funnel_products").select("*").order("created_at", { ascending: false });
