@@ -678,7 +678,10 @@ const FunnelBuilderSection = () => {
           )}
         </div>
       )}
+      </>
+      )}
     </div>
+  );
   );
 };
 
