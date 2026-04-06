@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, ZoomIn, ZoomOut, Maximize2, Loader2, Edit2, ArrowRight, Save, Lock, Unlock, Eye, X } from "lucide-react";
+import { Plus, Trash2, ZoomIn, ZoomOut, Maximize2, Loader2, Edit2, ArrowRight, Save, Lock, Unlock, Eye, X, PlayCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import FunnelNodeEditor from "./FunnelNodeEditor";
@@ -76,6 +76,7 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
   const [editingNode, setEditingNode] = useState<FlowNode | null>(null);
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [previewNode, setPreviewNode] = useState<FlowNode | null>(null);
+  const [showFullPreview, setShowFullPreview] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
 
@@ -147,7 +148,6 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
     fetchAll();
   };
 
-  // Node dragging
   const startDrag = (e: React.MouseEvent, node: FlowNode) => {
     if (e.button !== 0) return;
     e.stopPropagation();
@@ -186,7 +186,6 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
     }
   };
 
-  // Connection handling
   const startConnect = (nodeId: string, type: string) => {
     setConnecting({ nodeId, type });
     toast({ title: "Click another node to connect", description: `Creating ${type} connection` });
@@ -208,17 +207,49 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
     return node.product_id ? products.find(p => p.id === node.product_id) : null;
   };
 
+  // Build ordered flow for full preview
+  const getOrderedFlow = () => {
+    const startNodes = nodes.filter(n => !edges.some(e => e.target_node_id === n.id));
+    const visited = new Set<string>();
+    const flow: { node: FlowNode; edges: (FlowEdge & { targetNode?: FlowNode })[] }[] = [];
+
+    const walk = (nodeId: string) => {
+      if (visited.has(nodeId)) return;
+      visited.add(nodeId);
+      const node = nodes.find(n => n.id === nodeId);
+      if (!node) return;
+      const outEdges = edges.filter(e => e.source_node_id === nodeId).map(e => ({
+        ...e,
+        targetNode: nodes.find(n => n.id === e.target_node_id),
+      }));
+      flow.push({ node, edges: outEdges });
+      outEdges.forEach(e => walk(e.target_node_id));
+    };
+
+    if (startNodes.length > 0) {
+      startNodes.forEach(n => walk(n.id));
+    }
+    // Add any unvisited nodes
+    nodes.forEach(n => { if (!visited.has(n.id)) flow.push({ node: n, edges: [] }); });
+    return flow;
+  };
+
   if (loading) return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
 
   return (
     <div className="space-y-3">
       {/* Toolbar */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2">
           <button onClick={onBack} className="px-3 py-1.5 bg-muted text-muted-foreground rounded-lg text-xs hover:text-foreground transition-colors">← Back</button>
           <h3 className="font-bold text-foreground text-sm">🗺️ Flow Map: {funnelName}</h3>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {nodes.length > 0 && (
+            <button onClick={() => setShowFullPreview(true)} className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-500 transition-colors">
+              <PlayCircle className="w-3.5 h-3.5" /> Preview Flow
+            </button>
+          )}
           <div className="relative">
             <button onClick={() => setShowAddMenu(!showAddMenu)} className="flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors">
               <Plus className="w-3.5 h-3.5" /> Add Node
@@ -267,8 +298,19 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
           backgroundPosition: `${pan.x}px ${pan.y}px`,
         }} />
 
-        {/* SVG edges */}
+        {/* SVG edges with arrowheads */}
         <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 1 }}>
+          <defs>
+            <marker id="arrow-accept" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L0,8 L10,4 z" fill="#22c55e" />
+            </marker>
+            <marker id="arrow-decline" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L0,8 L10,4 z" fill="#ef4444" />
+            </marker>
+            <marker id="arrow-default" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L0,8 L10,4 z" fill="#6b7280" />
+            </marker>
+          </defs>
           {edges.map(edge => {
             const source = nodes.find(n => n.id === edge.source_node_id);
             const target = nodes.find(n => n.id === edge.target_node_id);
@@ -280,17 +322,24 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
             const tx = t.x * zoom + pan.x;
             const ty = t.y * zoom + pan.y;
             const mx = (sx + tx) / 2;
+            const my = (sy + ty) / 2;
             const color = edge.edge_type === "accept" ? "#22c55e" : edge.edge_type === "decline" ? "#ef4444" : "#6b7280";
+            const markerId = edge.edge_type === "accept" ? "arrow-accept" : edge.edge_type === "decline" ? "arrow-decline" : "arrow-default";
             return (
               <g key={edge.id} style={{ pointerEvents: "auto" }}>
                 <path d={`M ${sx} ${sy} C ${mx} ${sy}, ${mx} ${ty}, ${tx} ${ty}`}
-                  fill="none" stroke={color} strokeWidth={2.5} strokeDasharray={edge.edge_type === "decline" ? "6,4" : "none"} />
-                <text x={mx} y={(sy + ty) / 2 - 8} textAnchor="middle" fill={color} fontSize={10} fontWeight="bold">
-                  {edge.edge_type === "accept" ? "✓ Accept" : edge.edge_type === "decline" ? "✗ Decline" : "→"}
+                  fill="none" stroke={color} strokeWidth={2.5}
+                  strokeDasharray={edge.edge_type === "decline" ? "6,4" : "none"}
+                  markerEnd={`url(#${markerId})`} />
+                {/* Label pill */}
+                <rect x={mx - 30} y={my - 12} width={60} height={18} rx={9} fill="hsl(var(--card))" stroke={color} strokeWidth={1} />
+                <text x={mx} y={my + 2} textAnchor="middle" fill={color} fontSize={9} fontWeight="bold">
+                  {edge.edge_type === "accept" ? "✓ Accept" : edge.edge_type === "decline" ? "✗ Decline" : "→ Link"}
                 </text>
-                <circle cx={mx} cy={(sy + ty) / 2 + 6} r={7} fill="hsl(var(--card))" stroke={color} strokeWidth={1.5}
+                {/* Delete button */}
+                <circle cx={mx + 35} cy={my - 5} r={7} fill="hsl(var(--card))" stroke={color} strokeWidth={1.5}
                   className="cursor-pointer hover:fill-destructive/20" onClick={() => deleteEdge(edge.id)} />
-                <text x={mx} y={(sy + ty) / 2 + 10} textAnchor="middle" fill="hsl(var(--destructive))" fontSize={8} className="cursor-pointer pointer-events-none">×</text>
+                <text x={mx + 35} y={my - 1} textAnchor="middle" fill="hsl(var(--destructive))" fontSize={8} className="cursor-pointer pointer-events-none">×</text>
               </g>
             );
           })}
@@ -376,10 +425,80 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
       <div className="flex flex-wrap gap-3 text-[10px] text-muted-foreground">
         <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-emerald-500 inline-block rounded" /> Accept path</span>
         <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-red-500 inline-block rounded border-dashed" style={{ borderTop: "2px dashed #ef4444", height: 0 }} /> Decline path</span>
-        <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-gray-500 inline-block rounded" /> Default path</span>
-        <span>• Drag nodes to position • Click ✓/✗ then click target to connect • Click × on edge to remove</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-gray-500 inline-block rounded" /> Default link</span>
+        <span>• Drag nodes to position • Click ✓/✗ then click target to connect • Click × on edge to remove • Arrows show flow direction</span>
       </div>
 
+      {/* Full Flow Preview Modal */}
+      {showFullPreview && (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={() => setShowFullPreview(false)}>
+          <div className="bg-card border border-border rounded-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-5 py-3 border-b border-border sticky top-0 bg-card z-10">
+              <h4 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                <PlayCircle className="w-4 h-4 text-indigo-400" /> Full Flow Preview: {funnelName}
+              </h4>
+              <button onClick={() => setShowFullPreview(false)} className="p-1.5 text-muted-foreground hover:text-foreground"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="p-5 space-y-4">
+              {getOrderedFlow().map(({ node, edges: outEdges }, i) => {
+                const style = NODE_STYLES[node.node_type] || NODE_STYLES.landing;
+                const prod = node.product_id ? products.find(p => p.id === node.product_id) : null;
+                return (
+                  <div key={node.id}>
+                    <div className={cn("border-2 rounded-xl p-5 space-y-3", style.color, style.border)}>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xl">{node.icon || style.icon}</span>
+                        <div>
+                          <p className="font-bold text-foreground text-sm">Step {i + 1}: {node.title}</p>
+                          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{node.node_type}</p>
+                        </div>
+                      </div>
+                      {node.config?.headline && <h3 className="font-bold text-foreground text-lg">{node.config.headline}</h3>}
+                      {node.config?.body && <p className="text-xs text-muted-foreground">{node.config.body}</p>}
+                      {prod && (
+                        <div className="border border-border rounded-lg p-3 flex items-center gap-3 bg-card/50">
+                          {prod.image_urls?.[0] && <img src={prod.image_urls[0]} alt="" className="w-12 h-12 rounded object-cover border border-border" />}
+                          <div>
+                            <p className="text-sm font-semibold text-foreground">{prod.name}</p>
+                            <p className="text-xs text-muted-foreground">${node.config?.price_override || prod.price} {node.config?.currency_override || prod.currency}</p>
+                          </div>
+                        </div>
+                      )}
+                      {node.config?.cta_text && (
+                        <button className="w-full py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-semibold">{node.config.cta_text}</button>
+                      )}
+                      {node.config?.decline_text && (node.node_type === "upsell" || node.node_type === "downsell" || node.node_type === "oto") && (
+                        <button className="w-full py-1.5 text-muted-foreground text-xs underline">{node.config.decline_text}</button>
+                      )}
+                      {node.config?.one_click_enabled && <p className="text-[10px] text-emerald-400">⚡ 1-Click Purchase</p>}
+                    </div>
+                    {/* Show edges/arrows to next steps */}
+                    {outEdges.length > 0 && (
+                      <div className="flex flex-col items-center py-2 gap-1">
+                        {outEdges.map(e => (
+                          <div key={e.id} className="flex items-center gap-2 text-xs">
+                            <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold",
+                              e.edge_type === "accept" ? "bg-emerald-500/20 text-emerald-400" : e.edge_type === "decline" ? "bg-red-500/20 text-red-400" : "bg-muted text-muted-foreground"
+                            )}>
+                              {e.edge_type === "accept" ? "✓ Accept" : e.edge_type === "decline" ? "✗ Decline" : "→ Link"}
+                            </span>
+                            <span className="text-muted-foreground">→</span>
+                            <span className="text-foreground font-medium">{e.targetNode?.title || "Unknown"}</span>
+                          </div>
+                        ))}
+                        <div className="w-0.5 h-4 bg-border" />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              {nodes.length === 0 && <p className="text-center text-muted-foreground text-sm py-8">No nodes in this flow yet.</p>}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Single Node Preview */}
       {previewNode && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={() => setPreviewNode(null)}>
           <div className="bg-card border border-border rounded-xl w-full max-w-md max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
