@@ -353,6 +353,17 @@ const AdminContacts = () => {
     fetchData();
   };
 
+  const updateCategory = async () => {
+    if (!editingCat || !editingCat.name.trim()) return;
+    await supabase.from("admin_contact_categories" as any).update({
+      name: editingCat.name.trim(),
+      icon: editingCat.icon,
+    } as any).eq("id", editingCat.id);
+    setEditingCat(null);
+    fetchData();
+    toast.success("Category updated");
+  };
+
   const toggleFormCategory = (catName: string) => {
     setForm(prev => ({
       ...prev,
