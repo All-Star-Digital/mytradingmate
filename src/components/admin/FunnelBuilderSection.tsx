@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket, FlaskConical, RotateCcw, Archive, GripVertical, Save } from "lucide-react";
+import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket, FlaskConical, RotateCcw, Archive, GripVertical, Save, Map, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import FunnelPageEditor from "./FunnelPageEditor";
 import AIFunnelGenerator from "./AIFunnelGenerator";
+import FunnelFlowCanvas from "./FunnelFlowCanvas";
+import FunnelProductManager from "./FunnelProductManager";
 import { syncFunnelToStaticPage } from "@/lib/syncFunnelToStaticPage";
 
 interface Funnel {
@@ -56,6 +58,8 @@ const FunnelBuilderSection = () => {
   const [dragOverTarget, setDragOverTarget] = useState<{ funnelId: string; index: number } | null>(null);
   const [editingUrlPageId, setEditingUrlPageId] = useState<string | null>(null);
   const [inlineUrl, setInlineUrl] = useState("");
+  const [flowMapFunnel, setFlowMapFunnel] = useState<{ id: string; name: string } | null>(null);
+  const [activeTab, setActiveTab] = useState<"funnels" | "products">("funnels");
 
   const handlePageDragStart = (e: React.DragEvent, pageId: string) => {
     setDraggedPageId(pageId);
@@ -290,6 +294,16 @@ const FunnelBuilderSection = () => {
     }
   }
 
+  if (flowMapFunnel) {
+    return (
+      <FunnelFlowCanvas
+        funnelId={flowMapFunnel.id}
+        funnelName={flowMapFunnel.name}
+        onBack={() => setFlowMapFunnel(null)}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -317,6 +331,21 @@ const FunnelBuilderSection = () => {
           </button>
         </div>
       </div>
+
+      {/* Tabs: Funnels / Products */}
+      <div className="flex gap-2 border-b border-border pb-2">
+        <button onClick={() => setActiveTab("funnels")} className={cn("flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-xs font-medium transition-colors", activeTab === "funnels" ? "bg-primary/10 text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground")}>
+          🔗 Funnels
+        </button>
+        <button onClick={() => setActiveTab("products")} className={cn("flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-xs font-medium transition-colors", activeTab === "products" ? "bg-primary/10 text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground")}>
+          <Package className="w-3.5 h-3.5" /> Product Catalog
+        </button>
+      </div>
+
+      {activeTab === "products" ? (
+        <FunnelProductManager />
+      ) : (
+      <>
       {/* AI Generator */}
       <AIFunnelGenerator onCreated={fetchAll} />
 
@@ -364,6 +393,12 @@ const FunnelBuilderSection = () => {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
+                    <button
+                      onClick={e => { e.stopPropagation(); setFlowMapFunnel({ id: funnel.id, name: funnel.name }); }}
+                      className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition-colors"
+                    >
+                      <Map className="w-3 h-3" /> Flow Map
+                    </button>
                     <button
                       onClick={e => { e.stopPropagation(); toggleFunnelStatus(funnel); }}
                       className={cn("px-2.5 py-1 rounded-md text-xs font-medium transition-colors", funnel.status === "active" ? "bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30" : "bg-muted text-muted-foreground hover:bg-muted/80")}
@@ -648,6 +683,8 @@ const FunnelBuilderSection = () => {
             </div>
           )}
         </div>
+      )}
+      </>
       )}
     </div>
   );

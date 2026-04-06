@@ -2953,6 +2953,159 @@ export type Database = {
         }
         Relationships: []
       }
+      funnel_flow_edges: {
+        Row: {
+          created_at: string
+          edge_type: string
+          funnel_id: string
+          id: string
+          source_node_id: string
+          target_node_id: string
+        }
+        Insert: {
+          created_at?: string
+          edge_type?: string
+          funnel_id: string
+          id?: string
+          source_node_id: string
+          target_node_id: string
+        }
+        Update: {
+          created_at?: string
+          edge_type?: string
+          funnel_id?: string
+          id?: string
+          source_node_id?: string
+          target_node_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "funnel_flow_edges_funnel_id_fkey"
+            columns: ["funnel_id"]
+            isOneToOne: false
+            referencedRelation: "funnels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "funnel_flow_edges_source_node_id_fkey"
+            columns: ["source_node_id"]
+            isOneToOne: false
+            referencedRelation: "funnel_flow_nodes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "funnel_flow_edges_target_node_id_fkey"
+            columns: ["target_node_id"]
+            isOneToOne: false
+            referencedRelation: "funnel_flow_nodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      funnel_flow_nodes: {
+        Row: {
+          config: Json
+          created_at: string
+          funnel_id: string
+          id: string
+          node_type: string
+          position_x: number
+          position_y: number
+          product_id: string | null
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          funnel_id: string
+          id?: string
+          node_type?: string
+          position_x?: number
+          position_y?: number
+          product_id?: string | null
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          funnel_id?: string
+          id?: string
+          node_type?: string
+          position_x?: number
+          position_y?: number
+          product_id?: string | null
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "funnel_flow_nodes_funnel_id_fkey"
+            columns: ["funnel_id"]
+            isOneToOne: false
+            referencedRelation: "funnels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "funnel_flow_nodes_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "funnel_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      funnel_orders: {
+        Row: {
+          created_at: string
+          currency: string
+          customer_email: string
+          funnel_id: string
+          id: string
+          items: Json
+          paypal_payer_id: string
+          status: string
+          total_amount: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          customer_email?: string
+          funnel_id: string
+          id?: string
+          items?: Json
+          paypal_payer_id?: string
+          status?: string
+          total_amount?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          customer_email?: string
+          funnel_id?: string
+          id?: string
+          items?: Json
+          paypal_payer_id?: string
+          status?: string
+          total_amount?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "funnel_orders_funnel_id_fkey"
+            columns: ["funnel_id"]
+            isOneToOne: false
+            referencedRelation: "funnels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       funnel_pages: {
         Row: {
           created_at: string
@@ -3008,6 +3161,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      funnel_products: {
+        Row: {
+          created_at: string
+          created_by: string
+          currency: string
+          description: string
+          id: string
+          image_urls: Json
+          is_active: boolean
+          name: string
+          price: number
+          product_type: string
+          updated_at: string
+          video_url: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          currency?: string
+          description?: string
+          id?: string
+          image_urls?: Json
+          is_active?: boolean
+          name?: string
+          price?: number
+          product_type?: string
+          updated_at?: string
+          video_url?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          currency?: string
+          description?: string
+          id?: string
+          image_urls?: Json
+          is_active?: boolean
+          name?: string
+          price?: number
+          product_type?: string
+          updated_at?: string
+          video_url?: string
+        }
+        Relationships: []
       }
       funnels: {
         Row: {

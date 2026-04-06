@@ -1,0 +1,356 @@
+import { useState, useEffect, useRef, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { Plus, Trash2, ZoomIn, ZoomOut, Maximize2, Loader2, Edit2, ArrowRight } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { toast } from "@/hooks/use-toast";
+import FunnelNodeEditor from "./FunnelNodeEditor";
+
+interface FlowNode {
+  id: string;
+  funnel_id: string;
+  node_type: string;
+  title: string;
+  position_x: number;
+  position_y: number;
+  config: any;
+  product_id: string | null;
+  sort_order: number;
+}
+
+interface FlowEdge {
+  id: string;
+  funnel_id: string;
+  source_node_id: string;
+  target_node_id: string;
+  edge_type: string;
+}
+
+interface FunnelProduct {
+  id: string;
+  name: string;
+  price: number;
+  currency: string;
+  image_urls: string[];
+}
+
+interface Props {
+  funnelId: string;
+  funnelName: string;
+  onBack: () => void;
+}
+
+const NODE_STYLES: Record<string, { icon: string; color: string; border: string }> = {
+  landing: { icon: "🏠", color: "bg-blue-500/10", border: "border-blue-500/40" },
+  checkout: { icon: "💳", color: "bg-emerald-500/10", border: "border-emerald-500/40" },
+  upsell: { icon: "⬆️", color: "bg-purple-500/10", border: "border-purple-500/40" },
+  downsell: { icon: "⬇️", color: "bg-orange-500/10", border: "border-orange-500/40" },
+  oto: { icon: "⚡", color: "bg-yellow-500/10", border: "border-yellow-500/40" },
+  thankyou: { icon: "🎉", color: "bg-pink-500/10", border: "border-pink-500/40" },
+};
+
+const ADD_NODE_TYPES = [
+  { value: "landing", label: "Landing Page" },
+  { value: "checkout", label: "Checkout" },
+  { value: "upsell", label: "Upsell" },
+  { value: "downsell", label: "Downsell" },
+  { value: "oto", label: "OTO" },
+  { value: "thankyou", label: "Thank You" },
+];
+
+const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
+  const { user } = useAuth();
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const [nodes, setNodes] = useState<FlowNode[]>([]);
+  const [edges, setEdges] = useState<FlowEdge[]>([]);
+  const [products, setProducts] = useState<FunnelProduct[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [connecting, setConnecting] = useState<{ nodeId: string; type: string } | null>(null);
+  const [editingNode, setEditingNode] = useState<FlowNode | null>(null);
+  const [showAddMenu, setShowAddMenu] = useState(false);
+  const [isPanning, setIsPanning] = useState(false);
+  const [panStart, setPanStart] = useState({ x: 0, y: 0 });
+
+  useEffect(() => { fetchAll(); }, [funnelId]);
+
+  const fetchAll = async () => {
+    const [nodeRes, edgeRes, prodRes] = await Promise.all([
+      supabase.from("funnel_flow_nodes").select("*").eq("funnel_id", funnelId).order("sort_order"),
+      supabase.from("funnel_flow_edges").select("*").eq("funnel_id", funnelId),
+      supabase.from("funnel_products").select("id,name,price,currency,image_urls").eq("is_active", true),
+    ]);
+    setNodes((nodeRes.data as any[]) || []);
+    setEdges((edgeRes.data as any[]) || []);
+    setProducts((prodRes.data as any[]) || []);
+    setLoading(false);
+  };
+
+  const addNode = async (nodeType: string) => {
+    if (!user) return;
+    const x = 100 + nodes.length * 220;
+    const y = 200;
+    await supabase.from("funnel_flow_nodes").insert({
+      funnel_id: funnelId, node_type: nodeType, title: `New ${nodeType}`,
+      position_x: x, position_y: y, sort_order: nodes.length,
+      config: { cta_text: nodeType === "thankyou" ? "Continue" : "Yes, I Want This!", decline_text: "No thanks", one_click_enabled: nodeType !== "landing" && nodeType !== "checkout" },
+    } as any);
+    setShowAddMenu(false);
+    fetchAll();
+  };
+
+  const deleteNode = async (id: string) => {
+    if (!confirm("Delete this node and its connections?")) return;
+    await supabase.from("funnel_flow_nodes").delete().eq("id", id);
+    fetchAll();
+  };
+
+  const addEdge = async (sourceId: string, targetId: string, edgeType: string) => {
+    const exists = edges.find(e => e.source_node_id === sourceId && e.target_node_id === targetId);
+    if (exists || sourceId === targetId) return;
+    await supabase.from("funnel_flow_edges").insert({
+      funnel_id: funnelId, source_node_id: sourceId, target_node_id: targetId, edge_type: edgeType,
+    } as any);
+    fetchAll();
+  };
+
+  const deleteEdge = async (id: string) => {
+    await supabase.from("funnel_flow_edges").delete().eq("id", id);
+    fetchAll();
+  };
+
+  // Node dragging
+  const startDrag = (e: React.MouseEvent, node: FlowNode) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    setDragging(node.id);
+    setDragOffset({ x: e.clientX - node.position_x * zoom - pan.x, y: e.clientY - node.position_y * zoom - pan.y });
+  };
+
+  const onMouseMove = useCallback((e: React.MouseEvent) => {
+    if (dragging) {
+      const newX = (e.clientX - dragOffset.x - pan.x) / zoom;
+      const newY = (e.clientY - dragOffset.y - pan.y) / zoom;
+      setNodes(ns => ns.map(n => n.id === dragging ? { ...n, position_x: newX, position_y: newY } : n));
+    }
+    if (isPanning) {
+      setPan({ x: e.clientX - panStart.x, y: e.clientY - panStart.y });
+    }
+  }, [dragging, dragOffset, pan, zoom, isPanning, panStart]);
+
+  const onMouseUp = useCallback(async () => {
+    if (dragging) {
+      const node = nodes.find(n => n.id === dragging);
+      if (node) {
+        await supabase.from("funnel_flow_nodes").update({
+          position_x: Math.round(node.position_x), position_y: Math.round(node.position_y),
+        } as any).eq("id", node.id);
+      }
+      setDragging(null);
+    }
+    setIsPanning(false);
+  }, [dragging, nodes]);
+
+  const startPan = (e: React.MouseEvent) => {
+    if (e.target === canvasRef.current || (e.target as HTMLElement).classList.contains("canvas-bg")) {
+      setIsPanning(true);
+      setPanStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
+    }
+  };
+
+  // Connection handling
+  const startConnect = (nodeId: string, type: string) => {
+    setConnecting({ nodeId, type });
+    toast({ title: "Click another node to connect", description: `Creating ${type} connection` });
+  };
+
+  const finishConnect = (targetId: string) => {
+    if (connecting && connecting.nodeId !== targetId) {
+      addEdge(connecting.nodeId, targetId, connecting.type);
+    }
+    setConnecting(null);
+  };
+
+  const getNodeCenter = (node: FlowNode) => ({
+    x: node.position_x + 90,
+    y: node.position_y + 40,
+  });
+
+  const getProductForNode = (node: FlowNode) => {
+    return node.product_id ? products.find(p => p.id === node.product_id) : null;
+  };
+
+  if (loading) return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
+
+  return (
+    <div className="space-y-3">
+      {/* Toolbar */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <button onClick={onBack} className="px-3 py-1.5 bg-muted text-muted-foreground rounded-lg text-xs hover:text-foreground transition-colors">← Back</button>
+          <h3 className="font-bold text-foreground text-sm">🗺️ Flow Map: {funnelName}</h3>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <button onClick={() => setShowAddMenu(!showAddMenu)} className="flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors">
+              <Plus className="w-3.5 h-3.5" /> Add Node
+            </button>
+            {showAddMenu && (
+              <div className="absolute top-full right-0 mt-1 bg-card border border-border rounded-lg shadow-xl z-30 py-1 w-44">
+                {ADD_NODE_TYPES.map(t => (
+                  <button key={t.value} onClick={() => addNode(t.value)}
+                    className="w-full px-3 py-2 text-xs text-left hover:bg-muted transition-colors flex items-center gap-2">
+                    <span>{NODE_STYLES[t.value]?.icon}</span> {t.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <button onClick={() => setZoom(z => Math.min(z + 0.1, 2))} className="p-1.5 bg-muted rounded-lg hover:bg-muted/80"><ZoomIn className="w-4 h-4 text-muted-foreground" /></button>
+          <span className="text-[10px] text-muted-foreground w-10 text-center">{Math.round(zoom * 100)}%</span>
+          <button onClick={() => setZoom(z => Math.max(z - 0.1, 0.3))} className="p-1.5 bg-muted rounded-lg hover:bg-muted/80"><ZoomOut className="w-4 h-4 text-muted-foreground" /></button>
+          <button onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} className="p-1.5 bg-muted rounded-lg hover:bg-muted/80"><Maximize2 className="w-4 h-4 text-muted-foreground" /></button>
+        </div>
+      </div>
+
+      {connecting && (
+        <div className="bg-primary/10 border border-primary/30 rounded-lg px-3 py-2 text-xs text-primary flex items-center gap-2">
+          <ArrowRight className="w-3.5 h-3.5" /> Click a target node to create a <strong>{connecting.type}</strong> connection. <button onClick={() => setConnecting(null)} className="ml-auto underline">Cancel</button>
+        </div>
+      )}
+
+      {/* Canvas */}
+      <div
+        ref={canvasRef}
+        className="relative bg-muted/20 border border-border rounded-xl overflow-hidden cursor-grab active:cursor-grabbing"
+        style={{ height: 500 }}
+        onMouseDown={startPan}
+        onMouseMove={onMouseMove}
+        onMouseUp={onMouseUp}
+        onMouseLeave={onMouseUp}
+      >
+        {/* Grid background */}
+        <div className="canvas-bg absolute inset-0" style={{
+          backgroundImage: "radial-gradient(circle, hsl(var(--border)) 1px, transparent 1px)",
+          backgroundSize: `${20 * zoom}px ${20 * zoom}px`,
+          backgroundPosition: `${pan.x}px ${pan.y}px`,
+        }} />
+
+        {/* SVG edges */}
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 1 }}>
+          {edges.map(edge => {
+            const source = nodes.find(n => n.id === edge.source_node_id);
+            const target = nodes.find(n => n.id === edge.target_node_id);
+            if (!source || !target) return null;
+            const s = getNodeCenter(source);
+            const t = getNodeCenter(target);
+            const sx = s.x * zoom + pan.x;
+            const sy = s.y * zoom + pan.y;
+            const tx = t.x * zoom + pan.x;
+            const ty = t.y * zoom + pan.y;
+            const mx = (sx + tx) / 2;
+            const color = edge.edge_type === "accept" ? "#22c55e" : edge.edge_type === "decline" ? "#ef4444" : "#6b7280";
+            return (
+              <g key={edge.id} style={{ pointerEvents: "auto" }}>
+                <path d={`M ${sx} ${sy} C ${mx} ${sy}, ${mx} ${ty}, ${tx} ${ty}`}
+                  fill="none" stroke={color} strokeWidth={2.5} strokeDasharray={edge.edge_type === "decline" ? "6,4" : "none"} />
+                <text x={mx} y={(sy + ty) / 2 - 8} textAnchor="middle" fill={color} fontSize={10} fontWeight="bold">
+                  {edge.edge_type === "accept" ? "✓ Accept" : edge.edge_type === "decline" ? "✗ Decline" : "→"}
+                </text>
+                <circle cx={mx} cy={(sy + ty) / 2 + 6} r={7} fill="hsl(var(--card))" stroke={color} strokeWidth={1.5}
+                  className="cursor-pointer hover:fill-destructive/20" onClick={() => deleteEdge(edge.id)} />
+                <text x={mx} y={(sy + ty) / 2 + 10} textAnchor="middle" fill="hsl(var(--destructive))" fontSize={8} className="cursor-pointer pointer-events-none">×</text>
+              </g>
+            );
+          })}
+        </svg>
+
+        {/* Nodes */}
+        {nodes.map(node => {
+          const style = NODE_STYLES[node.node_type] || NODE_STYLES.landing;
+          const product = getProductForNode(node);
+          return (
+            <div
+              key={node.id}
+              className={cn(
+                "absolute rounded-xl border-2 shadow-lg select-none transition-shadow",
+                style.color, style.border,
+                dragging === node.id && "shadow-xl ring-2 ring-primary",
+                connecting && "cursor-crosshair hover:ring-2 hover:ring-primary",
+              )}
+              style={{
+                left: node.position_x * zoom + pan.x,
+                top: node.position_y * zoom + pan.y,
+                width: 180 * zoom,
+                zIndex: dragging === node.id ? 20 : 10,
+                transform: `scale(${zoom > 1 ? 1 : 1})`,
+              }}
+              onMouseDown={e => connecting ? finishConnect(node.id) : startDrag(e, node)}
+            >
+              <div className="px-3 py-2" style={{ fontSize: 11 * zoom }}>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="font-bold flex items-center gap-1">
+                    <span style={{ fontSize: 14 * zoom }}>{style.icon}</span> {node.title || node.node_type}
+                  </span>
+                </div>
+                {product && (
+                  <div className="flex items-center gap-1.5 mb-1">
+                    {product.image_urls?.[0] && (
+                      <img src={product.image_urls[0]} alt="" className="rounded border border-border" style={{ width: 20 * zoom, height: 20 * zoom, objectFit: "cover" }} />
+                    )}
+                    <span className="text-muted-foreground truncate" style={{ fontSize: 9 * zoom }}>${product.price} {product.currency}</span>
+                  </div>
+                )}
+                {node.config?.headline && (
+                  <p className="text-muted-foreground truncate" style={{ fontSize: 9 * zoom }}>{node.config.headline}</p>
+                )}
+                {/* Action buttons */}
+                <div className="flex items-center gap-1 mt-2 border-t border-border/50 pt-1.5">
+                  <button onClick={e => { e.stopPropagation(); setEditingNode(node); }} className="p-1 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground" title="Edit">
+                    <Edit2 style={{ width: 11 * zoom, height: 11 * zoom }} />
+                  </button>
+                  <button onClick={e => { e.stopPropagation(); startConnect(node.id, "accept"); }} className="p-1 rounded hover:bg-emerald-500/20 text-emerald-400" title="Connect (Accept)" style={{ fontSize: 9 * zoom }}>
+                    ✓
+                  </button>
+                  <button onClick={e => { e.stopPropagation(); startConnect(node.id, "decline"); }} className="p-1 rounded hover:bg-red-500/20 text-red-400" title="Connect (Decline)" style={{ fontSize: 9 * zoom }}>
+                    ✗
+                  </button>
+                  <button onClick={e => { e.stopPropagation(); deleteNode(node.id); }} className="p-1 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive ml-auto" title="Delete">
+                    <Trash2 style={{ width: 11 * zoom, height: 11 * zoom }} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+
+        {nodes.length === 0 && (
+          <div className="absolute inset-0 flex items-center justify-center text-muted-foreground text-sm">
+            Click "Add Node" to start building your funnel flow
+          </div>
+        )}
+      </div>
+
+      {/* Legend */}
+      <div className="flex flex-wrap gap-3 text-[10px] text-muted-foreground">
+        <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-emerald-500 inline-block rounded" /> Accept path</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-red-500 inline-block rounded border-dashed" style={{ borderTop: "2px dashed #ef4444", height: 0 }} /> Decline path</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-gray-500 inline-block rounded" /> Default path</span>
+        <span>• Drag nodes to position • Click ✓/✗ then click target to connect • Click × on edge to remove</span>
+      </div>
+
+      {editingNode && (
+        <FunnelNodeEditor
+          node={editingNode}
+          onClose={() => setEditingNode(null)}
+          onSave={() => { setEditingNode(null); fetchAll(); }}
+        />
+      )}
+    </div>
+  );
+};
+
+export default FunnelFlowCanvas;
