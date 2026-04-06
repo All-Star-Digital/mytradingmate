@@ -11,6 +11,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import FunnelFlowCanvas from "./FunnelFlowCanvas";
 import FunnelNodeEditor from "./FunnelNodeEditor";
 import InlineEmojiButton from "./InlineEmojiButton";
+import AIFlowMapGenerator from "./AIFlowMapGenerator";
 
 interface FunnelProduct {
   id: string;
