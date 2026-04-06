@@ -8,7 +8,7 @@ import {
   Users, Plus, Search, Phone, Mail, Globe, Building2,
   ChevronDown, ArrowLeft, Send, Pencil, Trash2, Clock,
   StickyNote, PhoneCall, MailOpen, Video, Calendar, Tag, X, Save, Loader2,
-  Lock, Unlock, FileUp, Paperclip, Download, File as FileIcon, CalendarPlus
+  Lock, Unlock, FileUp, Paperclip, Download, File as FileIcon, CalendarPlus, Edit2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -111,6 +111,7 @@ const AdminContacts = () => {
   const [catDialogOpen, setCatDialogOpen] = useState(false);
   const [newCatName, setNewCatName] = useState("");
   const [newCatIcon, setNewCatIcon] = useState("📁");
+  const [editingCat, setEditingCat] = useState<{ id: string; name: string; icon: string } | null>(null);
 
   useEffect(() => {
     fetchData();
@@ -350,6 +351,17 @@ const AdminContacts = () => {
   const deleteCategory = async (id: string) => {
     await supabase.from("admin_contact_categories" as any).delete().eq("id", id);
     fetchData();
+  };
+
+  const updateCategory = async () => {
+    if (!editingCat || !editingCat.name.trim()) return;
+    await supabase.from("admin_contact_categories" as any).update({
+      name: editingCat.name.trim(),
+      icon: editingCat.icon,
+    } as any).eq("id", editingCat.id);
+    setEditingCat(null);
+    fetchData();
+    toast.success("Category updated");
   };
 
   const toggleFormCategory = (catName: string) => {
@@ -815,10 +827,24 @@ const AdminContacts = () => {
         <div className="space-y-3">
           <div className="space-y-1.5">
             {categories.map(cat => (
-              <div key={cat.id} className="flex items-center justify-between px-3 py-2 rounded-lg bg-muted/30 border border-border/30">
-                <span className="text-sm text-foreground">{cat.icon} {cat.name}</span>
-                <button onClick={() => deleteCategory(cat.id)} className="text-muted-foreground hover:text-destructive"><X className="w-3.5 h-3.5" /></button>
-              </div>
+              editingCat?.id === cat.id ? (
+                <div key={cat.id} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/5 border border-primary/30">
+                  <InlineEmojiButton onInsert={(emoji) => setEditingCat(prev => prev ? { ...prev, icon: emoji } : prev)} />
+                  <span className="text-lg w-6 text-center">{editingCat.icon}</span>
+                  <Input value={editingCat.name} onChange={e => setEditingCat(prev => prev ? { ...prev, name: e.target.value } : prev)}
+                    className="h-7 text-xs flex-1" />
+                  <Button size="sm" variant="ghost" onClick={updateCategory} className="h-7 px-2"><Save className="w-3 h-3" /></Button>
+                  <Button size="sm" variant="ghost" onClick={() => setEditingCat(null)} className="h-7 px-2"><X className="w-3 h-3" /></Button>
+                </div>
+              ) : (
+                <div key={cat.id} className="flex items-center justify-between px-3 py-2 rounded-lg bg-muted/30 border border-border/30">
+                  <span className="text-sm text-foreground">{cat.icon} {cat.name}</span>
+                  <div className="flex items-center gap-1">
+                    <button onClick={() => setEditingCat({ id: cat.id, name: cat.name, icon: cat.icon })} className="text-muted-foreground hover:text-foreground"><Edit2 className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => deleteCategory(cat.id)} className="text-muted-foreground hover:text-destructive"><X className="w-3.5 h-3.5" /></button>
+                  </div>
+                </div>
+              )
             ))}
           </div>
           <div className="flex gap-2 items-center">
