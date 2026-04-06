@@ -17,6 +17,8 @@ interface FlowNode {
   config: any;
   product_id: string | null;
   sort_order: number;
+  icon: string;
+  locked: boolean;
 }
 
 interface FlowEdge {
@@ -96,11 +98,32 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
     const y = 200;
     await supabase.from("funnel_flow_nodes").insert({
       funnel_id: funnelId, node_type: nodeType, title: `New ${nodeType}`,
-      position_x: x, position_y: y, sort_order: nodes.length,
+      position_x: x, position_y: y, sort_order: nodes.length, icon: NODE_STYLES[nodeType]?.icon || "📦", locked: false,
       config: { cta_text: nodeType === "thankyou" ? "Continue" : "Yes, I Want This!", decline_text: "No thanks", one_click_enabled: nodeType !== "landing" && nodeType !== "checkout" },
     } as any);
     setShowAddMenu(false);
     fetchAll();
+  };
+
+  const toggleLock = async (node: FlowNode) => {
+    await supabase.from("funnel_flow_nodes").update({ locked: !node.locked } as any).eq("id", node.id);
+    setNodes(ns => ns.map(n => n.id === node.id ? { ...n, locked: !n.locked } : n));
+    toast({ title: node.locked ? "Node unlocked" : "Node locked" });
+  };
+
+  const updateNodeIcon = async (nodeId: string, emoji: string) => {
+    await supabase.from("funnel_flow_nodes").update({ icon: emoji } as any).eq("id", nodeId);
+    setNodes(ns => ns.map(n => n.id === nodeId ? { ...n, icon: emoji } : n));
+  };
+
+  const saveAll = async () => {
+    const updates = nodes.map(n =>
+      supabase.from("funnel_flow_nodes").update({
+        position_x: Math.round(n.position_x), position_y: Math.round(n.position_y), sort_order: n.sort_order,
+      } as any).eq("id", n.id)
+    );
+    await Promise.all(updates);
+    toast({ title: "Flow map saved ✓" });
   };
 
   const deleteNode = async (id: string) => {
