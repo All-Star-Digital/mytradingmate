@@ -118,6 +118,53 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
     setNodes(ns => ns.map(n => n.id === nodeId ? { ...n, icon: emoji } : n));
   };
 
+  const duplicateNode = async (node: FlowNode) => {
+    if (!user) return;
+    const { data, error } = await supabase.from("funnel_flow_nodes").insert({
+      funnel_id: funnelId,
+      node_type: node.node_type,
+      title: `${node.title} (Copy)`,
+      position_x: node.position_x + 40,
+      position_y: node.position_y + 40,
+      sort_order: nodes.length,
+      icon: node.icon,
+      locked: false,
+      config: { ...node.config },
+      product_id: node.product_id,
+    } as any).select().single();
+    if (error) {
+      toast({ title: "Error duplicating node", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Node duplicated — edit it now" });
+      fetchAll();
+      if (data) setEditingNode(data as any);
+    }
+  };
+
+  const backupFlow = async () => {
+    try {
+      const flowData = { nodes, edges, funnelId, funnelName, backed_up_at: new Date().toISOString() };
+      const backupSlug = `flow-backup-${funnelId}`;
+      const { data: existing } = await supabase.from("static_pages").select("id").eq("slug", backupSlug).maybeSingle();
+      const payload = {
+        slug: backupSlug,
+        title: `[Flow Backup] ${funnelName}`,
+        description: `Auto-backup of flow map "${funnelName}" with ${nodes.length} nodes and ${edges.length} edges.`,
+        page_content: flowData,
+        is_active: false,
+        locked: true,
+        updated_at: new Date().toISOString(),
+      };
+      if (existing) {
+        await supabase.from("static_pages").update(payload as any).eq("id", existing.id);
+      } else {
+        await supabase.from("static_pages").insert(payload as any);
+      }
+    } catch (err) {
+      console.error("Flow backup failed:", err);
+    }
+  };
+
   const saveAll = async () => {
     const updates = nodes.map(n =>
       supabase.from("funnel_flow_nodes").update({
@@ -125,7 +172,8 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
       } as any).eq("id", n.id)
     );
     await Promise.all(updates);
-    toast({ title: "Flow map saved ✓" });
+    await backupFlow();
+    toast({ title: "Flow map saved & backed up ✓" });
   };
 
   const deleteNode = async (id: string) => {
