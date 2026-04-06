@@ -1,13 +1,15 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, Edit2, Image, Video, Package, Save, X, Loader2, Info } from "lucide-react";
+import { Plus, Trash2, Edit2, Image, Video, Package, Save, X, Loader2, Info, Map } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import FunnelFlowCanvas from "./FunnelFlowCanvas";
+import FunnelNodeEditor from "./FunnelNodeEditor";
 
 interface FunnelProduct {
   id: string;
@@ -39,6 +41,7 @@ const CURRENCIES = [
 const FunnelProductManager = () => {
   const { user } = useAuth();
   const [products, setProducts] = useState<FunnelProduct[]>([]);
+  const [funnels, setFunnels] = useState<{ id: string; name: string; icon: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<FunnelProduct | null>(null);
   const [adding, setAdding] = useState(false);
@@ -48,8 +51,14 @@ const FunnelProductManager = () => {
     product_type: "digital", video_url: "", image_urls: [] as string[],
   });
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [flowMapFunnel, setFlowMapFunnel] = useState<{ id: string; name: string } | null>(null);
 
-  useEffect(() => { fetchProducts(); }, []);
+  useEffect(() => { fetchProducts(); fetchFunnels(); }, []);
+
+  const fetchFunnels = async () => {
+    const { data } = await supabase.from("funnels").select("id,name,icon").order("created_at", { ascending: false });
+    setFunnels((data as any[]) || []);
+  };
 
   const fetchProducts = async () => {
     const { data } = await supabase.from("funnel_products").select("*").order("created_at", { ascending: false });
@@ -127,6 +136,16 @@ const FunnelProductManager = () => {
   };
 
   if (loading) return <div className="flex items-center justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
+
+  if (flowMapFunnel) {
+    return (
+      <FunnelFlowCanvas
+        funnelId={flowMapFunnel.id}
+        funnelName={flowMapFunnel.name}
+        onBack={() => setFlowMapFunnel(null)}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -240,6 +259,26 @@ const FunnelProductManager = () => {
           </div>
         ))}
       </div>
+
+      {/* Flow Map Quick Access */}
+      {funnels.length > 0 && (
+        <div className="space-y-2 pt-2 border-t border-border">
+          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+            <Map className="w-3.5 h-3.5" /> Funnel Flow Maps
+          </h4>
+          <div className="flex flex-wrap gap-2">
+            {funnels.map(f => (
+              <button
+                key={f.id}
+                onClick={() => setFlowMapFunnel({ id: f.id, name: f.name })}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 border border-purple-500/30 transition-colors"
+              >
+                <span>{f.icon || "🔗"}</span> {f.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
