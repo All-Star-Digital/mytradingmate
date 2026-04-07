@@ -420,7 +420,7 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
               <path d="M0,0 L0,8 L10,4 z" fill="#6b7280" />
             </marker>
           </defs>
-          {edges.map(edge => {
+          {visibleEdges.map(edge => {
             const source = nodes.find(n => n.id === edge.source_node_id);
             const target = nodes.find(n => n.id === edge.target_node_id);
             if (!source || !target) return null;
@@ -455,7 +455,7 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
         </svg>
 
         {/* Nodes */}
-        {nodes.map(node => {
+        {visibleNodes.map(node => {
           const style = NODE_STYLES[node.node_type] || NODE_STYLES.landing;
           const product = getProductForNode(node);
           return (
