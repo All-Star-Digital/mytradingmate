@@ -944,11 +944,6 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
               <p className="text-xs text-muted-foreground mb-3">
                 Balance <span className="font-mono font-bold text-foreground">${totalMonthlyExpenses.toFixed(2)}</span>/mo · {expenses.filter(e => e.is_recurring).length} items
               </p>
-                <button onClick={() => setShowCategoryManager(!showCategoryManager)}
-                  className="text-xs px-2 py-1 rounded-lg bg-muted text-muted-foreground hover:text-foreground transition-colors">
-                  {showCategoryManager ? 'Close' : '⚙️ Manage'}
-                </button>
-              </div>
               {showCategoryManager && (
                 <div className="mb-4 p-3 rounded-lg border border-border bg-muted/30 space-y-3 animate-fade-in">
                   <p className="text-xs font-semibold text-foreground">Manage Categories</p>
