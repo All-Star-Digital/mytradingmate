@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, ZoomIn, ZoomOut, Maximize2, Loader2, Edit2, ArrowRight, Save, Lock, Unlock, Eye, X, PlayCircle, Copy } from "lucide-react";
+import { Plus, Trash2, ZoomIn, ZoomOut, Maximize2, Loader2, Edit2, ArrowRight, Save, Lock, Unlock, Eye, X, PlayCircle, Copy, Filter } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import FunnelNodeEditor from "./FunnelNodeEditor";
@@ -19,6 +19,7 @@ interface FlowNode {
   sort_order: number;
   icon: string;
   locked: boolean;
+  created_at?: string;
 }
 
 interface FlowEdge {
@@ -79,6 +80,41 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
   const [showFullPreview, setShowFullPreview] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
+  const [activeFlowFilter, setActiveFlowFilter] = useState<string>("all");
+  const [showFilterMenu, setShowFilterMenu] = useState(false);
+
+  // Group nodes into "flow batches" by creation timestamp (within 30s = same batch)
+  const flowBatches = (() => {
+    if (nodes.length === 0) return [];
+    const sorted = [...nodes].sort((a, b) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime());
+    const batches: { id: string; label: string; nodeIds: Set<string>; date: string }[] = [];
+    let currentBatch: typeof batches[0] | null = null;
+    let lastTime = 0;
+    sorted.forEach((n, i) => {
+      const t = new Date((n as any).created_at || 0).getTime();
+      if (!currentBatch || t - lastTime > 30000) {
+        const date = new Date(t);
+        currentBatch = {
+          id: `batch-${i}`,
+          label: `Flow ${batches.length + 1}`,
+          nodeIds: new Set([n.id]),
+          date: date.toLocaleDateString() + " " + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        };
+        batches.push(currentBatch);
+      } else {
+        currentBatch.nodeIds.add(n.id);
+      }
+      lastTime = t;
+    });
+    return batches;
+  })();
+
+  const visibleNodeIds = activeFlowFilter === "all"
+    ? new Set(nodes.map(n => n.id))
+    : flowBatches.find(b => b.id === activeFlowFilter)?.nodeIds || new Set(nodes.map(n => n.id));
+
+  const visibleNodes = nodes.filter(n => visibleNodeIds.has(n.id));
+  const visibleEdges = edges.filter(e => visibleNodeIds.has(e.source_node_id) && visibleNodeIds.has(e.target_node_id));
 
   useEffect(() => { fetchAll(); }, [funnelId]);
 
@@ -320,6 +356,27 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
           <button onClick={saveAll} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-medium hover:bg-emerald-500 transition-colors">
             <Save className="w-3.5 h-3.5" /> Save
           </button>
+          {flowBatches.length > 1 && (
+            <div className="relative">
+              <button onClick={() => setShowFilterMenu(!showFilterMenu)} className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors", activeFlowFilter !== "all" ? "bg-purple-600 text-white border-purple-500" : "bg-muted text-muted-foreground border-border hover:border-purple-500/40")}>
+                <Filter className="w-3.5 h-3.5" /> {activeFlowFilter === "all" ? "All Flows" : flowBatches.find(b => b.id === activeFlowFilter)?.label || "Filter"}
+              </button>
+              {showFilterMenu && (
+                <div className="absolute top-full right-0 mt-1 bg-card border border-border rounded-lg shadow-xl z-30 py-1 w-52">
+                  <button onClick={() => { setActiveFlowFilter("all"); setShowFilterMenu(false); }}
+                    className={cn("w-full px-3 py-2 text-xs text-left hover:bg-muted transition-colors", activeFlowFilter === "all" && "bg-muted font-semibold")}>
+                    🔍 All Flows ({nodes.length} nodes)
+                  </button>
+                  {flowBatches.map(b => (
+                    <button key={b.id} onClick={() => { setActiveFlowFilter(b.id); setShowFilterMenu(false); }}
+                      className={cn("w-full px-3 py-2 text-xs text-left hover:bg-muted transition-colors", activeFlowFilter === b.id && "bg-muted font-semibold")}>
+                      📊 {b.label} · {b.nodeIds.size} nodes <span className="text-muted-foreground ml-1">{b.date}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           <button onClick={() => setZoom(z => Math.min(z + 0.1, 2))} className="p-1.5 bg-muted rounded-lg hover:bg-muted/80"><ZoomIn className="w-4 h-4 text-muted-foreground" /></button>
           <span className="text-[10px] text-muted-foreground w-10 text-center">{Math.round(zoom * 100)}%</span>
           <button onClick={() => setZoom(z => Math.max(z - 0.1, 0.3))} className="p-1.5 bg-muted rounded-lg hover:bg-muted/80"><ZoomOut className="w-4 h-4 text-muted-foreground" /></button>
@@ -363,7 +420,7 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
               <path d="M0,0 L0,8 L10,4 z" fill="#6b7280" />
             </marker>
           </defs>
-          {edges.map(edge => {
+          {visibleEdges.map(edge => {
             const source = nodes.find(n => n.id === edge.source_node_id);
             const target = nodes.find(n => n.id === edge.target_node_id);
             if (!source || !target) return null;
@@ -398,7 +455,7 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
         </svg>
 
         {/* Nodes */}
-        {nodes.map(node => {
+        {visibleNodes.map(node => {
           const style = NODE_STYLES[node.node_type] || NODE_STYLES.landing;
           const product = getProductForNode(node);
           return (
