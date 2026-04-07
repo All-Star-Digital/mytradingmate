@@ -634,16 +634,27 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
 
             {expandedSummary === 'income' && (
               <div className="bg-card border border-primary/30 rounded-xl p-4 animate-fade-in">
-                <h4 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-profit" /> Income Breakdown (USD)
-                </h4>
-                {incomes.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">No income recorded</p>
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-profit" /> Income Breakdown (USD)
+                  </h4>
+                  <div className="flex gap-1">
+                    {(['all', 'monthly', 'quarterly', 'yearly'] as const).map(p => (
+                      <button key={p} onClick={(e) => { e.stopPropagation(); setIncomePeriod(p); }}
+                        className={cn("px-2 py-1 rounded-lg text-[10px] font-medium transition-colors",
+                          incomePeriod === p ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}>
+                        {p === 'all' ? 'All' : p.charAt(0).toUpperCase() + p.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {filteredIncomes.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-4">No income for this period</p>
                 ) : (
                   <div className="space-y-1.5">
                     {(() => {
                       const bySource: Record<string, { total: number; count: number }> = {};
-                      incomes.forEach(i => {
+                      filteredIncomes.forEach(i => {
                         const key = i.source || 'Other';
                         if (!bySource[key]) bySource[key] = { total: 0, count: 0 };
                         bySource[key].total += toUsd(i.amount, i.currency);
@@ -660,7 +671,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                             <div className="text-right">
                               <span className="font-mono text-sm font-bold text-profit">${data.total.toFixed(2)}</span>
                               <span className="text-[10px] text-muted-foreground ml-2">
-                                {totalIncome > 0 ? ((data.total / totalIncome) * 100).toFixed(1) : '0'}%
+                                {filteredTotalIncome > 0 ? ((data.total / filteredTotalIncome) * 100).toFixed(1) : '0'}%
                               </span>
                             </div>
                           </div>
@@ -668,7 +679,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     })()}
                     <div className="flex justify-between pt-2 border-t border-border text-sm font-bold">
                       <span className="text-foreground">Total</span>
-                      <span className="font-mono text-profit">${totalIncome.toFixed(2)}</span>
+                      <span className="font-mono text-profit">${filteredTotalIncome.toFixed(2)}</span>
                     </div>
                   </div>
                 )}
@@ -677,16 +688,27 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
 
             {expandedSummary === 'paid' && (
               <div className="bg-card border border-primary/30 rounded-xl p-4 animate-fade-in">
-                <h4 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-primary" /> Payments Breakdown (USD)
-                </h4>
-                {payments.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">No payments yet</p>
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-primary" /> Payments Breakdown (USD)
+                  </h4>
+                  <div className="flex gap-1">
+                    {(['all', 'monthly', 'quarterly', 'yearly'] as const).map(p => (
+                      <button key={p} onClick={(e) => { e.stopPropagation(); setPaymentPeriod(p); }}
+                        className={cn("px-2 py-1 rounded-lg text-[10px] font-medium transition-colors",
+                          paymentPeriod === p ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}>
+                        {p === 'all' ? 'All' : p.charAt(0).toUpperCase() + p.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {filteredPayments.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-4">No payments for this period</p>
                 ) : (
                   <div className="space-y-1.5">
                     {(() => {
                       const byType: Record<string, { total: number; count: number }> = {};
-                      payments.forEach(p => {
+                      filteredPayments.forEach(p => {
                         const key = p.payment_type || 'other';
                         if (!byType[key]) byType[key] = { total: 0, count: 0 };
                         byType[key].total += toUsd(p.amount, p.currency);
@@ -708,12 +730,12 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     })()}
                     <div className="flex justify-between pt-2 border-t border-border text-sm font-bold">
                       <span className="text-foreground">Total Paid</span>
-                      <span className="font-mono text-foreground">${totalPayments.toFixed(2)}</span>
+                      <span className="font-mono text-foreground">${filteredTotalPayments.toFixed(2)}</span>
                     </div>
                     {/* Recent payments list */}
                     <div className="mt-3 pt-3 border-t border-border/50">
                       <p className="text-[10px] text-muted-foreground font-bold uppercase mb-2">Recent Payments</p>
-                      {payments.slice(0, 10).map(p => (
+                      {filteredPayments.slice(0, 10).map(p => (
                         <div key={p.id} className="flex items-center justify-between text-xs py-1.5">
                           <span className="text-muted-foreground truncate flex-1">{p.description}</span>
                           <span className="font-mono text-foreground ml-2">-{getCurrencySymbol(p.currency)}{p.amount.toFixed(2)}</span>
