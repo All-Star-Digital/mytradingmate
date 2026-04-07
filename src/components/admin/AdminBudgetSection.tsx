@@ -533,8 +533,11 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                   <TrendingUp className="w-4 h-4 text-profit" />
                   <span className="text-xs text-muted-foreground">Total Income <span className="text-[9px] opacity-60">(USD)</span></span>
                 </div>
-                <p className="text-2xl font-bold text-foreground font-mono">${totalIncome.toFixed(2)}</p>
-                <p className="text-[10px] text-muted-foreground mt-1">{incomes.length} entries</p>
+                <p className="text-2xl font-bold text-foreground font-mono">${filteredTotalIncome.toFixed(2)}</p>
+                <div className="flex items-center gap-1 mt-1">
+                  <p className="text-[10px] text-muted-foreground">{filteredIncomes.length} entries</p>
+                  {incomePeriod !== 'all' && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium">{incomePeriod}</span>}
+                </div>
               </button>
 
               {/* Total Paid Out */}
@@ -544,8 +547,11 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                   <CreditCard className="w-4 h-4 text-primary" />
                   <span className="text-xs text-muted-foreground">Total Paid Out <span className="text-[9px] opacity-60">(USD)</span></span>
                 </div>
-                <p className="text-2xl font-bold text-foreground font-mono">${totalPayments.toFixed(2)}</p>
-                <p className="text-[10px] text-muted-foreground mt-1">{payments.length} payments</p>
+                <p className="text-2xl font-bold text-foreground font-mono">${filteredTotalPayments.toFixed(2)}</p>
+                <div className="flex items-center gap-1 mt-1">
+                  <p className="text-[10px] text-muted-foreground">{filteredPayments.length} payments</p>
+                  {paymentPeriod !== 'all' && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium">{paymentPeriod}</span>}
+                </div>
               </button>
             </div>
 
