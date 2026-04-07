@@ -19,6 +19,7 @@ interface FlowNode {
   sort_order: number;
   icon: string;
   locked: boolean;
+  created_at?: string;
 }
 
 interface FlowEdge {
