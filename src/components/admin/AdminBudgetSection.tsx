@@ -280,6 +280,31 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const totalIncome = useMemo(() => incomes.reduce((s, i) => s + toUsd(i.amount, i.currency), 0), [incomes, toUsd]);
   const totalPayments = useMemo(() => payments.reduce((s, p) => s + toUsd(p.amount, p.currency), 0), [payments, toUsd]);
 
+
+  const getPeriodStart = useCallback((period: 'monthly' | 'quarterly' | 'yearly' | 'all') => {
+    const now = new Date();
+    switch (period) {
+      case 'monthly': return new Date(now.getFullYear(), now.getMonth(), 1);
+      case 'quarterly': return new Date(now.getFullYear(), now.getMonth() - 2, 1);
+      case 'yearly': return new Date(now.getFullYear(), 0, 1);
+      default: return null;
+    }
+  }, []);
+
+  const filteredPayments = useMemo(() => {
+    const start = getPeriodStart(paymentPeriod);
+    if (!start) return payments;
+    return payments.filter(p => new Date(p.paid_at) >= start);
+  }, [payments, paymentPeriod, getPeriodStart]);
+
+  const filteredIncomes = useMemo(() => {
+    const start = getPeriodStart(incomePeriod);
+    if (!start) return incomes;
+    return incomes.filter(i => new Date(i.received_at) >= start);
+  }, [incomes, incomePeriod, getPeriodStart]);
+
+  const filteredTotalPayments = useMemo(() => filteredPayments.reduce((s, p) => s + toUsd(p.amount, p.currency), 0), [filteredPayments, toUsd]);
+  const filteredTotalIncome = useMemo(() => filteredIncomes.reduce((s, i) => s + toUsd(i.amount, i.currency), 0), [filteredIncomes, toUsd]);
   // ─── Handlers ───
   const resetExpenseForm = () => {
     setExpName(""); setExpAmount(""); setExpCurrency("USD"); setExpCategory("General"); setExpIcon("💸");
