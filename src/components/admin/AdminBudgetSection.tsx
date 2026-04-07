@@ -143,8 +143,9 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     localStorage.setItem('admin-budget-custom-categories', JSON.stringify(updated));
   };
 
-  const BUDGET_SECTIONS = ['alerts', 'summary', 'actions-forms', 'donut-expenses', 'dev-expenses', 'marketing-expenses', 'business-expenses', 'income-payments', 'income-analytics'];
+  const BUDGET_SECTIONS = ['alerts', 'summary', 'actions-forms', 'donut-expenses', 'dev-expenses', 'marketing-expenses', 'income-payments', 'income-analytics'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-budget-order', BUDGET_SECTIONS);
+  const [expandedSummary, setExpandedSummary] = useState<string | null>(null);
 
   // Form states
   const [showExpenseForm, setShowExpenseForm] = useState(false);
@@ -462,58 +463,235 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
 
       case 'summary':
         return (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-card border border-border rounded-xl p-4">
-              <div className="flex items-center gap-2 mb-1">
-                <Wallet className="w-4 h-4 text-blue-400" />
-                <span className="text-xs text-muted-foreground">PayPal Balance</span>
-              </div>
-              {editingBalance ? (
-                <div className="flex items-center gap-2">
-                  <input type="number" value={balanceInput} onChange={e => setBalanceInput(e.target.value)}
-                    className="w-full text-lg font-bold bg-muted border border-border rounded px-2 py-1 text-foreground" autoFocus />
-                  <button onClick={handleUpdateBalance} className="text-profit"><Check className="w-4 h-4" /></button>
-                  <button onClick={() => setEditingBalance(false)} className="text-muted-foreground"><X className="w-4 h-4" /></button>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* PayPal Balance */}
+              <button onClick={() => setExpandedSummary(expandedSummary === 'paypal' ? null : 'paypal')}
+                className={cn("bg-card border rounded-xl p-4 text-left transition-colors hover:border-primary/40", expandedSummary === 'paypal' ? "border-primary" : "border-border")}>
+                <div className="flex items-center gap-2 mb-1">
+                  <Wallet className="w-4 h-4 text-blue-400" />
+                  <span className="text-xs text-muted-foreground">PayPal Balance</span>
                 </div>
-              ) : (
                 <div className="flex items-center gap-2">
                   <p className="text-2xl font-bold text-foreground font-mono">
                     ${paypalBalance ? paypalBalance.balance.toFixed(2) : "0.00"}
                   </p>
-                  <button onClick={() => { setBalanceInput(String(paypalBalance?.balance || 0)); setEditingBalance(true); }}
-                    className="text-muted-foreground hover:text-foreground"><Edit2 className="w-3.5 h-3.5" /></button>
+                  {!editingBalance && (
+                    <span onClick={(e) => { e.stopPropagation(); setBalanceInput(String(paypalBalance?.balance || 0)); setEditingBalance(true); }}
+                      className="text-muted-foreground hover:text-foreground"><Edit2 className="w-3.5 h-3.5" /></span>
+                  )}
                 </div>
-              )}
-              {paypalBalance && (
-                <p className="text-[10px] text-muted-foreground mt-1">
-                  Updated {format(new Date(paypalBalance.updated_at), "dd MMM yyyy HH:mm")}
-                </p>
-              )}
+                {paypalBalance && (
+                  <p className="text-[10px] text-muted-foreground mt-1">
+                    Updated {format(new Date(paypalBalance.updated_at), "dd MMM yyyy HH:mm")}
+                  </p>
+                )}
+              </button>
+
+              {/* Monthly Expenses */}
+              <button onClick={() => setExpandedSummary(expandedSummary === 'expenses' ? null : 'expenses')}
+                className={cn("bg-card border rounded-xl p-4 text-left transition-colors hover:border-primary/40", expandedSummary === 'expenses' ? "border-primary" : "border-border")}>
+                <div className="flex items-center gap-2 mb-1">
+                  <TrendingDown className="w-4 h-4 text-red-400" />
+                  <span className="text-xs text-muted-foreground">Monthly Expenses <span className="text-[9px] opacity-60">(USD)</span></span>
+                </div>
+                <p className="text-2xl font-bold text-foreground font-mono">${totalMonthlyExpenses.toFixed(2)}</p>
+                <p className="text-[10px] text-muted-foreground mt-1">{expenses.filter(e => e.is_recurring).length} recurring items{nonUsdCurrenciesKey ? ' · auto-converted' : ''}</p>
+              </button>
+
+              {/* Total Income */}
+              <button onClick={() => setExpandedSummary(expandedSummary === 'income' ? null : 'income')}
+                className={cn("bg-card border rounded-xl p-4 text-left transition-colors hover:border-primary/40", expandedSummary === 'income' ? "border-primary" : "border-border")}>
+                <div className="flex items-center gap-2 mb-1">
+                  <TrendingUp className="w-4 h-4 text-profit" />
+                  <span className="text-xs text-muted-foreground">Total Income <span className="text-[9px] opacity-60">(USD)</span></span>
+                </div>
+                <p className="text-2xl font-bold text-foreground font-mono">${totalIncome.toFixed(2)}</p>
+                <p className="text-[10px] text-muted-foreground mt-1">{incomes.length} entries</p>
+              </button>
+
+              {/* Total Paid Out */}
+              <button onClick={() => setExpandedSummary(expandedSummary === 'paid' ? null : 'paid')}
+                className={cn("bg-card border rounded-xl p-4 text-left transition-colors hover:border-primary/40", expandedSummary === 'paid' ? "border-primary" : "border-border")}>
+                <div className="flex items-center gap-2 mb-1">
+                  <CreditCard className="w-4 h-4 text-primary" />
+                  <span className="text-xs text-muted-foreground">Total Paid Out <span className="text-[9px] opacity-60">(USD)</span></span>
+                </div>
+                <p className="text-2xl font-bold text-foreground font-mono">${totalPayments.toFixed(2)}</p>
+                <p className="text-[10px] text-muted-foreground mt-1">{payments.length} payments</p>
+              </button>
             </div>
-            <div className="bg-card border border-border rounded-xl p-4">
-              <div className="flex items-center gap-2 mb-1">
-                <TrendingDown className="w-4 h-4 text-red-400" />
-                <span className="text-xs text-muted-foreground">Monthly Expenses <span className="text-[9px] opacity-60">(USD)</span></span>
+
+            {/* Inline edit for PayPal balance */}
+            {editingBalance && (
+              <div className="bg-card border border-border rounded-xl p-4 animate-fade-in">
+                <h4 className="text-xs font-bold text-muted-foreground mb-2">Update PayPal Balance</h4>
+                <div className="flex items-center gap-2">
+                  <input type="number" value={balanceInput} onChange={e => setBalanceInput(e.target.value)}
+                    className="flex-1 text-lg font-bold bg-muted border border-border rounded px-3 py-2 text-foreground font-mono" autoFocus />
+                  <button onClick={handleUpdateBalance} className="p-2 rounded-lg bg-profit/20 text-profit hover:bg-profit/30"><Check className="w-4 h-4" /></button>
+                  <button onClick={() => setEditingBalance(false)} className="p-2 rounded-lg bg-muted text-muted-foreground hover:text-foreground"><X className="w-4 h-4" /></button>
+                </div>
               </div>
-              <p className="text-2xl font-bold text-foreground font-mono">${totalMonthlyExpenses.toFixed(2)}</p>
-              <p className="text-[10px] text-muted-foreground mt-1">{expenses.filter(e => e.is_recurring).length} recurring items{nonUsdCurrenciesKey ? ' · auto-converted' : ''}</p>
-            </div>
-            <div className="bg-card border border-border rounded-xl p-4">
-              <div className="flex items-center gap-2 mb-1">
-                <TrendingUp className="w-4 h-4 text-profit" />
-                <span className="text-xs text-muted-foreground">Total Income <span className="text-[9px] opacity-60">(USD)</span></span>
+            )}
+
+            {/* Breakdown panels */}
+            {expandedSummary === 'paypal' && paypalBalance && (
+              <div className="bg-card border border-primary/30 rounded-xl p-4 animate-fade-in">
+                <h4 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
+                  <Wallet className="w-4 h-4 text-blue-400" /> PayPal Balance Breakdown
+                </h4>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between p-2 rounded-lg bg-muted/30">
+                    <span className="text-muted-foreground">Current Balance</span>
+                    <span className="font-mono font-bold text-foreground">${paypalBalance.balance.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between p-2 rounded-lg bg-muted/30">
+                    <span className="text-muted-foreground">Currency</span>
+                    <span className="text-foreground">{paypalBalance.currency}</span>
+                  </div>
+                  <div className="flex justify-between p-2 rounded-lg bg-muted/30">
+                    <span className="text-muted-foreground">Last Updated</span>
+                    <span className="text-foreground">{format(new Date(paypalBalance.updated_at), "dd MMM yyyy HH:mm")}</span>
+                  </div>
+                  <div className="flex justify-between p-2 rounded-lg bg-muted/30">
+                    <span className="text-muted-foreground">Balance − Monthly Expenses</span>
+                    <span className={cn("font-mono font-bold", paypalBalance.balance - totalMonthlyExpenses >= 0 ? "text-profit" : "text-red-400")}>
+                      ${(paypalBalance.balance - totalMonthlyExpenses).toFixed(2)}
+                    </span>
+                  </div>
+                </div>
               </div>
-              <p className="text-2xl font-bold text-foreground font-mono">${totalIncome.toFixed(2)}</p>
-              <p className="text-[10px] text-muted-foreground mt-1">{incomes.length} entries</p>
-            </div>
-            <div className="bg-card border border-border rounded-xl p-4">
-              <div className="flex items-center gap-2 mb-1">
-                <CreditCard className="w-4 h-4 text-primary" />
-                <span className="text-xs text-muted-foreground">Total Paid Out <span className="text-[9px] opacity-60">(USD)</span></span>
+            )}
+
+            {expandedSummary === 'expenses' && (
+              <div className="bg-card border border-primary/30 rounded-xl p-4 animate-fade-in">
+                <h4 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
+                  <TrendingDown className="w-4 h-4 text-red-400" /> Monthly Expenses Breakdown (USD)
+                </h4>
+                {donutData.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-4">No recurring expenses</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {donutData.sort((a, b) => b.value - a.value).map(d => (
+                      <div key={d.name} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/30">
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 rounded-full" style={{ backgroundColor: getCategoryColor(d.name) }} />
+                          <span className="text-sm text-foreground">{d.name}</span>
+                          <span className="text-[10px] text-muted-foreground">
+                            ({expenses.filter(e => e.is_recurring && e.category === d.name).length} items)
+                          </span>
+                        </div>
+                        <div className="text-right">
+                          <span className="font-mono text-sm font-bold text-foreground">${d.value.toFixed(2)}/mo</span>
+                          <span className="text-[10px] text-muted-foreground ml-2">
+                            {totalMonthlyExpenses > 0 ? ((d.value / totalMonthlyExpenses) * 100).toFixed(1) : '0'}%
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                    <div className="flex justify-between pt-2 border-t border-border text-sm font-bold">
+                      <span className="text-foreground">Total</span>
+                      <span className="font-mono text-foreground">${totalMonthlyExpenses.toFixed(2)}/mo</span>
+                    </div>
+                  </div>
+                )}
               </div>
-              <p className="text-2xl font-bold text-foreground font-mono">${totalPayments.toFixed(2)}</p>
-              <p className="text-[10px] text-muted-foreground mt-1">{payments.length} payments</p>
-            </div>
+            )}
+
+            {expandedSummary === 'income' && (
+              <div className="bg-card border border-primary/30 rounded-xl p-4 animate-fade-in">
+                <h4 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-profit" /> Income Breakdown (USD)
+                </h4>
+                {incomes.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-4">No income recorded</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {(() => {
+                      const bySource: Record<string, { total: number; count: number }> = {};
+                      incomes.forEach(i => {
+                        const key = i.source || 'Other';
+                        if (!bySource[key]) bySource[key] = { total: 0, count: 0 };
+                        bySource[key].total += toUsd(i.amount, i.currency);
+                        bySource[key].count += 1;
+                      });
+                      return Object.entries(bySource)
+                        .sort((a, b) => b[1].total - a[1].total)
+                        .map(([source, data]) => (
+                          <div key={source} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/30">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm text-foreground">{source}</span>
+                              <span className="text-[10px] text-muted-foreground">({data.count} entries)</span>
+                            </div>
+                            <div className="text-right">
+                              <span className="font-mono text-sm font-bold text-profit">${data.total.toFixed(2)}</span>
+                              <span className="text-[10px] text-muted-foreground ml-2">
+                                {totalIncome > 0 ? ((data.total / totalIncome) * 100).toFixed(1) : '0'}%
+                              </span>
+                            </div>
+                          </div>
+                        ));
+                    })()}
+                    <div className="flex justify-between pt-2 border-t border-border text-sm font-bold">
+                      <span className="text-foreground">Total</span>
+                      <span className="font-mono text-profit">${totalIncome.toFixed(2)}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {expandedSummary === 'paid' && (
+              <div className="bg-card border border-primary/30 rounded-xl p-4 animate-fade-in">
+                <h4 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
+                  <CreditCard className="w-4 h-4 text-primary" /> Payments Breakdown (USD)
+                </h4>
+                {payments.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-4">No payments yet</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {(() => {
+                      const byType: Record<string, { total: number; count: number }> = {};
+                      payments.forEach(p => {
+                        const key = p.payment_type || 'other';
+                        if (!byType[key]) byType[key] = { total: 0, count: 0 };
+                        byType[key].total += toUsd(p.amount, p.currency);
+                        byType[key].count += 1;
+                      });
+                      return Object.entries(byType)
+                        .sort((a, b) => b[1].total - a[1].total)
+                        .map(([type, data]) => (
+                          <div key={type} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/30">
+                            <div className="flex items-center gap-2">
+                              <span className={cn("text-[10px] px-2 py-0.5 rounded-full font-bold uppercase",
+                                type === "one-off" ? "bg-amber-500/20 text-amber-400" : "bg-primary/20 text-primary"
+                              )}>{type}</span>
+                              <span className="text-[10px] text-muted-foreground">({data.count} payments)</span>
+                            </div>
+                            <span className="font-mono text-sm font-bold text-foreground">${data.total.toFixed(2)}</span>
+                          </div>
+                        ));
+                    })()}
+                    <div className="flex justify-between pt-2 border-t border-border text-sm font-bold">
+                      <span className="text-foreground">Total Paid</span>
+                      <span className="font-mono text-foreground">${totalPayments.toFixed(2)}</span>
+                    </div>
+                    {/* Recent payments list */}
+                    <div className="mt-3 pt-3 border-t border-border/50">
+                      <p className="text-[10px] text-muted-foreground font-bold uppercase mb-2">Recent Payments</p>
+                      {payments.slice(0, 10).map(p => (
+                        <div key={p.id} className="flex items-center justify-between text-xs py-1.5">
+                          <span className="text-muted-foreground truncate flex-1">{p.description}</span>
+                          <span className="font-mono text-foreground ml-2">-{getCurrencySymbol(p.currency)}{p.amount.toFixed(2)}</span>
+                          <span className="text-[10px] text-muted-foreground ml-2">{format(new Date(p.paid_at), "dd MMM")}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         );
 
@@ -925,8 +1103,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
       case 'marketing-expenses':
         return <MarketingExpensesSection onSync={fetchAll} />;
 
-      case 'business-expenses':
-        return <BusinessExpensesSection onSync={fetchAll} />;
+      // business-expenses removed
 
       case 'income-payments':
         return (
