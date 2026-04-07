@@ -146,6 +146,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const BUDGET_SECTIONS = ['alerts', 'summary', 'actions-forms', 'donut-expenses', 'dev-expenses', 'marketing-expenses', 'income-payments', 'income-analytics'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-budget-order', BUDGET_SECTIONS);
   const [expandedSummary, setExpandedSummary] = useState<string | null>(null);
+  const [paymentPeriod, setPaymentPeriod] = useState<'monthly' | 'quarterly' | 'yearly' | 'all'>('all');
+  const [incomePeriod, setIncomePeriod] = useState<'monthly' | 'quarterly' | 'yearly' | 'all'>('all');
 
   // Form states
   const [showExpenseForm, setShowExpenseForm] = useState(false);
@@ -192,8 +194,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     if (isInitial) setLoading(true);
     const [expRes, payRes, incRes, balRes, codesRes, signupsRes] = await Promise.all([
       supabase.from("admin_expenses").select("*").order("next_payment_date", { ascending: true }),
-      supabase.from("admin_payments").select("*").order("paid_at", { ascending: false }).limit(50),
-      supabase.from("admin_income").select("*").order("received_at", { ascending: false }).limit(50),
+      supabase.from("admin_payments").select("*").order("paid_at", { ascending: false }),
+      supabase.from("admin_income").select("*").order("received_at", { ascending: false }),
       supabase.from("admin_paypal_balance").select("*").order("updated_at", { ascending: false }).limit(1),
       supabase.from("referral_codes").select("*"),
       supabase.from("referral_signups").select("*"),
@@ -278,6 +280,31 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const totalIncome = useMemo(() => incomes.reduce((s, i) => s + toUsd(i.amount, i.currency), 0), [incomes, toUsd]);
   const totalPayments = useMemo(() => payments.reduce((s, p) => s + toUsd(p.amount, p.currency), 0), [payments, toUsd]);
 
+
+  const getPeriodStart = useCallback((period: 'monthly' | 'quarterly' | 'yearly' | 'all') => {
+    const now = new Date();
+    switch (period) {
+      case 'monthly': return new Date(now.getFullYear(), now.getMonth(), 1);
+      case 'quarterly': return new Date(now.getFullYear(), now.getMonth() - 2, 1);
+      case 'yearly': return new Date(now.getFullYear(), 0, 1);
+      default: return null;
+    }
+  }, []);
+
+  const filteredPayments = useMemo(() => {
+    const start = getPeriodStart(paymentPeriod);
+    if (!start) return payments;
+    return payments.filter(p => new Date(p.paid_at) >= start);
+  }, [payments, paymentPeriod, getPeriodStart]);
+
+  const filteredIncomes = useMemo(() => {
+    const start = getPeriodStart(incomePeriod);
+    if (!start) return incomes;
+    return incomes.filter(i => new Date(i.received_at) >= start);
+  }, [incomes, incomePeriod, getPeriodStart]);
+
+  const filteredTotalPayments = useMemo(() => filteredPayments.reduce((s, p) => s + toUsd(p.amount, p.currency), 0), [filteredPayments, toUsd]);
+  const filteredTotalIncome = useMemo(() => filteredIncomes.reduce((s, i) => s + toUsd(i.amount, i.currency), 0), [filteredIncomes, toUsd]);
   // ─── Handlers ───
   const resetExpenseForm = () => {
     setExpName(""); setExpAmount(""); setExpCurrency("USD"); setExpCategory("General"); setExpIcon("💸");
@@ -506,8 +533,11 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                   <TrendingUp className="w-4 h-4 text-profit" />
                   <span className="text-xs text-muted-foreground">Total Income <span className="text-[9px] opacity-60">(USD)</span></span>
                 </div>
-                <p className="text-2xl font-bold text-foreground font-mono">${totalIncome.toFixed(2)}</p>
-                <p className="text-[10px] text-muted-foreground mt-1">{incomes.length} entries</p>
+                <p className="text-2xl font-bold text-foreground font-mono">${filteredTotalIncome.toFixed(2)}</p>
+                <div className="flex items-center gap-1 mt-1">
+                  <p className="text-[10px] text-muted-foreground">{filteredIncomes.length} entries</p>
+                  {incomePeriod !== 'all' && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium">{incomePeriod}</span>}
+                </div>
               </button>
 
               {/* Total Paid Out */}
@@ -517,8 +547,11 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                   <CreditCard className="w-4 h-4 text-primary" />
                   <span className="text-xs text-muted-foreground">Total Paid Out <span className="text-[9px] opacity-60">(USD)</span></span>
                 </div>
-                <p className="text-2xl font-bold text-foreground font-mono">${totalPayments.toFixed(2)}</p>
-                <p className="text-[10px] text-muted-foreground mt-1">{payments.length} payments</p>
+                <p className="text-2xl font-bold text-foreground font-mono">${filteredTotalPayments.toFixed(2)}</p>
+                <div className="flex items-center gap-1 mt-1">
+                  <p className="text-[10px] text-muted-foreground">{filteredPayments.length} payments</p>
+                  {paymentPeriod !== 'all' && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium">{paymentPeriod}</span>}
+                </div>
               </button>
             </div>
 
@@ -601,16 +634,27 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
 
             {expandedSummary === 'income' && (
               <div className="bg-card border border-primary/30 rounded-xl p-4 animate-fade-in">
-                <h4 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-profit" /> Income Breakdown (USD)
-                </h4>
-                {incomes.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">No income recorded</p>
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-profit" /> Income Breakdown (USD)
+                  </h4>
+                  <div className="flex gap-1">
+                    {(['all', 'monthly', 'quarterly', 'yearly'] as const).map(p => (
+                      <button key={p} onClick={(e) => { e.stopPropagation(); setIncomePeriod(p); }}
+                        className={cn("px-2 py-1 rounded-lg text-[10px] font-medium transition-colors",
+                          incomePeriod === p ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}>
+                        {p === 'all' ? 'All' : p.charAt(0).toUpperCase() + p.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {filteredIncomes.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-4">No income for this period</p>
                 ) : (
                   <div className="space-y-1.5">
                     {(() => {
                       const bySource: Record<string, { total: number; count: number }> = {};
-                      incomes.forEach(i => {
+                      filteredIncomes.forEach(i => {
                         const key = i.source || 'Other';
                         if (!bySource[key]) bySource[key] = { total: 0, count: 0 };
                         bySource[key].total += toUsd(i.amount, i.currency);
@@ -627,7 +671,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                             <div className="text-right">
                               <span className="font-mono text-sm font-bold text-profit">${data.total.toFixed(2)}</span>
                               <span className="text-[10px] text-muted-foreground ml-2">
-                                {totalIncome > 0 ? ((data.total / totalIncome) * 100).toFixed(1) : '0'}%
+                                {filteredTotalIncome > 0 ? ((data.total / filteredTotalIncome) * 100).toFixed(1) : '0'}%
                               </span>
                             </div>
                           </div>
@@ -635,7 +679,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     })()}
                     <div className="flex justify-between pt-2 border-t border-border text-sm font-bold">
                       <span className="text-foreground">Total</span>
-                      <span className="font-mono text-profit">${totalIncome.toFixed(2)}</span>
+                      <span className="font-mono text-profit">${filteredTotalIncome.toFixed(2)}</span>
                     </div>
                   </div>
                 )}
@@ -644,16 +688,27 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
 
             {expandedSummary === 'paid' && (
               <div className="bg-card border border-primary/30 rounded-xl p-4 animate-fade-in">
-                <h4 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-primary" /> Payments Breakdown (USD)
-                </h4>
-                {payments.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">No payments yet</p>
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-primary" /> Payments Breakdown (USD)
+                  </h4>
+                  <div className="flex gap-1">
+                    {(['all', 'monthly', 'quarterly', 'yearly'] as const).map(p => (
+                      <button key={p} onClick={(e) => { e.stopPropagation(); setPaymentPeriod(p); }}
+                        className={cn("px-2 py-1 rounded-lg text-[10px] font-medium transition-colors",
+                          paymentPeriod === p ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}>
+                        {p === 'all' ? 'All' : p.charAt(0).toUpperCase() + p.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {filteredPayments.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-4">No payments for this period</p>
                 ) : (
                   <div className="space-y-1.5">
                     {(() => {
                       const byType: Record<string, { total: number; count: number }> = {};
-                      payments.forEach(p => {
+                      filteredPayments.forEach(p => {
                         const key = p.payment_type || 'other';
                         if (!byType[key]) byType[key] = { total: 0, count: 0 };
                         byType[key].total += toUsd(p.amount, p.currency);
@@ -675,12 +730,12 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     })()}
                     <div className="flex justify-between pt-2 border-t border-border text-sm font-bold">
                       <span className="text-foreground">Total Paid</span>
-                      <span className="font-mono text-foreground">${totalPayments.toFixed(2)}</span>
+                      <span className="font-mono text-foreground">${filteredTotalPayments.toFixed(2)}</span>
                     </div>
                     {/* Recent payments list */}
                     <div className="mt-3 pt-3 border-t border-border/50">
                       <p className="text-[10px] text-muted-foreground font-bold uppercase mb-2">Recent Payments</p>
-                      {payments.slice(0, 10).map(p => (
+                      {filteredPayments.slice(0, 10).map(p => (
                         <div key={p.id} className="flex items-center justify-between text-xs py-1.5">
                           <span className="text-muted-foreground truncate flex-1">{p.description}</span>
                           <span className="font-mono text-foreground ml-2">-{getCurrencySymbol(p.currency)}{p.amount.toFixed(2)}</span>
