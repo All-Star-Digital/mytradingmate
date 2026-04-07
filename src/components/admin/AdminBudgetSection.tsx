@@ -1103,8 +1103,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
       case 'marketing-expenses':
         return <MarketingExpensesSection onSync={fetchAll} />;
 
-      case 'business-expenses':
-        return <BusinessExpensesSection onSync={fetchAll} />;
+      // business-expenses removed
 
       case 'income-payments':
         return (
