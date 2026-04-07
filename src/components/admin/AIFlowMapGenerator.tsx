@@ -36,8 +36,8 @@ interface GeneratedFlow {
 }
 
 interface Props {
-  funnelId: string;
-  onCreated: () => void;
+  funnelId?: string;
+  onCreated: (newFunnel?: { id: string; name: string }) => void;
 }
 
 const FLOW_TEMPLATES = [
