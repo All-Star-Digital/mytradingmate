@@ -173,21 +173,29 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
     setGenerating(false);
   };
 
+  const [replaceExisting, setReplaceExisting] = useState(true);
+
   const saveFlow = async () => {
     if (!preview || !user) return;
     setSaving(true);
 
     try {
-      // Query existing nodes to offset new ones below them
-      const { data: existingNodes } = await supabase
-        .from("funnel_flow_nodes")
-        .select("position_x, position_y")
-        .eq("funnel_id", funnelId);
+      if (replaceExisting) {
+        // Delete existing edges first (foreign key), then nodes
+        await supabase.from("funnel_flow_edges").delete().eq("funnel_id", funnelId);
+        await supabase.from("funnel_flow_nodes").delete().eq("funnel_id", funnelId);
+      }
 
       let offsetY = 0;
-      if (existingNodes && existingNodes.length > 0) {
-        const maxY = Math.max(...existingNodes.map((n: any) => (n.position_y || 0)));
-        offsetY = maxY + 200; // Place new flow 200px below the lowest existing node
+      if (!replaceExisting) {
+        const { data: existingNodes } = await supabase
+          .from("funnel_flow_nodes")
+          .select("position_y")
+          .eq("funnel_id", funnelId);
+        if (existingNodes && existingNodes.length > 0) {
+          const maxY = Math.max(...existingNodes.map((n: any) => (n.position_y || 0)));
+          offsetY = maxY + 250;
+        }
       }
 
       const insertedNodeIds: string[] = [];
