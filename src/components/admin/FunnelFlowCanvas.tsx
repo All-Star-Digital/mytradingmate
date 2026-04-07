@@ -79,6 +79,41 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
   const [showFullPreview, setShowFullPreview] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
+  const [activeFlowFilter, setActiveFlowFilter] = useState<string>("all");
+  const [showFilterMenu, setShowFilterMenu] = useState(false);
+
+  // Group nodes into "flow batches" by creation timestamp (within 30s = same batch)
+  const flowBatches = (() => {
+    if (nodes.length === 0) return [];
+    const sorted = [...nodes].sort((a, b) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime());
+    const batches: { id: string; label: string; nodeIds: Set<string>; date: string }[] = [];
+    let currentBatch: typeof batches[0] | null = null;
+    let lastTime = 0;
+    sorted.forEach((n, i) => {
+      const t = new Date((n as any).created_at || 0).getTime();
+      if (!currentBatch || t - lastTime > 30000) {
+        const date = new Date(t);
+        currentBatch = {
+          id: `batch-${i}`,
+          label: `Flow ${batches.length + 1}`,
+          nodeIds: new Set([n.id]),
+          date: date.toLocaleDateString() + " " + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        };
+        batches.push(currentBatch);
+      } else {
+        currentBatch.nodeIds.add(n.id);
+      }
+      lastTime = t;
+    });
+    return batches;
+  })();
+
+  const visibleNodeIds = activeFlowFilter === "all"
+    ? new Set(nodes.map(n => n.id))
+    : flowBatches.find(b => b.id === activeFlowFilter)?.nodeIds || new Set(nodes.map(n => n.id));
+
+  const visibleNodes = nodes.filter(n => visibleNodeIds.has(n.id));
+  const visibleEdges = edges.filter(e => visibleNodeIds.has(e.source_node_id) && visibleNodeIds.has(e.target_node_id));
 
   useEffect(() => { fetchAll(); }, [funnelId]);
 
