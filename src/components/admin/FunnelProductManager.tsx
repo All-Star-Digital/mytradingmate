@@ -317,7 +317,7 @@ const FunnelProductManager = () => {
             {aiGenFunnel && (
               <AIFlowMapGenerator
                 funnelId={aiGenFunnel.id}
-                onCreated={() => { setAiGenFunnel(null); setFlowMapFunnel(aiGenFunnel); }}
+                onCreated={(newFunnel) => { setAiGenFunnel(null); if (newFunnel) setFlowMapFunnel(newFunnel); else setFlowMapFunnel(aiGenFunnel); }}
               />
             )}
           </div>

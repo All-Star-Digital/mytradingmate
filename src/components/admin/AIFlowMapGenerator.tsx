@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Sparkles, Loader2, Wand2, Check, X, Plus } from "lucide-react";
+import { Sparkles, Loader2, Wand2, Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,8 +36,8 @@ interface GeneratedFlow {
 }
 
 interface Props {
-  funnelId: string;
-  onCreated: () => void;
+  funnelId?: string;
+  onCreated: (newFunnel?: { id: string; name: string }) => void;
 }
 
 const FLOW_TEMPLATES = [
@@ -55,6 +55,7 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
   const [generating, setGenerating] = useState(false);
   const [preview, setPreview] = useState<GeneratedFlow | null>(null);
   const [saving, setSaving] = useState(false);
+  const [flowName, setFlowName] = useState("");
 
   const NODE_ICONS: Record<string, string> = {
     landing: "🏠", checkout: "💳", upsell: "⬆️", downsell: "⬇️", oto: "⚡", thankyou: "🎉",
@@ -173,40 +174,39 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
     setGenerating(false);
   };
 
-  const [replaceExisting, setReplaceExisting] = useState(true);
+  
 
   const saveFlow = async () => {
     if (!preview || !user) return;
+    if (!flowName.trim()) {
+      toast({ title: "Please enter a flow name", variant: "destructive" });
+      return;
+    }
     setSaving(true);
 
     try {
-      if (replaceExisting) {
-        // Delete existing edges first (foreign key), then nodes
-        await supabase.from("funnel_flow_edges").delete().eq("funnel_id", funnelId);
-        await supabase.from("funnel_flow_nodes").delete().eq("funnel_id", funnelId);
-      }
+      let targetFunnelId = funnelId;
 
-      let offsetY = 0;
-      if (!replaceExisting) {
-        const { data: existingNodes } = await supabase
-          .from("funnel_flow_nodes")
-          .select("position_y")
-          .eq("funnel_id", funnelId);
-        if (existingNodes && existingNodes.length > 0) {
-          const maxY = Math.max(...existingNodes.map((n: any) => (n.position_y || 0)));
-          offsetY = maxY + 250;
-        }
-      }
+      // Always create a new funnel for the flow
+      const { data: newFunnel, error: funnelError } = await supabase.from("funnels").insert({
+        name: flowName.trim(),
+        created_by: user.id,
+        status: "draft",
+        description: preview.summary || "",
+      } as any).select("id, name").single();
+
+      if (funnelError) throw funnelError;
+      targetFunnelId = (newFunnel as any).id;
 
       const insertedNodeIds: string[] = [];
       for (let i = 0; i < preview.nodes.length; i++) {
         const n = preview.nodes[i];
         const { data, error } = await supabase.from("funnel_flow_nodes").insert({
-          funnel_id: funnelId,
+          funnel_id: targetFunnelId,
           node_type: n.node_type,
           title: n.title,
           position_x: n.position_x,
-          position_y: n.position_y + offsetY,
+          position_y: n.position_y,
           sort_order: i,
           icon: n.icon || NODE_ICONS[n.node_type] || "📦",
           locked: false,
@@ -219,7 +219,7 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
       for (const e of preview.edges) {
         if (insertedNodeIds[e.source_index] && insertedNodeIds[e.target_index]) {
           await supabase.from("funnel_flow_edges").insert({
-            funnel_id: funnelId,
+            funnel_id: targetFunnelId,
             source_node_id: insertedNodeIds[e.source_index],
             target_node_id: insertedNodeIds[e.target_index],
             edge_type: e.edge_type,
@@ -228,7 +228,7 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
       }
 
       toast({ title: "Flow map created!", description: `${preview.nodes.length} nodes and ${preview.edges.length} connections added` });
-      onCreated();
+      onCreated({ id: targetFunnelId!, name: flowName.trim() });
     } catch (e: any) {
       toast({ title: "Error", description: e.message, variant: "destructive" });
     }
@@ -245,11 +245,22 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
       </div>
 
       {step === "template" && (
-        <div className="space-y-2">
+        <div className="space-y-3">
+          <div>
+            <Label className="text-xs text-muted-foreground">Flow Name</Label>
+            <input
+              type="text"
+              value={flowName}
+              onChange={e => setFlowName(e.target.value)}
+              placeholder="E.g. Crypto Course Funnel"
+              maxLength={100}
+              className="w-full mt-1 px-3 py-2 rounded-lg border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-purple-500/40"
+            />
+          </div>
           <p className="text-xs text-muted-foreground">Choose a starting template or describe your own flow:</p>
           <div className="grid grid-cols-2 gap-2">
             {FLOW_TEMPLATES.map(t => (
-              <button key={t.value} onClick={() => handleTemplateSelect(t.value)}
+              <button key={t.value} onClick={() => { if (!flowName.trim()) { toast({ title: "Please enter a flow name first", variant: "destructive" }); return; } handleTemplateSelect(t.value); }}
                 className={cn("text-left p-3 rounded-lg border transition-all",
                   "border-border bg-card hover:border-purple-500/40 hover:bg-purple-500/5"
                 )}>
@@ -315,12 +326,6 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
                 </div>
               );
             })}
-          </div>
-          <div className="flex items-center gap-2 text-xs">
-            <label className="flex items-center gap-1.5 cursor-pointer">
-              <input type="checkbox" checked={replaceExisting} onChange={e => setReplaceExisting(e.target.checked)} className="rounded" />
-              <span className="text-muted-foreground">Replace existing flow</span>
-            </label>
           </div>
           <div className="flex gap-2 flex-wrap">
             <button onClick={saveFlow} disabled={saving}
