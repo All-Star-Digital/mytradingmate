@@ -146,6 +146,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const BUDGET_SECTIONS = ['alerts', 'summary', 'actions-forms', 'donut-expenses', 'dev-expenses', 'marketing-expenses', 'income-payments', 'income-analytics'];
   const { order, isReordering, setIsReordering, moveUp, moveDown, resetOrder } = useWidgetOrder('admin-budget-order', BUDGET_SECTIONS);
   const [expandedSummary, setExpandedSummary] = useState<string | null>(null);
+  const [paymentPeriod, setPaymentPeriod] = useState<'monthly' | 'quarterly' | 'yearly' | 'all'>('all');
+  const [incomePeriod, setIncomePeriod] = useState<'monthly' | 'quarterly' | 'yearly' | 'all'>('all');
 
   // Form states
   const [showExpenseForm, setShowExpenseForm] = useState(false);
@@ -192,8 +194,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     if (isInitial) setLoading(true);
     const [expRes, payRes, incRes, balRes, codesRes, signupsRes] = await Promise.all([
       supabase.from("admin_expenses").select("*").order("next_payment_date", { ascending: true }),
-      supabase.from("admin_payments").select("*").order("paid_at", { ascending: false }).limit(50),
-      supabase.from("admin_income").select("*").order("received_at", { ascending: false }).limit(50),
+      supabase.from("admin_payments").select("*").order("paid_at", { ascending: false }),
+      supabase.from("admin_income").select("*").order("received_at", { ascending: false }),
       supabase.from("admin_paypal_balance").select("*").order("updated_at", { ascending: false }).limit(1),
       supabase.from("referral_codes").select("*"),
       supabase.from("referral_signups").select("*"),
