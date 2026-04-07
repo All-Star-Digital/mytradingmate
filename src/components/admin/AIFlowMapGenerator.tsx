@@ -316,6 +316,12 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
               );
             })}
           </div>
+          <div className="flex items-center gap-2 text-xs">
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" checked={replaceExisting} onChange={e => setReplaceExisting(e.target.checked)} className="rounded" />
+              <span className="text-muted-foreground">Replace existing flow</span>
+            </label>
+          </div>
           <div className="flex gap-2 flex-wrap">
             <button onClick={saveFlow} disabled={saving}
               className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-medium hover:bg-emerald-500 disabled:opacity-50 transition-colors">
