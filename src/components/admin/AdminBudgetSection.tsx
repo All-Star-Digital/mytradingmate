@@ -934,8 +934,16 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Donut Chart */}
             <div className="bg-card border border-border rounded-xl p-4">
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center justify-between mb-1">
                 <h3 className="text-sm font-bold text-foreground">Recurring Expenses by Category</h3>
+                <button onClick={() => setShowCategoryManager(!showCategoryManager)}
+                  className="text-xs px-2 py-1 rounded-lg bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                  {showCategoryManager ? 'Close' : '⚙️ Manage'}
+                </button>
+              </div>
+              <p className="text-xs text-muted-foreground mb-3">
+                Balance <span className="font-mono font-bold text-foreground">${totalMonthlyExpenses.toFixed(2)}</span>/mo · {expenses.filter(e => e.is_recurring).length} items
+              </p>
                 <button onClick={() => setShowCategoryManager(!showCategoryManager)}
                   className="text-xs px-2 py-1 rounded-lg bg-muted text-muted-foreground hover:text-foreground transition-colors">
                   {showCategoryManager ? 'Close' : '⚙️ Manage'}
