@@ -178,6 +178,18 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
     setSaving(true);
 
     try {
+      // Query existing nodes to offset new ones below them
+      const { data: existingNodes } = await supabase
+        .from("funnel_flow_nodes")
+        .select("position_x, position_y")
+        .eq("funnel_id", funnelId);
+
+      let offsetY = 0;
+      if (existingNodes && existingNodes.length > 0) {
+        const maxY = Math.max(...existingNodes.map((n: any) => (n.position_y || 0)));
+        offsetY = maxY + 200; // Place new flow 200px below the lowest existing node
+      }
+
       const insertedNodeIds: string[] = [];
       for (let i = 0; i < preview.nodes.length; i++) {
         const n = preview.nodes[i];
@@ -186,7 +198,7 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
           node_type: n.node_type,
           title: n.title,
           position_x: n.position_x,
-          position_y: n.position_y,
+          position_y: n.position_y + offsetY,
           sort_order: i,
           icon: n.icon || NODE_ICONS[n.node_type] || "📦",
           locked: false,
