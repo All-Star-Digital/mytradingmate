@@ -55,6 +55,7 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
   const [generating, setGenerating] = useState(false);
   const [preview, setPreview] = useState<GeneratedFlow | null>(null);
   const [saving, setSaving] = useState(false);
+  const [flowName, setFlowName] = useState("");
 
   const NODE_ICONS: Record<string, string> = {
     landing: "🏠", checkout: "💳", upsell: "⬆️", downsell: "⬇️", oto: "⚡", thankyou: "🎉",
