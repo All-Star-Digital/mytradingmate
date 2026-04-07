@@ -178,36 +178,35 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
 
   const saveFlow = async () => {
     if (!preview || !user) return;
+    if (!flowName.trim()) {
+      toast({ title: "Please enter a flow name", variant: "destructive" });
+      return;
+    }
     setSaving(true);
 
     try {
-      if (replaceExisting) {
-        // Delete existing edges first (foreign key), then nodes
-        await supabase.from("funnel_flow_edges").delete().eq("funnel_id", funnelId);
-        await supabase.from("funnel_flow_nodes").delete().eq("funnel_id", funnelId);
-      }
+      let targetFunnelId = funnelId;
 
-      let offsetY = 0;
-      if (!replaceExisting) {
-        const { data: existingNodes } = await supabase
-          .from("funnel_flow_nodes")
-          .select("position_y")
-          .eq("funnel_id", funnelId);
-        if (existingNodes && existingNodes.length > 0) {
-          const maxY = Math.max(...existingNodes.map((n: any) => (n.position_y || 0)));
-          offsetY = maxY + 250;
-        }
-      }
+      // Always create a new funnel for the flow
+      const { data: newFunnel, error: funnelError } = await supabase.from("funnels").insert({
+        name: flowName.trim(),
+        created_by: user.id,
+        status: "draft",
+        description: preview.summary || "",
+      } as any).select("id, name").single();
+
+      if (funnelError) throw funnelError;
+      targetFunnelId = (newFunnel as any).id;
 
       const insertedNodeIds: string[] = [];
       for (let i = 0; i < preview.nodes.length; i++) {
         const n = preview.nodes[i];
         const { data, error } = await supabase.from("funnel_flow_nodes").insert({
-          funnel_id: funnelId,
+          funnel_id: targetFunnelId,
           node_type: n.node_type,
           title: n.title,
           position_x: n.position_x,
-          position_y: n.position_y + offsetY,
+          position_y: n.position_y,
           sort_order: i,
           icon: n.icon || NODE_ICONS[n.node_type] || "📦",
           locked: false,
@@ -220,7 +219,7 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
       for (const e of preview.edges) {
         if (insertedNodeIds[e.source_index] && insertedNodeIds[e.target_index]) {
           await supabase.from("funnel_flow_edges").insert({
-            funnel_id: funnelId,
+            funnel_id: targetFunnelId,
             source_node_id: insertedNodeIds[e.source_index],
             target_node_id: insertedNodeIds[e.target_index],
             edge_type: e.edge_type,
@@ -229,7 +228,7 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
       }
 
       toast({ title: "Flow map created!", description: `${preview.nodes.length} nodes and ${preview.edges.length} connections added` });
-      onCreated();
+      onCreated({ id: targetFunnelId!, name: flowName.trim() });
     } catch (e: any) {
       toast({ title: "Error", description: e.message, variant: "destructive" });
     }
