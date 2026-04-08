@@ -48,6 +48,7 @@ const FunnelProductManager = () => {
   const [form, setForm] = useState({
     name: "", description: "", price: 0, currency: "USD",
     product_type: "digital", video_url: "", image_urls: [] as string[], icon: "📦",
+    priceText: undefined as string | undefined,
   });
 
   useEffect(() => { fetchProducts(); }, []);
