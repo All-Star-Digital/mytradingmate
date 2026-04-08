@@ -301,11 +301,40 @@ const FunnelBuilderSection = () => {
 
   if (flowMapFunnel) {
     return (
-      <FunnelFlowCanvas
-        funnelId={flowMapFunnel.id}
-        funnelName={flowMapFunnel.name}
-        onBack={() => setFlowMapFunnel(null)}
-      />
+      <div className="space-y-4">
+        {/* Compare mode selector */}
+        {!compareFlowFunnel && funnels.length > 1 && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs text-muted-foreground">Compare with:</span>
+            {funnels.filter(f => f.id !== flowMapFunnel.id).map(f => (
+              <button key={f.id} onClick={() => setCompareFlowFunnel({ id: f.id, name: f.name })}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-muted border border-border text-muted-foreground hover:border-primary/40 transition-colors">
+                <span>{f.icon || "🔗"}</span> {f.name}
+              </button>
+            ))}
+          </div>
+        )}
+        {compareFlowFunnel && (
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">Comparing: <strong>{flowMapFunnel.name}</strong> vs <strong>{compareFlowFunnel.name}</strong></span>
+            <button onClick={() => setCompareFlowFunnel(null)} className="px-2 py-1 text-xs bg-muted text-muted-foreground rounded hover:text-foreground">✕ Exit Compare</button>
+          </div>
+        )}
+        <div className={cn(compareFlowFunnel ? "grid grid-cols-2 gap-4" : "")}>
+          <FunnelFlowCanvas
+            funnelId={flowMapFunnel.id}
+            funnelName={flowMapFunnel.name}
+            onBack={() => { setFlowMapFunnel(null); setCompareFlowFunnel(null); }}
+          />
+          {compareFlowFunnel && (
+            <FunnelFlowCanvas
+              funnelId={compareFlowFunnel.id}
+              funnelName={compareFlowFunnel.name}
+              onBack={() => setCompareFlowFunnel(null)}
+            />
+          )}
+        </div>
+      </div>
     );
   }
 
