@@ -387,6 +387,7 @@ const FunnelBuilderSection = () => {
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
+              {tab === "flow-map" && <Map className="w-3.5 h-3.5" />}
               {tab === "page-builder" && <PaintBucket className="w-3.5 h-3.5" />}
               {tab === "products" && <Package className="w-3.5 h-3.5" />}
               {TAB_META[tab].label}
