@@ -392,17 +392,41 @@ const FunnelBuilderSection = () => {
         </div>
       </div>
 
-      {/* Tabs: Funnels / Products */}
-      <div className="flex gap-2 border-b border-border pb-2">
-        <button onClick={() => setActiveTab("funnels")} className={cn("flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-xs font-medium transition-colors", activeTab === "funnels" ? "bg-primary/10 text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground")}>
-          🔗 Funnels
-        </button>
-        <button onClick={() => setActiveTab("page-builder")} className={cn("flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-xs font-medium transition-colors", activeTab === "page-builder" ? "bg-primary/10 text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground")}>
-          <PaintBucket className="w-3.5 h-3.5" /> Page Builder
-        </button>
-        <button onClick={() => setActiveTab("products")} className={cn("flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-xs font-medium transition-colors", activeTab === "products" ? "bg-primary/10 text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground")}>
-          <Package className="w-3.5 h-3.5" /> Product Catalog
-        </button>
+      {/* Tabs: Funnels / Products - Reorderable */}
+      <div className="flex gap-1 border-b border-border pb-2 items-center">
+        {tabOrder.map((tab, idx) => (
+          <div key={tab} className="flex items-center gap-0">
+            <button
+              onClick={() => moveTab(idx, -1)}
+              disabled={idx === 0}
+              className="p-0.5 text-muted-foreground/40 hover:text-foreground disabled:opacity-0 transition-all"
+              title="Move tab left"
+            >
+              <ArrowLeft className="w-3 h-3" />
+            </button>
+            <button
+              onClick={() => setActiveTab(tab)}
+              className={cn(
+                "flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-xs font-medium transition-colors",
+                activeTab === tab
+                  ? "bg-primary/10 text-primary border-b-2 border-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {tab === "page-builder" && <PaintBucket className="w-3.5 h-3.5" />}
+              {tab === "products" && <Package className="w-3.5 h-3.5" />}
+              {TAB_META[tab].label}
+            </button>
+            <button
+              onClick={() => moveTab(idx, 1)}
+              disabled={idx === tabOrder.length - 1}
+              className="p-0.5 text-muted-foreground/40 hover:text-foreground disabled:opacity-0 transition-all"
+              title="Move tab right"
+            >
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
+        ))}
       </div>
 
       {activeTab === "page-builder" ? (
