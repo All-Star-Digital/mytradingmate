@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket, FlaskConical, RotateCcw, Archive, GripVertical, Save, Map, Package, PaintBucket } from "lucide-react";
+import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket, FlaskConical, RotateCcw, Archive, GripVertical, Save, Map, Package, PaintBucket, ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import FunnelPageEditor from "./FunnelPageEditor";
@@ -63,6 +63,31 @@ const FunnelBuilderSection = () => {
   const [compareFlowFunnel, setCompareFlowFunnel] = useState<{ id: string; name: string } | null>(null);
   const [activeTab, setActiveTab] = useState<"funnels" | "products" | "page-builder">("funnels");
   const [pageBuilderPageId, setPageBuilderPageId] = useState<string | null>(null);
+
+  // Tab reordering
+  type TabKey = "funnels" | "page-builder" | "products";
+  const TAB_META: Record<TabKey, { label: string; icon: string }> = {
+    funnels: { label: "🔗 Funnels", icon: "🔗" },
+    "page-builder": { label: "Page Builder", icon: "🎨" },
+    products: { label: "Product Catalog", icon: "📦" },
+  };
+  const [tabOrder, setTabOrder] = useState<TabKey[]>(() => {
+    try {
+      const saved = localStorage.getItem("funnel-builder-tab-order");
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return ["funnels", "page-builder", "products"];
+  });
+  const moveTab = useCallback((idx: number, dir: -1 | 1) => {
+    setTabOrder(prev => {
+      const next = [...prev];
+      const target = idx + dir;
+      if (target < 0 || target >= next.length) return prev;
+      [next[idx], next[target]] = [next[target], next[idx]];
+      localStorage.setItem("funnel-builder-tab-order", JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   const handlePageDragStart = (e: React.DragEvent, pageId: string) => {
     setDraggedPageId(pageId);
