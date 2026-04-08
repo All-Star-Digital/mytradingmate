@@ -9,6 +9,7 @@ import AIFunnelGenerator from "./AIFunnelGenerator";
 import FunnelFlowCanvas from "./FunnelFlowCanvas";
 import FunnelProductManager from "./FunnelProductManager";
 import AIFlowMapGenerator from "./AIFlowMapGenerator";
+import AIPageBuilderGenerator from "./AIPageBuilderGenerator";
 import { syncFunnelToStaticPage } from "@/lib/syncFunnelToStaticPage";
 
 interface Funnel {
