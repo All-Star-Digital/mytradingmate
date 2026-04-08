@@ -70,11 +70,19 @@ const AIFlowMapGenerator = ({ funnelId, onCreated, funnelContext, autoGenerate }
     if (funnelContext) {
       setFlowName(funnelContext.description ? funnelContext.description.slice(0, 100) : "");
       if (funnelContext.tones.length > 0) setTone(funnelContext.tones[0]);
-      // Build instructions from funnel pages
       const pageDesc = funnelContext.pages.map(p => `${p.template}: "${p.title}"${p.headline ? ` - ${p.headline}` : ""}`).join(", ");
       setInstructions(funnelContext.instructions + (pageDesc ? `\n\nFunnel pages: ${pageDesc}` : ""));
     }
   }, [funnelContext]);
+
+  // Auto-generate flow map when triggered from funnel list
+  const [didAutoGenerate, setDidAutoGenerate] = useState(false);
+  useEffect(() => {
+    if (autoGenerate && funnelContext && !didAutoGenerate && !autoGenerating && !generating && !preview) {
+      setDidAutoGenerate(true);
+      autoGenerateFromContext();
+    }
+  }, [autoGenerate, funnelContext, didAutoGenerate]);
 
   const NODE_ICONS: Record<string, string> = {
     landing: "🏠", checkout: "💳", upsell: "⬆️", downsell: "⬇️", oto: "⚡", thankyou: "🎉",
