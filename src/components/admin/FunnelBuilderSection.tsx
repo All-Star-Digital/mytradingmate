@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket, FlaskConical, RotateCcw, Archive, GripVertical, Save, Map, Package, PaintBucket, ArrowLeft, ArrowRight } from "lucide-react";
+import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket, FlaskConical, RotateCcw, Archive, GripVertical, Save, Map, Package, PaintBucket, ArrowLeft, ArrowRight, ArrowRightCircle, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import FunnelPageEditor from "./FunnelPageEditor";
@@ -64,6 +64,11 @@ const FunnelBuilderSection = () => {
   const [compareFlowFunnel, setCompareFlowFunnel] = useState<{ id: string; name: string } | null>(null);
   const [activeTab, setActiveTab] = useState<"funnels" | "products" | "page-builder">("funnels");
   const [pageBuilderPageId, setPageBuilderPageId] = useState<string | null>(null);
+  
+  // Guided workflow state
+  type WorkflowStep = "idle" | "funnel-created" | "flow-created" | "products-done";
+  const [workflowStep, setWorkflowStep] = useState<WorkflowStep>("idle");
+  const [workflowFunnel, setWorkflowFunnel] = useState<{ id: string; name: string } | null>(null);
 
   // Tab reordering
   type TabKey = "funnels" | "page-builder" | "products";
