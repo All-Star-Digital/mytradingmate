@@ -7,6 +7,8 @@ import { toast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAdminTones } from "@/hooks/useAdminTones";
+import ToneManager from "@/components/admin/ToneManager";
 
 interface GeneratedPage {
   title: string;
@@ -35,16 +37,10 @@ interface Props {
   onCreated: () => void;
 }
 
-const TONES = [
-  { value: "professional", label: "Professional", icon: "💼" },
-  { value: "friendly", label: "Friendly", icon: "😊" },
-  { value: "urgent", label: "Urgent", icon: "🔥" },
-  { value: "playful", label: "Playful", icon: "🎮" },
-  { value: "luxury", label: "Luxury", icon: "✨" },
-];
 
 const AIFunnelGenerator = ({ onCreated }: Props) => {
   const { user } = useAuth();
+  const { tones, addTone, updateTone, deleteTone } = useAdminTones();
   const [instructions, setInstructions] = useState("");
   const [tone, setTone] = useState("professional");
   const [generating, setGenerating] = useState(false);
@@ -232,20 +228,14 @@ const AIFunnelGenerator = ({ onCreated }: Props) => {
             </div>
           </div>
 
-          <div>
-            <Label className="text-xs text-muted-foreground">Tone</Label>
-            <div className="flex gap-2 mt-1 flex-wrap">
-              {TONES.map(t => (
-                <button
-                  key={t.value}
-                  onClick={() => setTone(t.value)}
-                  className={cn("px-3 py-1.5 rounded-lg text-xs font-medium border transition-all", tone === t.value ? "border-purple-500 bg-purple-500/10 text-foreground" : "border-border bg-muted/30 text-muted-foreground hover:border-purple-500/30")}
-                >
-                  {t.icon} {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <ToneManager
+            tones={tones}
+            selectedTone={tone}
+            onSelect={setTone}
+            onAdd={addTone}
+            onUpdate={updateTone}
+            onDelete={deleteTone}
+          />
 
           <button
             onClick={generate}

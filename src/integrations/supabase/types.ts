@@ -79,6 +79,33 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_ai_tones: {
+        Row: {
+          created_at: string
+          created_by: string
+          icon: string
+          id: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          icon?: string
+          id?: string
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          icon?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
       admin_blogs: {
         Row: {
           category: string

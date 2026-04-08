@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { useAdminTones } from "@/hooks/useAdminTones";
+import ToneManager from "@/components/admin/ToneManager";
 
 interface GeneratedNode {
   node_type: string;
@@ -49,6 +51,7 @@ const FLOW_TEMPLATES = [
 
 const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
   const { user } = useAuth();
+  const { tones, addTone, updateTone, deleteTone } = useAdminTones();
   const [step, setStep] = useState<"template" | "describe" | "preview">("template");
   const [selectedTemplate, setSelectedTemplate] = useState("");
   const [instructions, setInstructions] = useState("");
@@ -56,6 +59,7 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
   const [preview, setPreview] = useState<GeneratedFlow | null>(null);
   const [saving, setSaving] = useState(false);
   const [flowName, setFlowName] = useState("");
+  const [tone, setTone] = useState("professional");
 
   const NODE_ICONS: Record<string, string> = {
     landing: "🏠", checkout: "💳", upsell: "⬆️", downsell: "⬇️", oto: "⚡", thankyou: "🎉",
@@ -137,7 +141,7 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
       const { data, error } = await supabase.functions.invoke("generate-funnel", {
         body: {
           instructions: `Generate a flow map with nodes and edges for a funnel. Return JSON with: nodes (array of {node_type, title, position_x, position_y, icon, config: {headline, body, cta_text, decline_text, one_click_enabled}}), edges (array of {source_index, target_index, edge_type}), summary. Node types: landing, checkout, upsell, downsell, oto, thankyou. Edge types: accept, decline. Position nodes horizontally spaced 220px apart. User request: ${instructions.trim()}`,
-          tone: "professional",
+          tone,
           referenceUrls: [],
         },
       });
@@ -286,6 +290,15 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
             />
             <p className="text-[10px] text-muted-foreground mt-1 text-right">{instructions.length}/2000</p>
           </div>
+          <ToneManager
+            tones={tones}
+            selectedTone={tone}
+            onSelect={setTone}
+            onAdd={addTone}
+            onUpdate={updateTone}
+            onDelete={deleteTone}
+            compact
+          />
           <div className="flex gap-2">
             <button onClick={generateCustom} disabled={generating || !instructions.trim()}
               className="flex items-center gap-1.5 px-4 py-2 bg-purple-600 text-white rounded-lg text-xs font-medium hover:bg-purple-500 disabled:opacity-50 transition-colors">
