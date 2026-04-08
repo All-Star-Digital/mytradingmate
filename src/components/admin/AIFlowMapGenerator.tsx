@@ -141,7 +141,7 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
       const { data, error } = await supabase.functions.invoke("generate-funnel", {
         body: {
           instructions: `Generate a flow map with nodes and edges for a funnel. Return JSON with: nodes (array of {node_type, title, position_x, position_y, icon, config: {headline, body, cta_text, decline_text, one_click_enabled}}), edges (array of {source_index, target_index, edge_type}), summary. Node types: landing, checkout, upsell, downsell, oto, thankyou. Edge types: accept, decline. Position nodes horizontally spaced 220px apart. User request: ${instructions.trim()}`,
-          tone: "professional",
+          tone,
           referenceUrls: [],
         },
       });
