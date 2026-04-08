@@ -13,6 +13,8 @@ import AIPageEditAssistant from "./AIPageEditAssistant";
 import InlineEmojiButton from "./InlineEmojiButton";
 import HeroColorPicker from "./HeroColorPicker";
 import FunnelVisualEditor from "./FunnelVisualEditor";
+import ToneManager from "./ToneManager";
+import { useAdminTones } from "@/hooks/useAdminTones";
 import { syncFunnelToStaticPage } from "@/lib/syncFunnelToStaticPage";
 
 const copyToClipboard = (text: string, label: string) => {
@@ -85,6 +87,22 @@ const TEXT_EFFECTS = [
   { key: "outline", label: "Outline", icon: "◻" },
 ];
 
+const SIZE_OPTIONS = [
+  { value: "xs", label: "XS", px: "12px" },
+  { value: "sm", label: "SM", px: "14px" },
+  { value: "base", label: "Base", px: "16px" },
+  { value: "lg", label: "LG", px: "18px" },
+  { value: "xl", label: "XL", px: "20px" },
+  { value: "2xl", label: "2XL", px: "24px" },
+  { value: "3xl", label: "3XL", px: "30px" },
+  { value: "4xl", label: "4XL", px: "36px" },
+  { value: "5xl", label: "5XL", px: "48px" },
+  { value: "6xl", label: "6XL", px: "60px" },
+  { value: "7xl", label: "7XL", px: "72px" },
+  { value: "8xl", label: "8XL", px: "96px" },
+  { value: "9xl", label: "9XL", px: "128px" },
+];
+
 const TextStyleControls = ({ prefix, content, updateContent }: { prefix: string; content: any; updateContent: (k: string, v: any) => void }) => {
   const colorKey = `${prefix}_color`;
   const effectKey = `${prefix}_effect`;
@@ -92,6 +110,12 @@ const TextStyleControls = ({ prefix, content, updateContent }: { prefix: string;
   const currentColor = content[colorKey] || "";
   const currentEffect = content[effectKey] || "none";
   const currentSize = content[sizeKey] || "";
+
+  // Determine current display size
+  const matchedSize = SIZE_OPTIONS.find(s => s.value === currentSize || s.px === currentSize);
+  const sizeDisplay = currentSize
+    ? (matchedSize ? `${matchedSize.label} (${matchedSize.px})` : currentSize)
+    : "Default";
 
   return (
     <div className="flex flex-wrap items-center gap-2 bg-muted/20 border border-border rounded-lg p-2">
@@ -143,16 +167,30 @@ const TextStyleControls = ({ prefix, content, updateContent }: { prefix: string;
 
       <div className="w-px h-5 bg-border" />
 
-      {/* Manual size */}
+      {/* Size with current display */}
       <div className="flex items-center gap-1">
         <span className="text-[9px] text-muted-foreground">Size</span>
+        <span className="text-[9px] font-medium text-primary/80 bg-primary/10 px-1.5 py-0.5 rounded">{sizeDisplay}</span>
         <input
           type="text"
           value={currentSize}
           onChange={e => updateContent(sizeKey, e.target.value)}
-          placeholder="e.g. 48px"
-          className="w-16 h-6 rounded border border-border bg-background px-1.5 text-[10px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          placeholder="e.g. 3xl, 48px"
+          className="w-20 h-6 rounded border border-border bg-background px-1.5 text-[10px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
         />
+        <Select value={matchedSize?.value || ""} onValueChange={v => {
+          const opt = SIZE_OPTIONS.find(s => s.value === v);
+          updateContent(sizeKey, opt ? opt.value : v);
+        }}>
+          <SelectTrigger className="h-6 text-[10px] w-16 border-border"><SelectValue placeholder="Pick" /></SelectTrigger>
+          <SelectContent>
+            {SIZE_OPTIONS.map(s => (
+              <SelectItem key={s.value} value={s.value}>
+                <span className="text-[10px]">{s.label} <span className="text-muted-foreground">({s.px})</span></span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
     </div>
   );
@@ -166,6 +204,7 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
   const [saving, setSaving] = useState(false);
   const [features, setFeatures] = useState<{ icon: string; title: string; desc: string }[]>(content.features || []);
   const [hiddenSections, setHiddenSections] = useState<string[]>(content.hidden_sections || []);
+  const { tones, addTone, updateTone, deleteTone } = useAdminTones();
 
   // Undo history
   const historyRef = useRef<{ content: any; features: any }[]>([]);
@@ -460,10 +499,10 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
                     </SelectContent>
                   </Select>
                   <Select value={section.size || "base"} onValueChange={v => updateSection({ size: v })}>
-                    <SelectTrigger className="h-8 text-xs w-20"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="h-8 text-xs w-24"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {[{ value: "xs", label: "XS" }, { value: "sm", label: "SM" }, { value: "base", label: "Base" }, { value: "lg", label: "LG" }, { value: "xl", label: "XL" }].map(s => (
-                        <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                      {SIZE_OPTIONS.map(s => (
+                        <SelectItem key={s.value} value={s.value}>{s.label} ({s.px})</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -481,6 +520,23 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
           }} className="text-xs text-primary hover:text-primary/80 transition-colors flex items-center gap-1">
             + Add Text Section
           </button>
+
+          {/* Tone */}
+          <div className="bg-muted/20 border border-border rounded-lg p-3 space-y-2">
+            <Label className="text-xs font-medium">Page Tone / Voice</Label>
+            <ToneManager
+              tones={tones}
+              selectedTone={content.tone || ""}
+              onSelect={(tone) => updateContent("tone", tone)}
+              onAdd={addTone}
+              onUpdate={updateTone}
+              onDelete={deleteTone}
+              compact
+            />
+            {content.tone && (
+              <p className="text-[10px] text-muted-foreground">Current tone: <span className="font-medium text-foreground">{content.tone}</span></p>
+            )}
+          </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>

@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket, FlaskConical, RotateCcw, Archive, GripVertical, Save, Map, Package, PaintBucket } from "lucide-react";
+import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket, FlaskConical, RotateCcw, Archive, GripVertical, Save, Map, Package, PaintBucket, ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import FunnelPageEditor from "./FunnelPageEditor";
@@ -63,6 +63,31 @@ const FunnelBuilderSection = () => {
   const [compareFlowFunnel, setCompareFlowFunnel] = useState<{ id: string; name: string } | null>(null);
   const [activeTab, setActiveTab] = useState<"funnels" | "products" | "page-builder">("funnels");
   const [pageBuilderPageId, setPageBuilderPageId] = useState<string | null>(null);
+
+  // Tab reordering
+  type TabKey = "funnels" | "page-builder" | "products";
+  const TAB_META: Record<TabKey, { label: string; icon: string }> = {
+    funnels: { label: "🔗 Funnels", icon: "🔗" },
+    "page-builder": { label: "Page Builder", icon: "🎨" },
+    products: { label: "Product Catalog", icon: "📦" },
+  };
+  const [tabOrder, setTabOrder] = useState<TabKey[]>(() => {
+    try {
+      const saved = localStorage.getItem("funnel-builder-tab-order");
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return ["funnels", "page-builder", "products"];
+  });
+  const moveTab = useCallback((idx: number, dir: -1 | 1) => {
+    setTabOrder(prev => {
+      const next = [...prev];
+      const target = idx + dir;
+      if (target < 0 || target >= next.length) return prev;
+      [next[idx], next[target]] = [next[target], next[idx]];
+      localStorage.setItem("funnel-builder-tab-order", JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   const handlePageDragStart = (e: React.DragEvent, pageId: string) => {
     setDraggedPageId(pageId);
@@ -367,17 +392,41 @@ const FunnelBuilderSection = () => {
         </div>
       </div>
 
-      {/* Tabs: Funnels / Products */}
-      <div className="flex gap-2 border-b border-border pb-2">
-        <button onClick={() => setActiveTab("funnels")} className={cn("flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-xs font-medium transition-colors", activeTab === "funnels" ? "bg-primary/10 text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground")}>
-          🔗 Funnels
-        </button>
-        <button onClick={() => setActiveTab("page-builder")} className={cn("flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-xs font-medium transition-colors", activeTab === "page-builder" ? "bg-primary/10 text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground")}>
-          <PaintBucket className="w-3.5 h-3.5" /> Page Builder
-        </button>
-        <button onClick={() => setActiveTab("products")} className={cn("flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-xs font-medium transition-colors", activeTab === "products" ? "bg-primary/10 text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground")}>
-          <Package className="w-3.5 h-3.5" /> Product Catalog
-        </button>
+      {/* Tabs: Funnels / Products - Reorderable */}
+      <div className="flex gap-1 border-b border-border pb-2 items-center">
+        {tabOrder.map((tab, idx) => (
+          <div key={tab} className="flex items-center gap-0">
+            <button
+              onClick={() => moveTab(idx, -1)}
+              disabled={idx === 0}
+              className="p-0.5 text-muted-foreground/40 hover:text-foreground disabled:opacity-0 transition-all"
+              title="Move tab left"
+            >
+              <ArrowLeft className="w-3 h-3" />
+            </button>
+            <button
+              onClick={() => setActiveTab(tab)}
+              className={cn(
+                "flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-xs font-medium transition-colors",
+                activeTab === tab
+                  ? "bg-primary/10 text-primary border-b-2 border-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {tab === "page-builder" && <PaintBucket className="w-3.5 h-3.5" />}
+              {tab === "products" && <Package className="w-3.5 h-3.5" />}
+              {TAB_META[tab].label}
+            </button>
+            <button
+              onClick={() => moveTab(idx, 1)}
+              disabled={idx === tabOrder.length - 1}
+              className="p-0.5 text-muted-foreground/40 hover:text-foreground disabled:opacity-0 transition-all"
+              title="Move tab right"
+            >
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
+        ))}
       </div>
 
       {activeTab === "page-builder" ? (
