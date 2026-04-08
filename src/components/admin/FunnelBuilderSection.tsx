@@ -5,7 +5,7 @@ import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, Chev
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import FunnelPageEditor from "./FunnelPageEditor";
-import AIFunnelGenerator from "./AIFunnelGenerator";
+import AIFunnelGenerator, { type FunnelContext } from "./AIFunnelGenerator";
 import FunnelFlowCanvas from "./FunnelFlowCanvas";
 import FunnelProductManager from "./FunnelProductManager";
 import AIFlowMapGenerator from "./AIFlowMapGenerator";
@@ -69,6 +69,7 @@ const FunnelBuilderSection = () => {
   type WorkflowStep = "idle" | "funnel-created" | "flow-created" | "products-done";
   const [workflowStep, setWorkflowStep] = useState<WorkflowStep>("idle");
   const [workflowFunnel, setWorkflowFunnel] = useState<{ id: string; name: string } | null>(null);
+  const [workflowFunnelContext, setWorkflowFunnelContext] = useState<FunnelContext | null>(null);
 
   // Tab reordering
   type TabKey = "funnels" | "page-builder" | "products" | "flow-map";
@@ -517,8 +518,10 @@ const FunnelBuilderSection = () => {
           {/* AI Flow Map Generator */}
           <AIFlowMapGenerator
             funnelId={funnels[0]?.id}
+            funnelContext={workflowFunnelContext}
             onCreated={(newFunnel) => {
               if (newFunnel) setFlowMapFunnel(newFunnel);
+              setWorkflowFunnelContext(null);
               fetchAll();
             }}
           />
@@ -587,10 +590,11 @@ const FunnelBuilderSection = () => {
       {/* AI Funnel Page Generator */}
       <AIFunnelGenerator
         onCreated={fetchAll}
-        onFunnelCreated={(funnel) => {
+        onFunnelCreated={(funnel, context) => {
           setWorkflowFunnel(funnel);
+          setWorkflowFunnelContext(context);
           setWorkflowStep("funnel-created");
-          toast({ title: "Next step: Create a Flow Map", description: "Click 'Create Flow Map' in the workflow banner above." });
+          toast({ title: "Next step: Create a Flow Map", description: "Click 'Create Flow Map' in the workflow banner above, or switch to Flow Map tab for auto-generation." });
         }}
       />
 

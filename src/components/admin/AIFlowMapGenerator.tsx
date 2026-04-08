@@ -1,13 +1,14 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Sparkles, Loader2, Wand2, Check, X } from "lucide-react";
+import { Sparkles, Loader2, Wand2, Check, X, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useAdminTones } from "@/hooks/useAdminTones";
 import ToneManager from "@/components/admin/ToneManager";
+import type { FunnelContext } from "@/components/admin/AIFunnelGenerator";
 
 interface GeneratedNode {
   node_type: string;
@@ -40,6 +41,7 @@ interface GeneratedFlow {
 interface Props {
   funnelId?: string;
   onCreated: (newFunnel?: { id: string; name: string }) => void;
+  funnelContext?: FunnelContext | null;
 }
 
 const FLOW_TEMPLATES = [
@@ -49,7 +51,7 @@ const FLOW_TEMPLATES = [
   { value: "custom", label: "Custom", desc: "Describe exactly what you need" },
 ];
 
-const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
+const AIFlowMapGenerator = ({ funnelId, onCreated, funnelContext }: Props) => {
   const { user } = useAuth();
   const { tones, addTone, updateTone, deleteTone } = useAdminTones();
   const [step, setStep] = useState<"template" | "describe" | "preview">("template");
@@ -60,6 +62,18 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
   const [saving, setSaving] = useState(false);
   const [flowName, setFlowName] = useState("");
   const [tone, setTone] = useState("professional");
+  const [autoGenerating, setAutoGenerating] = useState(false);
+
+  // Pre-fill from funnel context
+  useEffect(() => {
+    if (funnelContext) {
+      setFlowName(funnelContext.description ? funnelContext.description.slice(0, 100) : "");
+      if (funnelContext.tones.length > 0) setTone(funnelContext.tones[0]);
+      // Build instructions from funnel pages
+      const pageDesc = funnelContext.pages.map(p => `${p.template}: "${p.title}"${p.headline ? ` - ${p.headline}` : ""}`).join(", ");
+      setInstructions(funnelContext.instructions + (pageDesc ? `\n\nFunnel pages: ${pageDesc}` : ""));
+    }
+  }, [funnelContext]);
 
   const NODE_ICONS: Record<string, string> = {
     landing: "🏠", checkout: "💳", upsell: "⬆️", downsell: "⬇️", oto: "⚡", thankyou: "🎉",
@@ -178,7 +192,68 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
     setGenerating(false);
   };
 
-  
+  const autoGenerateFromContext = async () => {
+    if (!funnelContext) return;
+    setAutoGenerating(true);
+    setPreview(null);
+    if (!flowName.trim()) setFlowName(funnelContext.description?.slice(0, 100) || "Auto Flow");
+
+    try {
+      const pageDesc = funnelContext.pages.map(p => `${p.template}: "${p.title}"${p.headline ? ` - ${p.headline}` : ""}`).join(", ");
+      const autoInstructions = `Generate a flow map for this funnel. Original prompt: ${funnelContext.instructions}. Pages: ${pageDesc}`;
+
+      const { data, error } = await supabase.functions.invoke("generate-funnel", {
+        body: {
+          instructions: autoInstructions,
+          tone: funnelContext.tones.join(", "),
+          referenceUrls: funnelContext.referenceUrls || [],
+        },
+      });
+
+      if (error || data?.error) {
+        // Fallback: auto-map pages to flow nodes
+        const nodes: GeneratedNode[] = funnelContext.pages.map((p, i) => ({
+          node_type: p.template === "hero" || p.template === "hero-cta" ? "landing" : p.template === "checkout" ? "checkout" : p.template === "upsell" ? "upsell" : p.template === "downsell" ? "downsell" : p.template === "oto" ? "oto" : p.template === "thankyou" ? "thankyou" : i === 0 ? "landing" : i === funnelContext.pages.length - 1 ? "thankyou" : "upsell",
+          title: p.title,
+          position_x: 100 + i * 220,
+          position_y: 200,
+          icon: NODE_ICONS[p.template] || (i === 0 ? "🏠" : i === funnelContext.pages.length - 1 ? "🎉" : "📦"),
+          config: { headline: p.headline || p.title, body: p.body || "", cta_text: p.cta_text || "Continue", decline_text: i > 1 ? "No thanks" : "" },
+        }));
+        const edges: GeneratedEdge[] = [];
+        for (let i = 0; i < nodes.length - 1; i++) {
+          edges.push({ source_index: i, target_index: i + 1, edge_type: "accept" });
+        }
+        setPreview({ nodes, edges, summary: `Auto-generated from funnel: ${funnelContext.description}` });
+        setStep("preview");
+        setAutoGenerating(false);
+        return;
+      }
+
+      if (data?.pages) {
+        const nodes: GeneratedNode[] = data.pages.map((p: any, i: number) => ({
+          node_type: p.template === "hero" ? "landing" : p.template === "checkout" ? "checkout" : p.template === "upsell" ? "upsell" : p.template === "downsell" ? "downsell" : p.template === "oto" ? "oto" : p.template === "thankyou" ? "thankyou" : "landing",
+          title: p.title,
+          position_x: 100 + i * 220,
+          position_y: 200,
+          icon: NODE_ICONS[p.template] || "📦",
+          config: { headline: p.headline, body: p.body || p.subheadline, cta_text: p.cta_text, decline_text: "No thanks", one_click_enabled: i > 1 },
+        }));
+        const edges: GeneratedEdge[] = [];
+        for (let i = 0; i < nodes.length - 1; i++) {
+          edges.push({ source_index: i, target_index: i + 1, edge_type: "accept" });
+        }
+        setPreview({ nodes, edges, summary: data.funnel_description || "AI-generated flow from funnel context" });
+      } else if (data?.nodes) {
+        setPreview(data as GeneratedFlow);
+      }
+      setStep("preview");
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    }
+    setAutoGenerating(false);
+  };
+
 
   const saveFlow = async () => {
     if (!preview || !user) return;
@@ -261,7 +336,19 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
               className="w-full mt-1 px-3 py-2 rounded-lg border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-purple-500/40"
             />
           </div>
-          <p className="text-xs text-muted-foreground">Choose a starting template or describe your own flow:</p>
+          {/* Auto-generate from funnel context */}
+          {funnelContext && (
+            <button
+              onClick={() => { if (!flowName.trim()) setFlowName(funnelContext.description?.slice(0, 100) || "Auto Flow"); autoGenerateFromContext(); }}
+              disabled={autoGenerating}
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-primary/20 to-purple-500/20 border-2 border-dashed border-primary/40 rounded-lg text-sm font-semibold text-primary hover:border-primary/60 hover:from-primary/30 hover:to-purple-500/30 transition-all"
+            >
+              {autoGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+              {autoGenerating ? "Auto-generating from funnel..." : "⚡ Auto-Generate from Funnel Data"}
+            </button>
+          )}
+          {funnelContext && <p className="text-[10px] text-muted-foreground text-center">Uses your funnel's pages, tones & instructions to build the flow map automatically</p>}
+          <p className="text-xs text-muted-foreground">{funnelContext ? "Or choose a template:" : "Choose a starting template or describe your own flow:"}</p>
           <div className="grid grid-cols-2 gap-2">
             {FLOW_TEMPLATES.map(t => (
               <button key={t.value} onClick={() => { if (!flowName.trim()) { toast({ title: "Please enter a flow name first", variant: "destructive" }); return; } handleTemplateSelect(t.value); }}
