@@ -48,6 +48,7 @@ const FunnelProductManager = () => {
   const [form, setForm] = useState({
     name: "", description: "", price: 0, currency: "USD",
     product_type: "digital", video_url: "", image_urls: [] as string[], icon: "📦",
+    priceText: undefined as string | undefined,
   });
 
   useEffect(() => { fetchProducts(); }, []);
@@ -64,7 +65,7 @@ const FunnelProductManager = () => {
       name: p.name, description: p.description, price: p.price,
       currency: p.currency, product_type: p.product_type,
       video_url: p.video_url, image_urls: p.image_urls || [],
-      icon: (p as any).icon || "📦",
+      icon: (p as any).icon || "📦", priceText: undefined,
     });
     setAdding(false);
   };
@@ -72,7 +73,7 @@ const FunnelProductManager = () => {
   const startAdd = () => {
     setAdding(true);
     setEditing(null);
-    setForm({ name: "", description: "", price: 0, currency: "USD", product_type: "digital", video_url: "", image_urls: [], icon: "📦" });
+    setForm({ name: "", description: "", price: 0, currency: "USD", product_type: "digital", video_url: "", image_urls: [], icon: "📦", priceText: undefined });
   };
 
   const cancel = () => { setAdding(false); setEditing(null); };
@@ -153,12 +154,12 @@ const FunnelProductManager = () => {
             <div>
               <Label className="text-xs">Price</Label>
               <div className="flex gap-2 mt-1">
-                <Input type="text" inputMode="decimal" value={form.price === 0 ? "" : form.price.toString()} onChange={e => {
+                <Input type="text" inputMode="decimal" value={form.priceText ?? (form.price === 0 ? "" : form.price.toString())} onChange={e => {
                   const val = e.target.value;
                   if (val === "" || /^\d*\.?\d{0,2}$/.test(val)) {
-                    setForm(f => ({ ...f, price: val === "" ? 0 : parseFloat(val) || 0 }));
+                    setForm(f => ({ ...f, priceText: val, price: val === "" ? 0 : parseFloat(val) || 0 }));
                   }
-                }} placeholder="0.00" className="h-8 text-xs flex-1" />
+                }} onBlur={() => setForm(f => ({ ...f, priceText: undefined }))} placeholder="0.00" className="h-8 text-xs flex-1" />
                 <select value={form.currency} onChange={e => setForm(f => ({ ...f, currency: e.target.value }))} className="h-8 px-2 text-xs bg-muted border border-border rounded-md">
                   {CURRENCIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </select>
