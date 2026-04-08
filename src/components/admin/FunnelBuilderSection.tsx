@@ -20,6 +20,7 @@ interface Funnel {
   icon: string;
   locked: boolean;
   created_at: string;
+  generation_context: any;
 }
 
 interface FunnelPage {
