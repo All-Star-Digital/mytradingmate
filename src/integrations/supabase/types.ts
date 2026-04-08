@@ -3204,13 +3204,14 @@ export type Database = {
           icon: string
           id: string
           image_urls: Json
-          is_active: boolean
+          locked: boolean | null
           name: string
           price: number
           price_monthly: number | null
           price_quarterly: number | null
           price_yearly: number | null
           product_type: string
+          status: string | null
           updated_at: string
           video_url: string
         }
@@ -3222,13 +3223,14 @@ export type Database = {
           icon?: string
           id?: string
           image_urls?: Json
-          is_active?: boolean
+          locked?: boolean | null
           name?: string
           price?: number
           price_monthly?: number | null
           price_quarterly?: number | null
           price_yearly?: number | null
           product_type?: string
+          status?: string | null
           updated_at?: string
           video_url?: string
         }
@@ -3240,13 +3242,14 @@ export type Database = {
           icon?: string
           id?: string
           image_urls?: Json
-          is_active?: boolean
+          locked?: boolean | null
           name?: string
           price?: number
           price_monthly?: number | null
           price_quarterly?: number | null
           price_yearly?: number | null
           product_type?: string
+          status?: string | null
           updated_at?: string
           video_url?: string
         }
