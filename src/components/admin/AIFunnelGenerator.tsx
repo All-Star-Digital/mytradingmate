@@ -43,7 +43,7 @@ const AIFunnelGenerator = ({ onCreated, onFunnelCreated }: Props) => {
   const { user } = useAuth();
   const { tones, addTone, updateTone, deleteTone } = useAdminTones();
   const [instructions, setInstructions] = useState("");
-  const [tone, setTone] = useState("professional");
+  const [selectedTones, setSelectedTones] = useState<string[]>(["professional"]);
   const [generating, setGenerating] = useState(false);
   const [preview, setPreview] = useState<GeneratedFunnel | null>(null);
   const [saving, setSaving] = useState(false);
@@ -81,7 +81,7 @@ const AIFunnelGenerator = ({ onCreated, onFunnelCreated }: Props) => {
 
     try {
       const { data, error } = await supabase.functions.invoke("generate-funnel", {
-        body: { instructions: instructions.trim(), tone, referenceUrls },
+        body: { instructions: instructions.trim(), tone: selectedTones.join(", "), referenceUrls },
       });
 
       if (error) {
@@ -233,8 +233,10 @@ const AIFunnelGenerator = ({ onCreated, onFunnelCreated }: Props) => {
 
           <ToneManager
             tones={tones}
-            selectedTone={tone}
-            onSelect={setTone}
+            multiSelect
+            selectedTones={selectedTones}
+            onSelect={() => {}}
+            onToggle={(name) => setSelectedTones(prev => prev.includes(name) ? prev.filter(t => t !== name) : [...prev, name])}
             onAdd={addTone}
             onUpdate={updateTone}
             onDelete={deleteTone}
