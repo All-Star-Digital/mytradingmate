@@ -527,11 +527,12 @@ const FunnelBuilderSection = () => {
         <div className="space-y-4">
           {/* AI Flow Map Generator */}
           <AIFlowMapGenerator
-            funnelId={flowMapFunnel?.id || funnels[0]?.id}
+            funnelId={generateFlowForFunnelId || flowMapFunnel?.id || funnels[0]?.id}
             funnelContext={workflowFunnelContext}
             onCreated={(newFunnel) => {
               if (newFunnel) setFlowMapFunnel(newFunnel);
               setWorkflowFunnelContext(null);
+              setGenerateFlowForFunnelId(null);
               fetchAll();
             }}
           />
@@ -674,10 +675,8 @@ const FunnelBuilderSection = () => {
                           setWorkflowFunnelContext(funnelContext);
                         }
                         setFlowMapFunnel(null);
+                        setGenerateFlowForFunnelId(funnel.id);
                         setActiveTab("flow-map");
-                        setTimeout(() => {
-                          setFlowMapFunnel({ id: funnel.id, name: funnel.name });
-                        }, 0);
                         toast({ title: "Flow Map tab opened", description: ctx?.instructions ? "Saved prompts loaded — use Auto-Generate for instant flow map" : "Create a flow map for this funnel" });
                       }}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-500 border border-emerald-500 transition-colors"
