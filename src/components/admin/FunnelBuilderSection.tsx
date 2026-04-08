@@ -380,7 +380,57 @@ const FunnelBuilderSection = () => {
         </button>
       </div>
 
-      {activeTab === "products" ? (
+      {activeTab === "page-builder" ? (
+        pageBuilderPageId ? (
+          (() => {
+            const page = pages.find(p => p.id === pageBuilderPageId);
+            if (!page) return <p className="text-sm text-muted-foreground text-center py-8">Page not found</p>;
+            return (
+              <FunnelPageEditor
+                page={page}
+                onBack={() => { setPageBuilderPageId(null); fetchAll(); }}
+              />
+            );
+          })()
+        ) : (
+          <div className="space-y-4">
+            <p className="text-xs text-muted-foreground">Select a page to open in the Page Builder</p>
+            {funnels.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-8">No funnels yet. Create one in the Funnels tab first.</p>
+            ) : (
+              <div className="space-y-3">
+                {funnels.map(funnel => {
+                  const funnelPages = pages.filter(p => p.funnel_id === funnel.id && !(p.page_content as any)?.is_external_link);
+                  if (funnelPages.length === 0) return null;
+                  return (
+                    <div key={funnel.id} className="bg-card border border-border rounded-xl p-4 space-y-2">
+                      <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                        <span>{funnel.icon || "🔗"}</span> {funnel.name}
+                      </h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                        {funnelPages.map(page => (
+                          <button
+                            key={page.id}
+                            onClick={() => setPageBuilderPageId(page.id)}
+                            className="flex items-center gap-3 bg-muted/30 hover:bg-primary/5 border border-border hover:border-primary/30 rounded-lg px-3 py-3 text-left transition-all group"
+                          >
+                            <PaintBucket className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-foreground truncate">{page.title}</p>
+                              <p className="text-[10px] text-muted-foreground font-mono truncate">/go/{page.slug}</p>
+                            </div>
+                            {page.locked && <Lock className="w-3 h-3 text-yellow-500 shrink-0" />}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )
+      ) : activeTab === "products" ? (
         <FunnelProductManager />
       ) : (
       <>
