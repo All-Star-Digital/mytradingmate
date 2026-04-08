@@ -290,6 +290,15 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
             />
             <p className="text-[10px] text-muted-foreground mt-1 text-right">{instructions.length}/2000</p>
           </div>
+          <ToneManager
+            tones={tones}
+            selectedTone={tone}
+            onSelect={setTone}
+            onAdd={addTone}
+            onUpdate={updateTone}
+            onDelete={deleteTone}
+            compact
+          />
           <div className="flex gap-2">
             <button onClick={generateCustom} disabled={generating || !instructions.trim()}
               className="flex items-center gap-1.5 px-4 py-2 bg-purple-600 text-white rounded-lg text-xs font-medium hover:bg-purple-500 disabled:opacity-50 transition-colors">
