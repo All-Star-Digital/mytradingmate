@@ -3207,6 +3207,9 @@ export type Database = {
           is_active: boolean
           name: string
           price: number
+          price_monthly: number | null
+          price_quarterly: number | null
+          price_yearly: number | null
           product_type: string
           updated_at: string
           video_url: string
@@ -3222,6 +3225,9 @@ export type Database = {
           is_active?: boolean
           name?: string
           price?: number
+          price_monthly?: number | null
+          price_quarterly?: number | null
+          price_yearly?: number | null
           product_type?: string
           updated_at?: string
           video_url?: string
@@ -3237,6 +3243,9 @@ export type Database = {
           is_active?: boolean
           name?: string
           price?: number
+          price_monthly?: number | null
+          price_quarterly?: number | null
+          price_yearly?: number | null
           product_type?: string
           updated_at?: string
           video_url?: string
