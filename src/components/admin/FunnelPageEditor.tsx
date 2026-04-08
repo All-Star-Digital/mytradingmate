@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, Save, Eye, ExternalLink, Copy, Bold, EyeOff, Clipboard, Undo2, Upload, Image, Video, Package, Link2, X, Loader2 } from "lucide-react";
+import { ArrowLeft, Save, Eye, ExternalLink, Copy, Bold, EyeOff, Clipboard, Undo2, Upload, Image, Video, Package, Link2, X, Loader2, GripVertical, ArrowUp, ArrowDown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
@@ -192,6 +192,446 @@ const TextStyleControls = ({ prefix, content, updateContent }: { prefix: string;
           </SelectContent>
         </Select>
       </div>
+    </div>
+  );
+};
+
+interface ContentSection {
+  id: string;
+  label: string;
+}
+
+const DEFAULT_CONTENT_SECTIONS: ContentSection[] = [
+  { id: "page_title", label: "Page Title & Slug" },
+  { id: "headline", label: "Headline" },
+  { id: "subheadline", label: "Subheadline" },
+  { id: "headline2", label: "Headline 2" },
+  { id: "subheadline2", label: "Subheadline 2" },
+  { id: "body", label: "Body Text" },
+  { id: "extra_sections", label: "Extra Sections" },
+  { id: "tone", label: "Tone / Voice" },
+  { id: "media", label: "Media" },
+  { id: "products", label: "Linked Products" },
+  { id: "funnel_link", label: "Linked Funnel Flow" },
+  { id: "cta", label: "CTA Buttons" },
+  { id: "hero_color", label: "Hero Accent Color" },
+];
+
+const ContentSectionReorder = ({ content, title, slug, setTitle, setSlug, hiddenSections, toggleHiddenSection, updateContent, updateContentSilent, pushHistory, tones, addTone, updateTone, deleteTone, catalogProducts, availableFunnels, uploadingMedia, handleMediaUpload, removeMediaPhoto, addProductToPage, removeProductFromPage, linkFunnelFlow }: any) => {
+  const [sectionOrder, setSectionOrder] = useState<ContentSection[]>(() => {
+    const savedOrder: string[] | undefined = content.content_section_order;
+    if (savedOrder && Array.isArray(savedOrder)) {
+      const sorted = savedOrder
+        .map((id: string) => DEFAULT_CONTENT_SECTIONS.find(s => s.id === id))
+        .filter(Boolean) as ContentSection[];
+      DEFAULT_CONTENT_SECTIONS.forEach(s => { if (!sorted.find(x => x.id === s.id)) sorted.push(s); });
+      return sorted;
+    }
+    return DEFAULT_CONTENT_SECTIONS;
+  });
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+
+  const handleDrop = (idx: number) => {
+    if (dragIdx === null || dragIdx === idx) { setDragIdx(null); setDragOverIdx(null); return; }
+    const newOrder = [...sectionOrder];
+    const [moved] = newOrder.splice(dragIdx, 1);
+    newOrder.splice(idx, 0, moved);
+    setSectionOrder(newOrder);
+    updateContent("content_section_order", newOrder.map((s: ContentSection) => s.id));
+    setDragIdx(null);
+    setDragOverIdx(null);
+  };
+
+  const moveSection = (idx: number, direction: "up" | "down") => {
+    const newIdx = direction === "up" ? idx - 1 : idx + 1;
+    if (newIdx < 0 || newIdx >= sectionOrder.length) return;
+    const newOrder = [...sectionOrder];
+    [newOrder[idx], newOrder[newIdx]] = [newOrder[newIdx], newOrder[idx]];
+    setSectionOrder(newOrder);
+    updateContent("content_section_order", newOrder.map((s: ContentSection) => s.id));
+  };
+
+  const toggleTones = (name: string) => {
+    const current: string[] = content.tones || [];
+    const next = current.includes(name) ? current.filter((t: string) => t !== name) : [...current, name];
+    updateContent("tones", next);
+  };
+
+  const renderSection = (section: ContentSection, idx: number) => {
+    const wrapperClass = cn(
+      "group relative bg-muted/20 border border-border rounded-lg p-3 space-y-2 transition-all",
+      dragOverIdx === idx && "border-primary bg-primary/5",
+      dragIdx === idx && "opacity-40"
+    );
+
+    const dragHandle = (
+      <div className="flex items-center gap-1 mb-2">
+        <div
+          className="cursor-grab active:cursor-grabbing p-0.5 text-muted-foreground hover:text-foreground"
+          draggable
+          onDragStart={() => setDragIdx(idx)}
+          onDragOver={(e: React.DragEvent) => { e.preventDefault(); setDragOverIdx(idx); }}
+          onDrop={() => handleDrop(idx)}
+          onDragEnd={() => { setDragIdx(null); setDragOverIdx(null); }}
+        >
+          <GripVertical className="w-4 h-4" />
+        </div>
+        <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide flex-1">{section.label}</span>
+        <button onClick={() => moveSection(idx, "up")} disabled={idx === 0} className="p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-30">
+          <ArrowUp className="w-3.5 h-3.5" />
+        </button>
+        <button onClick={() => moveSection(idx, "down")} disabled={idx === sectionOrder.length - 1} className="p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-30">
+          <ArrowDown className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    );
+
+    switch (section.id) {
+      case "page_title":
+        return (
+          <div key={section.id} className={wrapperClass} onDragOver={(e: React.DragEvent) => { e.preventDefault(); setDragOverIdx(idx); }} onDrop={() => handleDrop(idx)}>
+            {dragHandle}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Page Title</Label>
+                <Input value={title} onChange={(e: any) => setTitle(e.target.value)} />
+              </div>
+              <div>
+                <Label>URL Slug</Label>
+                <div className="flex items-center gap-1">
+                  <span className="text-xs text-muted-foreground">/go/</span>
+                  <Input value={slug} onChange={(e: any) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} className="font-mono" />
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      case "headline":
+        return (
+          <div key={section.id} className={wrapperClass} onDragOver={(e: React.DragEvent) => { e.preventDefault(); setDragOverIdx(idx); }} onDrop={() => handleDrop(idx)}>
+            {dragHandle}
+            <div className="flex items-center justify-between">
+              <Label className={cn(hiddenSections.includes("headline") && "line-through text-muted-foreground")}>Headline</Label>
+              <div className="flex items-center gap-1">
+                {content.headline && <CopyBtn text={content.headline} label="Headline" />}
+                <SectionToggle sectionKey="headline" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+                <InlineEmojiButton onInsert={(emoji: string) => updateContent("headline", (content.headline || "") + emoji)} />
+              </div>
+            </div>
+            <Input value={content.headline || ""} onChange={(e: any) => updateContent("headline", e.target.value)} placeholder="Your bold headline here..." />
+            <TextStyleControls prefix="headline" content={content} updateContent={updateContent} />
+          </div>
+        );
+      case "subheadline":
+        return (
+          <div key={section.id} className={wrapperClass} onDragOver={(e: React.DragEvent) => { e.preventDefault(); setDragOverIdx(idx); }} onDrop={() => handleDrop(idx)}>
+            {dragHandle}
+            <div className="flex items-center justify-between">
+              <Label className={cn(hiddenSections.includes("subheadline") && "line-through text-muted-foreground")}>Subheadline</Label>
+              <div className="flex items-center gap-1">
+                {content.subheadline && <CopyBtn text={content.subheadline} label="Subheadline" />}
+                <SectionToggle sectionKey="subheadline" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+                <InlineEmojiButton onInsert={(emoji: string) => updateContent("subheadline", (content.subheadline || "") + emoji)} />
+              </div>
+            </div>
+            <Input value={content.subheadline || ""} onChange={(e: any) => updateContent("subheadline", e.target.value)} placeholder="Supporting text below the headline..." />
+            <TextStyleControls prefix="subheadline" content={content} updateContent={updateContent} />
+          </div>
+        );
+      case "headline2":
+        return (
+          <div key={section.id} className={wrapperClass} onDragOver={(e: React.DragEvent) => { e.preventDefault(); setDragOverIdx(idx); }} onDrop={() => handleDrop(idx)}>
+            {dragHandle}
+            <div className="flex items-center justify-between">
+              <Label className={cn(hiddenSections.includes("headline2") && "line-through text-muted-foreground")}>Headline 2</Label>
+              <div className="flex items-center gap-1">
+                {content.headline2 && <CopyBtn text={content.headline2} label="Headline 2" />}
+                <SectionToggle sectionKey="headline2" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+                <InlineEmojiButton onInsert={(emoji: string) => updateContent("headline2", (content.headline2 || "") + emoji)} />
+              </div>
+            </div>
+            <Input value={content.headline2 || ""} onChange={(e: any) => updateContent("headline2", e.target.value)} placeholder="Second headline (optional)..." />
+            <TextStyleControls prefix="headline2" content={content} updateContent={updateContent} />
+          </div>
+        );
+      case "subheadline2":
+        return (
+          <div key={section.id} className={wrapperClass} onDragOver={(e: React.DragEvent) => { e.preventDefault(); setDragOverIdx(idx); }} onDrop={() => handleDrop(idx)}>
+            {dragHandle}
+            <div className="flex items-center justify-between">
+              <Label className={cn(hiddenSections.includes("subheadline2") && "line-through text-muted-foreground")}>Subheadline 2</Label>
+              <div className="flex items-center gap-1">
+                {content.subheadline2 && <CopyBtn text={content.subheadline2} label="Subheadline 2" />}
+                <SectionToggle sectionKey="subheadline2" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+                <InlineEmojiButton onInsert={(emoji: string) => updateContent("subheadline2", (content.subheadline2 || "") + emoji)} />
+              </div>
+            </div>
+            <Input value={content.subheadline2 || ""} onChange={(e: any) => updateContent("subheadline2", e.target.value)} placeholder="Second supporting text (optional)..." />
+            <TextStyleControls prefix="subheadline2" content={content} updateContent={updateContent} />
+          </div>
+        );
+      case "body":
+        return (
+          <div key={section.id} className={wrapperClass} onDragOver={(e: React.DragEvent) => { e.preventDefault(); setDragOverIdx(idx); }} onDrop={() => handleDrop(idx)}>
+            {dragHandle}
+            <div className="flex items-center justify-between">
+              <Label className={cn(hiddenSections.includes("body") && "line-through text-muted-foreground")}>Body Text</Label>
+              <div className="flex items-center gap-1">
+                {content.body && <CopyBtn text={content.body} label="Body" />}
+                <SectionToggle sectionKey="body" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+                <InlineEmojiButton onInsert={(emoji: string) => updateContent("body", (content.body || "") + emoji)} />
+              </div>
+            </div>
+            <Textarea value={content.body || ""} onChange={(e: any) => updateContent("body", e.target.value)} placeholder="Main content for the page..." rows={5} />
+            <TextStyleControls prefix="body" content={content} updateContent={updateContent} />
+          </div>
+        );
+      case "extra_sections":
+        return (
+          <div key={section.id} className={wrapperClass} onDragOver={(e: React.DragEvent) => { e.preventDefault(); setDragOverIdx(idx); }} onDrop={() => handleDrop(idx)}>
+            {dragHandle}
+            {(content.extra_sections || []).map((es: any, i: number) => {
+              const updateSection = (updates: Record<string, any>) => {
+                pushHistory();
+                const updated = [...(content.extra_sections || [])];
+                updated[i] = { ...updated[i], ...updates };
+                updateContentSilent("extra_sections", updated);
+              };
+              const sectionStyleUpdate = (key: string, value: any) => {
+                const suffix = key.replace(`extra_${i}_`, "");
+                updateSection({ [suffix]: value });
+              };
+              const sectionStyleContent: any = {
+                [`extra_${i}_color`]: es.color || "",
+                [`extra_${i}_effect`]: es.effect || "none",
+                [`extra_${i}_custom_size`]: es.custom_size || "",
+              };
+              return (
+                <div key={es.id || i} className="bg-card border border-border rounded-lg p-3 space-y-2 mb-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs">Extra Section {i + 1}</Label>
+                    <div className="flex items-center gap-1">
+                      {es.text && <CopyBtn text={es.text} label={`Section ${i + 1}`} />}
+                      <SectionToggle sectionKey={`extra_section_${i}`} hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+                      <InlineEmojiButton onInsert={(emoji: string) => updateSection({ text: (es.text || "") + emoji })} />
+                      <button onClick={() => updateContent("extra_sections", (content.extra_sections || []).filter((_: any, idx2: number) => idx2 !== i))} className="p-1 text-muted-foreground hover:text-destructive transition-colors">
+                        <span className="text-xs">✕</span>
+                      </button>
+                    </div>
+                  </div>
+                  <Textarea value={es.text || ""} onChange={(e: any) => updateSection({ text: e.target.value })} placeholder="Additional text section..." rows={3} />
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Select value={es.font || "Inter"} onValueChange={(v: string) => updateSection({ font: v })}>
+                      <SelectTrigger className="h-8 text-xs w-32"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {["Inter", "JetBrains Mono", "Georgia", "Playfair Display", "Oswald", "Raleway", "Merriweather", "Roboto Slab", "Montserrat", "Poppins"].map(f => (
+                          <SelectItem key={f} value={f}><span style={{ fontFamily: f }}>{f}</span></SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select value={es.size || "base"} onValueChange={(v: string) => updateSection({ size: v })}>
+                      <SelectTrigger className="h-8 text-xs w-24"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {SIZE_OPTIONS.map(s => (
+                          <SelectItem key={s.value} value={s.value}>{s.label} ({s.px})</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <button onClick={() => updateSection({ bold: !es.bold })} className={cn("h-8 px-2.5 rounded text-xs font-bold border transition-colors", es.bold ? "bg-primary text-primary-foreground border-primary" : "bg-muted text-muted-foreground border-border")}>
+                      B
+                    </button>
+                  </div>
+                  <TextStyleControls prefix={`extra_${i}`} content={sectionStyleContent} updateContent={sectionStyleUpdate} />
+                </div>
+              );
+            })}
+            <button onClick={() => {
+              const newSection = { id: crypto.randomUUID(), text: "", font: "Inter", size: "base", bold: false };
+              updateContent("extra_sections", [...(content.extra_sections || []), newSection]);
+            }} className="text-xs text-primary hover:text-primary/80 transition-colors flex items-center gap-1">
+              + Add Text Section
+            </button>
+          </div>
+        );
+      case "tone":
+        return (
+          <div key={section.id} className={wrapperClass} onDragOver={(e: React.DragEvent) => { e.preventDefault(); setDragOverIdx(idx); }} onDrop={() => handleDrop(idx)}>
+            {dragHandle}
+            <Label className="text-xs font-medium">Page Tone / Voice</Label>
+            <ToneManager
+              tones={tones}
+              selectedTones={content.tones || []}
+              multiSelect
+              onSelect={() => {}}
+              onToggle={toggleTones}
+              onAdd={addTone}
+              onUpdate={updateTone}
+              onDelete={deleteTone}
+              compact
+            />
+            {(content.tones || []).length > 0 && (
+              <p className="text-[10px] text-muted-foreground">Selected tones: <span className="font-medium text-foreground">{(content.tones || []).join(", ")}</span></p>
+            )}
+          </div>
+        );
+      case "media":
+        return (
+          <div key={section.id} className={wrapperClass} onDragOver={(e: React.DragEvent) => { e.preventDefault(); setDragOverIdx(idx); }} onDrop={() => handleDrop(idx)}>
+            {dragHandle}
+            <Label className="text-xs font-medium flex items-center gap-1.5"><Video className="w-3.5 h-3.5" /> Promo Video</Label>
+            {content.media_video ? (
+              <div className="space-y-2">
+                <video src={content.media_video} controls className="w-full max-h-48 rounded-lg border border-border" />
+                <button onClick={() => updateContent("media_video", "")} className="text-[10px] text-destructive hover:underline">Remove video</button>
+              </div>
+            ) : (
+              <label className={cn("flex items-center gap-2 px-3 py-2 rounded-lg border border-dashed border-border text-xs text-muted-foreground hover:border-primary hover:text-primary cursor-pointer transition-colors", uploadingMedia && "opacity-50 pointer-events-none")}>
+                {uploadingMedia ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                Upload promo video
+                <input type="file" accept="video/*" className="hidden" onChange={(e: any) => handleMediaUpload(e, "video")} />
+              </label>
+            )}
+            <Label className="text-xs font-medium flex items-center gap-1.5 pt-2"><Image className="w-3.5 h-3.5" /> Product Photos</Label>
+            <div className="flex flex-wrap gap-2">
+              {(content.media_photos || []).map((url: string, i: number) => (
+                <div key={i} className="relative group">
+                  <img src={url} alt={`Photo ${i + 1}`} className="w-20 h-20 rounded-lg border border-border object-cover" />
+                  <button onClick={() => removeMediaPhoto(url)} className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex items-center justify-center text-[8px] opacity-0 group-hover:opacity-100 transition-opacity">✕</button>
+                </div>
+              ))}
+              <label className={cn("flex flex-col items-center justify-center w-20 h-20 rounded-lg border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary cursor-pointer transition-colors", uploadingMedia && "opacity-50 pointer-events-none")}>
+                {uploadingMedia ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Upload className="w-4 h-4" /><span className="text-[8px] mt-0.5">Add photos</span></>}
+                <input type="file" accept="image/*" multiple className="hidden" onChange={(e: any) => handleMediaUpload(e, "photos")} />
+              </label>
+            </div>
+          </div>
+        );
+      case "products":
+        return (
+          <div key={section.id} className={wrapperClass} onDragOver={(e: React.DragEvent) => { e.preventDefault(); setDragOverIdx(idx); }} onDrop={() => handleDrop(idx)}>
+            {dragHandle}
+            <Label className="text-xs font-medium flex items-center gap-1.5"><Package className="w-3.5 h-3.5" /> Linked Products</Label>
+            {(content.linked_products || []).length > 0 && (
+              <div className="space-y-1.5">
+                {(content.linked_products || []).map((pid: string) => {
+                  const prod = catalogProducts.find((p: any) => p.id === pid);
+                  if (!prod) return (
+                    <div key={pid} className="flex items-center justify-between px-2 py-1.5 rounded-md bg-muted/30 border border-border/50">
+                      <span className="text-[10px] text-muted-foreground italic">Product not found</span>
+                      <button onClick={() => removeProductFromPage(pid)} className="text-destructive text-[10px]">✕</button>
+                    </div>
+                  );
+                  return (
+                    <div key={pid} className="flex items-center justify-between px-2 py-1.5 rounded-md bg-muted/30 border border-border/50">
+                      <div className="flex items-center gap-2">
+                        {prod.image_urls?.[0] && <img src={prod.image_urls[0]} className="w-6 h-6 rounded object-cover" />}
+                        <span className="text-xs font-medium text-foreground">{prod.name}</span>
+                        <span className="text-[10px] text-muted-foreground">{prod.currency} {prod.price}</span>
+                      </div>
+                      <button onClick={() => removeProductFromPage(pid)} className="text-destructive text-[10px] hover:underline">Remove</button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {catalogProducts.length > 0 ? (
+              <Select onValueChange={addProductToPage} value="">
+                <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="+ Add product from catalog" /></SelectTrigger>
+                <SelectContent>
+                  {catalogProducts.filter((p: any) => !(content.linked_products || []).includes(p.id)).map((p: any) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      <span className="text-xs">{p.name} — {p.currency} {p.price}</span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <p className="text-[10px] text-muted-foreground italic">No products in catalog.</p>
+            )}
+          </div>
+        );
+      case "funnel_link":
+        return (
+          <div key={section.id} className={wrapperClass} onDragOver={(e: React.DragEvent) => { e.preventDefault(); setDragOverIdx(idx); }} onDrop={() => handleDrop(idx)}>
+            {dragHandle}
+            <Label className="text-xs font-medium flex items-center gap-1.5"><Link2 className="w-3.5 h-3.5" /> Linked Funnel Flow</Label>
+            {content.linked_funnel_id ? (
+              <div className="flex items-center justify-between px-2 py-1.5 rounded-md bg-muted/30 border border-border/50">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs">{availableFunnels.find((f: any) => f.id === content.linked_funnel_id)?.icon || "🔗"}</span>
+                  <span className="text-xs font-medium text-foreground">
+                    {availableFunnels.find((f: any) => f.id === content.linked_funnel_id)?.name || "Unknown funnel"}
+                  </span>
+                </div>
+                <button onClick={() => updateContent("linked_funnel_id", "")} className="text-destructive text-[10px] hover:underline">Unlink</button>
+              </div>
+            ) : (
+              availableFunnels.length > 0 ? (
+                <Select onValueChange={linkFunnelFlow} value="">
+                  <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="+ Link a funnel flow" /></SelectTrigger>
+                  <SelectContent>
+                    {availableFunnels.map((f: any) => (
+                      <SelectItem key={f.id} value={f.id}>
+                        <span className="text-xs">{f.icon || "🔗"} {f.name} ({f.status})</span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <p className="text-[10px] text-muted-foreground italic">No funnels created yet.</p>
+              )
+            )}
+          </div>
+        );
+      case "cta":
+        return (
+          <div key={section.id} className={wrapperClass} onDragOver={(e: React.DragEvent) => { e.preventDefault(); setDragOverIdx(idx); }} onDrop={() => handleDrop(idx)}>
+            {dragHandle}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <div className="flex items-center justify-between">
+                  <Label className={cn(hiddenSections.includes("cta") && "line-through text-muted-foreground")}>CTA Button Text</Label>
+                  <div className="flex items-center gap-1">
+                    {content.cta_text && <CopyBtn text={content.cta_text} label="CTA Text" />}
+                    <SectionToggle sectionKey="cta" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
+                    <InlineEmojiButton onInsert={(emoji: string) => updateContent("cta_text", (content.cta_text || "Start Free Trial") + emoji)} />
+                  </div>
+                </div>
+                <Input value={content.cta_text || "Start Free Trial"} onChange={(e: any) => updateContent("cta_text", e.target.value)} />
+              </div>
+              <div>
+                <div className="flex items-center justify-between">
+                  <Label>CTA Button URL</Label>
+                  {content.cta_url && <CopyBtn text={content.cta_url} label="CTA URL" />}
+                </div>
+                <Input value={content.cta_url || "/auth"} onChange={(e: any) => updateContent("cta_url", e.target.value)} />
+              </div>
+            </div>
+          </div>
+        );
+      case "hero_color":
+        return (
+          <div key={section.id} className={wrapperClass} onDragOver={(e: React.DragEvent) => { e.preventDefault(); setDragOverIdx(idx); }} onDrop={() => handleDrop(idx)}>
+            {dragHandle}
+            <Label>Hero Accent Color</Label>
+            <HeroColorPicker
+              value={content.hero_color || "hsl(217, 91%, 60%)"}
+              onChange={(color: string) => updateContent("hero_color", color)}
+            />
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+        <GripVertical className="w-3 h-3 inline" /> Drag sections or use arrows to reorder
+      </p>
+      {sectionOrder.map((section, idx) => renderSection(section, idx))}
     </div>
   );
 };
@@ -438,6 +878,8 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
               {[
                 { key: "headline", label: "Headline" },
                 { key: "subheadline", label: "Subheadline" },
+                { key: "headline2", label: "Headline 2" },
+                { key: "subheadline2", label: "Subheadline 2" },
                 { key: "body", label: "Body" },
                 { key: "cta", label: "CTA / Form" },
                 { key: "features", label: "Features" },
@@ -459,281 +901,9 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label>Page Title</Label>
-              <Input value={title} onChange={e => setTitle(e.target.value)} />
-            </div>
-            <div>
-              <Label>URL Slug</Label>
-              <div className="flex items-center gap-1">
-                <span className="text-xs text-muted-foreground">/go/</span>
-                <Input value={slug} onChange={e => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} className="font-mono" />
-              </div>
-            </div>
-          </div>
 
-          {/* Headline */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label className={cn(hiddenSections.includes("headline") && "line-through text-muted-foreground")}>Headline</Label>
-              <div className="flex items-center gap-1">
-                {content.headline && <CopyBtn text={content.headline} label="Headline" />}
-                <SectionToggle sectionKey="headline" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
-                <InlineEmojiButton onInsert={emoji => updateContent("headline", (content.headline || "") + emoji)} />
-              </div>
-            </div>
-            <Input value={content.headline || ""} onChange={e => updateContent("headline", e.target.value)} placeholder="Your bold headline here..." />
-            <TextStyleControls prefix="headline" content={content} updateContent={updateContent} />
-          </div>
-
-          {/* Subheadline */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label className={cn(hiddenSections.includes("subheadline") && "line-through text-muted-foreground")}>Subheadline</Label>
-              <div className="flex items-center gap-1">
-                {content.subheadline && <CopyBtn text={content.subheadline} label="Subheadline" />}
-                <SectionToggle sectionKey="subheadline" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
-                <InlineEmojiButton onInsert={emoji => updateContent("subheadline", (content.subheadline || "") + emoji)} />
-              </div>
-            </div>
-            <Input value={content.subheadline || ""} onChange={e => updateContent("subheadline", e.target.value)} placeholder="Supporting text below the headline..." />
-            <TextStyleControls prefix="subheadline" content={content} updateContent={updateContent} />
-          </div>
-
-          {/* Body */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label className={cn(hiddenSections.includes("body") && "line-through text-muted-foreground")}>Body Text</Label>
-              <div className="flex items-center gap-1">
-                {content.body && <CopyBtn text={content.body} label="Body" />}
-                <SectionToggle sectionKey="body" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
-                <InlineEmojiButton onInsert={emoji => updateContent("body", (content.body || "") + emoji)} />
-              </div>
-            </div>
-            <Textarea value={content.body || ""} onChange={e => updateContent("body", e.target.value)} placeholder="Main content for the page..." rows={5} />
-            <TextStyleControls prefix="body" content={content} updateContent={updateContent} />
-          </div>
-
-          {/* Extra sections */}
-          {(content.extra_sections || []).map((section: any, i: number) => {
-            const updateSection = (updates: Record<string, any>) => {
-              pushHistory();
-              const updated = [...(content.extra_sections || [])];
-              updated[i] = { ...updated[i], ...updates };
-              updateContentSilent("extra_sections", updated);
-            };
-            const sectionStyleUpdate = (key: string, value: any) => {
-              // Keys come as prefix_color, prefix_effect, prefix_custom_size - extract suffix
-              const suffix = key.replace(`extra_${i}_`, "");
-              updateSection({ [suffix]: value });
-            };
-            // Build a virtual content object for TextStyleControls
-            const sectionStyleContent: any = {
-              [`extra_${i}_color`]: section.color || "",
-              [`extra_${i}_effect`]: section.effect || "none",
-              [`extra_${i}_custom_size`]: section.custom_size || "",
-            };
-            return (
-              <div key={section.id || i} className="bg-muted/20 border border-border rounded-lg p-3 space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs">Extra Section {i + 1}</Label>
-                  <div className="flex items-center gap-1">
-                    {section.text && <CopyBtn text={section.text} label={`Section ${i + 1}`} />}
-                    <SectionToggle sectionKey={`extra_section_${i}`} hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
-                    <InlineEmojiButton onInsert={emoji => updateSection({ text: (section.text || "") + emoji })} />
-                    <button onClick={() => updateContent("extra_sections", (content.extra_sections || []).filter((_: any, idx: number) => idx !== i))} className="p-1 text-muted-foreground hover:text-destructive transition-colors">
-                      <span className="text-xs">✕</span>
-                    </button>
-                  </div>
-                </div>
-                <Textarea value={section.text || ""} onChange={e => updateSection({ text: e.target.value })} placeholder="Additional text section..." rows={3} />
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Select value={section.font || "Inter"} onValueChange={v => updateSection({ font: v })}>
-                    <SelectTrigger className="h-8 text-xs w-32"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {["Inter", "JetBrains Mono", "Georgia", "Playfair Display", "Oswald", "Raleway", "Merriweather", "Roboto Slab", "Montserrat", "Poppins"].map(f => (
-                        <SelectItem key={f} value={f}><span style={{ fontFamily: f }}>{f}</span></SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Select value={section.size || "base"} onValueChange={v => updateSection({ size: v })}>
-                    <SelectTrigger className="h-8 text-xs w-24"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {SIZE_OPTIONS.map(s => (
-                        <SelectItem key={s.value} value={s.value}>{s.label} ({s.px})</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <button onClick={() => updateSection({ bold: !section.bold })} className={cn("h-8 px-2.5 rounded text-xs font-bold border transition-colors", section.bold ? "bg-primary text-primary-foreground border-primary" : "bg-muted text-muted-foreground border-border")}>
-                    B
-                  </button>
-                </div>
-                <TextStyleControls prefix={`extra_${i}`} content={sectionStyleContent} updateContent={sectionStyleUpdate} />
-              </div>
-            );
-          })}
-          <button onClick={() => {
-            const newSection = { id: crypto.randomUUID(), text: "", font: "Inter", size: "base", bold: false };
-            updateContent("extra_sections", [...(content.extra_sections || []), newSection]);
-          }} className="text-xs text-primary hover:text-primary/80 transition-colors flex items-center gap-1">
-            + Add Text Section
-          </button>
-
-          {/* Tone */}
-          <div className="bg-muted/20 border border-border rounded-lg p-3 space-y-2">
-            <Label className="text-xs font-medium">Page Tone / Voice</Label>
-            <ToneManager
-              tones={tones}
-              selectedTone={content.tone || ""}
-              onSelect={(tone) => updateContent("tone", tone)}
-              onAdd={addTone}
-              onUpdate={updateTone}
-              onDelete={deleteTone}
-              compact
-            />
-            {content.tone && (
-              <p className="text-[10px] text-muted-foreground">Current tone: <span className="font-medium text-foreground">{content.tone}</span></p>
-            )}
-          </div>
-
-          {/* Media Upload: Promo Video & Product Photos */}
-          <div className="bg-muted/20 border border-border rounded-lg p-3 space-y-3">
-            <Label className="text-xs font-medium flex items-center gap-1.5"><Video className="w-3.5 h-3.5" /> Promo Video</Label>
-            {content.media_video ? (
-              <div className="space-y-2">
-                <video src={content.media_video} controls className="w-full max-h-48 rounded-lg border border-border" />
-                <button onClick={() => updateContent("media_video", "")} className="text-[10px] text-destructive hover:underline">Remove video</button>
-              </div>
-            ) : (
-              <label className={cn("flex items-center gap-2 px-3 py-2 rounded-lg border border-dashed border-border text-xs text-muted-foreground hover:border-primary hover:text-primary cursor-pointer transition-colors", uploadingMedia && "opacity-50 pointer-events-none")}>
-                {uploadingMedia ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                Upload promo video
-                <input type="file" accept="video/*" className="hidden" onChange={e => handleMediaUpload(e, "video")} />
-              </label>
-            )}
-
-            <Label className="text-xs font-medium flex items-center gap-1.5 pt-2"><Image className="w-3.5 h-3.5" /> Product Photos</Label>
-            <div className="flex flex-wrap gap-2">
-              {(content.media_photos || []).map((url: string, i: number) => (
-                <div key={i} className="relative group">
-                  <img src={url} alt={`Photo ${i + 1}`} className="w-20 h-20 rounded-lg border border-border object-cover" />
-                  <button onClick={() => removeMediaPhoto(url)} className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex items-center justify-center text-[8px] opacity-0 group-hover:opacity-100 transition-opacity">✕</button>
-                </div>
-              ))}
-              <label className={cn("flex flex-col items-center justify-center w-20 h-20 rounded-lg border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary cursor-pointer transition-colors", uploadingMedia && "opacity-50 pointer-events-none")}>
-                {uploadingMedia ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Upload className="w-4 h-4" /><span className="text-[8px] mt-0.5">Add photos</span></>}
-                <input type="file" accept="image/*" multiple className="hidden" onChange={e => handleMediaUpload(e, "photos")} />
-              </label>
-            </div>
-          </div>
-
-          {/* Link Products from Product Catalog */}
-          <div className="bg-muted/20 border border-border rounded-lg p-3 space-y-3">
-            <Label className="text-xs font-medium flex items-center gap-1.5"><Package className="w-3.5 h-3.5" /> Linked Products</Label>
-            {(content.linked_products || []).length > 0 && (
-              <div className="space-y-1.5">
-                {(content.linked_products || []).map((pid: string) => {
-                  const prod = catalogProducts.find(p => p.id === pid);
-                  if (!prod) return (
-                    <div key={pid} className="flex items-center justify-between px-2 py-1.5 rounded-md bg-muted/30 border border-border/50">
-                      <span className="text-[10px] text-muted-foreground italic">Product not found</span>
-                      <button onClick={() => removeProductFromPage(pid)} className="text-destructive text-[10px]">✕</button>
-                    </div>
-                  );
-                  return (
-                    <div key={pid} className="flex items-center justify-between px-2 py-1.5 rounded-md bg-muted/30 border border-border/50">
-                      <div className="flex items-center gap-2">
-                        {prod.image_urls?.[0] && <img src={prod.image_urls[0]} className="w-6 h-6 rounded object-cover" />}
-                        <span className="text-xs font-medium text-foreground">{prod.name}</span>
-                        <span className="text-[10px] text-muted-foreground">{prod.currency} {prod.price}</span>
-                      </div>
-                      <button onClick={() => removeProductFromPage(pid)} className="text-destructive text-[10px] hover:underline">Remove</button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            {catalogProducts.length > 0 ? (
-              <Select onValueChange={addProductToPage} value="">
-                <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="+ Add product from catalog" /></SelectTrigger>
-                <SelectContent>
-                  {catalogProducts.filter(p => !(content.linked_products || []).includes(p.id)).map(p => (
-                    <SelectItem key={p.id} value={p.id}>
-                      <span className="text-xs">{p.name} — {p.currency} {p.price}</span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <p className="text-[10px] text-muted-foreground italic">No products in catalog. Add products in the Product Catalog tab first.</p>
-            )}
-          </div>
-
-          {/* Link to Funnel Flow */}
-          <div className="bg-muted/20 border border-border rounded-lg p-3 space-y-3">
-            <Label className="text-xs font-medium flex items-center gap-1.5"><Link2 className="w-3.5 h-3.5" /> Linked Funnel Flow</Label>
-            {content.linked_funnel_id ? (
-              <div className="flex items-center justify-between px-2 py-1.5 rounded-md bg-muted/30 border border-border/50">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs">{availableFunnels.find(f => f.id === content.linked_funnel_id)?.icon || "🔗"}</span>
-                  <span className="text-xs font-medium text-foreground">
-                    {availableFunnels.find(f => f.id === content.linked_funnel_id)?.name || "Unknown funnel"}
-                  </span>
-                  <span className={cn("text-[9px] px-1.5 py-0.5 rounded-full font-medium",
-                    availableFunnels.find(f => f.id === content.linked_funnel_id)?.status === "active" ? "bg-emerald-500/20 text-emerald-400" :
-                    availableFunnels.find(f => f.id === content.linked_funnel_id)?.status === "testing" ? "bg-amber-500/20 text-amber-400" : "bg-muted text-muted-foreground"
-                  )}>
-                    {availableFunnels.find(f => f.id === content.linked_funnel_id)?.status || "draft"}
-                  </span>
-                </div>
-                <button onClick={() => updateContent("linked_funnel_id", "")} className="text-destructive text-[10px] hover:underline">Unlink</button>
-              </div>
-            ) : (
-              availableFunnels.length > 0 ? (
-                <Select onValueChange={linkFunnelFlow} value="">
-                  <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="+ Link a funnel flow" /></SelectTrigger>
-                  <SelectContent>
-                    {availableFunnels.map(f => (
-                      <SelectItem key={f.id} value={f.id}>
-                        <span className="text-xs">{f.icon || "🔗"} {f.name} ({f.status})</span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <p className="text-[10px] text-muted-foreground italic">No funnels created yet.</p>
-              )
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <div className="flex items-center justify-between">
-                <Label className={cn(hiddenSections.includes("cta") && "line-through text-muted-foreground")}>CTA Button Text</Label>
-                <div className="flex items-center gap-1">
-                  {content.cta_text && <CopyBtn text={content.cta_text} label="CTA Text" />}
-                  <SectionToggle sectionKey="cta" hiddenSections={hiddenSections} onToggle={toggleHiddenSection} />
-                  <InlineEmojiButton onInsert={emoji => updateContent("cta_text", (content.cta_text || "Start Free Trial") + emoji)} />
-                </div>
-              </div>
-              <Input value={content.cta_text || "Start Free Trial"} onChange={e => updateContent("cta_text", e.target.value)} />
-            </div>
-            <div>
-              <div className="flex items-center justify-between">
-                <Label>CTA Button URL</Label>
-                {content.cta_url && <CopyBtn text={content.cta_url} label="CTA URL" />}
-              </div>
-              <Input value={content.cta_url || "/auth"} onChange={e => updateContent("cta_url", e.target.value)} />
-            </div>
-          </div>
-          <div>
-            <Label>Hero Accent Color</Label>
-            <HeroColorPicker
-              value={content.hero_color || "hsl(217, 91%, 60%)"}
-              onChange={color => updateContent("hero_color", color)}
-            />
-          </div>
+          {/* Reorderable content sections */}
+          <ContentSectionReorder content={content} title={title} slug={slug} setTitle={setTitle} setSlug={setSlug} hiddenSections={hiddenSections} toggleHiddenSection={toggleHiddenSection} updateContent={updateContent} updateContentSilent={updateContentSilent} pushHistory={pushHistory} tones={tones} addTone={addTone} updateTone={updateTone} deleteTone={deleteTone} catalogProducts={catalogProducts} availableFunnels={availableFunnels} uploadingMedia={uploadingMedia} handleMediaUpload={handleMediaUpload} removeMediaPhoto={removeMediaPhoto} addProductToPage={addProductToPage} removeProductFromPage={removeProductFromPage} linkFunnelFlow={linkFunnelFlow} />
         </TabsContent>
 
         <TabsContent value="typography" className="space-y-5 mt-4">

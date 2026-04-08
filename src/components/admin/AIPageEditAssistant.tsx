@@ -4,14 +4,8 @@ import { Sparkles, Loader2, Wand2, Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
-
-const TONES = [
-  { value: "professional", label: "Professional", icon: "💼" },
-  { value: "friendly", label: "Friendly", icon: "😊" },
-  { value: "urgent", label: "Urgent", icon: "🔥" },
-  { value: "playful", label: "Playful", icon: "🎮" },
-  { value: "luxury", label: "Luxury", icon: "✨" },
-];
+import ToneManager from "./ToneManager";
+import { useAdminTones } from "@/hooks/useAdminTones";
 
 interface Props {
   currentContent: any;
@@ -21,9 +15,16 @@ interface Props {
 
 const AIPageEditAssistant = ({ currentContent, currentTitle, onApply }: Props) => {
   const [instructions, setInstructions] = useState("");
-  const [tone, setTone] = useState("professional");
+  const [selectedTones, setSelectedTones] = useState<string[]>([]);
   const [generating, setGenerating] = useState(false);
   const [preview, setPreview] = useState<any>(null);
+  const { tones, addTone, updateTone, deleteTone } = useAdminTones();
+
+  const toggleTone = (name: string) => {
+    setSelectedTones(prev =>
+      prev.includes(name) ? prev.filter(t => t !== name) : [...prev, name]
+    );
+  };
 
   const generate = async () => {
     if (!instructions.trim()) return;
@@ -35,6 +36,8 @@ const AIPageEditAssistant = ({ currentContent, currentTitle, onApply }: Props) =
         title: currentTitle,
         ...currentContent,
       };
+
+      const tone = selectedTones.length > 0 ? selectedTones.join(", ") : "professional";
 
       const { data, error } = await supabase.functions.invoke("edit-funnel-page", {
         body: { instructions: instructions.trim(), currentContent: fullContent, tone },
@@ -84,23 +87,20 @@ const AIPageEditAssistant = ({ currentContent, currentTitle, onApply }: Props) =
             maxLength={2000}
             className="text-sm"
           />
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] text-muted-foreground">Tone:</span>
-            {TONES.map(t => (
-              <button
-                key={t.value}
-                onClick={() => setTone(t.value)}
-                className={cn(
-                  "px-2 py-1 rounded-md text-[10px] font-medium border transition-all",
-                  tone === t.value
-                    ? "border-purple-500 bg-purple-500/10 text-foreground"
-                    : "border-border bg-muted/30 text-muted-foreground hover:border-purple-500/30"
-                )}
-              >
-                {t.icon} {t.label}
-              </button>
-            ))}
-          </div>
+          <ToneManager
+            tones={tones}
+            selectedTones={selectedTones}
+            multiSelect
+            onSelect={() => {}}
+            onToggle={toggleTone}
+            onAdd={addTone}
+            onUpdate={updateTone}
+            onDelete={deleteTone}
+            compact
+          />
+          {selectedTones.length > 0 && (
+            <p className="text-[10px] text-muted-foreground">Selected tones: <span className="font-medium text-foreground">{selectedTones.join(", ")}</span></p>
+          )}
           <button
             onClick={generate}
             disabled={generating || !instructions.trim()}
