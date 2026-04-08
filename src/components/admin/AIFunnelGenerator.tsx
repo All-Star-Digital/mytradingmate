@@ -33,9 +33,17 @@ interface GeneratedFunnel {
   pages: GeneratedPage[];
 }
 
+export interface FunnelContext {
+  instructions: string;
+  tones: string[];
+  description: string;
+  pages: { title: string; template: string; headline?: string; body?: string; cta_text?: string }[];
+  referenceUrls: string[];
+}
+
 interface Props {
   onCreated: () => void;
-  onFunnelCreated?: (funnel: { id: string; name: string }) => void;
+  onFunnelCreated?: (funnel: { id: string; name: string }, context: FunnelContext) => void;
 }
 
 
@@ -152,11 +160,24 @@ const AIFunnelGenerator = ({ onCreated, onFunnelCreated }: Props) => {
 
       toast({ title: "Funnel created!", description: `"${preview.funnel_name}" with ${preview.pages.length} page(s)` });
       const createdFunnel = { id: (funnel as any).id, name: preview.funnel_name };
+      const funnelContext: FunnelContext = {
+        instructions,
+        tones: selectedTones,
+        description: preview.funnel_description,
+        pages: preview.pages.map(p => ({
+          title: p.title,
+          template: p.template,
+          headline: p.headline,
+          body: p.body,
+          cta_text: p.cta_text,
+        })),
+        referenceUrls,
+      };
       setPreview(null);
       setInstructions("");
       setReferenceUrls([]);
       onCreated();
-      onFunnelCreated?.(createdFunnel);
+      onFunnelCreated?.(createdFunnel, funnelContext);
     } catch (e: any) {
       toast({ title: "Error", description: e.message, variant: "destructive" });
     }
