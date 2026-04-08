@@ -459,7 +459,7 @@ const FunnelBuilderSection = () => {
             </div>
             <ArrowRightCircle className="w-4 h-4 text-muted-foreground/50" />
             <button
-              onClick={() => { setFlowMapFunnel(workflowFunnel); setWorkflowStep("flow-created"); }}
+              onClick={() => { setActiveTab("flow-map"); setFlowMapFunnel(workflowFunnel); setWorkflowStep("flow-created"); }}
               disabled={workflowStep !== "funnel-created"}
               className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
                 workflowStep === "funnel-created" ? "border-primary bg-primary/10 text-primary animate-pulse cursor-pointer hover:bg-primary/20"
