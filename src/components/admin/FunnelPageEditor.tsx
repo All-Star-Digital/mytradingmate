@@ -497,10 +497,10 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
                     </SelectContent>
                   </Select>
                   <Select value={section.size || "base"} onValueChange={v => updateSection({ size: v })}>
-                    <SelectTrigger className="h-8 text-xs w-20"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="h-8 text-xs w-24"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {[{ value: "xs", label: "XS" }, { value: "sm", label: "SM" }, { value: "base", label: "Base" }, { value: "lg", label: "LG" }, { value: "xl", label: "XL" }].map(s => (
-                        <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                      {SIZE_OPTIONS.map(s => (
+                        <SelectItem key={s.value} value={s.value}>{s.label} ({s.px})</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
