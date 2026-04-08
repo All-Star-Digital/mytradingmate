@@ -133,7 +133,7 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
     const [nodeRes, edgeRes, prodRes] = await Promise.all([
       supabase.from("funnel_flow_nodes").select("*").eq("funnel_id", funnelId).order("sort_order"),
       supabase.from("funnel_flow_edges").select("*").eq("funnel_id", funnelId),
-      supabase.from("funnel_products").select("id,name,price,currency,image_urls").eq("is_active", true),
+      supabase.from("funnel_products").select("id,name,price,currency,image_urls").eq("status", "active"),
     ]);
     setNodes((nodeRes.data as any[]) || []);
     setEdges((edgeRes.data as any[]) || []);

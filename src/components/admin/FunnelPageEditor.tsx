@@ -652,7 +652,7 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
   useEffect(() => {
     const fetchCatalogAndFunnels = async () => {
       const [prodRes, funnelRes] = await Promise.all([
-        supabase.from("funnel_products").select("id, name, price, currency, product_type, image_urls").eq("is_active", true).order("created_at", { ascending: false }),
+        supabase.from("funnel_products").select("id, name, price, currency, product_type, image_urls").eq("status", "active").order("created_at", { ascending: false }),
         supabase.from("funnels").select("id, name, icon, status").order("created_at", { ascending: false }),
       ]);
       setCatalogProducts((prodRes.data as any[]) || []);
