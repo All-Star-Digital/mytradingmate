@@ -42,6 +42,7 @@ interface Props {
   funnelId?: string;
   onCreated: (newFunnel?: { id: string; name: string }) => void;
   funnelContext?: FunnelContext | null;
+  autoGenerate?: boolean;
 }
 
 const FLOW_TEMPLATES = [
@@ -51,7 +52,7 @@ const FLOW_TEMPLATES = [
   { value: "custom", label: "Custom", desc: "Describe exactly what you need" },
 ];
 
-const AIFlowMapGenerator = ({ funnelId, onCreated, funnelContext }: Props) => {
+const AIFlowMapGenerator = ({ funnelId, onCreated, funnelContext, autoGenerate }: Props) => {
   const { user } = useAuth();
   const { tones, addTone, updateTone, deleteTone } = useAdminTones();
   const [step, setStep] = useState<"template" | "describe" | "preview">("template");
