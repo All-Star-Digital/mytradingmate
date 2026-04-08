@@ -211,7 +211,6 @@ const FunnelProductManager = () => {
               </div>
             </div>
           )}
-          </div>
           <div>
             <Label className="text-xs">Description</Label>
             <Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={2} className="text-xs mt-1" />
