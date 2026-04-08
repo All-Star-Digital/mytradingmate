@@ -372,6 +372,9 @@ const FunnelBuilderSection = () => {
         <button onClick={() => setActiveTab("funnels")} className={cn("flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-xs font-medium transition-colors", activeTab === "funnels" ? "bg-primary/10 text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground")}>
           🔗 Funnels
         </button>
+        <button onClick={() => setActiveTab("page-builder")} className={cn("flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-xs font-medium transition-colors", activeTab === "page-builder" ? "bg-primary/10 text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground")}>
+          <PaintBucket className="w-3.5 h-3.5" /> Page Builder
+        </button>
         <button onClick={() => setActiveTab("products")} className={cn("flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-xs font-medium transition-colors", activeTab === "products" ? "bg-primary/10 text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground")}>
           <Package className="w-3.5 h-3.5" /> Product Catalog
         </button>
