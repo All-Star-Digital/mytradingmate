@@ -62,7 +62,7 @@ const FunnelBuilderSection = () => {
   const [inlineUrl, setInlineUrl] = useState("");
   const [flowMapFunnel, setFlowMapFunnel] = useState<{ id: string; name: string } | null>(null);
   const [compareFlowFunnel, setCompareFlowFunnel] = useState<{ id: string; name: string } | null>(null);
-  const [activeTab, setActiveTab] = useState<"funnels" | "products" | "page-builder">("funnels");
+  const [activeTab, setActiveTab] = useState<"funnels" | "products" | "page-builder" | "flow-map">("funnels");
   const [pageBuilderPageId, setPageBuilderPageId] = useState<string | null>(null);
   
   // Guided workflow state
@@ -71,18 +71,23 @@ const FunnelBuilderSection = () => {
   const [workflowFunnel, setWorkflowFunnel] = useState<{ id: string; name: string } | null>(null);
 
   // Tab reordering
-  type TabKey = "funnels" | "page-builder" | "products";
+  type TabKey = "funnels" | "page-builder" | "products" | "flow-map";
   const TAB_META: Record<TabKey, { label: string; icon: string }> = {
     funnels: { label: "🔗 Funnels", icon: "🔗" },
+    "flow-map": { label: "Flow Map", icon: "🗺️" },
     "page-builder": { label: "Page Builder", icon: "🎨" },
     products: { label: "Product Catalog", icon: "📦" },
   };
   const [tabOrder, setTabOrder] = useState<TabKey[]>(() => {
     try {
       const saved = localStorage.getItem("funnel-builder-tab-order");
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved) as TabKey[];
+        if (!parsed.includes("flow-map")) parsed.splice(1, 0, "flow-map");
+        return parsed;
+      }
     } catch {}
-    return ["funnels", "page-builder", "products"];
+    return ["funnels", "flow-map", "page-builder", "products"];
   });
   const moveTab = useCallback((idx: number, dir: -1 | 1) => {
     setTabOrder(prev => {
@@ -549,7 +554,76 @@ const FunnelBuilderSection = () => {
         )
       ) : activeTab === "products" ? (
         <FunnelProductManager />
-      ) : (
+      ) : activeTab === "flow-map" ? (
+        <div className="space-y-4">
+          {/* AI Flow Map Generator */}
+          <AIFlowMapGenerator
+            funnelId={funnels[0]?.id}
+            onCreated={(newFunnel) => {
+              if (newFunnel) setFlowMapFunnel(newFunnel);
+              fetchAll();
+            }}
+          />
+
+          {/* Select existing funnel to view/edit flow map */}
+          {funnels.length > 0 && !flowMapFunnel && (
+            <div className="space-y-3">
+              <p className="text-xs font-medium text-muted-foreground">Or open an existing funnel's flow map:</p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {funnels.map(f => (
+                  <button
+                    key={f.id}
+                    onClick={() => setFlowMapFunnel({ id: f.id, name: f.name })}
+                    className="flex items-center gap-2 bg-muted/30 hover:bg-primary/5 border border-border hover:border-primary/30 rounded-lg px-3 py-3 text-left transition-all group"
+                  >
+                    <Map className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate">{f.icon || "🔗"} {f.name}</p>
+                      <p className="text-[10px] text-muted-foreground">{f.status}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Inline flow map canvas */}
+          {flowMapFunnel && (
+            <div className="space-y-4">
+              {!compareFlowFunnel && funnels.length > 1 && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs text-muted-foreground">Compare with:</span>
+                  {funnels.filter(f => f.id !== flowMapFunnel.id).map(f => (
+                    <button key={f.id} onClick={() => setCompareFlowFunnel({ id: f.id, name: f.name })}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-muted border border-border text-muted-foreground hover:border-primary/40 transition-colors">
+                      <span>{f.icon || "🔗"}</span> {f.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {compareFlowFunnel && (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">Comparing: <strong>{flowMapFunnel.name}</strong> vs <strong>{compareFlowFunnel.name}</strong></span>
+                  <button onClick={() => setCompareFlowFunnel(null)} className="px-2 py-1 text-xs bg-muted text-muted-foreground rounded hover:text-foreground">✕ Exit Compare</button>
+                </div>
+              )}
+              <div className={cn(compareFlowFunnel ? "grid grid-cols-2 gap-4" : "")}>
+                <FunnelFlowCanvas
+                  funnelId={flowMapFunnel.id}
+                  funnelName={flowMapFunnel.name}
+                  onBack={() => { setFlowMapFunnel(null); setCompareFlowFunnel(null); }}
+                />
+                {compareFlowFunnel && (
+                  <FunnelFlowCanvas
+                    funnelId={compareFlowFunnel.id}
+                    funnelName={compareFlowFunnel.name}
+                    onBack={() => setCompareFlowFunnel(null)}
+                  />
+                )}
+              </div>
+            </div>
+          )}
+        </div>
       <>
       {/* AI Funnel Page Generator */}
       <AIFunnelGenerator
