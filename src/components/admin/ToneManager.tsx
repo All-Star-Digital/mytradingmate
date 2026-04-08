@@ -5,15 +5,18 @@ import type { AdminTone } from "@/hooks/useAdminTones";
 
 interface Props {
   tones: AdminTone[];
-  selectedTone: string;
+  selectedTone?: string;
+  selectedTones?: string[];
   onSelect: (name: string) => void;
+  onToggle?: (name: string) => void;
+  multiSelect?: boolean;
   onAdd: (name: string, icon: string) => Promise<void>;
   onUpdate: (id: string, name: string, icon: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   compact?: boolean;
 }
 
-const ToneManager = ({ tones, selectedTone, onSelect, onAdd, onUpdate, onDelete, compact }: Props) => {
+const ToneManager = ({ tones, selectedTone, selectedTones, onSelect, onToggle, multiSelect, onAdd, onUpdate, onDelete, compact }: Props) => {
   const [showAdd, setShowAdd] = useState(false);
   const [newName, setNewName] = useState("");
   const [newIcon, setNewIcon] = useState("🎯");
@@ -66,10 +69,10 @@ const ToneManager = ({ tones, selectedTone, onSelect, onAdd, onUpdate, onDelete,
           ) : (
             <div key={t.id} className="flex items-center gap-0.5">
               <button
-                onClick={() => onSelect(t.name.toLowerCase())}
+                onClick={() => multiSelect && onToggle ? onToggle(t.name.toLowerCase()) : onSelect(t.name.toLowerCase())}
                 className={cn(
                   "px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
-                  selectedTone === t.name.toLowerCase()
+                  (multiSelect ? selectedTones?.includes(t.name.toLowerCase()) : selectedTone === t.name.toLowerCase())
                     ? "border-purple-500 bg-purple-500/10 text-foreground"
                     : "border-border bg-muted/30 text-muted-foreground hover:border-purple-500/30"
                 )}
