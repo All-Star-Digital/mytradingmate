@@ -8,6 +8,7 @@ import FunnelPageEditor from "./FunnelPageEditor";
 import AIFunnelGenerator from "./AIFunnelGenerator";
 import FunnelFlowCanvas from "./FunnelFlowCanvas";
 import FunnelProductManager from "./FunnelProductManager";
+import AIFlowMapGenerator from "./AIFlowMapGenerator";
 import { syncFunnelToStaticPage } from "@/lib/syncFunnelToStaticPage";
 
 interface Funnel {
@@ -349,8 +350,16 @@ const FunnelBuilderSection = () => {
         <FunnelProductManager />
       ) : (
       <>
-      {/* AI Generator */}
+      {/* AI Funnel Page Generator */}
       <AIFunnelGenerator onCreated={fetchAll} />
+
+      {/* AI Flow Map Generator */}
+      {funnels.length > 0 && (
+        <AIFlowMapGenerator
+          funnelId={funnels[0].id}
+          onCreated={(newFunnel) => { if (newFunnel) setFlowMapFunnel(newFunnel); fetchAll(); }}
+        />
+      )}
 
       {/* Create funnel manually */}
       <div className="flex gap-2">
