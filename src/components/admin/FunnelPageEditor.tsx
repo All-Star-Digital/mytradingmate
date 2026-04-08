@@ -597,7 +597,116 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          {/* Media Upload: Promo Video & Product Photos */}
+          <div className="bg-muted/20 border border-border rounded-lg p-3 space-y-3">
+            <Label className="text-xs font-medium flex items-center gap-1.5"><Video className="w-3.5 h-3.5" /> Promo Video</Label>
+            {content.media_video ? (
+              <div className="space-y-2">
+                <video src={content.media_video} controls className="w-full max-h-48 rounded-lg border border-border" />
+                <button onClick={() => updateContent("media_video", "")} className="text-[10px] text-destructive hover:underline">Remove video</button>
+              </div>
+            ) : (
+              <label className={cn("flex items-center gap-2 px-3 py-2 rounded-lg border border-dashed border-border text-xs text-muted-foreground hover:border-primary hover:text-primary cursor-pointer transition-colors", uploadingMedia && "opacity-50 pointer-events-none")}>
+                {uploadingMedia ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                Upload promo video
+                <input type="file" accept="video/*" className="hidden" onChange={e => handleMediaUpload(e, "video")} />
+              </label>
+            )}
+
+            <Label className="text-xs font-medium flex items-center gap-1.5 pt-2"><Image className="w-3.5 h-3.5" /> Product Photos</Label>
+            <div className="flex flex-wrap gap-2">
+              {(content.media_photos || []).map((url: string, i: number) => (
+                <div key={i} className="relative group">
+                  <img src={url} alt={`Photo ${i + 1}`} className="w-20 h-20 rounded-lg border border-border object-cover" />
+                  <button onClick={() => removeMediaPhoto(url)} className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex items-center justify-center text-[8px] opacity-0 group-hover:opacity-100 transition-opacity">✕</button>
+                </div>
+              ))}
+              <label className={cn("flex flex-col items-center justify-center w-20 h-20 rounded-lg border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary cursor-pointer transition-colors", uploadingMedia && "opacity-50 pointer-events-none")}>
+                {uploadingMedia ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Upload className="w-4 h-4" /><span className="text-[8px] mt-0.5">Add photos</span></>}
+                <input type="file" accept="image/*" multiple className="hidden" onChange={e => handleMediaUpload(e, "photos")} />
+              </label>
+            </div>
+          </div>
+
+          {/* Link Products from Product Catalog */}
+          <div className="bg-muted/20 border border-border rounded-lg p-3 space-y-3">
+            <Label className="text-xs font-medium flex items-center gap-1.5"><Package className="w-3.5 h-3.5" /> Linked Products</Label>
+            {(content.linked_products || []).length > 0 && (
+              <div className="space-y-1.5">
+                {(content.linked_products || []).map((pid: string) => {
+                  const prod = catalogProducts.find(p => p.id === pid);
+                  if (!prod) return (
+                    <div key={pid} className="flex items-center justify-between px-2 py-1.5 rounded-md bg-muted/30 border border-border/50">
+                      <span className="text-[10px] text-muted-foreground italic">Product not found</span>
+                      <button onClick={() => removeProductFromPage(pid)} className="text-destructive text-[10px]">✕</button>
+                    </div>
+                  );
+                  return (
+                    <div key={pid} className="flex items-center justify-between px-2 py-1.5 rounded-md bg-muted/30 border border-border/50">
+                      <div className="flex items-center gap-2">
+                        {prod.image_urls?.[0] && <img src={prod.image_urls[0]} className="w-6 h-6 rounded object-cover" />}
+                        <span className="text-xs font-medium text-foreground">{prod.name}</span>
+                        <span className="text-[10px] text-muted-foreground">{prod.currency} {prod.price}</span>
+                      </div>
+                      <button onClick={() => removeProductFromPage(pid)} className="text-destructive text-[10px] hover:underline">Remove</button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {catalogProducts.length > 0 ? (
+              <Select onValueChange={addProductToPage} value="">
+                <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="+ Add product from catalog" /></SelectTrigger>
+                <SelectContent>
+                  {catalogProducts.filter(p => !(content.linked_products || []).includes(p.id)).map(p => (
+                    <SelectItem key={p.id} value={p.id}>
+                      <span className="text-xs">{p.name} — {p.currency} {p.price}</span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <p className="text-[10px] text-muted-foreground italic">No products in catalog. Add products in the Product Catalog tab first.</p>
+            )}
+          </div>
+
+          {/* Link to Funnel Flow */}
+          <div className="bg-muted/20 border border-border rounded-lg p-3 space-y-3">
+            <Label className="text-xs font-medium flex items-center gap-1.5"><Link2 className="w-3.5 h-3.5" /> Linked Funnel Flow</Label>
+            {content.linked_funnel_id ? (
+              <div className="flex items-center justify-between px-2 py-1.5 rounded-md bg-muted/30 border border-border/50">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs">{availableFunnels.find(f => f.id === content.linked_funnel_id)?.icon || "🔗"}</span>
+                  <span className="text-xs font-medium text-foreground">
+                    {availableFunnels.find(f => f.id === content.linked_funnel_id)?.name || "Unknown funnel"}
+                  </span>
+                  <span className={cn("text-[9px] px-1.5 py-0.5 rounded-full font-medium",
+                    availableFunnels.find(f => f.id === content.linked_funnel_id)?.status === "active" ? "bg-emerald-500/20 text-emerald-400" :
+                    availableFunnels.find(f => f.id === content.linked_funnel_id)?.status === "testing" ? "bg-amber-500/20 text-amber-400" : "bg-muted text-muted-foreground"
+                  )}>
+                    {availableFunnels.find(f => f.id === content.linked_funnel_id)?.status || "draft"}
+                  </span>
+                </div>
+                <button onClick={() => updateContent("linked_funnel_id", "")} className="text-destructive text-[10px] hover:underline">Unlink</button>
+              </div>
+            ) : (
+              availableFunnels.length > 0 ? (
+                <Select onValueChange={linkFunnelFlow} value="">
+                  <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="+ Link a funnel flow" /></SelectTrigger>
+                  <SelectContent>
+                    {availableFunnels.map(f => (
+                      <SelectItem key={f.id} value={f.id}>
+                        <span className="text-xs">{f.icon || "🔗"} {f.name} ({f.status})</span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <p className="text-[10px] text-muted-foreground italic">No funnels created yet.</p>
+              )
+            )}
+          </div>
+
             <div>
               <div className="flex items-center justify-between">
                 <Label className={cn(hiddenSections.includes("cta") && "line-through text-muted-foreground")}>CTA Button Text</Label>
