@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Sparkles, Loader2, Wand2, Check, X, Link, Plus, Trash2, Copy, ExternalLink } from "lucide-react";
+import { Sparkles, Loader2, Wand2, Check, X, Link, Plus, Trash2, Copy, ExternalLink, History, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
