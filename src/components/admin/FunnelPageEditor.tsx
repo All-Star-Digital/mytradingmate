@@ -205,6 +205,65 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
   const [features, setFeatures] = useState<{ icon: string; title: string; desc: string }[]>(content.features || []);
   const [hiddenSections, setHiddenSections] = useState<string[]>(content.hidden_sections || []);
   const { tones, addTone, updateTone, deleteTone } = useAdminTones();
+  const [catalogProducts, setCatalogProducts] = useState<any[]>([]);
+  const [availableFunnels, setAvailableFunnels] = useState<any[]>([]);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+
+  useEffect(() => {
+    const fetchCatalogAndFunnels = async () => {
+      const [prodRes, funnelRes] = await Promise.all([
+        supabase.from("funnel_products").select("id, name, price, currency, product_type, image_urls").eq("is_active", true).order("created_at", { ascending: false }),
+        supabase.from("funnels").select("id, name, icon, status").order("created_at", { ascending: false }),
+      ]);
+      setCatalogProducts((prodRes.data as any[]) || []);
+      setAvailableFunnels((funnelRes.data as any[]) || []);
+    };
+    fetchCatalogAndFunnels();
+  }, []);
+
+  const handleMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: "photos" | "video") => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    setUploadingMedia(true);
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of Array.from(files)) {
+        const ext = file.name.split(".").pop();
+        const path = `page-media/${page.id}/${crypto.randomUUID()}.${ext}`;
+        const { error } = await supabase.storage.from("funnel-products").upload(path, file);
+        if (error) throw error;
+        const { data: urlData } = supabase.storage.from("funnel-products").getPublicUrl(path);
+        uploadedUrls.push(urlData.publicUrl);
+      }
+      if (type === "photos") {
+        updateContent("media_photos", [...(content.media_photos || []), ...uploadedUrls]);
+      } else {
+        updateContent("media_video", uploadedUrls[0]);
+      }
+      toast({ title: type === "photos" ? "Photos uploaded" : "Video uploaded" });
+    } catch (err: any) {
+      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+    }
+    setUploadingMedia(false);
+  };
+
+  const removeMediaPhoto = (url: string) => {
+    updateContent("media_photos", (content.media_photos || []).filter((u: string) => u !== url));
+  };
+
+  const addProductToPage = (productId: string) => {
+    const existing = content.linked_products || [];
+    if (existing.includes(productId)) return;
+    updateContent("linked_products", [...existing, productId]);
+  };
+
+  const removeProductFromPage = (productId: string) => {
+    updateContent("linked_products", (content.linked_products || []).filter((id: string) => id !== productId));
+  };
+
+  const linkFunnelFlow = (funnelId: string) => {
+    updateContent("linked_funnel_id", funnelId);
+  };
 
   // Undo history
   const historyRef = useRef<{ content: any; features: any }[]>([]);
