@@ -41,13 +41,24 @@ export interface FunnelContext {
   referenceUrls: string[];
 }
 
+interface SavedPrompt {
+  funnelId: string;
+  funnelName: string;
+  instructions: string;
+  tones: string[];
+  referenceUrls: string[];
+  source: string;
+  generated_at: string;
+}
+
 interface Props {
   onCreated: () => void;
   onFunnelCreated?: (funnel: { id: string; name: string }, context: FunnelContext) => void;
+  savedPrompts?: SavedPrompt[];
 }
 
 
-const AIFunnelGenerator = ({ onCreated, onFunnelCreated }: Props) => {
+const AIFunnelGenerator = ({ onCreated, onFunnelCreated, savedPrompts = [] }: Props) => {
   const { user } = useAuth();
   const { tones, addTone, updateTone, deleteTone } = useAdminTones();
   const [instructions, setInstructions] = useState("");
@@ -57,6 +68,15 @@ const AIFunnelGenerator = ({ onCreated, onFunnelCreated }: Props) => {
   const [saving, setSaving] = useState(false);
   const [referenceUrls, setReferenceUrls] = useState<string[]>([]);
   const [newUrl, setNewUrl] = useState("");
+  const [showPromptHistory, setShowPromptHistory] = useState(false);
+
+  const loadSavedPrompt = (prompt: SavedPrompt) => {
+    setInstructions(prompt.instructions);
+    if (prompt.tones.length > 0) setSelectedTones(prompt.tones);
+    if (prompt.referenceUrls.length > 0) setReferenceUrls(prompt.referenceUrls);
+    setShowPromptHistory(false);
+    toast({ title: "Prompt loaded", description: `From "${prompt.funnelName}" — edit as needed` });
+  };
 
   const addUrl = () => {
     const trimmed = newUrl.trim();
