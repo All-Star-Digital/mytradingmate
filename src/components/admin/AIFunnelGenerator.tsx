@@ -222,24 +222,26 @@ const AIFunnelGenerator = ({ onCreated, onFunnelCreated, savedPrompts = [] }: Pr
           <Sparkles className="w-5 h-5 text-purple-400" />
           <h3 className="font-bold text-foreground">AI Funnel Generator</h3>
         </div>
-        {savedPrompts.length > 0 && (
-          <div className="relative">
-            <button
-              onClick={() => setShowPromptHistory(!showPromptHistory)}
-              className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
-                showPromptHistory
-                  ? "bg-primary/10 text-primary border-primary/30"
-                  : "bg-muted text-muted-foreground border-border hover:text-foreground hover:border-primary/20"
-              )}
-            >
-              <History className="w-3.5 h-3.5" />
-              Prompts ({savedPrompts.length})
-              <ChevronDown className={cn("w-3 h-3 transition-transform", showPromptHistory && "rotate-180")} />
-            </button>
-            {showPromptHistory && (
-              <div className="absolute right-0 top-full mt-1 z-50 w-80 max-h-72 overflow-y-auto bg-card border border-border rounded-xl shadow-lg p-2 space-y-1">
-                {savedPrompts.map((p, i) => (
+        <div className="relative">
+          <button
+            onClick={() => setShowPromptHistory(!showPromptHistory)}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
+              showPromptHistory
+                ? "bg-primary/10 text-primary border-primary/30"
+                : "bg-muted text-muted-foreground border-border hover:text-foreground hover:border-primary/20"
+            )}
+          >
+            <History className="w-3.5 h-3.5" />
+            Prompts{savedPrompts.length > 0 ? ` (${savedPrompts.length})` : ""}
+            <ChevronDown className={cn("w-3 h-3 transition-transform", showPromptHistory && "rotate-180")} />
+          </button>
+          {showPromptHistory && (
+            <div className="absolute right-0 top-full mt-1 z-50 w-80 max-h-72 overflow-y-auto bg-card border border-border rounded-xl shadow-lg p-2 space-y-1">
+              {savedPrompts.length === 0 ? (
+                <p className="text-xs text-muted-foreground text-center py-4">No saved prompts yet. Generate or create a funnel to save prompts here.</p>
+              ) : (
+                savedPrompts.map((p, i) => (
                   <button
                     key={`${p.funnelId}-${i}`}
                     onClick={() => loadSavedPrompt(p)}
@@ -259,11 +261,11 @@ const AIFunnelGenerator = ({ onCreated, onFunnelCreated, savedPrompts = [] }: Pr
                       </div>
                     )}
                   </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+                ))
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {!preview ? (
