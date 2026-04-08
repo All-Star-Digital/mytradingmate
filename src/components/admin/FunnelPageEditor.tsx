@@ -707,6 +707,7 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
             )}
           </div>
 
+          <div className="grid grid-cols-2 gap-4">
             <div>
               <div className="flex items-center justify-between">
                 <Label className={cn(hiddenSections.includes("cta") && "line-through text-muted-foreground")}>CTA Button Text</Label>
