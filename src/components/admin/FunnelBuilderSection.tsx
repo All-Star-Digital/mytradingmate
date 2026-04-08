@@ -62,6 +62,7 @@ const FunnelBuilderSection = () => {
   const [editingUrlPageId, setEditingUrlPageId] = useState<string | null>(null);
   const [inlineUrl, setInlineUrl] = useState("");
   const [flowMapFunnel, setFlowMapFunnel] = useState<{ id: string; name: string } | null>(null);
+  const [generateFlowForFunnelId, setGenerateFlowForFunnelId] = useState<string | null>(null);
   const [compareFlowFunnel, setCompareFlowFunnel] = useState<{ id: string; name: string } | null>(null);
   const [activeTab, setActiveTab] = useState<"funnels" | "products" | "page-builder" | "flow-map">("funnels");
   const [pageBuilderPageId, setPageBuilderPageId] = useState<string | null>(null);
