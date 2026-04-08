@@ -636,13 +636,6 @@ const FunnelBuilderSection = () => {
         }}
       />
 
-      {/* AI Flow Map Generator */}
-      {funnels.length > 0 && (
-        <AIFlowMapGenerator
-          funnelId={funnels[0].id}
-          onCreated={(newFunnel) => { if (newFunnel) setFlowMapFunnel(newFunnel); fetchAll(); }}
-        />
-      )}
 
       {/* Create funnel manually */}
       <div className="flex gap-2">
