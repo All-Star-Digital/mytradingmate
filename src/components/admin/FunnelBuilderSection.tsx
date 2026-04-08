@@ -356,7 +356,13 @@ const FunnelBuilderSection = () => {
           <FunnelFlowCanvas
             funnelId={flowMapFunnel.id}
             funnelName={flowMapFunnel.name}
-            onBack={() => { setFlowMapFunnel(null); setCompareFlowFunnel(null); }}
+            onBack={() => {
+              setFlowMapFunnel(null);
+              setCompareFlowFunnel(null);
+              if (workflowStep === "flow-created" && workflowFunnel) {
+                toast({ title: "Next step: Add Products", description: "Click 'Add Products' in the workflow banner." });
+              }
+            }}
           />
           {compareFlowFunnel && (
             <FunnelFlowCanvas
