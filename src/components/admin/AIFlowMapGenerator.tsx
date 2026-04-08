@@ -6,6 +6,9 @@ import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { useAdminTones } from "@/hooks/useAdminTones";
+import ToneManager from "@/components/admin/ToneManager";
+import { Label } from "@/components/ui/label";
 
 interface GeneratedNode {
   node_type: string;
@@ -49,6 +52,7 @@ const FLOW_TEMPLATES = [
 
 const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
   const { user } = useAuth();
+  const { tones, addTone, updateTone, deleteTone } = useAdminTones();
   const [step, setStep] = useState<"template" | "describe" | "preview">("template");
   const [selectedTemplate, setSelectedTemplate] = useState("");
   const [instructions, setInstructions] = useState("");
@@ -56,6 +60,7 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
   const [preview, setPreview] = useState<GeneratedFlow | null>(null);
   const [saving, setSaving] = useState(false);
   const [flowName, setFlowName] = useState("");
+  const [tone, setTone] = useState("professional");
 
   const NODE_ICONS: Record<string, string> = {
     landing: "🏠", checkout: "💳", upsell: "⬆️", downsell: "⬇️", oto: "⚡", thankyou: "🎉",
