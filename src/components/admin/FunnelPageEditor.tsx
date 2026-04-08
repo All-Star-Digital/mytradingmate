@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, Save, Eye, ExternalLink, Copy, Bold, EyeOff, Clipboard, Undo2 } from "lucide-react";
+import { ArrowLeft, Save, Eye, ExternalLink, Copy, Bold, EyeOff, Clipboard, Undo2, Upload, Image, Video, Package, Link2, X, Loader2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
