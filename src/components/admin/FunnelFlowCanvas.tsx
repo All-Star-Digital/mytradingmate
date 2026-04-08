@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, ZoomIn, ZoomOut, Maximize2, Loader2, Edit2, ArrowRight, Save, Lock, Unlock, Eye, X, PlayCircle, Copy, Filter } from "lucide-react";
+import { Plus, Trash2, ZoomIn, ZoomOut, Maximize2, Loader2, Edit2, ArrowRight, Save, Lock, Unlock, Eye, X, PlayCircle, Copy, Filter, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import FunnelNodeEditor from "./FunnelNodeEditor";
@@ -82,29 +82,40 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
   const [activeFlowFilter, setActiveFlowFilter] = useState<string>("all");
   const [showFilterMenu, setShowFilterMenu] = useState(false);
+  const [renamingBatch, setRenamingBatch] = useState<string | null>(null);
+  const [batchRenameValue, setBatchRenameValue] = useState("");
+  const [batchLabels, setBatchLabels] = useState<Record<string, string>>({});
 
   // Group nodes into "flow batches" by creation timestamp (within 30s = same batch)
   const flowBatches = (() => {
     if (nodes.length === 0) return [];
     const sorted = [...nodes].sort((a, b) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime());
-    const batches: { id: string; label: string; nodeIds: Set<string>; date: string }[] = [];
+    const batches: { id: string; label: string; nodeIds: Set<string>; date: string; locked: boolean }[] = [];
     let currentBatch: typeof batches[0] | null = null;
     let lastTime = 0;
     sorted.forEach((n, i) => {
       const t = new Date((n as any).created_at || 0).getTime();
       if (!currentBatch || t - lastTime > 30000) {
         const date = new Date(t);
+        const batchId = `batch-${batches.length}`;
         currentBatch = {
-          id: `batch-${i}`,
-          label: `Flow ${batches.length + 1}`,
+          id: batchId,
+          label: batchLabels[batchId] || `Flow ${batches.length + 1}`,
           nodeIds: new Set([n.id]),
           date: date.toLocaleDateString() + " " + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          locked: n.locked,
         };
         batches.push(currentBatch);
       } else {
         currentBatch.nodeIds.add(n.id);
+        if (!n.locked) currentBatch.locked = false;
       }
       lastTime = t;
+    });
+    // Check if all nodes in batch are locked
+    batches.forEach(b => {
+      const batchNodes = nodes.filter(n => b.nodeIds.has(n.id));
+      b.locked = batchNodes.length > 0 && batchNodes.every(n => n.locked);
     });
     return batches;
   })();
@@ -132,7 +143,6 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
 
   const addNode = async (nodeType: string) => {
     if (!user) return;
-    // Place new node in the center of the current visible viewport
     const canvasEl = canvasRef.current;
     const viewW = canvasEl ? canvasEl.clientWidth : 800;
     const viewH = canvasEl ? canvasEl.clientHeight : 500;
@@ -161,16 +171,10 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
   const duplicateNode = async (node: FlowNode) => {
     if (!user) return;
     const { data, error } = await supabase.from("funnel_flow_nodes").insert({
-      funnel_id: funnelId,
-      node_type: node.node_type,
-      title: `${node.title} (Copy)`,
-      position_x: node.position_x + 40,
-      position_y: node.position_y + 40,
-      sort_order: nodes.length,
-      icon: node.icon,
-      locked: false,
-      config: { ...node.config },
-      product_id: node.product_id,
+      funnel_id: funnelId, node_type: node.node_type, title: `${node.title} (Copy)`,
+      position_x: node.position_x + 40, position_y: node.position_y + 40,
+      sort_order: nodes.length, icon: node.icon, locked: false,
+      config: { ...node.config }, product_id: node.product_id,
     } as any).select().single();
     if (error) {
       toast({ title: "Error duplicating node", description: error.message, variant: "destructive" });
@@ -181,19 +185,58 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
     }
   };
 
+  // Batch actions
+  const lockBatch = async (batchId: string) => {
+    const batch = flowBatches.find(b => b.id === batchId);
+    if (!batch) return;
+    const newLocked = !batch.locked;
+    const batchNodeIds = Array.from(batch.nodeIds);
+    await Promise.all(batchNodeIds.map(id =>
+      supabase.from("funnel_flow_nodes").update({ locked: newLocked } as any).eq("id", id)
+    ));
+    setNodes(ns => ns.map(n => batchNodeIds.includes(n.id) ? { ...n, locked: newLocked } : n));
+    toast({ title: newLocked ? `${batch.label} locked` : `${batch.label} unlocked` });
+  };
+
+  const deleteBatch = async (batchId: string) => {
+    const batch = flowBatches.find(b => b.id === batchId);
+    if (!batch) return;
+    if (!confirm(`Delete all ${batch.nodeIds.size} nodes in "${batch.label}" and their connections?`)) return;
+    const batchNodeIds = Array.from(batch.nodeIds);
+    await Promise.all(batchNodeIds.map(id =>
+      supabase.from("funnel_flow_nodes").delete().eq("id", id)
+    ));
+    setShowFilterMenu(false);
+    if (activeFlowFilter === batchId) setActiveFlowFilter("all");
+    toast({ title: `${batch.label} deleted` });
+    fetchAll();
+  };
+
+  const renameBatch = (batchId: string) => {
+    const batch = flowBatches.find(b => b.id === batchId);
+    if (!batch) return;
+    setRenamingBatch(batchId);
+    setBatchRenameValue(batch.label);
+  };
+
+  const confirmRenameBatch = () => {
+    if (renamingBatch && batchRenameValue.trim()) {
+      setBatchLabels(prev => ({ ...prev, [renamingBatch]: batchRenameValue.trim() }));
+      toast({ title: `Renamed to "${batchRenameValue.trim()}"` });
+    }
+    setRenamingBatch(null);
+    setBatchRenameValue("");
+  };
+
   const backupFlow = async () => {
     try {
       const flowData = { nodes, edges, funnelId, funnelName, backed_up_at: new Date().toISOString() };
       const backupSlug = `flow-backup-${funnelId}`;
       const { data: existing } = await supabase.from("static_pages").select("id").eq("slug", backupSlug).maybeSingle();
       const payload = {
-        slug: backupSlug,
-        title: `[Flow Backup] ${funnelName}`,
+        slug: backupSlug, title: `[Flow Backup] ${funnelName}`,
         description: `Auto-backup of flow map "${funnelName}" with ${nodes.length} nodes and ${edges.length} edges.`,
-        page_content: flowData,
-        is_active: false,
-        locked: true,
-        updated_at: new Date().toISOString(),
+        page_content: flowData, is_active: false, locked: true, updated_at: new Date().toISOString(),
       };
       if (existing) {
         await supabase.from("static_pages").update(payload as any).eq("id", existing.id);
@@ -295,30 +338,23 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
     return node.product_id ? products.find(p => p.id === node.product_id) : null;
   };
 
-  // Build ordered flow for full preview
   const getOrderedFlow = () => {
-    const startNodes = nodes.filter(n => !edges.some(e => e.target_node_id === n.id));
+    const startNodes = visibleNodes.filter(n => !visibleEdges.some(e => e.target_node_id === n.id));
     const visited = new Set<string>();
     const flow: { node: FlowNode; edges: (FlowEdge & { targetNode?: FlowNode })[] }[] = [];
-
     const walk = (nodeId: string) => {
       if (visited.has(nodeId)) return;
       visited.add(nodeId);
-      const node = nodes.find(n => n.id === nodeId);
+      const node = visibleNodes.find(n => n.id === nodeId);
       if (!node) return;
-      const outEdges = edges.filter(e => e.source_node_id === nodeId).map(e => ({
-        ...e,
-        targetNode: nodes.find(n => n.id === e.target_node_id),
+      const outEdges = visibleEdges.filter(e => e.source_node_id === nodeId).map(e => ({
+        ...e, targetNode: visibleNodes.find(n => n.id === e.target_node_id),
       }));
       flow.push({ node, edges: outEdges });
       outEdges.forEach(e => walk(e.target_node_id));
     };
-
-    if (startNodes.length > 0) {
-      startNodes.forEach(n => walk(n.id));
-    }
-    // Add any unvisited nodes
-    nodes.forEach(n => { if (!visited.has(n.id)) flow.push({ node: n, edges: [] }); });
+    if (startNodes.length > 0) startNodes.forEach(n => walk(n.id));
+    visibleNodes.forEach(n => { if (!visited.has(n.id)) flow.push({ node: n, edges: [] }); });
     return flow;
   };
 
@@ -356,22 +392,56 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
           <button onClick={saveAll} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-medium hover:bg-emerald-500 transition-colors">
             <Save className="w-3.5 h-3.5" /> Save
           </button>
-          {flowBatches.length > 1 && (
+          {/* Flow filter with batch actions */}
+          {flowBatches.length >= 1 && (
             <div className="relative">
               <button onClick={() => setShowFilterMenu(!showFilterMenu)} className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors", activeFlowFilter !== "all" ? "bg-purple-600 text-white border-purple-500" : "bg-muted text-muted-foreground border-border hover:border-purple-500/40")}>
-                <Filter className="w-3.5 h-3.5" /> {activeFlowFilter === "all" ? "All Flows" : flowBatches.find(b => b.id === activeFlowFilter)?.label || "Filter"}
+                <Filter className="w-3.5 h-3.5" /> {activeFlowFilter === "all" ? `All Flows (${flowBatches.length})` : flowBatches.find(b => b.id === activeFlowFilter)?.label || "Filter"}
               </button>
               {showFilterMenu && (
-                <div className="absolute top-full right-0 mt-1 bg-card border border-border rounded-lg shadow-xl z-30 py-1 w-52">
+                <div className="absolute top-full right-0 mt-1 bg-card border border-border rounded-lg shadow-xl z-30 py-1 w-72">
                   <button onClick={() => { setActiveFlowFilter("all"); setShowFilterMenu(false); }}
                     className={cn("w-full px-3 py-2 text-xs text-left hover:bg-muted transition-colors", activeFlowFilter === "all" && "bg-muted font-semibold")}>
                     🔍 All Flows ({nodes.length} nodes)
                   </button>
+                  <div className="border-t border-border my-1" />
                   {flowBatches.map(b => (
-                    <button key={b.id} onClick={() => { setActiveFlowFilter(b.id); setShowFilterMenu(false); }}
-                      className={cn("w-full px-3 py-2 text-xs text-left hover:bg-muted transition-colors", activeFlowFilter === b.id && "bg-muted font-semibold")}>
-                      📊 {b.label} · {b.nodeIds.size} nodes <span className="text-muted-foreground ml-1">{b.date}</span>
-                    </button>
+                    <div key={b.id} className={cn("px-3 py-2 hover:bg-muted transition-colors", activeFlowFilter === b.id && "bg-muted")}>
+                      {renamingBatch === b.id ? (
+                        <div className="flex items-center gap-1">
+                          <input
+                            value={batchRenameValue}
+                            onChange={e => setBatchRenameValue(e.target.value)}
+                            onKeyDown={e => e.key === "Enter" && confirmRenameBatch()}
+                            className="flex-1 bg-background border border-border rounded px-2 py-1 text-xs"
+                            autoFocus
+                          />
+                          <button onClick={confirmRenameBatch} className="p-1 text-emerald-400 hover:text-emerald-300"><Save className="w-3 h-3" /></button>
+                          <button onClick={() => setRenamingBatch(null)} className="p-1 text-muted-foreground hover:text-foreground"><X className="w-3 h-3" /></button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between">
+                          <button
+                            onClick={() => { setActiveFlowFilter(b.id); setShowFilterMenu(false); }}
+                            className="flex-1 text-left text-xs"
+                          >
+                            📊 <strong>{b.label}</strong> · {b.nodeIds.size} nodes
+                            <span className="text-muted-foreground ml-1 text-[10px]">{b.date}</span>
+                          </button>
+                          <div className="flex items-center gap-0.5 ml-2">
+                            <button onClick={(e) => { e.stopPropagation(); renameBatch(b.id); }} className="p-1 text-muted-foreground hover:text-foreground rounded" title="Rename">
+                              <Pencil className="w-3 h-3" />
+                            </button>
+                            <button onClick={(e) => { e.stopPropagation(); lockBatch(b.id); }} className={cn("p-1 rounded", b.locked ? "text-amber-400" : "text-muted-foreground hover:text-foreground")} title={b.locked ? "Unlock all" : "Lock all"}>
+                              {b.locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                            </button>
+                            <button onClick={(e) => { e.stopPropagation(); deleteBatch(b.id); }} className="p-1 text-muted-foreground hover:text-destructive rounded" title="Delete batch">
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   ))}
                 </div>
               )}
@@ -440,12 +510,10 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
                   fill="none" stroke={color} strokeWidth={2.5}
                   strokeDasharray={edge.edge_type === "decline" ? "6,4" : "none"}
                   markerEnd={`url(#${markerId})`} />
-                {/* Label pill */}
                 <rect x={mx - 30} y={my - 12} width={60} height={18} rx={9} fill="hsl(var(--card))" stroke={color} strokeWidth={1} />
                 <text x={mx} y={my + 2} textAnchor="middle" fill={color} fontSize={9} fontWeight="bold">
                   {edge.edge_type === "accept" ? "✓ Accept" : edge.edge_type === "decline" ? "✗ Decline" : "→ Link"}
                 </text>
-                {/* Delete button */}
                 <circle cx={mx + 35} cy={my - 5} r={7} fill="hsl(var(--card))" stroke={color} strokeWidth={1.5}
                   className="cursor-pointer hover:fill-destructive/20" onClick={() => deleteEdge(edge.id)} />
                 <text x={mx + 35} y={my - 1} textAnchor="middle" fill="hsl(var(--destructive))" fontSize={8} className="cursor-pointer pointer-events-none">×</text>
@@ -472,7 +540,6 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
                 top: node.position_y * zoom + pan.y,
                 width: 180 * zoom,
                 zIndex: dragging === node.id ? 20 : 10,
-                transform: `scale(${zoom > 1 ? 1 : 1})`,
               }}
               onMouseDown={e => connecting ? finishConnect(node.id) : (!node.locked && startDrag(e, node))}
             >
@@ -494,7 +561,6 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
                 {node.config?.headline && (
                   <p className="text-muted-foreground truncate" style={{ fontSize: 9 * zoom }}>{node.config.headline}</p>
                 )}
-                {/* Action buttons */}
                 <div className="flex items-center gap-1 mt-2 border-t border-border/50 pt-1.5">
                   <button onClick={e => { e.stopPropagation(); if (!node.locked) setEditingNode(node); }} className={cn("p-1 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground", node.locked && "opacity-40 cursor-not-allowed")} title="Edit">
                     <Edit2 style={{ width: 11 * zoom, height: 11 * zoom }} />
@@ -511,15 +577,9 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
                   <button onClick={e => { e.stopPropagation(); duplicateNode(node); }} className="p-1 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground" title="Duplicate Node">
                     <Copy style={{ width: 11 * zoom, height: 11 * zoom }} />
                   </button>
-                  <button onClick={e => { e.stopPropagation(); startConnect(node.id, "accept"); }} className="p-1 rounded hover:bg-emerald-500/20 text-emerald-400" title="Connect (Accept)" style={{ fontSize: 9 * zoom }}>
-                    ✓
-                  </button>
-                  <button onClick={e => { e.stopPropagation(); startConnect(node.id, "decline"); }} className="p-1 rounded hover:bg-red-500/20 text-red-400" title="Connect (Decline)" style={{ fontSize: 9 * zoom }}>
-                    ✗
-                  </button>
-                  <button onClick={e => { e.stopPropagation(); startConnect(node.id, "link"); }} className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground" title="Connect (Link)" style={{ fontSize: 9 * zoom }}>
-                    →
-                  </button>
+                  <button onClick={e => { e.stopPropagation(); startConnect(node.id, "accept"); }} className="p-1 rounded hover:bg-emerald-500/20 text-emerald-400" title="Connect (Accept)" style={{ fontSize: 9 * zoom }}>✓</button>
+                  <button onClick={e => { e.stopPropagation(); startConnect(node.id, "decline"); }} className="p-1 rounded hover:bg-red-500/20 text-red-400" title="Connect (Decline)" style={{ fontSize: 9 * zoom }}>✗</button>
+                  <button onClick={e => { e.stopPropagation(); startConnect(node.id, "link"); }} className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground" title="Connect (Link)" style={{ fontSize: 9 * zoom }}>→</button>
                   <button onClick={e => { e.stopPropagation(); if (!node.locked) deleteNode(node.id); }} className={cn("p-1 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive ml-auto", node.locked && "opacity-40 cursor-not-allowed")} title="Delete">
                     <Trash2 style={{ width: 11 * zoom, height: 11 * zoom }} />
                   </button>
@@ -541,7 +601,7 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
         <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-emerald-500 inline-block rounded" /> Accept path</span>
         <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-red-500 inline-block rounded border-dashed" style={{ borderTop: "2px dashed #ef4444", height: 0 }} /> Decline path</span>
         <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-gray-500 inline-block rounded" /> Default link</span>
-        <span>• Drag nodes to position • Click ✓/✗ then click target to connect • Click × on edge to remove • Arrows show flow direction</span>
+        <span>• Drag nodes to position • Click ✓/✗ then click target to connect • Click × on edge to remove</span>
       </div>
 
       {/* Full Flow Preview Modal */}
@@ -567,11 +627,7 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
                           <p className="font-bold text-foreground text-sm">Step {i + 1}: {node.title}</p>
                           <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{node.node_type}</p>
                         </div>
-                        <button
-                          onClick={() => { deleteNode(node.id); }}
-                          className="p-1.5 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors"
-                          title="Delete this step"
-                        >
+                        <button onClick={() => deleteNode(node.id)} className="p-1.5 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors" title="Delete this step">
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
@@ -594,7 +650,6 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
                       )}
                       {node.config?.one_click_enabled && <p className="text-[10px] text-emerald-400">⚡ 1-Click Purchase</p>}
                     </div>
-                    {/* Show edges/arrows to next steps */}
                     {outEdges.length > 0 && (
                       <div className="flex flex-col items-center py-2 gap-1">
                         {outEdges.map(e => (
@@ -614,7 +669,7 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
                   </div>
                 );
               })}
-              {nodes.length === 0 && <p className="text-center text-muted-foreground text-sm py-8">No nodes in this flow yet.</p>}
+              {visibleNodes.length === 0 && <p className="text-center text-muted-foreground text-sm py-8">No nodes in this flow yet.</p>}
             </div>
           </div>
         </div>
