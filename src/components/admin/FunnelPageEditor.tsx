@@ -519,6 +519,18 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
             + Add Text Section
           </button>
 
+          {/* Tone */}
+          <div className="bg-muted/20 border border-border rounded-lg p-3 space-y-2">
+            <Label className="text-xs font-medium">Page Tone / Voice</Label>
+            <ToneManager
+              selectedTone={content.tone || ""}
+              onSelectTone={(tone) => updateContent("tone", tone)}
+            />
+            {content.tone && (
+              <p className="text-[10px] text-muted-foreground">Current tone: <span className="font-medium text-foreground">{content.tone}</span></p>
+            )}
+          </div>
+
           <div className="grid grid-cols-2 gap-4">
             <div>
               <div className="flex items-center justify-between">
