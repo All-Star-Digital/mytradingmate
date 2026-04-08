@@ -518,8 +518,10 @@ const FunnelBuilderSection = () => {
           {/* AI Flow Map Generator */}
           <AIFlowMapGenerator
             funnelId={funnels[0]?.id}
+            funnelContext={workflowFunnelContext}
             onCreated={(newFunnel) => {
               if (newFunnel) setFlowMapFunnel(newFunnel);
+              setWorkflowFunnelContext(null);
               fetchAll();
             }}
           />
@@ -588,10 +590,11 @@ const FunnelBuilderSection = () => {
       {/* AI Funnel Page Generator */}
       <AIFunnelGenerator
         onCreated={fetchAll}
-        onFunnelCreated={(funnel) => {
+        onFunnelCreated={(funnel, context) => {
           setWorkflowFunnel(funnel);
+          setWorkflowFunnelContext(context);
           setWorkflowStep("funnel-created");
-          toast({ title: "Next step: Create a Flow Map", description: "Click 'Create Flow Map' in the workflow banner above." });
+          toast({ title: "Next step: Create a Flow Map", description: "Click 'Create Flow Map' in the workflow banner above, or switch to Flow Map tab for auto-generation." });
         }}
       />
 
