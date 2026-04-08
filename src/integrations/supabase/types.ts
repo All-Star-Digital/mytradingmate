@@ -3248,6 +3248,7 @@ export type Database = {
           created_at: string
           created_by: string
           description: string
+          generation_context: Json
           icon: string
           id: string
           locked: boolean
@@ -3259,6 +3260,7 @@ export type Database = {
           created_at?: string
           created_by: string
           description?: string
+          generation_context?: Json
           icon?: string
           id?: string
           locked?: boolean
@@ -3270,6 +3272,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           description?: string
+          generation_context?: Json
           icon?: string
           id?: string
           locked?: boolean

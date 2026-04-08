@@ -20,6 +20,7 @@ interface Funnel {
   icon: string;
   locked: boolean;
   created_at: string;
+  generation_context: any;
 }
 
 interface FunnelPage {
@@ -170,6 +171,14 @@ const FunnelBuilderSection = () => {
       name: newFunnelName.trim(),
       created_by: user.id,
       status: "draft",
+      generation_context: {
+        instructions: newFunnelName.trim(),
+        tones: [],
+        description: "",
+        referenceUrls: [],
+        generated_at: new Date().toISOString(),
+        source: "manual",
+      },
     } as any);
     if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
     setNewFunnelName("");
@@ -648,6 +657,28 @@ const FunnelBuilderSection = () => {
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 border border-purple-500 transition-colors"
                     >
                       <Map className="w-3.5 h-3.5" /> 🗺️ Flow Map
+                    </button>
+                    <button
+                      onClick={e => {
+                        e.stopPropagation();
+                        const ctx = funnel.generation_context;
+                        if (ctx && ctx.instructions) {
+                          const funnelContext: FunnelContext = {
+                            instructions: ctx.instructions || "",
+                            tones: ctx.tones || [],
+                            description: ctx.description || funnel.description || "",
+                            pages: ctx.pages || [],
+                            referenceUrls: ctx.referenceUrls || [],
+                          };
+                          setWorkflowFunnelContext(funnelContext);
+                        }
+                        setFlowMapFunnel({ id: funnel.id, name: funnel.name });
+                        setActiveTab("flow-map");
+                        toast({ title: "Flow Map tab opened", description: ctx?.instructions ? "Saved prompts loaded — use Auto-Generate for instant flow map" : "Create a flow map for this funnel" });
+                      }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-500 border border-emerald-500 transition-colors"
+                    >
+                      <Rocket className="w-3.5 h-3.5" /> Generate Flow
                     </button>
                     <button
                       onClick={e => { e.stopPropagation(); toggleFunnelStatus(funnel); }}

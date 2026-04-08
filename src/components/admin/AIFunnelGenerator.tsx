@@ -116,12 +116,21 @@ const AIFunnelGenerator = ({ onCreated, onFunnelCreated }: Props) => {
     setSaving(true);
 
     try {
+      const generationContext = {
+        instructions,
+        tones: selectedTones,
+        description: preview.funnel_description,
+        referenceUrls,
+        generated_at: new Date().toISOString(),
+        source: "ai",
+      };
       const { data: funnel, error: funnelErr } = await supabase
         .from("funnels")
         .insert({
           name: preview.funnel_name,
           description: preview.funnel_description,
           created_by: user.id,
+          generation_context: generationContext,
         } as any)
         .select()
         .single();
