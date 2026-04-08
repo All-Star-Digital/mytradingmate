@@ -336,7 +336,19 @@ const AIFlowMapGenerator = ({ funnelId, onCreated, funnelContext }: Props) => {
               className="w-full mt-1 px-3 py-2 rounded-lg border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-purple-500/40"
             />
           </div>
-          <p className="text-xs text-muted-foreground">Choose a starting template or describe your own flow:</p>
+          {/* Auto-generate from funnel context */}
+          {funnelContext && (
+            <button
+              onClick={() => { if (!flowName.trim()) setFlowName(funnelContext.description?.slice(0, 100) || "Auto Flow"); autoGenerateFromContext(); }}
+              disabled={autoGenerating}
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-primary/20 to-purple-500/20 border-2 border-dashed border-primary/40 rounded-lg text-sm font-semibold text-primary hover:border-primary/60 hover:from-primary/30 hover:to-purple-500/30 transition-all"
+            >
+              {autoGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+              {autoGenerating ? "Auto-generating from funnel..." : "⚡ Auto-Generate from Funnel Data"}
+            </button>
+          )}
+          {funnelContext && <p className="text-[10px] text-muted-foreground text-center">Uses your funnel's pages, tones & instructions to build the flow map automatically</p>}
+          <p className="text-xs text-muted-foreground">{funnelContext ? "Or choose a template:" : "Choose a starting template or describe your own flow:"}</p>
           <div className="grid grid-cols-2 gap-2">
             {FLOW_TEMPLATES.map(t => (
               <button key={t.value} onClick={() => { if (!flowName.trim()) { toast({ title: "Please enter a flow name first", variant: "destructive" }); return; } handleTemplateSelect(t.value); }}
