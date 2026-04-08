@@ -192,7 +192,68 @@ const AIFlowMapGenerator = ({ funnelId, onCreated, funnelContext }: Props) => {
     setGenerating(false);
   };
 
-  
+  const autoGenerateFromContext = async () => {
+    if (!funnelContext) return;
+    setAutoGenerating(true);
+    setPreview(null);
+    if (!flowName.trim()) setFlowName(funnelContext.description?.slice(0, 100) || "Auto Flow");
+
+    try {
+      const pageDesc = funnelContext.pages.map(p => `${p.template}: "${p.title}"${p.headline ? ` - ${p.headline}` : ""}`).join(", ");
+      const autoInstructions = `Generate a flow map for this funnel. Original prompt: ${funnelContext.instructions}. Pages: ${pageDesc}`;
+
+      const { data, error } = await supabase.functions.invoke("generate-funnel", {
+        body: {
+          instructions: autoInstructions,
+          tone: funnelContext.tones.join(", "),
+          referenceUrls: funnelContext.referenceUrls || [],
+        },
+      });
+
+      if (error || data?.error) {
+        // Fallback: auto-map pages to flow nodes
+        const nodes: GeneratedNode[] = funnelContext.pages.map((p, i) => ({
+          node_type: p.template === "hero" || p.template === "hero-cta" ? "landing" : p.template === "checkout" ? "checkout" : p.template === "upsell" ? "upsell" : p.template === "downsell" ? "downsell" : p.template === "oto" ? "oto" : p.template === "thankyou" ? "thankyou" : i === 0 ? "landing" : i === funnelContext.pages.length - 1 ? "thankyou" : "upsell",
+          title: p.title,
+          position_x: 100 + i * 220,
+          position_y: 200,
+          icon: NODE_ICONS[p.template] || (i === 0 ? "🏠" : i === funnelContext.pages.length - 1 ? "🎉" : "📦"),
+          config: { headline: p.headline || p.title, body: p.body || "", cta_text: p.cta_text || "Continue", decline_text: i > 1 ? "No thanks" : "" },
+        }));
+        const edges: GeneratedEdge[] = [];
+        for (let i = 0; i < nodes.length - 1; i++) {
+          edges.push({ source_index: i, target_index: i + 1, edge_type: "accept" });
+        }
+        setPreview({ nodes, edges, summary: `Auto-generated from funnel: ${funnelContext.description}` });
+        setStep("preview");
+        setAutoGenerating(false);
+        return;
+      }
+
+      if (data?.pages) {
+        const nodes: GeneratedNode[] = data.pages.map((p: any, i: number) => ({
+          node_type: p.template === "hero" ? "landing" : p.template === "checkout" ? "checkout" : p.template === "upsell" ? "upsell" : p.template === "downsell" ? "downsell" : p.template === "oto" ? "oto" : p.template === "thankyou" ? "thankyou" : "landing",
+          title: p.title,
+          position_x: 100 + i * 220,
+          position_y: 200,
+          icon: NODE_ICONS[p.template] || "📦",
+          config: { headline: p.headline, body: p.body || p.subheadline, cta_text: p.cta_text, decline_text: "No thanks", one_click_enabled: i > 1 },
+        }));
+        const edges: GeneratedEdge[] = [];
+        for (let i = 0; i < nodes.length - 1; i++) {
+          edges.push({ source_index: i, target_index: i + 1, edge_type: "accept" });
+        }
+        setPreview({ nodes, edges, summary: data.funnel_description || "AI-generated flow from funnel context" });
+      } else if (data?.nodes) {
+        setPreview(data as GeneratedFlow);
+      }
+      setStep("preview");
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    }
+    setAutoGenerating(false);
+  };
+
 
   const saveFlow = async () => {
     if (!preview || !user) return;
