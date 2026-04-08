@@ -41,7 +41,7 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "Forbidden: admin only" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const { instructions, currentContent, tone } = await req.json();
+    const { instructions, currentContent, tone, exampleUrl, isNewPage } = await req.json();
     if (!instructions || typeof instructions !== "string" || instructions.length > 2000) {
       return new Response(JSON.stringify({ error: "Invalid instructions" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -51,7 +51,22 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "LOVABLE_API_KEY is not configured" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const systemPrompt = `You are a marketing copy expert. The user has an existing funnel page and wants to edit it. Given the current page content and the user's edit instructions, return the updated page content using the tool provided.
+    const exampleContext = exampleUrl
+      ? `\n\nThe user has provided an example URL for style inspiration: ${exampleUrl}\nTry to match the visual style, color palette, and layout approach from that example site.`
+      : "";
+
+    const systemPrompt = isNewPage
+      ? `You are a marketing copy expert and landing page designer. The user wants to create a brand new funnel page from scratch. Generate compelling page content based on their description.${exampleContext}
+
+Guidelines:
+- Create conversion-focused, professional landing page content
+- Match the tone(s): ${tone || "professional"}
+- Write a punchy headline, compelling subheadline, and persuasive body copy
+- Generate 3-5 relevant features with emoji icons, short titles, and brief descriptions
+- Suggest appropriate CTA text and URL
+- Choose a hero color that fits the brand/tone (HSL format)
+- Set appropriate UTM parameters based on the page purpose`
+      : `You are a marketing copy expert. The user has an existing funnel page and wants to edit it. Given the current page content and the user's edit instructions, return the updated page content using the tool provided.${exampleContext}
 
 Guidelines:
 - Only change what the user asks to change
@@ -61,10 +76,9 @@ Guidelines:
 - Features should have emoji icons, short titles, and brief descriptions
 - Preserve UTM parameters unless the user wants to change them`;
 
-    const userMessage = `Here is the current page content:
-${JSON.stringify(currentContent, null, 2)}
-
-User's edit instructions: ${instructions}`;
+    const userMessage = isNewPage
+      ? `Create a new landing page with these requirements: ${instructions}`
+      : `Here is the current page content:\n${JSON.stringify(currentContent, null, 2)}\n\nUser's edit instructions: ${instructions}`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

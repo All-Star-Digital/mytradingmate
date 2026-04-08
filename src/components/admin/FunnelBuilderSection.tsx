@@ -9,6 +9,7 @@ import AIFunnelGenerator from "./AIFunnelGenerator";
 import FunnelFlowCanvas from "./FunnelFlowCanvas";
 import FunnelProductManager from "./FunnelProductManager";
 import AIFlowMapGenerator from "./AIFlowMapGenerator";
+import AIPageBuilderGenerator from "./AIPageBuilderGenerator";
 import { syncFunnelToStaticPage } from "@/lib/syncFunnelToStaticPage";
 
 interface Funnel {
@@ -443,7 +444,13 @@ const FunnelBuilderSection = () => {
           })()
         ) : (
           <div className="space-y-4">
-            <p className="text-xs text-muted-foreground">Select a page to open in the Page Builder</p>
+            {/* AI Page Builder Generator */}
+            <AIPageBuilderGenerator
+              funnels={funnels.map(f => ({ id: f.id, name: f.name, icon: f.icon }))}
+              onCreated={(pageId) => { fetchAll().then(() => setPageBuilderPageId(pageId)); }}
+            />
+
+            <p className="text-xs text-muted-foreground">Or select an existing page to edit</p>
             {funnels.length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-8">No funnels yet. Create one in the Funnels tab first.</p>
             ) : (
