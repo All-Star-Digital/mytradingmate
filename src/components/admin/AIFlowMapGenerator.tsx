@@ -8,7 +8,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useAdminTones } from "@/hooks/useAdminTones";
 import ToneManager from "@/components/admin/ToneManager";
-import { Label } from "@/components/ui/label";
 
 interface GeneratedNode {
   node_type: string;
