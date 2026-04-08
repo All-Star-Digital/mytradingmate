@@ -651,6 +651,28 @@ const FunnelBuilderSection = () => {
                       <Map className="w-3.5 h-3.5" /> 🗺️ Flow Map
                     </button>
                     <button
+                      onClick={e => {
+                        e.stopPropagation();
+                        const ctx = funnel.generation_context;
+                        if (ctx && ctx.instructions) {
+                          const funnelContext: FunnelContext = {
+                            instructions: ctx.instructions || "",
+                            tones: ctx.tones || [],
+                            description: ctx.description || funnel.description || "",
+                            pages: ctx.pages || [],
+                            referenceUrls: ctx.referenceUrls || [],
+                          };
+                          setWorkflowFunnelContext(funnelContext);
+                        }
+                        setFlowMapFunnel({ id: funnel.id, name: funnel.name });
+                        setActiveTab("flow-map");
+                        toast({ title: "Flow Map tab opened", description: ctx?.instructions ? "Saved prompts loaded — use Auto-Generate for instant flow map" : "Create a flow map for this funnel" });
+                      }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-500 border border-emerald-500 transition-colors"
+                    >
+                      <Rocket className="w-3.5 h-3.5" /> Generate Flow
+                    </button>
+                    <button
                       onClick={e => { e.stopPropagation(); toggleFunnelStatus(funnel); }}
                       className={cn("px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
                         funnel.status === "active" ? "bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30"
