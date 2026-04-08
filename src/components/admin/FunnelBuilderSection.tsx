@@ -69,6 +69,7 @@ const FunnelBuilderSection = () => {
   type WorkflowStep = "idle" | "funnel-created" | "flow-created" | "products-done";
   const [workflowStep, setWorkflowStep] = useState<WorkflowStep>("idle");
   const [workflowFunnel, setWorkflowFunnel] = useState<{ id: string; name: string } | null>(null);
+  const [workflowFunnelContext, setWorkflowFunnelContext] = useState<FunnelContext | null>(null);
 
   // Tab reordering
   type TabKey = "funnels" | "page-builder" | "products" | "flow-map";
