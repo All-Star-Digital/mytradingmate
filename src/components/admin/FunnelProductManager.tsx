@@ -1,17 +1,14 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, Edit2, Image, Video, Package, Save, X, Loader2, Info, Map, Sparkles } from "lucide-react";
+import { Plus, Trash2, Edit2, Image, Video, Package, Save, X, Loader2, Info } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import FunnelFlowCanvas from "./FunnelFlowCanvas";
-import FunnelNodeEditor from "./FunnelNodeEditor";
 import InlineEmojiButton from "./InlineEmojiButton";
-import AIFlowMapGenerator from "./AIFlowMapGenerator";
 
 interface FunnelProduct {
   id: string;
@@ -52,16 +49,9 @@ const FunnelProductManager = () => {
     name: "", description: "", price: 0, currency: "USD",
     product_type: "digital", video_url: "", image_urls: [] as string[], icon: "📦",
   });
-  const [uploadingImage, setUploadingImage] = useState(false);
-  const [flowMapFunnel, setFlowMapFunnel] = useState<{ id: string; name: string } | null>(null);
-  const [aiGenFunnel, setAiGenFunnel] = useState<{ id: string; name: string } | null>(null);
 
-  useEffect(() => { fetchProducts(); fetchFunnels(); }, []);
+  useEffect(() => { fetchProducts(); }, []);
 
-  const fetchFunnels = async () => {
-    const { data } = await supabase.from("funnels").select("id,name,icon").order("created_at", { ascending: false });
-    setFunnels((data as any[]) || []);
-  };
 
   const fetchProducts = async () => {
     const { data } = await supabase.from("funnel_products").select("*").order("created_at", { ascending: false });
