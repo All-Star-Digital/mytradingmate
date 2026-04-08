@@ -204,6 +204,7 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
   const [saving, setSaving] = useState(false);
   const [features, setFeatures] = useState<{ icon: string; title: string; desc: string }[]>(content.features || []);
   const [hiddenSections, setHiddenSections] = useState<string[]>(content.hidden_sections || []);
+  const { tones, addTone, updateTone, deleteTone } = useAdminTones();
 
   // Undo history
   const historyRef = useRef<{ content: any; features: any }[]>([]);
