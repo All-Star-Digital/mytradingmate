@@ -1,0 +1,1 @@
+ALTER TABLE public.funnels ADD COLUMN generation_context jsonb NOT NULL DEFAULT '{}'::jsonb;
