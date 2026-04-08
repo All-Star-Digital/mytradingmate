@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket, FlaskConical, RotateCcw, Archive, GripVertical, Save, Map, Package, PaintBucket, ArrowLeft, ArrowRight } from "lucide-react";
+import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, ChevronUp, Loader2, Lock, Unlock, Globe, Rocket, FlaskConical, RotateCcw, Archive, GripVertical, Save, Map, Package, PaintBucket, ArrowLeft, ArrowRight, ArrowRightCircle, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import FunnelPageEditor from "./FunnelPageEditor";
@@ -64,6 +64,11 @@ const FunnelBuilderSection = () => {
   const [compareFlowFunnel, setCompareFlowFunnel] = useState<{ id: string; name: string } | null>(null);
   const [activeTab, setActiveTab] = useState<"funnels" | "products" | "page-builder">("funnels");
   const [pageBuilderPageId, setPageBuilderPageId] = useState<string | null>(null);
+  
+  // Guided workflow state
+  type WorkflowStep = "idle" | "funnel-created" | "flow-created" | "products-done";
+  const [workflowStep, setWorkflowStep] = useState<WorkflowStep>("idle");
+  const [workflowFunnel, setWorkflowFunnel] = useState<{ id: string; name: string } | null>(null);
 
   // Tab reordering
   type TabKey = "funnels" | "page-builder" | "products";
@@ -351,7 +356,13 @@ const FunnelBuilderSection = () => {
           <FunnelFlowCanvas
             funnelId={flowMapFunnel.id}
             funnelName={flowMapFunnel.name}
-            onBack={() => { setFlowMapFunnel(null); setCompareFlowFunnel(null); }}
+            onBack={() => {
+              setFlowMapFunnel(null);
+              setCompareFlowFunnel(null);
+              if (workflowStep === "flow-created" && workflowFunnel) {
+                toast({ title: "Next step: Add Products", description: "Click 'Add Products' in the workflow banner." });
+              }
+            }}
           />
           {compareFlowFunnel && (
             <FunnelFlowCanvas
@@ -430,6 +441,56 @@ const FunnelBuilderSection = () => {
         ))}
       </div>
 
+      {/* Guided Workflow Banner */}
+      {workflowStep !== "idle" && workflowFunnel && (
+        <div className="bg-gradient-to-r from-primary/10 to-purple-500/10 border border-primary/20 rounded-xl p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h4 className="text-sm font-bold text-foreground flex items-center gap-2">🚀 Building: {workflowFunnel.name}</h4>
+            <button onClick={() => { setWorkflowStep("idle"); setWorkflowFunnel(null); }} className="text-[10px] text-muted-foreground hover:text-foreground transition-colors">✕ Dismiss</button>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
+              <CheckCircle2 className="w-3.5 h-3.5" /> Funnel Created
+            </div>
+            <ArrowRightCircle className="w-4 h-4 text-muted-foreground/50" />
+            <button
+              onClick={() => { setFlowMapFunnel(workflowFunnel); setWorkflowStep("flow-created"); }}
+              disabled={workflowStep !== "funnel-created"}
+              className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
+                workflowStep === "funnel-created" ? "border-primary bg-primary/10 text-primary animate-pulse cursor-pointer hover:bg-primary/20"
+                  : workflowStep === "flow-created" || workflowStep === "products-done" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                  : "border-border bg-muted/30 text-muted-foreground"
+              )}
+            >
+              {workflowStep === "funnel-created" ? <><Map className="w-3.5 h-3.5" /> Create Flow Map →</> : <><CheckCircle2 className="w-3.5 h-3.5" /> Flow Map</>}
+            </button>
+            <ArrowRightCircle className="w-4 h-4 text-muted-foreground/50" />
+            <button
+              onClick={() => { setActiveTab("products"); setWorkflowStep("products-done"); }}
+              disabled={workflowStep !== "flow-created"}
+              className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
+                workflowStep === "flow-created" ? "border-primary bg-primary/10 text-primary animate-pulse cursor-pointer hover:bg-primary/20"
+                  : workflowStep === "products-done" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                  : "border-border bg-muted/30 text-muted-foreground"
+              )}
+            >
+              {workflowStep === "products-done" ? <><CheckCircle2 className="w-3.5 h-3.5" /> Products</> : <><Package className="w-3.5 h-3.5" /> Add Products →</>}
+            </button>
+            <ArrowRightCircle className="w-4 h-4 text-muted-foreground/50" />
+            <button
+              onClick={() => { setActiveTab("page-builder"); setWorkflowStep("idle"); setWorkflowFunnel(null); }}
+              disabled={workflowStep !== "products-done"}
+              className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
+                workflowStep === "products-done" ? "border-primary bg-primary/10 text-primary animate-pulse cursor-pointer hover:bg-primary/20"
+                  : "border-border bg-muted/30 text-muted-foreground"
+              )}
+            >
+              <PaintBucket className="w-3.5 h-3.5" /> Build Pages →
+            </button>
+          </div>
+        </div>
+      )}
+
       {activeTab === "page-builder" ? (
         pageBuilderPageId ? (
           (() => {
@@ -491,7 +552,14 @@ const FunnelBuilderSection = () => {
       ) : (
       <>
       {/* AI Funnel Page Generator */}
-      <AIFunnelGenerator onCreated={fetchAll} />
+      <AIFunnelGenerator
+        onCreated={fetchAll}
+        onFunnelCreated={(funnel) => {
+          setWorkflowFunnel(funnel);
+          setWorkflowStep("funnel-created");
+          toast({ title: "Next step: Create a Flow Map", description: "Click 'Create Flow Map' in the workflow banner above." });
+        }}
+      />
 
       {/* AI Flow Map Generator */}
       {funnels.length > 0 && (

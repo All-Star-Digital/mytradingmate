@@ -35,10 +35,11 @@ interface GeneratedFunnel {
 
 interface Props {
   onCreated: () => void;
+  onFunnelCreated?: (funnel: { id: string; name: string }) => void;
 }
 
 
-const AIFunnelGenerator = ({ onCreated }: Props) => {
+const AIFunnelGenerator = ({ onCreated, onFunnelCreated }: Props) => {
   const { user } = useAuth();
   const { tones, addTone, updateTone, deleteTone } = useAdminTones();
   const [instructions, setInstructions] = useState("");
@@ -150,10 +151,12 @@ const AIFunnelGenerator = ({ onCreated }: Props) => {
       }
 
       toast({ title: "Funnel created!", description: `"${preview.funnel_name}" with ${preview.pages.length} page(s)` });
+      const createdFunnel = { id: (funnel as any).id, name: preview.funnel_name };
       setPreview(null);
       setInstructions("");
       setReferenceUrls([]);
       onCreated();
+      onFunnelCreated?.(createdFunnel);
     } catch (e: any) {
       toast({ title: "Error", description: e.message, variant: "destructive" });
     }
