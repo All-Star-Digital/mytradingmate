@@ -15,6 +15,9 @@ interface FunnelProduct {
   name: string;
   description: string;
   price: number;
+  price_monthly: number;
+  price_quarterly: number;
+  price_yearly: number;
   currency: string;
   product_type: string;
   image_urls: string[];
@@ -49,6 +52,10 @@ const FunnelProductManager = () => {
     name: "", description: "", price: 0, currency: "USD",
     product_type: "digital", video_url: "", image_urls: [] as string[], icon: "📦",
     priceText: undefined as string | undefined,
+    price_monthly: 0, price_quarterly: 0, price_yearly: 0,
+    priceMonthlyText: undefined as string | undefined,
+    priceQuarterlyText: undefined as string | undefined,
+    priceYearlyText: undefined as string | undefined,
   });
 
   useEffect(() => { fetchProducts(); }, []);
@@ -66,6 +73,8 @@ const FunnelProductManager = () => {
       currency: p.currency, product_type: p.product_type,
       video_url: p.video_url, image_urls: p.image_urls || [],
       icon: (p as any).icon || "📦", priceText: undefined,
+      price_monthly: p.price_monthly || 0, price_quarterly: p.price_quarterly || 0, price_yearly: p.price_yearly || 0,
+      priceMonthlyText: undefined, priceQuarterlyText: undefined, priceYearlyText: undefined,
     });
     setAdding(false);
   };
@@ -73,7 +82,7 @@ const FunnelProductManager = () => {
   const startAdd = () => {
     setAdding(true);
     setEditing(null);
-    setForm({ name: "", description: "", price: 0, currency: "USD", product_type: "digital", video_url: "", image_urls: [], icon: "📦", priceText: undefined });
+    setForm({ name: "", description: "", price: 0, currency: "USD", product_type: "digital", video_url: "", image_urls: [], icon: "📦", priceText: undefined, price_monthly: 0, price_quarterly: 0, price_yearly: 0, priceMonthlyText: undefined, priceQuarterlyText: undefined, priceYearlyText: undefined });
   };
 
   const cancel = () => { setAdding(false); setEditing(null); };
@@ -102,6 +111,7 @@ const FunnelProductManager = () => {
         name: form.name, description: form.description, price: form.price,
         currency: form.currency, product_type: form.product_type,
         video_url: form.video_url, image_urls: form.image_urls as any, icon: form.icon,
+        price_monthly: form.price_monthly, price_quarterly: form.price_quarterly, price_yearly: form.price_yearly,
       } as any).eq("id", editing.id);
       toast({ title: "Product updated" });
     } else {
@@ -109,6 +119,7 @@ const FunnelProductManager = () => {
         created_by: user.id, name: form.name, description: form.description,
         price: form.price, currency: form.currency, product_type: form.product_type,
         video_url: form.video_url, image_urls: form.image_urls as any, icon: form.icon,
+        price_monthly: form.price_monthly, price_quarterly: form.price_quarterly, price_yearly: form.price_yearly,
       } as any);
       toast({ title: "Product created" });
     }
@@ -152,7 +163,7 @@ const FunnelProductManager = () => {
               </div>
             </div>
             <div>
-              <Label className="text-xs">Price</Label>
+              <Label className="text-xs">{form.product_type === "subscription" ? "Base Price" : "Price"}</Label>
               <div className="flex gap-2 mt-1">
                 <Input type="text" inputMode="decimal" value={form.priceText ?? (form.price === 0 ? "" : form.price.toString())} onChange={e => {
                   const val = e.target.value;
@@ -165,6 +176,41 @@ const FunnelProductManager = () => {
                 </select>
               </div>
             </div>
+          </div>
+          {form.product_type === "subscription" && (
+            <div>
+              <Label className="text-xs">Subscription Pricing</Label>
+              <div className="grid grid-cols-3 gap-3 mt-1">
+                <div>
+                  <span className="text-[10px] text-muted-foreground">Monthly</span>
+                  <Input type="text" inputMode="decimal" value={form.priceMonthlyText ?? (form.price_monthly === 0 ? "" : form.price_monthly.toString())} onChange={e => {
+                    const val = e.target.value;
+                    if (val === "" || /^\d*\.?\d{0,2}$/.test(val)) {
+                      setForm(f => ({ ...f, priceMonthlyText: val, price_monthly: val === "" ? 0 : parseFloat(val) || 0 }));
+                    }
+                  }} onBlur={() => setForm(f => ({ ...f, priceMonthlyText: undefined }))} placeholder="0.00" className="h-8 text-xs" />
+                </div>
+                <div>
+                  <span className="text-[10px] text-muted-foreground">Quarterly</span>
+                  <Input type="text" inputMode="decimal" value={form.priceQuarterlyText ?? (form.price_quarterly === 0 ? "" : form.price_quarterly.toString())} onChange={e => {
+                    const val = e.target.value;
+                    if (val === "" || /^\d*\.?\d{0,2}$/.test(val)) {
+                      setForm(f => ({ ...f, priceQuarterlyText: val, price_quarterly: val === "" ? 0 : parseFloat(val) || 0 }));
+                    }
+                  }} onBlur={() => setForm(f => ({ ...f, priceQuarterlyText: undefined }))} placeholder="0.00" className="h-8 text-xs" />
+                </div>
+                <div>
+                  <span className="text-[10px] text-muted-foreground">Yearly</span>
+                  <Input type="text" inputMode="decimal" value={form.priceYearlyText ?? (form.price_yearly === 0 ? "" : form.price_yearly.toString())} onChange={e => {
+                    const val = e.target.value;
+                    if (val === "" || /^\d*\.?\d{0,2}$/.test(val)) {
+                      setForm(f => ({ ...f, priceYearlyText: val, price_yearly: val === "" ? 0 : parseFloat(val) || 0 }));
+                    }
+                  }} onBlur={() => setForm(f => ({ ...f, priceYearlyText: undefined }))} placeholder="0.00" className="h-8 text-xs" />
+                </div>
+              </div>
+            </div>
+          )}
           </div>
           <div>
             <Label className="text-xs">Description</Label>
@@ -235,7 +281,13 @@ const FunnelProductManager = () => {
             )}
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-foreground truncate">{p.name}</p>
-              <p className="text-[10px] text-muted-foreground">{p.product_type} · ${p.price.toFixed(2)} {p.currency} {p.video_url && "· 🎬"}</p>
+              <p className="text-[10px] text-muted-foreground">
+                {p.product_type}
+                {p.product_type === "subscription" && (p.price_monthly || p.price_quarterly || p.price_yearly)
+                  ? ` · $${(p.price_monthly || 0).toFixed(2)}/mo · $${(p.price_quarterly || 0).toFixed(2)}/qtr · $${(p.price_yearly || 0).toFixed(2)}/yr`
+                  : ` · $${p.price.toFixed(2)}`}
+                {" "}{p.currency} {p.video_url && "· 🎬"}
+              </p>
             </div>
             <div className="flex items-center gap-1">
               <button onClick={() => toggleActive(p)} className={cn("px-2 py-1 rounded text-[10px] font-medium", p.is_active ? "bg-emerald-500/20 text-emerald-400" : "bg-muted text-muted-foreground")}>
