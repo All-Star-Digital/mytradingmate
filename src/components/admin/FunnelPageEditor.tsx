@@ -14,6 +14,7 @@ import InlineEmojiButton from "./InlineEmojiButton";
 import HeroColorPicker from "./HeroColorPicker";
 import FunnelVisualEditor from "./FunnelVisualEditor";
 import ToneManager from "./ToneManager";
+import { useAdminTones } from "@/hooks/useAdminTones";
 import { syncFunnelToStaticPage } from "@/lib/syncFunnelToStaticPage";
 
 const copyToClipboard = (text: string, label: string) => {
