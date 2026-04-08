@@ -171,6 +171,14 @@ const FunnelBuilderSection = () => {
       name: newFunnelName.trim(),
       created_by: user.id,
       status: "draft",
+      generation_context: {
+        instructions: newFunnelName.trim(),
+        tones: [],
+        description: "",
+        referenceUrls: [],
+        generated_at: new Date().toISOString(),
+        source: "manual",
+      },
     } as any);
     if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
     setNewFunnelName("");
