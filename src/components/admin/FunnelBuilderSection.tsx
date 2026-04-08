@@ -529,6 +529,7 @@ const FunnelBuilderSection = () => {
           <AIFlowMapGenerator
             funnelId={generateFlowForFunnelId || flowMapFunnel?.id || funnels[0]?.id}
             funnelContext={workflowFunnelContext}
+            autoGenerate={!!generateFlowForFunnelId && !!workflowFunnelContext}
             onCreated={(newFunnel) => {
               if (newFunnel) setFlowMapFunnel(newFunnel);
               setWorkflowFunnelContext(null);
