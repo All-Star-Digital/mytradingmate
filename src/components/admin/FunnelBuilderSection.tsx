@@ -602,6 +602,17 @@ const FunnelBuilderSection = () => {
       {/* AI Funnel Page Generator */}
       <AIFunnelGenerator
         onCreated={fetchAll}
+        savedPrompts={funnels
+          .filter(f => f.generation_context && f.generation_context.instructions)
+          .map(f => ({
+            funnelId: f.id,
+            funnelName: f.name,
+            instructions: f.generation_context.instructions || "",
+            tones: f.generation_context.tones || [],
+            referenceUrls: f.generation_context.referenceUrls || [],
+            source: f.generation_context.source || "manual",
+            generated_at: f.generation_context.generated_at || f.created_at,
+          }))}
         onFunnelCreated={(funnel, context) => {
           setWorkflowFunnel(funnel);
           setWorkflowFunnelContext(context);
