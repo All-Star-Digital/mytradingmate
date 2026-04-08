@@ -624,6 +624,7 @@ const FunnelBuilderSection = () => {
             </div>
           )}
         </div>
+      ) : (
       <>
       {/* AI Funnel Page Generator */}
       <AIFunnelGenerator
