@@ -65,7 +65,7 @@ const FunnelProductManager = () => {
       name: p.name, description: p.description, price: p.price,
       currency: p.currency, product_type: p.product_type,
       video_url: p.video_url, image_urls: p.image_urls || [],
-      icon: (p as any).icon || "📦",
+      icon: (p as any).icon || "📦", priceText: undefined,
     });
     setAdding(false);
   };
@@ -73,7 +73,7 @@ const FunnelProductManager = () => {
   const startAdd = () => {
     setAdding(true);
     setEditing(null);
-    setForm({ name: "", description: "", price: 0, currency: "USD", product_type: "digital", video_url: "", image_urls: [], icon: "📦" });
+    setForm({ name: "", description: "", price: 0, currency: "USD", product_type: "digital", video_url: "", image_urls: [], icon: "📦", priceText: undefined });
   };
 
   const cancel = () => { setAdding(false); setEditing(null); };
