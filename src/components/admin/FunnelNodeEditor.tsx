@@ -31,7 +31,7 @@ interface FunnelProduct {
   product_type: string;
   image_urls: string[];
   video_url: string;
-  is_active: boolean;
+  status: string;
 }
 
 interface Props {
@@ -96,7 +96,7 @@ const FunnelNodeEditor = ({ node, onClose, onSave }: Props) => {
       currency: newProduct.currency,
       product_type: newProduct.product_type,
       created_by: user.id,
-      is_active: false,
+      status: "draft",
     } as any).select().single();
     if (error) {
       toast({ title: "Error creating product", description: error.message, variant: "destructive" });
@@ -211,7 +211,7 @@ const FunnelNodeEditor = ({ node, onClose, onSave }: Props) => {
                     className="flex-1 h-8 px-2 text-xs bg-muted border border-border rounded-md text-foreground">
                     <option value="">— No product —</option>
                     {products.map(p => (
-                      <option key={p.id} value={p.id}>{p.name} (${p.price} {p.currency}){!p.is_active ? " [inactive]" : ""}</option>
+                      <option key={p.id} value={p.id}>{p.name} (${p.price} {p.currency}){p.status !== "active" ? ` [${p.status}]` : ""}</option>
                     ))}
                   </select>
                   <button onClick={() => setShowCreateProduct(!showCreateProduct)}
