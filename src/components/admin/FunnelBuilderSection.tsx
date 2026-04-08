@@ -5,7 +5,7 @@ import { Plus, Trash2, Edit2, Eye, EyeOff, ExternalLink, Copy, ChevronDown, Chev
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import FunnelPageEditor from "./FunnelPageEditor";
-import AIFunnelGenerator from "./AIFunnelGenerator";
+import AIFunnelGenerator, { type FunnelContext } from "./AIFunnelGenerator";
 import FunnelFlowCanvas from "./FunnelFlowCanvas";
 import FunnelProductManager from "./FunnelProductManager";
 import AIFlowMapGenerator from "./AIFlowMapGenerator";
