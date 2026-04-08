@@ -60,6 +60,7 @@ const FunnelBuilderSection = () => {
   const [editingUrlPageId, setEditingUrlPageId] = useState<string | null>(null);
   const [inlineUrl, setInlineUrl] = useState("");
   const [flowMapFunnel, setFlowMapFunnel] = useState<{ id: string; name: string } | null>(null);
+  const [compareFlowFunnel, setCompareFlowFunnel] = useState<{ id: string; name: string } | null>(null);
   const [activeTab, setActiveTab] = useState<"funnels" | "products">("funnels");
 
   const handlePageDragStart = (e: React.DragEvent, pageId: string) => {
