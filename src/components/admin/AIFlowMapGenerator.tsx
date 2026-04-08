@@ -1,13 +1,14 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Sparkles, Loader2, Wand2, Check, X } from "lucide-react";
+import { Sparkles, Loader2, Wand2, Check, X, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useAdminTones } from "@/hooks/useAdminTones";
 import ToneManager from "@/components/admin/ToneManager";
+import type { FunnelContext } from "@/components/admin/AIFunnelGenerator";
 
 interface GeneratedNode {
   node_type: string;
@@ -40,6 +41,7 @@ interface GeneratedFlow {
 interface Props {
   funnelId?: string;
   onCreated: (newFunnel?: { id: string; name: string }) => void;
+  funnelContext?: FunnelContext | null;
 }
 
 const FLOW_TEMPLATES = [
@@ -49,7 +51,7 @@ const FLOW_TEMPLATES = [
   { value: "custom", label: "Custom", desc: "Describe exactly what you need" },
 ];
 
-const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
+const AIFlowMapGenerator = ({ funnelId, onCreated, funnelContext }: Props) => {
   const { user } = useAuth();
   const { tones, addTone, updateTone, deleteTone } = useAdminTones();
   const [step, setStep] = useState<"template" | "describe" | "preview">("template");
@@ -60,6 +62,18 @@ const AIFlowMapGenerator = ({ funnelId, onCreated }: Props) => {
   const [saving, setSaving] = useState(false);
   const [flowName, setFlowName] = useState("");
   const [tone, setTone] = useState("professional");
+  const [autoGenerating, setAutoGenerating] = useState(false);
+
+  // Pre-fill from funnel context
+  useEffect(() => {
+    if (funnelContext) {
+      setFlowName(funnelContext.description ? funnelContext.description.slice(0, 100) : "");
+      if (funnelContext.tones.length > 0) setTone(funnelContext.tones[0]);
+      // Build instructions from funnel pages
+      const pageDesc = funnelContext.pages.map(p => `${p.template}: "${p.title}"${p.headline ? ` - ${p.headline}` : ""}`).join(", ");
+      setInstructions(funnelContext.instructions + (pageDesc ? `\n\nFunnel pages: ${pageDesc}` : ""));
+    }
+  }, [funnelContext]);
 
   const NODE_ICONS: Record<string, string> = {
     landing: "🏠", checkout: "💳", upsell: "⬆️", downsell: "⬇️", oto: "⚡", thankyou: "🎉",
