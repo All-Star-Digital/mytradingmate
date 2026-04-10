@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { Plus, Trash2, Edit2, X, Tag, Calendar as CalendarIcon, Upload, FileText, Eye, Lock, Unlock } from "lucide-react";
+import { Plus, Trash2, Edit2, X, Tag, Calendar as CalendarIcon, Upload, FileText, Eye, Lock, Unlock, Download } from "lucide-react";
+import { downloadCSV } from "@/lib/csvExport";
 import AdminAccountPicker from "./AdminAccountPicker";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -288,6 +289,14 @@ const MarketingExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync })
           📣 Marketing Expenses
         </h3>
         <div className="flex gap-2">
+          <Button variant="ghost" size="sm" className="h-7 text-xs gap-1.5"
+            onClick={() => {
+              const headers = ['Name', 'Amount', 'Currency', 'Category', 'Date', 'Recurring', 'Frequency', 'Receipt #', 'Invoice #', 'Notes'];
+              const rows = expenses.map(e => [e.name, e.amount.toFixed(2), e.currency, e.category, e.expense_date, e.is_recurring ? 'Yes' : 'No', e.frequency, e.receipt_number || '', e.invoice_number || '', e.notes || '']);
+              downloadCSV('marketing-expenses.csv', headers, rows);
+            }}>
+            <Download className="w-3.5 h-3.5" /> CSV
+          </Button>
           <button onClick={() => setShowCatForm(!showCatForm)}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs bg-muted text-muted-foreground hover:text-foreground transition-colors">
             <Tag className="w-3 h-3" /> Categories
