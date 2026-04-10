@@ -992,10 +992,22 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
             <div className="bg-card border border-border rounded-xl p-4">
               <div className="flex items-center justify-between mb-1">
                 <h3 className="text-sm font-bold text-foreground">Recurring Expenses by Category</h3>
-                <button onClick={() => setShowCategoryManager(!showCategoryManager)}
-                  className="text-xs px-2 py-1 rounded-lg bg-muted text-muted-foreground hover:text-foreground transition-colors">
-                  {showCategoryManager ? 'Close' : '⚙️ Manage'}
-                </button>
+                <div className="flex gap-1">
+                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1.5"
+                    onClick={() => {
+                      const recurring = expenses.filter(e => e.is_recurring);
+                      const headers = ['Name', 'Amount', 'Currency', 'Category', 'Frequency', 'Next Payment', 'Notes'];
+                      const rows = recurring.map(e => [e.name, e.amount.toFixed(2), e.currency, e.category, e.frequency, e.next_payment_date, e.notes || '']);
+                      downloadCSV('recurring-expenses.csv', headers, rows);
+                      toast.success('Recurring Expenses CSV downloaded');
+                    }}>
+                    <Download className="w-3.5 h-3.5" /> CSV
+                  </Button>
+                  <button onClick={() => setShowCategoryManager(!showCategoryManager)}
+                    className="text-xs px-2 py-1 rounded-lg bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                    {showCategoryManager ? 'Close' : '⚙️ Manage'}
+                  </button>
+                </div>
               </div>
               <p className="text-xs text-muted-foreground mb-3">
                 Balance <span className="font-mono font-bold text-foreground">${totalMonthlyExpenses.toFixed(2)}</span>/mo · {expenses.filter(e => e.is_recurring).length} items
