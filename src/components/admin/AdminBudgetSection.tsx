@@ -480,7 +480,9 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
               <Bell className="w-4 h-4" /> Upcoming Payments (Next 7 Days)
             </h3>
             {upcomingAlerts.map(a => (
-              <div key={a.id} className="flex items-center justify-between text-sm">
+              <div key={a.id}
+                onClick={() => setConfirmPaidExpense(a)}
+                className="flex items-center justify-between text-sm cursor-pointer rounded-lg px-2 py-1.5 hover:bg-amber-500/10 transition-colors">
                 <span className="text-foreground">
                   {a.icon} {a.name}
                   {a.daysUntil <= 0 ? (
@@ -491,7 +493,10 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                     <span className="ml-2 text-xs text-muted-foreground">in {a.daysUntil} days</span>
                   )}
                 </span>
-                <span className="font-mono text-foreground">{getCurrencySymbol(a.currency)}{a.amount.toFixed(2)}{a.currency !== 'USD' ? <span className="text-[10px] text-muted-foreground ml-1">(≈${toUsd(a.amount, a.currency).toFixed(2)})</span> : null}</span>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-foreground">{getCurrencySymbol(a.currency)}{a.amount.toFixed(2)}{a.currency !== 'USD' ? <span className="text-[10px] text-muted-foreground ml-1">(≈${toUsd(a.amount, a.currency).toFixed(2)})</span> : null}</span>
+                  <Check className="w-3.5 h-3.5 text-profit" />
+                </div>
               </div>
             ))}
           </div>
@@ -1236,9 +1241,12 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
 
             {/* Payment History */}
             <div className="bg-card border border-border rounded-xl p-4">
-              <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-primary" /> Payment History
-              </h3>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                  <CreditCard className="w-4 h-4 text-primary" /> Payment History
+                </h3>
+                <BudgetDuplicateChecker expenses={[]} payments={payments} onRefresh={fetchAll} />
+              </div>
               {payments.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-4">No payments yet</p>
               ) : (
