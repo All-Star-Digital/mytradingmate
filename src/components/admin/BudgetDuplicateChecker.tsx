@@ -215,8 +215,8 @@ const BudgetDuplicateChecker: React.FC<BudgetDuplicateCheckerProps> = ({ expense
       const idsToDelete: string[] = [];
 
       for (const item of toDelete) {
-        if ((item as any).locked) {
-          toast.error(`"${(item as Expense).name || (item as Payment).description}" is locked — unlock it first`);
+        if (isItemLocked(item)) {
+          toast.error(`"${(item as Expense).name || (item as Payment).description}" is locked — use the unlock button first`);
           skippedCount++;
           continue;
         }
