@@ -180,6 +180,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const docInputRef = useRef<HTMLInputElement>(null);
   const [expPaidFrom, setExpPaidFrom] = useState("");
   const [oneOffPaidFrom, setOneOffPaidFrom] = useState("");
+  const [expKaleidConfirmed, setExpKaleidConfirmed] = useState(false);
+  const [expKaleidConfirmedAt, setExpKaleidConfirmedAt] = useState<string | null>(null);
 
   // Income form
   const [incSource, setIncSource] = useState("Subscription");
