@@ -1259,6 +1259,16 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                           <div>{format(new Date(p.paid_at), "yyyy")}</div>
                           <div>{format(new Date(p.paid_at), "HH:mm")}</div>
                         </div>
+                        <div className="flex items-center gap-1.5">
+                          <button onClick={() => handleToggleLock("admin_payments", p.id, p.locked)} title={p.locked ? "Unlock" : "Lock"}
+                            className={cn("p-1 rounded transition-colors", p.locked ? "text-amber-400 hover:text-foreground" : "text-muted-foreground hover:text-amber-400")}>
+                            {p.locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                          </button>
+                          <button onClick={() => !p.locked && setEditingPayment(p)} title={p.locked ? "Unlock to edit" : "Edit"}
+                            className={cn("p-1 rounded transition-colors", p.locked ? "text-muted-foreground/30 cursor-not-allowed" : "text-muted-foreground hover:text-primary")}>
+                            <Edit2 className="w-3 h-3" />
+                          </button>
+                        </div>
                         <div>
                           <span className="text-foreground font-medium">{p.description}</span>
                           <span className={cn("ml-2 text-[10px] px-1.5 py-0.5 rounded-full",
@@ -1270,7 +1280,6 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                           {(p as any).receipt_number && <span className="ml-1.5 text-[10px] text-muted-foreground">REC #{(p as any).receipt_number}</span>}
                           {(p as any).receipt_url && <FileText className="inline w-3 h-3 ml-1 text-primary" />}
                           {p.confirmed && <Check className="inline w-3 h-3 ml-1 text-profit" />}
-                          {p.locked && <Lock className="inline w-3 h-3 ml-1 text-amber-400" />}
                         </div>
                       </div>
                       <span className="font-mono text-red-400 font-bold whitespace-nowrap">-{getCurrencySymbol(p.currency)}{p.amount.toFixed(2)}</span>
