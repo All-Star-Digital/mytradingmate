@@ -173,18 +173,51 @@ const BudgetDuplicateChecker: React.FC<BudgetDuplicateCheckerProps> = ({ expense
     const toDelete = group.items.filter(i => i.id !== keepId);
     setDeleting(true);
 
+    let deletedCount = 0;
+    let skippedCount = 0;
+
     try {
       const table = group.type === "expense" ? "admin_expenses" : "admin_payments";
+      const idsToDelete: string[] = [];
+
       for (const item of toDelete) {
         if ((item as any).locked) {
           toast.error(`"${(item as Expense).name || (item as Payment).description}" is locked — unlock it first`);
+          skippedCount++;
           continue;
         }
-        await supabase.from(table).delete().eq("id", item.id);
+        idsToDelete.push(item.id);
       }
-      toast.success(`Removed ${toDelete.length} duplicate(s)`);
-      onRefresh();
-    } catch {
+
+      if (idsToDelete.length > 0) {
+        const { error, count } = await supabase
+          .from(table)
+          .delete()
+          .in("id", idsToDelete);
+
+        if (error) {
+          console.error("Delete error:", error);
+          toast.error(`Failed to delete: ${error.message}`);
+          setDeleting(false);
+          return;
+        }
+        deletedCount = idsToDelete.length;
+      }
+
+      if (deletedCount > 0) {
+        toast.success(`Removed ${deletedCount} duplicate(s)${skippedCount > 0 ? `, ${skippedCount} locked` : ""}`);
+        // Clear selection for this group
+        setKeepIds(prev => {
+          const next = { ...prev };
+          delete next[groupIdx];
+          return next;
+        });
+        onRefresh();
+      } else if (skippedCount > 0) {
+        toast.warning("All duplicates are locked — unlock them first");
+      }
+    } catch (err: any) {
+      console.error("Delete failed:", err);
       toast.error("Failed to remove duplicates");
     }
     setDeleting(false);
