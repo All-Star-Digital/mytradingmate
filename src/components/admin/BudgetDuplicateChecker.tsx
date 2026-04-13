@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { AlertTriangle, Check, Trash2, Eye, ChevronDown, ChevronUp, FileText, Copy } from "lucide-react";
+import { AlertTriangle, Check, Trash2, Eye, ChevronDown, ChevronUp, FileText, Copy, Lock, Unlock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
