@@ -900,8 +900,6 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                       className="accent-primary" /> Recurring
                   </label>
                 </div>
-                  </label>
-                </div>
                 <div className="flex items-center justify-between">
                   <div className="flex gap-2">
                     <button onClick={handleSaveExpense} disabled={uploading}
