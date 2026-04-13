@@ -495,6 +495,15 @@ const MarketingExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync })
               <AdminAccountPicker value={paidFromAccount} onChange={setPaidFromAccount} />
             </div>
           </div>
+          <KaleidConfirmCheckbox
+            checked={kaleidConfirmed}
+            onCheckedChange={(checked) => {
+              setKaleidConfirmed(checked);
+              if (checked && !kaleidConfirmedAt) setKaleidConfirmedAt(new Date().toISOString());
+              if (!checked) setKaleidConfirmedAt(null);
+            }}
+            confirmedAt={kaleidConfirmedAt}
+          />
           {/* Recurring toggle */}
           <div className="flex items-center gap-4">
             <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
