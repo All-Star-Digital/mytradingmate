@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Upload, FileText, Eye, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import KaleidConfirmCheckbox from "./KaleidConfirmCheckbox";
 
 interface Payment {
   id: string;
@@ -42,6 +43,8 @@ const PaymentEditDialog: React.FC<PaymentEditDialogProps> = ({ open, onOpenChang
   const [receiptUrl, setReceiptUrl] = useState(payment.receipt_url || "");
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [kaleidConfirmed, setKaleidConfirmed] = useState((payment as any).kaleid_confirmed || false);
+  const [kaleidConfirmedAt, setKaleidConfirmedAt] = useState<string | null>((payment as any).kaleid_confirmed_at || null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleUpload = async (file: File) => {
@@ -87,6 +90,8 @@ const PaymentEditDialog: React.FC<PaymentEditDialogProps> = ({ open, onOpenChang
       receipt_url: receiptUrl,
       confirmed: hasDocumentation ? true : payment.confirmed,
       locked: hasDocumentation ? true : payment.locked,
+      kaleid_confirmed: kaleidConfirmed,
+      kaleid_confirmed_at: kaleidConfirmed && !kaleidConfirmedAt ? new Date().toISOString() : kaleidConfirmedAt,
     }).eq("id", payment.id);
     setSaving(false);
     if (error) { toast.error("Save failed"); return; }
@@ -165,6 +170,15 @@ const PaymentEditDialog: React.FC<PaymentEditDialogProps> = ({ open, onOpenChang
             )}
           </div>
         </div>
+        <KaleidConfirmCheckbox
+          checked={kaleidConfirmed}
+          onCheckedChange={(checked) => {
+            setKaleidConfirmed(checked);
+            if (checked && !kaleidConfirmedAt) setKaleidConfirmedAt(new Date().toISOString());
+            if (!checked) setKaleidConfirmedAt(null);
+          }}
+          confirmedAt={kaleidConfirmedAt}
+        />
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button size="sm" onClick={handleSave} disabled={saving}>{saving ? "Saving…" : "Save"}</Button>

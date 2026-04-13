@@ -188,6 +188,8 @@ export type Database = {
           id: string
           invoice_number: string
           is_recurring: boolean
+          kaleid_confirmed: boolean
+          kaleid_confirmed_at: string | null
           locked: boolean
           name: string
           notes: string
@@ -207,6 +209,8 @@ export type Database = {
           id?: string
           invoice_number?: string
           is_recurring?: boolean
+          kaleid_confirmed?: boolean
+          kaleid_confirmed_at?: string | null
           locked?: boolean
           name?: string
           notes?: string
@@ -226,6 +230,8 @@ export type Database = {
           id?: string
           invoice_number?: string
           is_recurring?: boolean
+          kaleid_confirmed?: boolean
+          kaleid_confirmed_at?: string | null
           locked?: boolean
           name?: string
           notes?: string
@@ -572,6 +578,8 @@ export type Database = {
           id: string
           invoice_number: string
           is_recurring: boolean
+          kaleid_confirmed: boolean
+          kaleid_confirmed_at: string | null
           locked: boolean
           name: string
           notes: string
@@ -591,6 +599,8 @@ export type Database = {
           id?: string
           invoice_number?: string
           is_recurring?: boolean
+          kaleid_confirmed?: boolean
+          kaleid_confirmed_at?: string | null
           locked?: boolean
           name?: string
           notes?: string
@@ -610,6 +620,8 @@ export type Database = {
           id?: string
           invoice_number?: string
           is_recurring?: boolean
+          kaleid_confirmed?: boolean
+          kaleid_confirmed_at?: string | null
           locked?: boolean
           name?: string
           notes?: string
@@ -743,6 +755,8 @@ export type Database = {
           id: string
           is_paid: boolean
           is_recurring: boolean
+          kaleid_confirmed: boolean
+          kaleid_confirmed_at: string | null
           locked: boolean
           name: string
           next_payment_date: string
@@ -761,6 +775,8 @@ export type Database = {
           id?: string
           is_paid?: boolean
           is_recurring?: boolean
+          kaleid_confirmed?: boolean
+          kaleid_confirmed_at?: string | null
           locked?: boolean
           name?: string
           next_payment_date?: string
@@ -779,6 +795,8 @@ export type Database = {
           id?: string
           is_paid?: boolean
           is_recurring?: boolean
+          kaleid_confirmed?: boolean
+          kaleid_confirmed_at?: string | null
           locked?: boolean
           name?: string
           next_payment_date?: string
@@ -876,6 +894,8 @@ export type Database = {
           id: string
           invoice_number: string
           is_recurring: boolean
+          kaleid_confirmed: boolean
+          kaleid_confirmed_at: string | null
           locked: boolean
           name: string
           notes: string
@@ -898,6 +918,8 @@ export type Database = {
           id?: string
           invoice_number?: string
           is_recurring?: boolean
+          kaleid_confirmed?: boolean
+          kaleid_confirmed_at?: string | null
           locked?: boolean
           name?: string
           notes?: string
@@ -920,6 +942,8 @@ export type Database = {
           id?: string
           invoice_number?: string
           is_recurring?: boolean
+          kaleid_confirmed?: boolean
+          kaleid_confirmed_at?: string | null
           locked?: boolean
           name?: string
           notes?: string
@@ -1055,6 +1079,8 @@ export type Database = {
           id: string
           invoice_number: string
           is_recurring: boolean
+          kaleid_confirmed: boolean
+          kaleid_confirmed_at: string | null
           locked: boolean
           name: string
           notes: string
@@ -1075,6 +1101,8 @@ export type Database = {
           id?: string
           invoice_number?: string
           is_recurring?: boolean
+          kaleid_confirmed?: boolean
+          kaleid_confirmed_at?: string | null
           locked?: boolean
           name?: string
           notes?: string
@@ -1095,6 +1123,8 @@ export type Database = {
           id?: string
           invoice_number?: string
           is_recurring?: boolean
+          kaleid_confirmed?: boolean
+          kaleid_confirmed_at?: string | null
           locked?: boolean
           name?: string
           notes?: string
@@ -1220,6 +1250,8 @@ export type Database = {
           expense_id: string | null
           id: string
           invoice_number: string
+          kaleid_confirmed: boolean
+          kaleid_confirmed_at: string | null
           locked: boolean
           paid_at: string
           payment_type: string
@@ -1236,6 +1268,8 @@ export type Database = {
           expense_id?: string | null
           id?: string
           invoice_number?: string
+          kaleid_confirmed?: boolean
+          kaleid_confirmed_at?: string | null
           locked?: boolean
           paid_at?: string
           payment_type?: string
@@ -1252,6 +1286,8 @@ export type Database = {
           expense_id?: string | null
           id?: string
           invoice_number?: string
+          kaleid_confirmed?: boolean
+          kaleid_confirmed_at?: string | null
           locked?: boolean
           paid_at?: string
           payment_type?: string

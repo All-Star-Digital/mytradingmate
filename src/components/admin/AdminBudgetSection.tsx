@@ -25,6 +25,7 @@ import { convertCurrency } from "@/lib/currencyConversion";
 import PaymentEditDialog from "./PaymentEditDialog";
 import ConfirmPaidDialog from "./ConfirmPaidDialog";
 import BudgetDuplicateChecker from "./BudgetDuplicateChecker";
+import KaleidConfirmCheckbox from "./KaleidConfirmCheckbox";
 
 interface Expense {
   id: string;
@@ -179,6 +180,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const docInputRef = useRef<HTMLInputElement>(null);
   const [expPaidFrom, setExpPaidFrom] = useState("");
   const [oneOffPaidFrom, setOneOffPaidFrom] = useState("");
+  const [expKaleidConfirmed, setExpKaleidConfirmed] = useState(false);
+  const [expKaleidConfirmedAt, setExpKaleidConfirmedAt] = useState<string | null>(null);
 
   // Income form
   const [incSource, setIncSource] = useState("Subscription");
@@ -315,6 +318,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     setExpFrequency("monthly"); setExpDate(format(new Date(), "yyyy-MM-dd"));
     setExpIsRecurring(true); setExpNotes(""); setEditingExpense(null); setShowExpenseForm(false);
     setExpDocFiles([]); setExpPaidFrom("");
+    setExpKaleidConfirmed(false); setExpKaleidConfirmedAt(null);
   };
 
   const uploadDocuments = async (files: File[], expenseId: string): Promise<string[]> => {
@@ -337,6 +341,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
         name: expName, amount: parseFloat(expAmount), currency: expCurrency, category: expCategory, icon: expIcon,
         frequency: expFrequency, next_payment_date: expDate, is_recurring: expIsRecurring,
         notes: expNotes, created_by: user.id,
+        kaleid_confirmed: expKaleidConfirmed,
+        kaleid_confirmed_at: expKaleidConfirmed && !expKaleidConfirmedAt ? new Date().toISOString() : expKaleidConfirmedAt,
       };
       if (editingExpense) {
         if (expDocFiles.length > 0) {
@@ -466,6 +472,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     setEditingExpense(e); setExpName(e.name); setExpAmount(String(e.amount)); setExpCurrency(e.currency || "USD");
     setExpCategory(e.category); setExpIcon(e.icon); setExpFrequency(e.frequency);
     setExpDate(e.next_payment_date); setExpIsRecurring(e.is_recurring); setExpNotes(e.notes);
+    setExpKaleidConfirmed((e as any).kaleid_confirmed || false);
+    setExpKaleidConfirmedAt((e as any).kaleid_confirmed_at || null);
     setShowExpenseForm(true);
   };
 
@@ -877,6 +885,15 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                   </div>
                 </div>
                 <AdminAccountPicker value={expPaidFrom} onChange={setExpPaidFrom} />
+                <KaleidConfirmCheckbox
+                  checked={expKaleidConfirmed}
+                  onCheckedChange={(checked) => {
+                    setExpKaleidConfirmed(checked);
+                    if (checked && !expKaleidConfirmedAt) setExpKaleidConfirmedAt(new Date().toISOString());
+                    if (!checked) setExpKaleidConfirmedAt(null);
+                  }}
+                  confirmedAt={expKaleidConfirmedAt}
+                />
                 <div className="flex items-center gap-3">
                   <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
                     <input type="checkbox" checked={expIsRecurring} onChange={e => setExpIsRecurring(e.target.checked)}

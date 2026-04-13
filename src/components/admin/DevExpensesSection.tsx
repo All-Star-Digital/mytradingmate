@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { BUDGET_CHART_COLORS, getCategoryColor, buildColorMap } from '@/lib/chartColors';
 import CategoryColorPicker from '@/components/budget/CategoryColorPicker';
+import KaleidConfirmCheckbox from "./KaleidConfirmCheckbox";
 
 const ADMIN_CURRENCIES = [
   { value: "USD", symbol: "$" }, { value: "AUD", symbol: "A$" }, { value: "EUR", symbol: "€" },
@@ -79,6 +80,8 @@ const DevExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync }) => {
   const [invoiceNumFile, setInvoiceNumFile] = useState<File | null>(null);
   const [notesDocFile, setNotesDocFile] = useState<File | null>(null);
   const [paidFromAccount, setPaidFromAccount] = useState("");
+  const [kaleidConfirmed, setKaleidConfirmed] = useState(false);
+  const [kaleidConfirmedAt, setKaleidConfirmedAt] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const receiptNumFileRef = useRef<HTMLInputElement>(null);
@@ -120,6 +123,7 @@ const DevExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync }) => {
     setFrequency("monthly"); setReceiptNumber(""); setInvoiceNumber("");
     setReceiptFile(null); setReceiptNumFile(null); setInvoiceNumFile(null);
     setNotesDocFile(null); setEditing(null); setShowForm(false); setPaidFromAccount("");
+    setKaleidConfirmed(false); setKaleidConfirmedAt(null);
   };
 
   const uploadReceipt = async (file: File, expenseId: string): Promise<string> => {
@@ -180,6 +184,8 @@ const DevExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync }) => {
         expense_date: format(expenseDate, "yyyy-MM-dd"),
         is_recurring: isRecurring, frequency, created_by: user.id,
         receipt_number: receiptNumber, invoice_number: invoiceNumber,
+        kaleid_confirmed: kaleidConfirmed,
+        kaleid_confirmed_at: kaleidConfirmed && !kaleidConfirmedAt ? new Date().toISOString() : kaleidConfirmedAt,
       };
 
       if (editing) {
@@ -246,6 +252,8 @@ const DevExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync }) => {
     setExpenseDate(new Date(e.expense_date)); setIsRecurring(e.is_recurring);
     setFrequency(e.frequency); setReceiptNumber(e.receipt_number || "");
     setInvoiceNumber(e.invoice_number || ""); setShowForm(true);
+    setKaleidConfirmed((e as any).kaleid_confirmed || false);
+    setKaleidConfirmedAt((e as any).kaleid_confirmed_at || null);
   };
 
   const handleAddCategory = async () => {
@@ -528,7 +536,16 @@ const DevExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync }) => {
             <div>
               <AdminAccountPicker value={paidFromAccount} onChange={setPaidFromAccount} />
             </div>
-          <div className="flex items-center gap-4">
+           <KaleidConfirmCheckbox
+              checked={kaleidConfirmed}
+              onCheckedChange={(checked) => {
+                setKaleidConfirmed(checked);
+                if (checked && !kaleidConfirmedAt) setKaleidConfirmedAt(new Date().toISOString());
+                if (!checked) setKaleidConfirmedAt(null);
+              }}
+              confirmedAt={kaleidConfirmedAt}
+            />
+           <div className="flex items-center gap-4">
             <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
               <input type="checkbox" checked={isRecurring} onChange={e => setIsRecurring(e.target.checked)} className="accent-primary" /> Recurring
             </label>

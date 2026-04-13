@@ -11,6 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Button } from "@/components/ui/button";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { BUDGET_CHART_COLORS } from '@/lib/chartColors';
+import KaleidConfirmCheckbox from "./KaleidConfirmCheckbox";
 
 const ADMIN_CURRENCIES = [
   { value: "USD", symbol: "$" }, { value: "AUD", symbol: "A$" }, { value: "EUR", symbol: "€" },
@@ -62,6 +63,8 @@ const BusinessExpensesSection: React.FC<Props> = ({ onSync }) => {
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [paidFromAccount, setPaidFromAccount] = useState("");
+  const [kaleidConfirmed, setKaleidConfirmed] = useState(false);
+  const [kaleidConfirmedAt, setKaleidConfirmedAt] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [showCatForm, setShowCatForm] = useState(false);
@@ -106,6 +109,7 @@ const BusinessExpensesSection: React.FC<Props> = ({ onSync }) => {
     setName(""); setAmount(""); setCurrency("USD"); setCategory("General"); setIcon("💼");
     setNotes(""); setExpenseDate(new Date()); setIsRecurring(false); setFrequency("once");
     setReceiptNumber(""); setInvoiceNumber(""); setReceiptFile(null); setEditing(null); setShowForm(false); setPaidFromAccount("");
+    setKaleidConfirmed(false); setKaleidConfirmedAt(null);
   };
 
   const uploadReceipt = async (file: File, itemId: string): Promise<string> => {
@@ -125,6 +129,8 @@ const BusinessExpensesSection: React.FC<Props> = ({ onSync }) => {
         expense_date: format(expenseDate, "yyyy-MM-dd"),
         is_recurring: isRecurring, frequency: isRecurring ? frequency : "once",
         receipt_number: receiptNumber, invoice_number: invoiceNumber, created_by: user.id,
+        kaleid_confirmed: kaleidConfirmed,
+        kaleid_confirmed_at: kaleidConfirmed && !kaleidConfirmedAt ? new Date().toISOString() : kaleidConfirmedAt,
       };
       if (editing) {
         if (receiptFile) { data.receipt_url = await uploadReceipt(receiptFile, editing.id); }
@@ -160,6 +166,8 @@ const BusinessExpensesSection: React.FC<Props> = ({ onSync }) => {
     setExpenseDate(new Date(e.expense_date)); setIsRecurring(e.is_recurring); setFrequency(e.frequency);
     setReceiptNumber(e.receipt_number || ""); setInvoiceNumber(e.invoice_number || "");
     setShowForm(true);
+    setKaleidConfirmed((e as any).kaleid_confirmed || false);
+    setKaleidConfirmedAt((e as any).kaleid_confirmed_at || null);
   };
 
   const viewReceipt = async (path: string) => {
@@ -374,6 +382,15 @@ const BusinessExpensesSection: React.FC<Props> = ({ onSync }) => {
             </div>
           </div>
 
+          <KaleidConfirmCheckbox
+            checked={kaleidConfirmed}
+            onCheckedChange={(checked) => {
+              setKaleidConfirmed(checked);
+              if (checked && !kaleidConfirmedAt) setKaleidConfirmedAt(new Date().toISOString());
+              if (!checked) setKaleidConfirmedAt(null);
+            }}
+            confirmedAt={kaleidConfirmedAt}
+          />
           <div className="flex gap-2 pt-2">
             <Button onClick={handleSave} disabled={!name || !amount || uploading} size="sm" className="gap-1.5">
               <Check className="w-3.5 h-3.5" /> {uploading ? "Saving…" : editing ? "Update" : "Add"}

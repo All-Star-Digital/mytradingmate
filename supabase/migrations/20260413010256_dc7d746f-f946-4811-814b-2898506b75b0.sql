@@ -1,0 +1,6 @@
+ALTER TABLE public.admin_expenses ADD COLUMN IF NOT EXISTS kaleid_confirmed boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS kaleid_confirmed_at timestamptz;
+ALTER TABLE public.admin_business_expenses ADD COLUMN IF NOT EXISTS kaleid_confirmed boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS kaleid_confirmed_at timestamptz;
+ALTER TABLE public.admin_dev_expenses ADD COLUMN IF NOT EXISTS kaleid_confirmed boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS kaleid_confirmed_at timestamptz;
+ALTER TABLE public.admin_marketing_expenses ADD COLUMN IF NOT EXISTS kaleid_confirmed boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS kaleid_confirmed_at timestamptz;
+ALTER TABLE public.admin_future_purchases ADD COLUMN IF NOT EXISTS kaleid_confirmed boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS kaleid_confirmed_at timestamptz;
+ALTER TABLE public.admin_payments ADD COLUMN IF NOT EXISTS kaleid_confirmed boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS kaleid_confirmed_at timestamptz;
