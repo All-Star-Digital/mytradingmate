@@ -75,6 +75,7 @@ const PaymentEditDialog: React.FC<PaymentEditDialogProps> = ({ open, onOpenChang
   const handleSave = async () => {
     if (!description.trim() || !amount) return;
     setSaving(true);
+    const hasDocumentation = !!(invoiceNumber.trim() || receiptNumber.trim() || receiptUrl);
     const { error } = await supabase.from("admin_payments").update({
       description: description.trim(),
       amount: parseFloat(amount),
@@ -84,6 +85,8 @@ const PaymentEditDialog: React.FC<PaymentEditDialogProps> = ({ open, onOpenChang
       invoice_number: invoiceNumber.trim(),
       receipt_number: receiptNumber.trim(),
       receipt_url: receiptUrl,
+      confirmed: hasDocumentation ? true : payment.confirmed,
+      locked: hasDocumentation ? true : payment.locked,
     }).eq("id", payment.id);
     setSaving(false);
     if (error) { toast.error("Save failed"); return; }
