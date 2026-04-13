@@ -24,6 +24,7 @@ import { ReorderToggle, WidgetReorderControls } from "@/components/WidgetReorder
 import { convertCurrency } from "@/lib/currencyConversion";
 import PaymentEditDialog from "./PaymentEditDialog";
 import ConfirmPaidDialog from "./ConfirmPaidDialog";
+import BudgetDuplicateChecker from "./BudgetDuplicateChecker";
 
 interface Expense {
   id: string;
@@ -1082,17 +1083,20 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
 
             {/* Expenses List */}
             <div className="bg-card border border-border rounded-xl p-4 space-y-2">
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                 <h3 className="text-sm font-bold text-foreground">All Expenses</h3>
-                <Button variant="ghost" size="sm" className="h-7 text-xs gap-1.5"
-                  onClick={() => {
-                    const headers = ['Name', 'Amount', 'Currency', 'Category', 'Frequency', 'Recurring', 'Next Payment', 'Notes'];
-                    const rows = expenses.map(e => [e.name, e.amount.toFixed(2), e.currency, e.category, e.frequency, e.is_recurring ? 'Yes' : 'No', e.next_payment_date, e.notes || '']);
-                    downloadCSV('all-expenses.csv', headers, rows);
-                    toast.success('All Expenses CSV downloaded');
-                  }}>
-                  <Download className="w-3.5 h-3.5" /> CSV
-                </Button>
+                <div className="flex items-center gap-2">
+                  <BudgetDuplicateChecker expenses={expenses} payments={payments} onRefresh={fetchAll} />
+                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1.5"
+                    onClick={() => {
+                      const headers = ['Name', 'Amount', 'Currency', 'Category', 'Frequency', 'Recurring', 'Next Payment', 'Notes'];
+                      const rows = expenses.map(e => [e.name, e.amount.toFixed(2), e.currency, e.category, e.frequency, e.is_recurring ? 'Yes' : 'No', e.next_payment_date, e.notes || '']);
+                      downloadCSV('all-expenses.csv', headers, rows);
+                      toast.success('All Expenses CSV downloaded');
+                    }}>
+                    <Download className="w-3.5 h-3.5" /> CSV
+                  </Button>
+                </div>
               </div>
               <div className="relative mb-2">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
