@@ -25,6 +25,7 @@ import { convertCurrency } from "@/lib/currencyConversion";
 import PaymentEditDialog from "./PaymentEditDialog";
 import ConfirmPaidDialog from "./ConfirmPaidDialog";
 import BudgetDuplicateChecker from "./BudgetDuplicateChecker";
+import KaleidConfirmCheckbox from "./KaleidConfirmCheckbox";
 
 interface Expense {
   id: string;
