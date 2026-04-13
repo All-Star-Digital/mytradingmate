@@ -1314,6 +1314,13 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
         );
       })}
     </div>
+      <ConfirmPaidDialog
+        open={!!confirmPaidExpense}
+        onOpenChange={(open) => { if (!open) setConfirmPaidExpense(null); }}
+        expense={confirmPaidExpense}
+        currencySymbol={confirmPaidExpense ? getCurrencySymbol(confirmPaidExpense.currency) : "$"}
+        onConfirm={handleConfirmPaid}
+      />
   );
 };
 
