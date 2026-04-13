@@ -23,6 +23,7 @@ import { useWidgetOrder } from "@/hooks/useWidgetOrder";
 import { ReorderToggle, WidgetReorderControls } from "@/components/WidgetReorderControls";
 import { convertCurrency } from "@/lib/currencyConversion";
 import PaymentEditDialog from "./PaymentEditDialog";
+import ConfirmPaidDialog from "./ConfirmPaidDialog";
 
 interface Expense {
   id: string;
@@ -160,6 +161,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const [expenseSearch, setExpenseSearch] = useState("");
   const [expenseCategoryFilter, setExpenseCategoryFilter] = useState("all");
   const [editingPayment, setEditingPayment] = useState<Payment | null>(null);
+  const [confirmPaidExpense, setConfirmPaidExpense] = useState<Expense | null>(null);
 
   // Expense form
   const [expName, setExpName] = useState("");
@@ -384,22 +386,27 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     else toast.error("Could not load document");
   };
 
-  const handleConfirmPaid = async (expense: Expense) => {
+  const handleConfirmPaid = async (expense: Expense, details: {
+    receiptNumber: string; invoiceNumber: string; receiptUrl: string; kaliedConfirmed: boolean;
+  }) => {
     if (!user) return;
     await supabase.from("admin_payments").insert({
       expense_id: expense.id, created_by: user.id, description: expense.name,
       amount: expense.amount, currency: expense.currency, payment_type: "recurring", locked: true,
+      receipt_number: details.receiptNumber || "",
+      invoice_number: details.invoiceNumber || "",
+      receipt_url: details.receiptUrl || "",
     });
     const nextDate = advanceDate(expense.next_payment_date, expense.frequency);
     await supabase.from("admin_expenses").update({ next_payment_date: nextDate, locked: true }).eq("id", expense.id);
     if (paypalBalance) {
-      // Convert to USD if expense is in a different currency (PayPal balance is in USD)
       const deductAmount = expense.currency !== 'USD' ? await convertCurrency(expense.amount, expense.currency, 'USD') : expense.amount;
       await supabase.from("admin_paypal_balance").update({
         balance: paypalBalance.balance - deductAmount, updated_by: user.id,
       }).eq("id", paypalBalance.id);
     }
-    toast.success(`Paid ${expense.name} — ${getCurrencySymbol(expense.currency)}${expense.amount}${expense.currency !== 'USD' ? ` (≈$${toUsd(expense.amount, expense.currency).toFixed(2)} USD)` : ''}`);
+    const kaliedNote = details.kaliedConfirmed ? " ✅ Kalied" : "";
+    toast.success(`Paid ${expense.name} — ${getCurrencySymbol(expense.currency)}${expense.amount}${expense.currency !== 'USD' ? ` (≈$${toUsd(expense.amount, expense.currency).toFixed(2)} USD)` : ''}${kaliedNote}`);
     fetchAll();
   };
 
