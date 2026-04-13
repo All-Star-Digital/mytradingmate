@@ -34,7 +34,7 @@ interface ConfirmPaidDialogProps {
     receiptNumber: string;
     invoiceNumber: string;
     receiptUrl: string;
-    kaliedConfirmed: boolean;
+    kaleidConfirmed: boolean;
   }) => void;
 }
 
@@ -44,7 +44,7 @@ const ConfirmPaidDialog: React.FC<ConfirmPaidDialogProps> = ({
   const [receiptNumber, setReceiptNumber] = useState("");
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [receiptUrl, setReceiptUrl] = useState("");
-  const [kaliedConfirmed, setKaliedConfirmed] = useState(false);
+  const [kaleidConfirmed, setKaleidConfirmed] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -52,7 +52,7 @@ const ConfirmPaidDialog: React.FC<ConfirmPaidDialogProps> = ({
     setReceiptNumber("");
     setInvoiceNumber("");
     setReceiptUrl("");
-    setKaliedConfirmed(false);
+    setKaleidConfirmed(false);
   };
 
   const handleUpload = async (file: File) => {
@@ -86,7 +86,7 @@ const ConfirmPaidDialog: React.FC<ConfirmPaidDialogProps> = ({
 
   const handleConfirm = () => {
     if (!expense) return;
-    onConfirm(expense, { receiptNumber, invoiceNumber, receiptUrl, kaliedConfirmed });
+    onConfirm(expense, { receiptNumber, invoiceNumber, receiptUrl, kaleidConfirmed });
     resetForm();
     onOpenChange(false);
   };
@@ -144,16 +144,16 @@ const ConfirmPaidDialog: React.FC<ConfirmPaidDialogProps> = ({
             )}
           </div>
 
-          {/* Kalied Software checkbox */}
+          {/* Kaleid Software checkbox */}
           <div className="flex items-start gap-3 border border-border rounded-lg p-3">
             <Checkbox
-              id="kalied-confirm"
-              checked={kaliedConfirmed}
-              onCheckedChange={(checked) => setKaliedConfirmed(checked === true)}
+              id="kaleid-confirm"
+              checked={kaleidConfirmed}
+              onCheckedChange={(checked) => setKaleidConfirmed(checked === true)}
               className="mt-0.5"
             />
-            <label htmlFor="kalied-confirm" className="text-xs leading-relaxed cursor-pointer">
-              I confirm that payment details have been recorded in <span className="font-semibold text-primary">Kalied Software</span>
+            <label htmlFor="kaleid-confirm" className="text-xs leading-relaxed cursor-pointer">
+              I confirm that payment details have been recorded in <span className="font-semibold text-primary">Kaleid Software</span>
             </label>
           </div>
         </div>
