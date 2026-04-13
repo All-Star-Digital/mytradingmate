@@ -274,11 +274,29 @@ const BudgetDuplicateChecker: React.FC<BudgetDuplicateCheckerProps> = ({ expense
       >
         <div className="flex items-center justify-between mb-1">
           <span className="text-sm font-medium text-foreground">{e.icon} {e.name}</span>
-          {isKept && (
-            <span className="text-[10px] font-bold text-profit bg-profit/10 px-2 py-0.5 rounded-full flex items-center gap-1">
-              <Check className="w-3 h-3" /> KEEP
-            </span>
-          )}
+          <div className="flex items-center gap-1.5">
+            {isItemLocked(e) && (
+              <button
+                onClick={(ev) => { ev.stopPropagation(); toggleUnlock(e, "expense"); }}
+                className="text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full flex items-center gap-1 hover:bg-amber-500/20 transition-colors"
+              >
+                <Lock className="w-3 h-3" /> Unlock
+              </button>
+            )}
+            {(e as any).locked && unlockedIds.has(e.id) && (
+              <button
+                onClick={(ev) => { ev.stopPropagation(); toggleUnlock(e, "expense"); }}
+                className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full flex items-center gap-1 hover:bg-primary/20 transition-colors"
+              >
+                <Unlock className="w-3 h-3" /> Unlocked
+              </button>
+            )}
+            {isKept && (
+              <span className="text-[10px] font-bold text-profit bg-profit/10 px-2 py-0.5 rounded-full flex items-center gap-1">
+                <Check className="w-3 h-3" /> KEEP
+              </span>
+            )}
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
           <span>Amount: <span className="text-foreground font-mono">{sym(e.currency)}{e.amount.toFixed(2)}</span></span>
@@ -289,7 +307,6 @@ const BudgetDuplicateChecker: React.FC<BudgetDuplicateCheckerProps> = ({ expense
           <span>Recurring: {e.is_recurring ? "Yes" : "No"}</span>
           {e.notes && <span className="col-span-2 truncate">Notes: {e.notes}</span>}
           <span className="col-span-2 text-[10px]">Created: {format(new Date(e.created_at), "dd MMM yyyy HH:mm")}</span>
-          {e.locked && <span className="text-amber-400 font-semibold">🔒 Locked</span>}
         </div>
       </div>
     );
