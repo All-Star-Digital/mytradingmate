@@ -90,6 +90,8 @@ const PaymentEditDialog: React.FC<PaymentEditDialogProps> = ({ open, onOpenChang
       receipt_url: receiptUrl,
       confirmed: hasDocumentation ? true : payment.confirmed,
       locked: hasDocumentation ? true : payment.locked,
+      kaleid_confirmed: kaleidConfirmed,
+      kaleid_confirmed_at: kaleidConfirmed && !kaleidConfirmedAt ? new Date().toISOString() : kaleidConfirmedAt,
     }).eq("id", payment.id);
     setSaving(false);
     if (error) { toast.error("Save failed"); return; }
