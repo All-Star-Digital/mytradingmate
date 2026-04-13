@@ -327,11 +327,29 @@ const BudgetDuplicateChecker: React.FC<BudgetDuplicateCheckerProps> = ({ expense
       >
         <div className="flex items-center justify-between mb-1">
           <span className="text-sm font-medium text-foreground">{p.description}</span>
-          {isKept && (
-            <span className="text-[10px] font-bold text-profit bg-profit/10 px-2 py-0.5 rounded-full flex items-center gap-1">
-              <Check className="w-3 h-3" /> KEEP
-            </span>
-          )}
+          <div className="flex items-center gap-1.5">
+            {isItemLocked(p) && (
+              <button
+                onClick={(ev) => { ev.stopPropagation(); toggleUnlock(p, "payment"); }}
+                className="text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full flex items-center gap-1 hover:bg-amber-500/20 transition-colors"
+              >
+                <Lock className="w-3 h-3" /> Unlock
+              </button>
+            )}
+            {(p as any).locked && unlockedIds.has(p.id) && (
+              <button
+                onClick={(ev) => { ev.stopPropagation(); toggleUnlock(p, "payment"); }}
+                className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full flex items-center gap-1 hover:bg-primary/20 transition-colors"
+              >
+                <Unlock className="w-3 h-3" /> Unlocked
+              </button>
+            )}
+            {isKept && (
+              <span className="text-[10px] font-bold text-profit bg-profit/10 px-2 py-0.5 rounded-full flex items-center gap-1">
+                <Check className="w-3 h-3" /> KEEP
+              </span>
+            )}
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
           <span>Amount: <span className="text-foreground font-mono">{sym(p.currency)}{p.amount.toFixed(2)}</span></span>
@@ -344,7 +362,6 @@ const BudgetDuplicateChecker: React.FC<BudgetDuplicateCheckerProps> = ({ expense
             <span className="flex items-center gap-1"><FileText className="w-3 h-3 text-primary" /> Has document</span>
           )}
           <span>Confirmed: {p.confirmed ? "✅ Yes" : "No"}</span>
-          {p.locked && <span className="text-amber-400 font-semibold">🔒 Locked</span>}
         </div>
       </div>
     );
