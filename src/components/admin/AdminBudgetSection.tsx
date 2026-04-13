@@ -896,7 +896,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                         {editingExpense.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
                         {editingExpense.locked ? "Locked" : "Unlocked"}
                       </button>
-                      <button onClick={() => { handleConfirmPaid(editingExpense); resetExpenseForm(); }}
+                      <button onClick={() => { setConfirmPaidExpense(editingExpense); resetExpenseForm(); }}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-profit/10 text-profit hover:bg-profit/20 transition-colors">
                         <Check className="w-3.5 h-3.5" /> Confirm Paid
                       </button>
@@ -1156,7 +1156,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                             {e.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
                           </button>
                           {!e.locked && (
-                            <button onClick={() => handleConfirmPaid(e)} title="Confirm Paid"
+                            <button onClick={() => setConfirmPaidExpense(e)} title="Confirm Paid"
                               className="p-1.5 rounded-lg hover:bg-profit/20 text-profit transition-colors">
                               <Check className="w-3.5 h-3.5" />
                             </button>
