@@ -341,6 +341,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
         name: expName, amount: parseFloat(expAmount), currency: expCurrency, category: expCategory, icon: expIcon,
         frequency: expFrequency, next_payment_date: expDate, is_recurring: expIsRecurring,
         notes: expNotes, created_by: user.id,
+        kaleid_confirmed: expKaleidConfirmed,
+        kaleid_confirmed_at: expKaleidConfirmed && !expKaleidConfirmedAt ? new Date().toISOString() : expKaleidConfirmedAt,
       };
       if (editingExpense) {
         if (expDocFiles.length > 0) {
