@@ -382,6 +382,15 @@ const BusinessExpensesSection: React.FC<Props> = ({ onSync }) => {
             </div>
           </div>
 
+          <KaleidConfirmCheckbox
+            checked={kaleidConfirmed}
+            onCheckedChange={(checked) => {
+              setKaleidConfirmed(checked);
+              if (checked && !kaleidConfirmedAt) setKaleidConfirmedAt(new Date().toISOString());
+              if (!checked) setKaleidConfirmedAt(null);
+            }}
+            confirmedAt={kaleidConfirmedAt}
+          />
           <div className="flex gap-2 pt-2">
             <Button onClick={handleSave} disabled={!name || !amount || uploading} size="sm" className="gap-1.5">
               <Check className="w-3.5 h-3.5" /> {uploading ? "Saving…" : editing ? "Update" : "Add"}
