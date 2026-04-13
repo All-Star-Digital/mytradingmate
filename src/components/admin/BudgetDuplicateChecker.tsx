@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { AlertTriangle, Check, Trash2, Eye, ChevronDown, ChevronUp, FileText, Copy } from "lucide-react";
+import { AlertTriangle, Check, Trash2, Eye, ChevronDown, ChevronUp, FileText, Copy, Lock, Unlock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -157,9 +157,43 @@ const BudgetDuplicateChecker: React.FC<BudgetDuplicateCheckerProps> = ({ expense
   const [expandedGroup, setExpandedGroup] = useState<number | null>(null);
   const [keepIds, setKeepIds] = useState<Record<number, string>>({});
   const [deleting, setDeleting] = useState(false);
+  const [unlockedIds, setUnlockedIds] = useState<Set<string>>(new Set());
 
   const duplicateGroups = useMemo(() => findDuplicates(expenses, payments), [expenses, payments]);
   const totalDuplicates = duplicateGroups.reduce((s, g) => s + g.items.length - 1, 0);
+
+  const toggleUnlock = async (item: Expense | Payment, type: "expense" | "payment") => {
+    const table = type === "expense" ? "admin_expenses" : "admin_payments";
+    const isCurrentlyLocked = (item as any).locked && !unlockedIds.has(item.id);
+    
+    if (isCurrentlyLocked) {
+      // Unlock in DB
+      const { error } = await supabase.from(table).update({ locked: false }).eq("id", item.id);
+      if (error) {
+        toast.error("Failed to unlock");
+        return;
+      }
+      setUnlockedIds(prev => new Set(prev).add(item.id));
+      toast.success("Unlocked for deletion");
+    } else {
+      // Re-lock in DB
+      const { error } = await supabase.from(table).update({ locked: true }).eq("id", item.id);
+      if (error) {
+        toast.error("Failed to lock");
+        return;
+      }
+      setUnlockedIds(prev => {
+        const next = new Set(prev);
+        next.delete(item.id);
+        return next;
+      });
+    }
+    onRefresh();
+  };
+
+  const isItemLocked = (item: Expense | Payment) => {
+    return (item as any).locked && !unlockedIds.has(item.id);
+  };
 
   const selectKeep = (groupIdx: number, itemId: string) => {
     setKeepIds(prev => ({ ...prev, [groupIdx]: itemId }));
@@ -181,8 +215,8 @@ const BudgetDuplicateChecker: React.FC<BudgetDuplicateCheckerProps> = ({ expense
       const idsToDelete: string[] = [];
 
       for (const item of toDelete) {
-        if ((item as any).locked) {
-          toast.error(`"${(item as Expense).name || (item as Payment).description}" is locked — unlock it first`);
+        if (isItemLocked(item)) {
+          toast.error(`"${(item as Expense).name || (item as Payment).description}" is locked — use the unlock button first`);
           skippedCount++;
           continue;
         }
@@ -240,11 +274,29 @@ const BudgetDuplicateChecker: React.FC<BudgetDuplicateCheckerProps> = ({ expense
       >
         <div className="flex items-center justify-between mb-1">
           <span className="text-sm font-medium text-foreground">{e.icon} {e.name}</span>
-          {isKept && (
-            <span className="text-[10px] font-bold text-profit bg-profit/10 px-2 py-0.5 rounded-full flex items-center gap-1">
-              <Check className="w-3 h-3" /> KEEP
-            </span>
-          )}
+          <div className="flex items-center gap-1.5">
+            {isItemLocked(e) && (
+              <button
+                onClick={(ev) => { ev.stopPropagation(); toggleUnlock(e, "expense"); }}
+                className="text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full flex items-center gap-1 hover:bg-amber-500/20 transition-colors"
+              >
+                <Lock className="w-3 h-3" /> Unlock
+              </button>
+            )}
+            {(e as any).locked && unlockedIds.has(e.id) && (
+              <button
+                onClick={(ev) => { ev.stopPropagation(); toggleUnlock(e, "expense"); }}
+                className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full flex items-center gap-1 hover:bg-primary/20 transition-colors"
+              >
+                <Unlock className="w-3 h-3" /> Unlocked
+              </button>
+            )}
+            {isKept && (
+              <span className="text-[10px] font-bold text-profit bg-profit/10 px-2 py-0.5 rounded-full flex items-center gap-1">
+                <Check className="w-3 h-3" /> KEEP
+              </span>
+            )}
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
           <span>Amount: <span className="text-foreground font-mono">{sym(e.currency)}{e.amount.toFixed(2)}</span></span>
@@ -255,7 +307,6 @@ const BudgetDuplicateChecker: React.FC<BudgetDuplicateCheckerProps> = ({ expense
           <span>Recurring: {e.is_recurring ? "Yes" : "No"}</span>
           {e.notes && <span className="col-span-2 truncate">Notes: {e.notes}</span>}
           <span className="col-span-2 text-[10px]">Created: {format(new Date(e.created_at), "dd MMM yyyy HH:mm")}</span>
-          {e.locked && <span className="text-amber-400 font-semibold">🔒 Locked</span>}
         </div>
       </div>
     );
@@ -276,11 +327,29 @@ const BudgetDuplicateChecker: React.FC<BudgetDuplicateCheckerProps> = ({ expense
       >
         <div className="flex items-center justify-between mb-1">
           <span className="text-sm font-medium text-foreground">{p.description}</span>
-          {isKept && (
-            <span className="text-[10px] font-bold text-profit bg-profit/10 px-2 py-0.5 rounded-full flex items-center gap-1">
-              <Check className="w-3 h-3" /> KEEP
-            </span>
-          )}
+          <div className="flex items-center gap-1.5">
+            {isItemLocked(p) && (
+              <button
+                onClick={(ev) => { ev.stopPropagation(); toggleUnlock(p, "payment"); }}
+                className="text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full flex items-center gap-1 hover:bg-amber-500/20 transition-colors"
+              >
+                <Lock className="w-3 h-3" /> Unlock
+              </button>
+            )}
+            {(p as any).locked && unlockedIds.has(p.id) && (
+              <button
+                onClick={(ev) => { ev.stopPropagation(); toggleUnlock(p, "payment"); }}
+                className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full flex items-center gap-1 hover:bg-primary/20 transition-colors"
+              >
+                <Unlock className="w-3 h-3" /> Unlocked
+              </button>
+            )}
+            {isKept && (
+              <span className="text-[10px] font-bold text-profit bg-profit/10 px-2 py-0.5 rounded-full flex items-center gap-1">
+                <Check className="w-3 h-3" /> KEEP
+              </span>
+            )}
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
           <span>Amount: <span className="text-foreground font-mono">{sym(p.currency)}{p.amount.toFixed(2)}</span></span>
@@ -293,7 +362,6 @@ const BudgetDuplicateChecker: React.FC<BudgetDuplicateCheckerProps> = ({ expense
             <span className="flex items-center gap-1"><FileText className="w-3 h-3 text-primary" /> Has document</span>
           )}
           <span>Confirmed: {p.confirmed ? "✅ Yes" : "No"}</span>
-          {p.locked && <span className="text-amber-400 font-semibold">🔒 Locked</span>}
         </div>
       </div>
     );
