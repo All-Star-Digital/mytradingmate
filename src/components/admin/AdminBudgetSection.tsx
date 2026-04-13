@@ -23,6 +23,7 @@ import { useWidgetOrder } from "@/hooks/useWidgetOrder";
 import { ReorderToggle, WidgetReorderControls } from "@/components/WidgetReorderControls";
 import { convertCurrency } from "@/lib/currencyConversion";
 import PaymentEditDialog from "./PaymentEditDialog";
+import ConfirmPaidDialog from "./ConfirmPaidDialog";
 
 interface Expense {
   id: string;
@@ -160,6 +161,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   const [expenseSearch, setExpenseSearch] = useState("");
   const [expenseCategoryFilter, setExpenseCategoryFilter] = useState("all");
   const [editingPayment, setEditingPayment] = useState<Payment | null>(null);
+  const [confirmPaidExpense, setConfirmPaidExpense] = useState<Expense | null>(null);
 
   // Expense form
   const [expName, setExpName] = useState("");
@@ -384,22 +386,27 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     else toast.error("Could not load document");
   };
 
-  const handleConfirmPaid = async (expense: Expense) => {
+  const handleConfirmPaid = async (expense: Expense, details: {
+    receiptNumber: string; invoiceNumber: string; receiptUrl: string; kaliedConfirmed: boolean;
+  }) => {
     if (!user) return;
     await supabase.from("admin_payments").insert({
       expense_id: expense.id, created_by: user.id, description: expense.name,
       amount: expense.amount, currency: expense.currency, payment_type: "recurring", locked: true,
+      receipt_number: details.receiptNumber || "",
+      invoice_number: details.invoiceNumber || "",
+      receipt_url: details.receiptUrl || "",
     });
     const nextDate = advanceDate(expense.next_payment_date, expense.frequency);
     await supabase.from("admin_expenses").update({ next_payment_date: nextDate, locked: true }).eq("id", expense.id);
     if (paypalBalance) {
-      // Convert to USD if expense is in a different currency (PayPal balance is in USD)
       const deductAmount = expense.currency !== 'USD' ? await convertCurrency(expense.amount, expense.currency, 'USD') : expense.amount;
       await supabase.from("admin_paypal_balance").update({
         balance: paypalBalance.balance - deductAmount, updated_by: user.id,
       }).eq("id", paypalBalance.id);
     }
-    toast.success(`Paid ${expense.name} — ${getCurrencySymbol(expense.currency)}${expense.amount}${expense.currency !== 'USD' ? ` (≈$${toUsd(expense.amount, expense.currency).toFixed(2)} USD)` : ''}`);
+    const kaliedNote = details.kaliedConfirmed ? " ✅ Kalied" : "";
+    toast.success(`Paid ${expense.name} — ${getCurrencySymbol(expense.currency)}${expense.amount}${expense.currency !== 'USD' ? ` (≈$${toUsd(expense.amount, expense.currency).toFixed(2)} USD)` : ''}${kaliedNote}`);
     fetchAll();
   };
 
@@ -889,7 +896,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                         {editingExpense.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
                         {editingExpense.locked ? "Locked" : "Unlocked"}
                       </button>
-                      <button onClick={() => { handleConfirmPaid(editingExpense); resetExpenseForm(); }}
+                      <button onClick={() => { setConfirmPaidExpense(editingExpense); resetExpenseForm(); }}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-profit/10 text-profit hover:bg-profit/20 transition-colors">
                         <Check className="w-3.5 h-3.5" /> Confirm Paid
                       </button>
@@ -1149,7 +1156,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                             {e.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
                           </button>
                           {!e.locked && (
-                            <button onClick={() => handleConfirmPaid(e)} title="Confirm Paid"
+                            <button onClick={() => setConfirmPaidExpense(e)} title="Confirm Paid"
                               className="p-1.5 rounded-lg hover:bg-profit/20 text-profit transition-colors">
                               <Check className="w-3.5 h-3.5" />
                             </button>
@@ -1290,23 +1297,32 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-end">
-        <ReorderToggle isReordering={isReordering} onToggle={() => setIsReordering(!isReordering)} onReset={resetOrder} />
+    <>
+      <div className="space-y-6">
+        <div className="flex justify-end">
+          <ReorderToggle isReordering={isReordering} onToggle={() => setIsReordering(!isReordering)} onReset={resetOrder} />
+        </div>
+        {order.map((sectionId, idx) => {
+          const content = renderBudgetSection(sectionId);
+          if (!content) return null;
+          return (
+            <div key={sectionId} className="flex items-start">
+              {isReordering && (
+                <WidgetReorderControls id={sectionId} isFirst={idx === 0} isLast={idx === order.length - 1} onMoveUp={moveUp} onMoveDown={moveDown} />
+              )}
+              <div className="flex-1">{content}</div>
+            </div>
+          );
+        })}
       </div>
-      {order.map((sectionId, idx) => {
-        const content = renderBudgetSection(sectionId);
-        if (!content) return null;
-        return (
-          <div key={sectionId} className="flex items-start">
-            {isReordering && (
-              <WidgetReorderControls id={sectionId} isFirst={idx === 0} isLast={idx === order.length - 1} onMoveUp={moveUp} onMoveDown={moveDown} />
-            )}
-            <div className="flex-1">{content}</div>
-          </div>
-        );
-      })}
-    </div>
+      <ConfirmPaidDialog
+        open={!!confirmPaidExpense}
+        onOpenChange={(open) => { if (!open) setConfirmPaidExpense(null); }}
+        expense={confirmPaidExpense}
+        currencySymbol={confirmPaidExpense ? getCurrencySymbol(confirmPaidExpense.currency) : "$"}
+        onConfirm={handleConfirmPaid}
+      />
+    </>
   );
 };
 
