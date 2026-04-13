@@ -170,6 +170,15 @@ const PaymentEditDialog: React.FC<PaymentEditDialogProps> = ({ open, onOpenChang
             )}
           </div>
         </div>
+        <KaleidConfirmCheckbox
+          checked={kaleidConfirmed}
+          onCheckedChange={(checked) => {
+            setKaleidConfirmed(checked);
+            if (checked && !kaleidConfirmedAt) setKaleidConfirmedAt(new Date().toISOString());
+            if (!checked) setKaleidConfirmedAt(null);
+          }}
+          confirmedAt={kaleidConfirmedAt}
+        />
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button size="sm" onClick={handleSave} disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
