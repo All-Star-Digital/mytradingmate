@@ -1250,49 +1250,33 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
               {payments.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-4">No payments yet</p>
               ) : (
-                <div className="space-y-2 max-h-[250px] overflow-y-auto">
-                  {payments.slice(0, 20).map(p => (
-                    <div key={p.id} className={cn("flex items-center justify-between text-sm p-2 rounded-lg hover:bg-muted/30", p.confirmed && "opacity-70")}>
-                      <div className="flex items-center gap-2">
-                        <button onClick={() => handleToggleConfirmed("admin_payments", p.id, p.confirmed)} title={p.confirmed ? "Unconfirm" : "Confirm"}
-                          className={cn("p-1 rounded transition-colors", p.confirmed ? "text-amber-400" : "text-muted-foreground hover:text-amber-400")}>
-                          <Star className={cn("w-3 h-3", p.confirmed && "fill-amber-400")} />
-                        </button>
-                        <button onClick={() => handleToggleLock("admin_payments", p.id, p.locked)} title={p.locked ? "Unlock" : "Lock"}
-                          className={cn("p-1 rounded transition-colors", p.locked ? "text-amber-400" : "text-muted-foreground hover:text-foreground")}>
-                          {p.locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-                        </button>
-                        <button onClick={() => !p.locked && setEditingPayment(p)} title="Edit"
-                          className={cn("p-1 rounded transition-colors", p.locked ? "text-muted-foreground/30 cursor-not-allowed" : "text-muted-foreground hover:text-primary")}>
-                          <Edit2 className="w-3 h-3" />
-                        </button>
+                <div className="space-y-1.5 max-h-[300px] overflow-y-auto">
+                  {payments.slice(0, 30).map(p => (
+                    <div key={p.id} className="flex items-center justify-between text-sm px-3 py-2 rounded-lg hover:bg-muted/30 border border-border/50">
+                      <div className="flex items-center gap-3">
+                        <div className="text-[10px] text-muted-foreground text-center leading-tight min-w-[52px]">
+                          <div className="font-semibold text-foreground">{format(new Date(p.paid_at), "dd MMM")}</div>
+                          <div>{format(new Date(p.paid_at), "yyyy")}</div>
+                          <div>{format(new Date(p.paid_at), "HH:mm")}</div>
+                        </div>
                         <div>
-                          <span className={cn("text-foreground font-medium", p.confirmed && "line-through text-muted-foreground")}>{p.description}</span>
+                          <span className="text-foreground font-medium">{p.description}</span>
                           <span className={cn("ml-2 text-[10px] px-1.5 py-0.5 rounded-full",
                             p.payment_type === "one-off" ? "bg-amber-500/20 text-amber-400" : "bg-primary/20 text-primary"
                           )}>
                             {p.payment_type}
                           </span>
-                          {(p as any).invoice_number && <span className="ml-1.5 text-[10px] text-muted-foreground">#{(p as any).invoice_number}</span>}
+                          {(p as any).invoice_number && <span className="ml-1.5 text-[10px] text-muted-foreground">INV #{(p as any).invoice_number}</span>}
+                          {(p as any).receipt_number && <span className="ml-1.5 text-[10px] text-muted-foreground">REC #{(p as any).receipt_number}</span>}
                           {(p as any).receipt_url && <FileText className="inline w-3 h-3 ml-1 text-primary" />}
+                          {p.confirmed && <Check className="inline w-3 h-3 ml-1 text-profit" />}
+                          {p.locked && <Lock className="inline w-3 h-3 ml-1 text-amber-400" />}
                         </div>
                       </div>
-                      <div className="text-right">
-                        <span className="font-mono text-red-400 font-bold">-{getCurrencySymbol(p.currency)}{p.amount.toFixed(2)}</span>
-                        <p className="text-[10px] text-muted-foreground">{format(new Date(p.paid_at), "dd MMM yyyy")}</p>
-                      </div>
+                      <span className="font-mono text-red-400 font-bold whitespace-nowrap">-{getCurrencySymbol(p.currency)}{p.amount.toFixed(2)}</span>
                     </div>
                   ))}
                 </div>
-              )}
-              {editingPayment && (
-                <PaymentEditDialog
-                  open={!!editingPayment}
-                  onOpenChange={open => { if (!open) setEditingPayment(null); }}
-                  payment={editingPayment}
-                  currencies={ADMIN_CURRENCIES}
-                  onSaved={fetchAll}
-                />
               )}
             </div>
           </div>
