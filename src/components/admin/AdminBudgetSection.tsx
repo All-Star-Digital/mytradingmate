@@ -318,6 +318,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     setExpFrequency("monthly"); setExpDate(format(new Date(), "yyyy-MM-dd"));
     setExpIsRecurring(true); setExpNotes(""); setEditingExpense(null); setShowExpenseForm(false);
     setExpDocFiles([]); setExpPaidFrom("");
+    setExpKaleidConfirmed(false); setExpKaleidConfirmedAt(null);
   };
 
   const uploadDocuments = async (files: File[], expenseId: string): Promise<string[]> => {
@@ -469,6 +470,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
     setEditingExpense(e); setExpName(e.name); setExpAmount(String(e.amount)); setExpCurrency(e.currency || "USD");
     setExpCategory(e.category); setExpIcon(e.icon); setExpFrequency(e.frequency);
     setExpDate(e.next_payment_date); setExpIsRecurring(e.is_recurring); setExpNotes(e.notes);
+    setExpKaleidConfirmed((e as any).kaleid_confirmed || false);
+    setExpKaleidConfirmedAt((e as any).kaleid_confirmed_at || null);
     setShowExpenseForm(true);
   };
 
