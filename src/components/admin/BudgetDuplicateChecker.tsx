@@ -157,6 +157,7 @@ const BudgetDuplicateChecker: React.FC<BudgetDuplicateCheckerProps> = ({ expense
   const [expandedGroup, setExpandedGroup] = useState<number | null>(null);
   const [keepIds, setKeepIds] = useState<Record<number, string>>({});
   const [deleting, setDeleting] = useState(false);
+  const [unlockedIds, setUnlockedIds] = useState<Set<string>>(new Set());
 
   const duplicateGroups = useMemo(() => findDuplicates(expenses, payments), [expenses, payments]);
   const totalDuplicates = duplicateGroups.reduce((s, g) => s + g.items.length - 1, 0);
