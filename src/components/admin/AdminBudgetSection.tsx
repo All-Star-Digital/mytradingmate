@@ -1297,23 +1297,24 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-end">
-        <ReorderToggle isReordering={isReordering} onToggle={() => setIsReordering(!isReordering)} onReset={resetOrder} />
+    <>
+      <div className="space-y-6">
+        <div className="flex justify-end">
+          <ReorderToggle isReordering={isReordering} onToggle={() => setIsReordering(!isReordering)} onReset={resetOrder} />
+        </div>
+        {order.map((sectionId, idx) => {
+          const content = renderBudgetSection(sectionId);
+          if (!content) return null;
+          return (
+            <div key={sectionId} className="flex items-start">
+              {isReordering && (
+                <WidgetReorderControls id={sectionId} isFirst={idx === 0} isLast={idx === order.length - 1} onMoveUp={moveUp} onMoveDown={moveDown} />
+              )}
+              <div className="flex-1">{content}</div>
+            </div>
+          );
+        })}
       </div>
-      {order.map((sectionId, idx) => {
-        const content = renderBudgetSection(sectionId);
-        if (!content) return null;
-        return (
-          <div key={sectionId} className="flex items-start">
-            {isReordering && (
-              <WidgetReorderControls id={sectionId} isFirst={idx === 0} isLast={idx === order.length - 1} onMoveUp={moveUp} onMoveDown={moveDown} />
-            )}
-            <div className="flex-1">{content}</div>
-          </div>
-        );
-      })}
-    </div>
       <ConfirmPaidDialog
         open={!!confirmPaidExpense}
         onOpenChange={(open) => { if (!open) setConfirmPaidExpense(null); }}
@@ -1321,6 +1322,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
         currencySymbol={confirmPaidExpense ? getCurrencySymbol(confirmPaidExpense.currency) : "$"}
         onConfirm={handleConfirmPaid}
       />
+    </>
   );
 };
 
