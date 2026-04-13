@@ -80,6 +80,8 @@ const MarketingExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync })
   const [notesDocFile, setNotesDocFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [paidFromAccount, setPaidFromAccount] = useState("");
+  const [kaleidConfirmed, setKaleidConfirmed] = useState(false);
+  const [kaleidConfirmedAt, setKaleidConfirmedAt] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const receiptNumFileRef = useRef<HTMLInputElement>(null);
   const invoiceNumFileRef = useRef<HTMLInputElement>(null);
@@ -119,6 +121,7 @@ const MarketingExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync })
     setFrequency("monthly"); setReceiptNumber(""); setInvoiceNumber("");
     setReceiptFile(null); setReceiptNumFile(null); setInvoiceNumFile(null);
     setNotesDocFile(null); setEditing(null); setShowForm(false); setPaidFromAccount("");
+    setKaleidConfirmed(false); setKaleidConfirmedAt(null);
   };
 
   const uploadFile = async (file: File, expenseId: string): Promise<string> => {
@@ -179,6 +182,8 @@ const MarketingExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync })
         expense_date: format(expenseDate, "yyyy-MM-dd"),
         is_recurring: isRecurring, frequency, created_by: user.id,
         receipt_number: receiptNumber, invoice_number: invoiceNumber,
+        kaleid_confirmed: kaleidConfirmed,
+        kaleid_confirmed_at: kaleidConfirmed && !kaleidConfirmedAt ? new Date().toISOString() : kaleidConfirmedAt,
       };
 
       if (editing) {
@@ -241,6 +246,8 @@ const MarketingExpensesSection: React.FC<{ onSync?: () => void }> = ({ onSync })
     setExpenseDate(new Date(e.expense_date)); setIsRecurring(e.is_recurring);
     setFrequency(e.frequency); setReceiptNumber(e.receipt_number || "");
     setInvoiceNumber(e.invoice_number || ""); setShowForm(true);
+    setKaleidConfirmed((e as any).kaleid_confirmed || false);
+    setKaleidConfirmedAt((e as any).kaleid_confirmed_at || null);
   };
 
   const handleAddCategory = async () => {
