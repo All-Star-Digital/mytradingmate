@@ -162,6 +162,39 @@ const BudgetDuplicateChecker: React.FC<BudgetDuplicateCheckerProps> = ({ expense
   const duplicateGroups = useMemo(() => findDuplicates(expenses, payments), [expenses, payments]);
   const totalDuplicates = duplicateGroups.reduce((s, g) => s + g.items.length - 1, 0);
 
+  const toggleUnlock = async (item: Expense | Payment, type: "expense" | "payment") => {
+    const table = type === "expense" ? "admin_expenses" : "admin_payments";
+    const isCurrentlyLocked = (item as any).locked && !unlockedIds.has(item.id);
+    
+    if (isCurrentlyLocked) {
+      // Unlock in DB
+      const { error } = await supabase.from(table).update({ locked: false }).eq("id", item.id);
+      if (error) {
+        toast.error("Failed to unlock");
+        return;
+      }
+      setUnlockedIds(prev => new Set(prev).add(item.id));
+      toast.success("Unlocked for deletion");
+    } else {
+      // Re-lock in DB
+      const { error } = await supabase.from(table).update({ locked: true }).eq("id", item.id);
+      if (error) {
+        toast.error("Failed to lock");
+        return;
+      }
+      setUnlockedIds(prev => {
+        const next = new Set(prev);
+        next.delete(item.id);
+        return next;
+      });
+    }
+    onRefresh();
+  };
+
+  const isItemLocked = (item: Expense | Payment) => {
+    return (item as any).locked && !unlockedIds.has(item.id);
+  };
+
   const selectKeep = (groupIdx: number, itemId: string) => {
     setKeepIds(prev => ({ ...prev, [groupIdx]: itemId }));
   };
