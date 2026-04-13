@@ -885,10 +885,21 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
                   </div>
                 </div>
                 <AdminAccountPicker value={expPaidFrom} onChange={setExpPaidFrom} />
+                <KaleidConfirmCheckbox
+                  checked={expKaleidConfirmed}
+                  onCheckedChange={(checked) => {
+                    setExpKaleidConfirmed(checked);
+                    if (checked && !expKaleidConfirmedAt) setExpKaleidConfirmedAt(new Date().toISOString());
+                    if (!checked) setExpKaleidConfirmedAt(null);
+                  }}
+                  confirmedAt={expKaleidConfirmedAt}
+                />
                 <div className="flex items-center gap-3">
                   <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
                     <input type="checkbox" checked={expIsRecurring} onChange={e => setExpIsRecurring(e.target.checked)}
                       className="accent-primary" /> Recurring
+                  </label>
+                </div>
                   </label>
                 </div>
                 <div className="flex items-center justify-between">
