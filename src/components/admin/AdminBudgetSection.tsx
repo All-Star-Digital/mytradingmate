@@ -394,7 +394,7 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
   };
 
   const handleConfirmPaid = async (expense: Expense, details: {
-    receiptNumber: string; invoiceNumber: string; receiptUrl: string; kaliedConfirmed: boolean;
+    receiptNumber: string; invoiceNumber: string; receiptUrl: string; kaleidConfirmed: boolean;
   }) => {
     if (!user) return;
     await supabase.from("admin_payments").insert({
@@ -412,8 +412,8 @@ const AdminBudgetSection: React.FC<AdminBudgetProps> = ({ users = [] }) => {
         balance: paypalBalance.balance - deductAmount, updated_by: user.id,
       }).eq("id", paypalBalance.id);
     }
-    const kaliedNote = details.kaliedConfirmed ? " ✅ Kalied" : "";
-    toast.success(`Paid ${expense.name} — ${getCurrencySymbol(expense.currency)}${expense.amount}${expense.currency !== 'USD' ? ` (≈$${toUsd(expense.amount, expense.currency).toFixed(2)} USD)` : ''}${kaliedNote}`);
+    const kaleidNote = details.kaleidConfirmed ? " ✅ Kaleid" : "";
+    toast.success(`Paid ${expense.name} — ${getCurrencySymbol(expense.currency)}${expense.amount}${expense.currency !== 'USD' ? ` (≈$${toUsd(expense.amount, expense.currency).toFixed(2)} USD)` : ''}${kaleidNote}`);
     fetchAll();
   };
 
