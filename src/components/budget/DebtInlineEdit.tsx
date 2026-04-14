@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CheckCircle2, Pencil, Calendar } from 'lucide-react';
-import { BillingCycle, BILLING_CYCLES, DebtPriority, DEBT_PRIORITIES, CURRENCY_COLORS } from '@/types/budget';
+import { BillingCycle, BILLING_CYCLES, DebtPriority, DEBT_PRIORITIES, DebtStatus, DEBT_STATUSES, CURRENCY_COLORS } from '@/types/budget';
 import { useToast } from '@/hooks/use-toast';
 
 const formatCurrencyAmount = (n: number, cur: string = 'USD') => {

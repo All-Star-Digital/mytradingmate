@@ -761,6 +761,7 @@ export default function DebtSnowballTab() {
                     <div>
                       <p className="font-medium flex items-center gap-1.5 flex-wrap">{d.name}{d.locked && <Lock className="h-3 w-3 text-muted-foreground" />}
                         <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${DEBT_PRIORITIES.find(p => p.value === (d.priority || 'medium'))?.color}`}>{DEBT_PRIORITIES.find(p => p.value === (d.priority || 'medium'))?.label}</Badge>
+                        <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${DEBT_STATUSES.find(s => s.value === (d.status || 'active'))?.color}`}>{DEBT_STATUSES.find(s => s.value === (d.status || 'active'))?.icon} {DEBT_STATUSES.find(s => s.value === (d.status || 'active'))?.label}</Badge>
                         {d.balance <= d.minimumPayment && d.balance > 0 && (
                           <Badge className="text-[10px] px-1.5 py-0 bg-profit/15 text-profit border-profit/30">🎯 Nearly Paid Off</Badge>
                         )}
