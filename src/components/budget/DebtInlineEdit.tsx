@@ -27,6 +27,7 @@ interface DebtInlineEditProps {
     priority?: string;
     accountId?: string;
     locked?: boolean;
+    status?: string;
   };
   startingBalance: number;
   accounts: { id: string; name: string; icon: string }[];
@@ -38,6 +39,7 @@ interface DebtInlineEditProps {
     nextPaymentDate?: string;
     priority: DebtPriority;
     accountId?: string;
+    status: DebtStatus;
   }) => void;
 }
 
@@ -51,6 +53,7 @@ export default function DebtInlineEdit({ debt, startingBalance, accounts, onSave
   const [nextDate, setNextDate] = useState('');
   const [priority, setPriority] = useState<DebtPriority>('medium');
   const [accountId, setAccountId] = useState('');
+  const [status, setStatus] = useState<DebtStatus>('active');
 
   const startEdit = () => {
     setBalance(String(debt.balance));
@@ -60,6 +63,7 @@ export default function DebtInlineEdit({ debt, startingBalance, accounts, onSave
     setNextDate(debt.nextPaymentDate || '');
     setPriority((debt.priority || 'medium') as DebtPriority);
     setAccountId(debt.accountId || '');
+    setStatus((debt.status || 'active') as DebtStatus);
     setIsEditing(true);
   };
 
@@ -76,6 +80,7 @@ export default function DebtInlineEdit({ debt, startingBalance, accounts, onSave
       nextPaymentDate: nextDate || undefined,
       priority,
       accountId: accountId && accountId !== 'none' ? accountId : undefined,
+      status,
     });
     setIsEditing(false);
     toast({ title: '✅ Debt updated', description: `${debt.name} details have been updated.` });
