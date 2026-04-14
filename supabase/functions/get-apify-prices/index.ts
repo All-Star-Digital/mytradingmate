@@ -107,7 +107,7 @@ Deno.serve(async (req) => {
     const tvSymbols = limitedSymbols.map((s: string) => toTradingViewSymbol(s, type));
 
     // Run Apify actor synchronously (waits for result)
-    const actorId = "maxcopell~tradingview-scraper";
+    const actorId = "mscraper~tradingview-stock-scraper";
     const runUrl = `https://api.apify.com/v2/acts/${actorId}/run-sync-get-dataset-items?token=${apifyToken}`;
 
     const apifyRes = await fetch(runUrl, {
@@ -121,9 +121,10 @@ Deno.serve(async (req) => {
     if (!apifyRes.ok) {
       const errText = await apifyRes.text();
       console.error("Apify API error:", apifyRes.status, errText);
+      // Return empty results instead of 502 so client can fallback gracefully
       return new Response(
-        JSON.stringify({ error: "Apify API error", status: apifyRes.status }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({}),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
