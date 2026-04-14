@@ -148,6 +148,15 @@ const UserInbox = () => {
     if (error) {
       toast.error("Failed to send message");
     } else {
+      // Send email alert
+      supabase.functions.invoke("send-submission-alert", {
+        body: {
+          type: "in_app_message",
+          subject: composeSubject.trim(),
+          details: { Message: composeBody.trim().slice(0, 500) },
+        },
+      }).catch(() => {});
+
       toast.success("Message sent to admin");
       setComposeSubject("");
       setComposeBody("");

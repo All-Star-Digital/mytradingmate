@@ -27,6 +27,16 @@ const ContactOther = () => {
         phone: form.phone.trim().slice(0, 30),
         notes: form.notes.trim().slice(0, 2000),
       } as any);
+
+      // Send email alert
+      supabase.functions.invoke("send-submission-alert", {
+        body: {
+          type: "email_support",
+          subject: `Contact: ${form.full_name.trim()}`,
+          details: { Name: form.full_name.trim(), Email: form.email.trim(), Phone: form.phone.trim() || "N/A", Message: form.notes.trim().slice(0, 500) },
+        },
+      }).catch(() => {});
+
       toast({ title: "✉️ Message Sent!", description: "We'll get back to you soon." });
       setForm({ full_name: "", email: "", phone: "", notes: "" });
     } catch {
