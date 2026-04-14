@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CheckCircle2, Pencil, Calendar } from 'lucide-react';
-import { BillingCycle, BILLING_CYCLES, DebtPriority, DEBT_PRIORITIES, CURRENCY_COLORS } from '@/types/budget';
+import { BillingCycle, BILLING_CYCLES, DebtPriority, DEBT_PRIORITIES, DebtStatus, DEBT_STATUSES, CURRENCY_COLORS } from '@/types/budget';
 import { useToast } from '@/hooks/use-toast';
 
 const formatCurrencyAmount = (n: number, cur: string = 'USD') => {
@@ -27,6 +27,7 @@ interface DebtInlineEditProps {
     priority?: string;
     accountId?: string;
     locked?: boolean;
+    status?: string;
   };
   startingBalance: number;
   accounts: { id: string; name: string; icon: string }[];
@@ -38,6 +39,7 @@ interface DebtInlineEditProps {
     nextPaymentDate?: string;
     priority: DebtPriority;
     accountId?: string;
+    status: DebtStatus;
   }) => void;
 }
 
@@ -51,6 +53,7 @@ export default function DebtInlineEdit({ debt, startingBalance, accounts, onSave
   const [nextDate, setNextDate] = useState('');
   const [priority, setPriority] = useState<DebtPriority>('medium');
   const [accountId, setAccountId] = useState('');
+  const [status, setStatus] = useState<DebtStatus>('active');
 
   const startEdit = () => {
     setBalance(String(debt.balance));
@@ -60,6 +63,7 @@ export default function DebtInlineEdit({ debt, startingBalance, accounts, onSave
     setNextDate(debt.nextPaymentDate || '');
     setPriority((debt.priority || 'medium') as DebtPriority);
     setAccountId(debt.accountId || '');
+    setStatus((debt.status || 'active') as DebtStatus);
     setIsEditing(true);
   };
 
@@ -76,6 +80,7 @@ export default function DebtInlineEdit({ debt, startingBalance, accounts, onSave
       nextPaymentDate: nextDate || undefined,
       priority,
       accountId: accountId && accountId !== 'none' ? accountId : undefined,
+      status,
     });
     setIsEditing(false);
     toast({ title: '✅ Debt updated', description: `${debt.name} details have been updated.` });
@@ -148,7 +153,7 @@ export default function DebtInlineEdit({ debt, startingBalance, accounts, onSave
               </Select>
             </div>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="bg-muted/50 rounded-lg p-3 space-y-1">
               <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Frequency</p>
               <Select value={frequency} onValueChange={(v) => setFrequency(v as BillingCycle)}>
@@ -173,6 +178,13 @@ export default function DebtInlineEdit({ debt, startingBalance, accounts, onSave
                   <SelectItem value="none">No account</SelectItem>
                   {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}
                 </SelectContent>
+              </Select>
+            </div>
+            <div className="bg-muted/50 rounded-lg p-3 space-y-1">
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Status</p>
+              <Select value={status} onValueChange={(v) => setStatus(v as DebtStatus)}>
+                <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>{DEBT_STATUSES.map(s => <SelectItem key={s.value} value={s.value}><span className={s.color}>{s.icon} {s.label}</span></SelectItem>)}</SelectContent>
               </Select>
             </div>
           </div>
@@ -202,7 +214,7 @@ export default function DebtInlineEdit({ debt, startingBalance, accounts, onSave
               <p className={`text-sm font-bold ${DEBT_PRIORITIES.find(p => p.value === (debt.priority || 'medium'))?.color}`}>{DEBT_PRIORITIES.find(p => p.value === (debt.priority || 'medium'))?.label}</p>
             </div>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="bg-muted/50 rounded-lg p-3">
               <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Frequency</p>
               <p className="text-sm font-medium">{freqLabel}</p>
@@ -219,6 +231,10 @@ export default function DebtInlineEdit({ debt, startingBalance, accounts, onSave
                 <p className="text-sm font-medium">{linkedAccount.icon} {linkedAccount.name}</p>
               </div>
             )}
+            <div className="bg-muted/50 rounded-lg p-3">
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Status</p>
+              <p className={`text-sm font-bold ${DEBT_STATUSES.find(s => s.value === (debt.status || 'active'))?.color}`}>{DEBT_STATUSES.find(s => s.value === (debt.status || 'active'))?.icon} {DEBT_STATUSES.find(s => s.value === (debt.status || 'active'))?.label}</p>
+            </div>
           </div>
         </>
       )}

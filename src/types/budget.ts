@@ -31,6 +31,14 @@ export interface BudgetCategory {
   category?: string;
 }
 
+export type DebtStatus = 'active' | 'not_started' | 'paused';
+
+export const DEBT_STATUSES: { value: DebtStatus; label: string; color: string; icon: string }[] = [
+  { value: 'active', label: 'Active', color: 'text-profit', icon: '🟢' },
+  { value: 'not_started', label: 'Not Started', color: 'text-muted-foreground', icon: '⚪' },
+  { value: 'paused', label: 'Paused', color: 'text-warning', icon: '🟡' },
+];
+
 export interface Debt {
   id: string;
   name: string;
@@ -46,6 +54,7 @@ export interface Debt {
   nextPaymentDate?: string;
   accountId?: string;
   priority?: DebtPriority;
+  status?: DebtStatus;
 }
 
 export type DebtPriority = 'high' | 'medium' | 'low';
