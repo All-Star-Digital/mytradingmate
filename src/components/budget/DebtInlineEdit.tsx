@@ -153,7 +153,7 @@ export default function DebtInlineEdit({ debt, startingBalance, accounts, onSave
               </Select>
             </div>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="bg-muted/50 rounded-lg p-3 space-y-1">
               <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Frequency</p>
               <Select value={frequency} onValueChange={(v) => setFrequency(v as BillingCycle)}>
@@ -178,6 +178,13 @@ export default function DebtInlineEdit({ debt, startingBalance, accounts, onSave
                   <SelectItem value="none">No account</SelectItem>
                   {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}
                 </SelectContent>
+              </Select>
+            </div>
+            <div className="bg-muted/50 rounded-lg p-3 space-y-1">
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Status</p>
+              <Select value={status} onValueChange={(v) => setStatus(v as DebtStatus)}>
+                <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>{DEBT_STATUSES.map(s => <SelectItem key={s.value} value={s.value}><span className={s.color}>{s.icon} {s.label}</span></SelectItem>)}</SelectContent>
               </Select>
             </div>
           </div>
