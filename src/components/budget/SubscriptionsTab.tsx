@@ -438,7 +438,7 @@ export default function SubscriptionsTab() {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search subscriptions & recurring payments..."
+          placeholder="Search by name, category, or account (e.g. Wise USD)..."
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
           className="pl-9"
@@ -451,27 +451,32 @@ export default function SubscriptionsTab() {
         {(() => {
           const q = searchQuery.trim().toLowerCase();
           // Build unified items
-          const subItems = subscriptions.filter(s => !q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)).map(sub => ({
+          const matchesAccount = (accountId: string | undefined, q: string) => {
+            if (!accountId) return false;
+            const acct = accounts.find(a => a.id === accountId);
+            return acct ? acct.name.toLowerCase().includes(q) : false;
+          };
+          const subItems = subscriptions.filter(s => !q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q) || matchesAccount(s.accountId, q)).map(sub => ({
             type: 'sub' as const, id: sub.id, name: sub.name, icon: sub.icon, amount: sub.amount,
             currency: sub.currency || 'USD', frequency: sub.billingCycle, nextDate: sub.nextBillingDate,
             paused: !sub.active, locked: sub.locked ?? false, linkedAccount: accounts.find(a => a.id === sub.accountId),
             category: sub.category, raw: sub,
           }));
-          const catItems = recurringCategories.filter(c => !q || c.name.toLowerCase().includes(q) || (c.category || '').toLowerCase().includes(q)).map(cat => ({
+          const catItems = recurringCategories.filter(c => !q || c.name.toLowerCase().includes(q) || (c.category || '').toLowerCase().includes(q) || matchesAccount(c.accountId, q)).map(cat => ({
             type: 'cat' as const, id: cat.id, name: cat.name, icon: cat.icon, amount: cat.budgeted,
             currency: (cat.currency || 'USD') as string, frequency: (cat.paymentFrequency || 'monthly') as BillingCycle,
             nextDate: cat.nextPaymentDate || '', paused: cat.paused ?? false, locked: cat.locked ?? false,
             linkedAccount: cat.accountId ? accounts.find(a => a.id === cat.accountId) : undefined,
             category: cat.category || '', raw: cat,
           }));
-          const bizItems = bizExpenses.filter(b => !q || b.name.toLowerCase().includes(q) || (b.categories?.join(' ') || b.category || '').toLowerCase().includes(q)).map(biz => ({
+          const bizItems = bizExpenses.filter(b => !q || b.name.toLowerCase().includes(q) || (b.categories?.join(' ') || b.category || '').toLowerCase().includes(q) || matchesAccount(b.account_id, q)).map(biz => ({
             type: 'biz' as const, id: biz.id, name: biz.name, icon: biz.icon, amount: biz.amount,
             currency: (biz.currency || 'USD') as string, frequency: (biz.payment_frequency || 'monthly') as BillingCycle,
             nextDate: biz.next_payment_date || '', paused: biz.paused ?? false, locked: biz.locked ?? false,
             linkedAccount: biz.account_id ? accounts.find(a => a.id === biz.account_id) : undefined,
             category: (biz.categories?.length > 0 ? biz.categories : [biz.category || '']).join(', '), raw: biz,
           }));
-          const debtItems = debts.filter(d => !q || d.name.toLowerCase().includes(q)).map(debt => ({
+          const debtItems = debts.filter(d => !q || d.name.toLowerCase().includes(q) || matchesAccount(d.accountId, q)).map(debt => ({
             type: 'debt' as const, id: debt.id, name: debt.name, icon: '💳', amount: debt.minimumPayment,
             currency: (debt.currency || 'USD') as string, frequency: (debt.paymentFrequency || 'monthly') as BillingCycle,
             nextDate: debt.nextPaymentDate || '', paused: debt.paused ?? false, locked: debt.locked ?? false,
