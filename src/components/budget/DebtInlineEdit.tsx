@@ -214,7 +214,7 @@ export default function DebtInlineEdit({ debt, startingBalance, accounts, onSave
               <p className={`text-sm font-bold ${DEBT_PRIORITIES.find(p => p.value === (debt.priority || 'medium'))?.color}`}>{DEBT_PRIORITIES.find(p => p.value === (debt.priority || 'medium'))?.label}</p>
             </div>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="bg-muted/50 rounded-lg p-3">
               <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Frequency</p>
               <p className="text-sm font-medium">{freqLabel}</p>
@@ -231,6 +231,10 @@ export default function DebtInlineEdit({ debt, startingBalance, accounts, onSave
                 <p className="text-sm font-medium">{linkedAccount.icon} {linkedAccount.name}</p>
               </div>
             )}
+            <div className="bg-muted/50 rounded-lg p-3">
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Status</p>
+              <p className={`text-sm font-bold ${DEBT_STATUSES.find(s => s.value === (debt.status || 'active'))?.color}`}>{DEBT_STATUSES.find(s => s.value === (debt.status || 'active'))?.icon} {DEBT_STATUSES.find(s => s.value === (debt.status || 'active'))?.label}</p>
+            </div>
           </div>
         </>
       )}
