@@ -1007,45 +1007,51 @@ export default function DebtSnowballTab() {
           <ReorderToggle isReordering={isReordering} onToggle={() => setIsReordering(!isReordering)} onReset={resetOrder} />
           <Dialog open={open} onOpenChange={(v) => { if (!v) resetForm(); setOpen(v); }}>
             <DialogTrigger asChild><Button className="gap-2"><Plus className="h-4 w-4" /> Add Debt</Button></DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-h-[85vh] overflow-y-auto">
               <DialogHeader><DialogTitle>{editId ? 'Edit' : 'Add'} Debt</DialogTitle></DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-3">
                 <div className="flex gap-3 items-end">
-                  <div className="space-y-2"><Label>Icon</Label><BudgetEmojiPicker value={debtIcon} onChange={setDebtIcon} /></div>
-                  <div className="space-y-2 flex-1"><Label>Debt Name</Label><Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Credit Card" required /></div>
+                  <div className="space-y-1"><Label className="text-xs">Icon</Label><BudgetEmojiPicker value={debtIcon} onChange={setDebtIcon} /></div>
+                  <div className="space-y-1 flex-1"><Label className="text-xs">Debt Name</Label><Input className="h-9" value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Credit Card" required /></div>
                 </div>
-                <div className="space-y-2"><Label>Current Balance</Label><Input type="number" step="0.01" min="0" value={balance} onChange={e => setBalance(e.target.value)} placeholder="0.00" required /></div>
-                <div className="space-y-2"><Label>Minimum {BILLING_CYCLES.find(b => b.value === paymentFrequency)?.label || 'Monthly'} Payment</Label><Input type="number" step="0.01" min="0" value={minPayment} onChange={e => setMinPayment(e.target.value)} placeholder="0.00" required /></div>
-                <div className="space-y-2"><Label>Interest Rate (%)</Label><Input type="number" step="0.01" min="0" value={rate} onChange={e => setRate(e.target.value)} placeholder="0.00" required /></div>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-1"><Label className="text-xs">Current Balance</Label><Input className="h-9" type="number" step="0.01" min="0" value={balance} onChange={e => setBalance(e.target.value)} placeholder="0.00" required /></div>
+                  <div className="space-y-1"><Label className="text-xs">Min {BILLING_CYCLES.find(b => b.value === paymentFrequency)?.label || 'Monthly'} Payment</Label><Input className="h-9" type="number" step="0.01" min="0" value={minPayment} onChange={e => setMinPayment(e.target.value)} placeholder="0.00" required /></div>
+                  <div className="space-y-1"><Label className="text-xs">Interest Rate (%)</Label><Input className="h-9" type="number" step="0.01" min="0" value={rate} onChange={e => setRate(e.target.value)} placeholder="0.00" required /></div>
+                </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Label>Currency</Label>
-                    <Select value={debtCurrency} onValueChange={(v) => setDebtCurrency(v as Currency)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent></Select>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Currency</Label>
+                    <Select value={debtCurrency} onValueChange={(v) => setDebtCurrency(v as Currency)}><SelectTrigger className="h-9"><SelectValue /></SelectTrigger><SelectContent>{CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.symbol} {c.label}</SelectItem>)}</SelectContent></Select>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Payment Frequency</Label>
-                    <Select value={paymentFrequency} onValueChange={(v) => setPaymentFrequency(v as BillingCycle)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent></Select>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Payment Frequency</Label>
+                    <Select value={paymentFrequency} onValueChange={(v) => setPaymentFrequency(v as BillingCycle)}><SelectTrigger className="h-9"><SelectValue /></SelectTrigger><SelectContent>{BILLING_CYCLES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent></Select>
                   </div>
                 </div>
-                <div className="space-y-2"><Label>Next Payment Date</Label><Input type="date" value={nextPaymentDate} onChange={e => setNextPaymentDate(e.target.value)} /></div>
-                {accounts.length > 0 && (
-                  <div className="space-y-2">
-                    <Label>Linked Bank Account (optional)</Label>
-                    <Select value={accountId} onValueChange={setAccountId}><SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger><SelectContent><SelectItem value="none">No account</SelectItem>{accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}</SelectContent></Select>
-                  </div>
-                )}
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Label>Priority</Label>
+                  <div className="space-y-1"><Label className="text-xs">Next Payment Date</Label><Input className="h-9" type="date" value={nextPaymentDate} onChange={e => setNextPaymentDate(e.target.value)} /></div>
+                  {accounts.length > 0 ? (
+                    <div className="space-y-1">
+                      <Label className="text-xs">Linked Account</Label>
+                      <Select value={accountId} onValueChange={setAccountId}><SelectTrigger className="h-9"><SelectValue placeholder="Select account" /></SelectTrigger><SelectContent><SelectItem value="none">No account</SelectItem>{accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>)}</SelectContent></Select>
+                    </div>
+                  ) : (
+                    <div />
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Priority</Label>
                     <Select value={priority} onValueChange={(v) => setPriority(v as DebtPriority)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
                       <SelectContent>{DEBT_PRIORITIES.map(p => <SelectItem key={p.value} value={p.value}><span className={p.color}>{p.label}</span></SelectItem>)}</SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Status</Label>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Status</Label>
                     <Select value={debtStatus} onValueChange={(v) => setDebtStatus(v as DebtStatus)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
                       <SelectContent>{DEBT_STATUSES.map(s => <SelectItem key={s.value} value={s.value}><span className={s.color}>{s.icon} {s.label}</span></SelectItem>)}</SelectContent>
                     </Select>
                   </div>
