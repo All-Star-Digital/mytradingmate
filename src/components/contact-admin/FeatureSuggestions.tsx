@@ -35,6 +35,16 @@ const FeatureSuggestions = () => {
         menu_section: section,
         notes: notes.trim().slice(0, 2000),
       } as any);
+
+      // Send email alert
+      supabase.functions.invoke("send-submission-alert", {
+        body: {
+          type: "feature_suggestion",
+          subject: `Feature Suggestion: ${section}`,
+          details: { Section: section, Notes: notes.trim().slice(0, 500) },
+        },
+      }).catch(() => {});
+
       toast({ title: "💡 Suggestion Submitted!", description: "Thank you for helping us improve." });
       setSection("");
       setNotes("");

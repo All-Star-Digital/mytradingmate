@@ -35,6 +35,16 @@ const BecomeReferrer = () => {
         website: form.website.trim().slice(0, 200),
         notes: form.notes.trim().slice(0, 2000),
       } as any);
+
+      // Send email alert
+      supabase.functions.invoke("send-submission-alert", {
+        body: {
+          type: "become_referrer",
+          subject: `Referrer Application: ${form.full_name.trim()}`,
+          details: { Name: form.full_name.trim(), Email: form.email.trim(), Company: form.company.trim() || "N/A", Location: `${form.location_state.trim()}, ${form.location_country.trim()}` },
+        },
+      }).catch(() => {});
+
       toast({ title: "🤝 Application Submitted!", description: "We'll review your referrer application soon." });
       setForm({ full_name: "", email: "", phone: "", location_country: "", location_state: "", company: "", website: "", notes: "" });
     } catch {

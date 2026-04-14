@@ -45,7 +45,16 @@ const SomethingNotWorking = () => {
         attachment_urls: uploadedUrls,
       } as any);
 
-      // Notify all admins
+      // Send email alert to alerts@kaleidsoftware.com
+      supabase.functions.invoke("send-submission-alert", {
+        body: {
+          type: "bug_report",
+          subject: subject.trim().slice(0, 200) || "Bug Report",
+          details: { Notes: notes.trim().slice(0, 500), Priority: "HIGH", Attachments: `${uploadedUrls.length} file(s)` },
+        },
+      }).catch(() => {});
+
+      // Notify all admins in-app
       const { data: adminRoles } = await supabase.from("user_roles").select("user_id").eq("role", "admin");
       if (adminRoles) {
         for (const ar of adminRoles) {
