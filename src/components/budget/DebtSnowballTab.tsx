@@ -139,7 +139,7 @@ export default function DebtSnowballTab() {
   const [keepGoingSourceDebtName, setKeepGoingSourceDebtName] = useState('');
 
   // Inline edit save handler
-  const handleInlineEditSave = (debtId: string, data: { balance: number; interestRate: number; minimumPayment: number; paymentFrequency: any; nextPaymentDate?: string; priority: any; accountId?: string }) => {
+  const handleInlineEditSave = (debtId: string, data: { balance: number; interestRate: number; minimumPayment: number; paymentFrequency: any; nextPaymentDate?: string; priority: any; accountId?: string; status: any }) => {
     const debt = debts.find(d => d.id === debtId);
     if (!debt) return;
     updateDebt({
@@ -151,6 +151,7 @@ export default function DebtSnowballTab() {
       nextPaymentDate: data.nextPaymentDate,
       priority: data.priority,
       accountId: data.accountId,
+      status: data.status,
     });
   };
 
