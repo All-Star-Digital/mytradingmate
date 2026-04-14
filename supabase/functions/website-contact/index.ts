@@ -92,32 +92,40 @@ Deno.serve(async (req) => {
 
     if (RESEND_API_KEY && ADMIN_ALERT_EMAIL) {
       try {
-        await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${RESEND_API_KEY}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            from: "support@mytradingmate.app",
-            to: [ADMIN_ALERT_EMAIL],
-            subject: `New Website Contact: ${fullName}`,
-            html: `
-              <div style="font-family:'DM Sans',sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#0a0a0a;color:#e5e5e5;border-radius:12px;">
-                <h2 style="color:#3b82f6;margin:0 0 16px;">📩 New Website Contact Submission</h2>
-                <table style="width:100%;border-collapse:collapse;">
-                  <tr><td style="padding:8px 0;color:#888;width:120px;">Name:</td><td style="padding:8px 0;font-weight:600;">${fullName}</td></tr>
-                  <tr><td style="padding:8px 0;color:#888;">Email:</td><td style="padding:8px 0;"><a href="mailto:${email.trim()}" style="color:#3b82f6;">${email.trim()}</a></td></tr>
-                </table>
-                <div style="margin-top:16px;padding:16px;background:#111;border-radius:8px;border:1px solid #222;">
-                  <p style="color:#888;margin:0 0 8px;font-size:12px;">Message:</p>
-                  <p style="margin:0;white-space:pre-wrap;">${message.trim().replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>
-                </div>
-                <p style="margin-top:16px;font-size:12px;color:#666;">View in Admin Dashboard → Users & Activity → Contact Submissions</p>
-              </div>
-            `,
-          }),
-        });
+        const emailHtml = `
+          <div style="font-family:'DM Sans',sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#0a0a0a;color:#e5e5e5;border-radius:12px;">
+            <h2 style="color:#3b82f6;margin:0 0 16px;">📩 New Website Contact Submission</h2>
+            <table style="width:100%;border-collapse:collapse;">
+              <tr><td style="padding:8px 0;color:#888;width:120px;">Name:</td><td style="padding:8px 0;font-weight:600;">${fullName}</td></tr>
+              <tr><td style="padding:8px 0;color:#888;">Email:</td><td style="padding:8px 0;"><a href="mailto:${email.trim()}" style="color:#3b82f6;">${email.trim()}</a></td></tr>
+            </table>
+            <div style="margin-top:16px;padding:16px;background:#111;border-radius:8px;border:1px solid #222;">
+              <p style="color:#888;margin:0 0 8px;font-size:12px;">Message:</p>
+              <p style="margin:0;white-space:pre-wrap;">${message.trim().replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>
+            </div>
+            <p style="margin-top:16px;font-size:12px;color:#666;">View in Admin Dashboard → Contact Submissions → Email Support</p>
+          </div>
+        `;
+
+        // Send to both admin alert email and Kaleid Software alerts
+        const recipients = [ADMIN_ALERT_EMAIL, "alerts@kaleidsoftware.com"];
+        await Promise.all(
+          recipients.map((to) =>
+            fetch("https://api.resend.com/emails", {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${RESEND_API_KEY}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                from: "support@mytradingmate.app",
+                to: [to],
+                subject: `🌐 Website Contact: ${fullName}`,
+                html: emailHtml,
+              }),
+            })
+          )
+        );
       } catch (emailErr) {
         console.error("Email notification failed:", emailErr);
         // Don't fail the submission if email fails
