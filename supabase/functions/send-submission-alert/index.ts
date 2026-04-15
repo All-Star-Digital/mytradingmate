@@ -128,10 +128,34 @@ Deno.serve(async (req) => {
     if (!emailRes.ok) {
       const errText = await emailRes.text();
       console.error("Resend error:", emailRes.status, errText);
-      return new Response(
-        JSON.stringify({ error: "Failed to send alert email" }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      // Continue to Kaleid sync even if email fails
+    }
+
+    // Push to Kaleid CRM (fire-and-forget, don't block response)
+    const KALEID_SYNC_URL = Deno.env.get("KALEID_SYNC_URL");
+    const KALEID_SYNC_KEY = Deno.env.get("KALEID_SYNC_KEY");
+    if (KALEID_SYNC_URL && KALEID_SYNC_KEY) {
+      try {
+        const syncPayload = {
+          source: "mytradingmate",
+          submission_id: crypto.randomUUID(),
+          type,
+          subject: safeSubject,
+          details: safeDetails,
+          user_email: userData?.user?.email || "",
+          created_at: new Date().toISOString(),
+        };
+        fetch(KALEID_SYNC_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Sync-Key": KALEID_SYNC_KEY,
+          },
+          body: JSON.stringify(syncPayload),
+        }).catch((e) => console.error("Kaleid sync fire-and-forget failed:", e.message));
+      } catch (syncErr: any) {
+        console.error("Kaleid sync error:", syncErr.message);
+      }
     }
 
     return new Response(
