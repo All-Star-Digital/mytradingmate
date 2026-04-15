@@ -21,6 +21,10 @@ Deno.serve(async (req) => {
     const KALEID_SYNC_URL = Deno.env.get("KALEID_SYNC_URL");
     const KALEID_SYNC_KEY = Deno.env.get("KALEID_SYNC_KEY");
 
+    // Debug: log first 10 chars of each to diagnose swap
+    console.log("KALEID_SYNC_URL starts with:", KALEID_SYNC_URL?.slice(0, 15));
+    console.log("KALEID_SYNC_KEY starts with:", KALEID_SYNC_KEY?.slice(0, 15));
+
     if (!KALEID_SYNC_URL || !KALEID_SYNC_KEY) {
       console.error("KALEID_SYNC_URL or KALEID_SYNC_KEY not configured");
       return new Response(
