@@ -49,3 +49,7 @@ project_id = "jddbkumapnorbxahqrch"
     verify_jwt = false
   [functions.handle-email-suppression]
     verify_jwt = false
+  [functions.sync-to-kaleid]
+    verify_jwt = false
+  [functions.sync-from-kaleid]
+    verify_jwt = false
