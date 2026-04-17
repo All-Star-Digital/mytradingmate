@@ -131,7 +131,7 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
 
   useEffect(() => {
     if (!showFullPreview || !previewPageSlug) return;
-    window.open(`/go/${previewPageSlug}?test`, "_blank", "noopener,noreferrer");
+    window.location.href = `/go/${previewPageSlug}?test`;
     setShowFullPreview(false);
   }, [showFullPreview, previewPageSlug]);
 
