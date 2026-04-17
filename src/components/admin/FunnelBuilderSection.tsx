@@ -809,7 +809,7 @@ const FunnelBuilderSection = () => {
                               <a href={`/go/${page.slug}?test`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Test mode" className="p-1.5 text-yellow-500 hover:text-yellow-400 transition-colors">
                                 <FlaskConical className="w-3.5 h-3.5" />
                               </a>
-                              <a href={`/go/${page.slug}`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Preview" className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                              <a href={page.is_published ? `/go/${page.slug}` : `/go/${page.slug}?test`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title={page.is_published ? "Preview" : "Preview (test mode)"} className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
                                 <Eye className="w-3.5 h-3.5" />
                               </a>
                               <button onClick={() => copyPageUrl(page.slug)} title="Copy URL" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors">
