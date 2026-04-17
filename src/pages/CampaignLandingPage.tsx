@@ -68,13 +68,16 @@ const CampaignLandingPage = () => {
 
   useEffect(() => {
     const fetchPage = async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from("funnel_pages")
         .select("*")
         .eq("slug", slug)
-        .eq("is_published", true)
-        .is("deleted_at", null)
-        .maybeSingle();
+        .is("deleted_at", null);
+      // In test/preview mode, allow viewing unpublished pages
+      if (!isTestMode) {
+        query = query.eq("is_published", true);
+      }
+      const { data, error } = await query.maybeSingle();
 
       if (!data || error) {
         setNotFound(true);
