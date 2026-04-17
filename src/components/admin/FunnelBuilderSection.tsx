@@ -806,12 +806,26 @@ const FunnelBuilderSection = () => {
                           </button>
                           {!(page.page_content as any)?.is_external_link ? (
                             <>
-                              <a href={`/go/${page.slug}?test`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Test mode" className="p-1.5 text-yellow-500 hover:text-yellow-400 transition-colors">
+                              <button
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  window.location.href = `/go/${page.slug}?test`;
+                                }}
+                                title="Test mode"
+                                className="p-1.5 text-yellow-500 hover:text-yellow-400 transition-colors"
+                              >
                                 <FlaskConical className="w-3.5 h-3.5" />
-                              </a>
-                              <a href={page.is_published ? `/go/${page.slug}` : `/go/${page.slug}?test`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title={page.is_published ? "Preview" : "Preview (test mode)"} className="p-1.5 text-muted-foreground hover:text-primary transition-colors">
+                              </button>
+                              <button
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  window.location.href = page.is_published ? `/go/${page.slug}` : `/go/${page.slug}?test`;
+                                }}
+                                title={page.is_published ? "Preview" : "Preview (test mode)"}
+                                className="p-1.5 text-muted-foreground hover:text-primary transition-colors"
+                              >
                                 <Eye className="w-3.5 h-3.5" />
-                              </a>
+                              </button>
                               <button onClick={() => copyPageUrl(page.slug)} title="Copy URL" className="p-1.5 text-muted-foreground hover:text-foreground transition-colors">
                                 <Copy className="w-3.5 h-3.5" />
                               </button>
