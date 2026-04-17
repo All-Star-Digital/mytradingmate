@@ -78,6 +78,7 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [previewNode, setPreviewNode] = useState<FlowNode | null>(null);
   const [showFullPreview, setShowFullPreview] = useState(false);
+  const [previewPageSlug, setPreviewPageSlug] = useState<string | null>(null);
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
   const [activeFlowFilter, setActiveFlowFilter] = useState<string>("all");
@@ -112,7 +113,6 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
       }
       lastTime = t;
     });
-    // Check if all nodes in batch are locked
     batches.forEach(b => {
       const batchNodes = nodes.filter(n => b.nodeIds.has(n.id));
       b.locked = batchNodes.length > 0 && batchNodes.every(n => n.locked);
@@ -129,15 +129,31 @@ const FunnelFlowCanvas = ({ funnelId, funnelName, onBack }: Props) => {
 
   useEffect(() => { fetchAll(); }, [funnelId]);
 
+  useEffect(() => {
+    if (!showFullPreview || !previewPageSlug) return;
+    window.open(`/go/${previewPageSlug}?test`, "_blank", "noopener,noreferrer");
+    setShowFullPreview(false);
+  }, [showFullPreview, previewPageSlug]);
+
   const fetchAll = async () => {
-    const [nodeRes, edgeRes, prodRes] = await Promise.all([
+    setLoading(true);
+    const [nodeRes, edgeRes, prodRes, pageRes] = await Promise.all([
       supabase.from("funnel_flow_nodes").select("*").eq("funnel_id", funnelId).order("sort_order"),
       supabase.from("funnel_flow_edges").select("*").eq("funnel_id", funnelId),
       supabase.from("funnel_products").select("id,name,price,currency,image_urls").eq("status", "active"),
+      supabase
+        .from("funnel_pages")
+        .select("slug, template, sort_order, page_content")
+        .eq("funnel_id", funnelId)
+        .is("deleted_at", null)
+        .order("sort_order"),
     ]);
     setNodes((nodeRes.data as any[]) || []);
     setEdges((edgeRes.data as any[]) || []);
     setProducts((prodRes.data as any[]) || []);
+
+    const realPreviewPage = ((pageRes.data as any[]) || []).find((page) => !(page.page_content as any)?.is_external_link && page.template !== "external-link");
+    setPreviewPageSlug(realPreviewPage?.slug || null);
     setLoading(false);
   };
 
