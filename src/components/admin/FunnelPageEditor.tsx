@@ -790,7 +790,7 @@ const FunnelPageEditor = ({ page, onBack }: Props) => {
     setSaving(false);
   };
 
-  const previewUrl = `${window.location.origin}/go/${slug}`;
+  const previewUrl = `${window.location.origin}/go/${slug}?test`;
 
   const copyUtmUrl = () => {
     const params = new URLSearchParams();
