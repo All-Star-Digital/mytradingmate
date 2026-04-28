@@ -11,21 +11,53 @@ const ResetPasswordPage = () => {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
+  const [checkingLink, setCheckingLink] = useState(true);
 
   useEffect(() => {
+    let active = true;
+
     // Listen for the PASSWORD_RECOVERY event from the magic link
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") {
         setSessionReady(true);
+        setCheckingLink(false);
       }
     });
 
-    // Also check if we already have a session (user clicked link and session was restored)
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) setSessionReady(true);
-    });
+    const prepareRecoverySession = async () => {
+      const params = new URLSearchParams(window.location.search);
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const code = params.get("code") || hashParams.get("code");
+      const accessToken = hashParams.get("access_token");
+      const refreshToken = hashParams.get("refresh_token");
+      const type = params.get("type") || hashParams.get("type");
 
-    return () => subscription.unsubscribe();
+      try {
+        if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) throw error;
+        } else if (accessToken && refreshToken && type === "recovery") {
+          const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+          if (error) throw error;
+        }
+
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!active) return;
+        setSessionReady(!!session);
+        if (!session) setError("This reset link is invalid or has expired. Please request a new password reset email.");
+      } catch (err: any) {
+        if (active) setError(err.message || "This reset link is invalid or has expired. Please request a new password reset email.");
+      } finally {
+        if (active) setCheckingLink(false);
+      }
+    };
+
+    prepareRecoverySession();
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const handleReset = async (e: React.FormEvent) => {
@@ -85,9 +117,20 @@ const ResetPasswordPage = () => {
               <h2 className="text-xl font-semibold text-foreground">Password Updated!</h2>
               <p className="text-sm text-muted-foreground">Redirecting you to the app...</p>
             </div>
-          ) : !sessionReady ? (
+          ) : checkingLink ? (
             <div className="text-center py-4">
               <p className="text-muted-foreground text-sm">Verifying your reset link...</p>
+            </div>
+          ) : !sessionReady ? (
+            <div className="text-center py-4 space-y-4">
+              <p className="text-sm text-loss">{error || "This reset link is invalid or has expired."}</p>
+              <button
+                type="button"
+                onClick={() => navigate("/auth")}
+                className="w-full py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
+              >
+                Request New Reset Link
+              </button>
             </div>
           ) : (
             <>
