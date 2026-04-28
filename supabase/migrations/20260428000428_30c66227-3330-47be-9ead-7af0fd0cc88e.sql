@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.find_user_by_email(text) FROM authenticated;
