@@ -1,7 +1,6 @@
 import { useState, useEffect, createContext, useContext } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { setTrackingUserId } from "@/lib/activityTracker";
-import { useInactivityLogout } from "@/hooks/useInactivityLogout";
 import type { User, Session } from "@supabase/supabase-js";
 
 interface AuthContextType {
@@ -52,7 +51,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return () => subscription.unsubscribe();
   }, []);
 
-  useInactivityLogout(!!user);
+  // Inactivity auto-logout disabled per user request — stay logged in indefinitely.
 
   const signOut = async () => {
     await supabase.auth.signOut();
