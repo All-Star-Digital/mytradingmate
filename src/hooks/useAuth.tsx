@@ -51,7 +51,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return () => subscription.unsubscribe();
   }, []);
 
-  useInactivityLogout(!!user);
+  // Inactivity auto-logout disabled per user request — stay logged in indefinitely.
 
   const signOut = async () => {
     await supabase.auth.signOut();
