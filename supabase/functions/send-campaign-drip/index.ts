@@ -43,7 +43,7 @@ function renderEmailHtml(title: string, message: string): string {
   return `
     <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
       <img src="https://mytradingmate.lovable.app/icon-192.png" width="48" height="48" alt="My Trading Mate" style="margin-bottom:20px;" />
-      <h2 style="color:#1a1a1a;margin-bottom:16px;font-size:22px;">${title}</h2>
+      <h2 style="color:#1a1a1a;margin-bottom:16px;font-size:22px;">${safeTitle}</h2>
       <div style="color:#555;font-size:16px;line-height:1.7;">${htmlMessage}</div>
       <div style="margin-top:28px;">
         <a href="https://mytradingmate.com"
