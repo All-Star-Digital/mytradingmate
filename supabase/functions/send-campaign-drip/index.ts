@@ -34,11 +34,12 @@ function escapeHtml(s: string): string {
 }
 
 function renderEmailHtml(title: string, message: string): string {
-  // Convert markdown bold to HTML
-  const htmlMessage = message
+  // Convert markdown bold to HTML AFTER escaping user content
+  const safeMessage = escapeHtml(message);
+  const htmlMessage = safeMessage
     .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
     .replace(/\n/g, "<br/>");
-
+  const safeTitle = escapeHtml(title);
   return `
     <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
       <img src="https://mytradingmate.lovable.app/icon-192.png" width="48" height="48" alt="My Trading Mate" style="margin-bottom:20px;" />
