@@ -22,6 +22,15 @@ async function sendEmail(supabaseUrl: string, serviceRoleKey: string, to: string
   }
 }
 
+function escapeHtml(s: string): string {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 async function sendDripToTrial(
   supabase: any,
   supabaseUrl: string,
@@ -54,10 +63,12 @@ async function sendDripToTrial(
   if (recipientEmail && trial.user_id) {
     const { data: profile } = await supabase.from("profiles").select("email_drip_campaign").eq("user_id", trial.user_id).single();
     if (profile?.email_drip_campaign !== false) {
+      const safeTitle = escapeHtml(personalizedTitle);
+      const safeMessage = escapeHtml(personalizedMessage);
       const html = `
         <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
-          <h2 style="color:#1a1a1a;margin-bottom:16px;">${personalizedTitle}</h2>
-          <p style="color:#555;font-size:16px;line-height:1.6;">${personalizedMessage}</p>
+          <h2 style="color:#1a1a1a;margin-bottom:16px;">${safeTitle}</h2>
+          <p style="color:#555;font-size:16px;line-height:1.6;">${safeMessage}</p>
           <div style="margin-top:24px;">
             <a href="https://mytradingmate.com" 
                style="display:inline-block;background:#0066ff;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">
