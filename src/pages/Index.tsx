@@ -113,11 +113,20 @@ const Index = () => {
     fetchAllAccountsData, fetchAllAdjustments,
   } = useTradeData();
   const { tickers: categoryTickers, addTicker, removeTicker, getTickersForCategory } = useCategoryTickers(activeAccountId);
-  const [activeTab, setActiveTab] = useState("dashboard");
+  // Persist the active tab so switching browser tabs (which can trigger an
+  // auth token refresh and component remount) does not reset the view to the dashboard.
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window === "undefined") return "dashboard";
+    return sessionStorage.getItem("activeTab") || "dashboard";
+  });
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [hasProfile, setHasProfile] = useState(false);
-  
+
+  useEffect(() => {
+    sessionStorage.setItem("activeTab", activeTab);
+  }, [activeTab]);
+
   // Track tab/section changes
   useEffect(() => {
     if (user && activeTab) {
