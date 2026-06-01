@@ -132,7 +132,15 @@ const Index = () => {
   const [hasProfile, setHasProfile] = useState(false);
 
   useEffect(() => {
-    sessionStorage.setItem("activeTab", activeTab);
+    try {
+      sessionStorage.setItem("activeTab", activeTab);
+    } catch {
+      try {
+        localStorage.setItem("activeTab", activeTab);
+      } catch {
+        // storage unavailable — silently skip
+      }
+    }
   }, [activeTab]);
 
   // Track tab/section changes
