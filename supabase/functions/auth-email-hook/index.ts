@@ -36,7 +36,7 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
 }
 
 // Configuration
-const SITE_NAME = "mytradingmate"
+const SITE_NAME = "My Trading Mate"
 const SENDER_DOMAIN = "info.mytradingmate.app"
 const ROOT_DOMAIN = "mytradingmate.app"
 const FROM_DOMAIN = "mytradingmate.app" // Domain shown in From address (may be root or sender subdomain)
