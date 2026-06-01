@@ -1,6 +1,8 @@
 project_id = "jddbkumapnorbxahqrch"
 
 [functions]
+  [functions.admin-reset-password]
+    verify_jwt = false
   [functions.auth-email-hook]
     verify_jwt = false
   [functions.get-stock-prices]
