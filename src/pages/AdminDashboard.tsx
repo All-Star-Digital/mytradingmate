@@ -333,6 +333,8 @@ const AdminDashboard = () => {
                     emailWelcome: u.emailWelcome ?? true,
                     emailDripCampaign: u.emailDripCampaign ?? true,
                   }))} />
+                ) : usersSubView === 'admin-reset' ? (
+                  <AdminPasswordReset />
                 ) : (
                   <div className="space-y-6">
                     <AnalyticsCharts chartData={chartData} premiumCount={stats.premiumCount} freeCount={stats.freeCount} />
