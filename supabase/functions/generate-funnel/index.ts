@@ -113,7 +113,7 @@ serve(async (req) => {
     let referenceContent = "";
     if (Array.isArray(referenceUrls) && referenceUrls.length > 0) {
       const validUrls = referenceUrls
-        .filter((u: unknown) => typeof u === "string" && u.startsWith("http"))
+        .filter((u: unknown): u is string => typeof u === "string" && isAllowedUrl(u))
         .slice(0, 3);
       
       if (validUrls.length > 0) {
