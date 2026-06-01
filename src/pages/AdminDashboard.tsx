@@ -8,6 +8,7 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity, Palette, UserPlus, Send, FileText, Film, ShoppingCart, CheckCircle, Copy, Pencil, Trash2, Contact, Briefcase } from "lucide-react";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import { UserSuspendButton, UserCampaignBadges, AssignCampaignButton, AddUserDialog } from "@/components/admin/AdminUserManagement";
+import { AdminPasswordReset } from "@/components/admin/AdminPasswordReset";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import AdminCardColorPicker from "@/components/admin/AdminCardColorPicker";
 import { cn } from "@/lib/utils";
@@ -125,7 +126,7 @@ const AdminDashboard = () => {
   const [activeCard, setActiveCard] = useState<string | null>(null);
   const [funnelSubView, setFunnelSubView] = useState<'menu' | 'analytics' | 'builder' | 'campaigns' | 'pages' | 'videos' | 'email-lists' | 'email-verification' | 'all-emails' | 'create-emails' | 'cta-library' | 'surveys'>('menu');
   const [contentSubView, setContentSubView] = useState<'menu' | 'faqs' | 'coming-soon' | 'blog-writer'>('menu');
-  const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts'>('menu');
+  const [usersSubView, setUsersSubView] = useState<'menu' | 'stats' | 'activity' | 'email-prefs' | 'charts' | 'admin-reset'>('menu');
   const [contactSubView, setContactSubView] = useState<'menu' | 'submissions' | 'messaging' | 'email-support'>('menu');
   const [budgetSubView, setBudgetSubView] = useState<'menu' | 'budget' | 'goals' | 'receipts' | 'future-purchases'>('menu');
   const [revenueSubView, setRevenueSubView] = useState<'menu' | 'revenue' | 'access'>('menu');
@@ -313,6 +314,7 @@ const AdminDashboard = () => {
                 <SubCard cardKey="sub-users-activity" icon={Activity} label="User Activity" desc="Track clicks, page visits & interactions per user" fallbackColor="from-rose-500/20 to-rose-500/5" fallbackIconColor="text-rose-400" onClick={() => setUsersSubView('activity')} />
                 <SubCard cardKey="sub-users-email" icon={Mail} label="Email Preferences" desc="User email notification settings & unsubscribe" fallbackColor="from-orange-500/20 to-orange-500/5" fallbackIconColor="text-orange-400" onClick={() => setUsersSubView('email-prefs')} />
                 <SubCard cardKey="sub-users-charts" icon={PieChart} label="Analytics Charts" desc="Signup trends, user distribution & behavior" fallbackColor="from-pink-500/20 to-pink-500/5" fallbackIconColor="text-pink-400" onClick={() => setUsersSubView('charts')} />
+                <SubCard cardKey="sub-users-reset" icon={Shield} label="Admin Password Reset" desc="Set a new password for an admin when email is down" fallbackColor="from-red-500/20 to-red-500/5" fallbackIconColor="text-red-400" onClick={() => setUsersSubView('admin-reset')} />
               </div>
             ) : (
               <div>
@@ -332,6 +334,8 @@ const AdminDashboard = () => {
                     emailWelcome: u.emailWelcome ?? true,
                     emailDripCampaign: u.emailDripCampaign ?? true,
                   }))} />
+                ) : usersSubView === 'admin-reset' ? (
+                  <AdminPasswordReset />
                 ) : (
                   <div className="space-y-6">
                     <AnalyticsCharts chartData={chartData} premiumCount={stats.premiumCount} freeCount={stats.freeCount} />
