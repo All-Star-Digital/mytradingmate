@@ -8,6 +8,7 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { Users, TrendingUp, BarChart3, Shield, ArrowLeft, RefreshCw, Search, ChevronDown, BookOpen, Lightbulb, Target, Wallet, Crown, DollarSign, Link2, MessageCircle, LayoutGrid, List, ArrowLeftIcon, UserCheck, Mail, PieChart, Settings, HelpCircle, Rocket, Receipt, CalendarDays, ClipboardList, Megaphone, TrendingDown, Globe, Activity, Palette, UserPlus, Send, FileText, Film, ShoppingCart, CheckCircle, Copy, Pencil, Trash2, Contact, Briefcase } from "lucide-react";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
 import { UserSuspendButton, UserCampaignBadges, AssignCampaignButton, AddUserDialog } from "@/components/admin/AdminUserManagement";
+import { AdminPasswordReset } from "@/components/admin/AdminPasswordReset";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import AdminCardColorPicker from "@/components/admin/AdminCardColorPicker";
 import { cn } from "@/lib/utils";
