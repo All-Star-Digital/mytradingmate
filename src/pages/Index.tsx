@@ -115,16 +115,32 @@ const Index = () => {
   const { tickers: categoryTickers, addTicker, removeTicker, getTickersForCategory } = useCategoryTickers(activeAccountId);
   // Persist the active tab so switching browser tabs (which can trigger an
   // auth token refresh and component remount) does not reset the view to the dashboard.
-  const [activeTab, setActiveTab] = useState(() => {
-    if (typeof window === "undefined") return "dashboard";
-    return sessionStorage.getItem("activeTab") || "dashboard";
-  });
+  const getInitialActiveTab = (): string => {
+    try {
+      return sessionStorage.getItem("activeTab") || "dashboard";
+    } catch {
+      try {
+        return localStorage.getItem("activeTab") || "dashboard";
+      } catch {
+        return "dashboard";
+      }
+    }
+  };
+  const [activeTab, setActiveTab] = useState<string>(getInitialActiveTab);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [hasProfile, setHasProfile] = useState(false);
 
   useEffect(() => {
-    sessionStorage.setItem("activeTab", activeTab);
+    try {
+      sessionStorage.setItem("activeTab", activeTab);
+    } catch {
+      try {
+        localStorage.setItem("activeTab", activeTab);
+      } catch {
+        // storage unavailable — silently skip
+      }
+    }
   }, [activeTab]);
 
   // Track tab/section changes
