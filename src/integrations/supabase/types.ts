@@ -5198,6 +5198,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_lookup_admin_by_email: {
+        Args: { lookup_email: string }
+        Returns: string
+      }
       create_shared_account_notification: {
         Args: {
           p_account_id: string
