@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const { submission_id, type, subject, details, user_email, created_at } = body;
+    const { submission_id, type, subject, details, created_at } = body;
 
     if (!type || !subject) {
       return new Response(
@@ -63,14 +63,15 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Push to Kaleid CRM
+    // Push to Kaleid CRM — always derive user_email from the verified JWT claim,
+    // never trust a client-supplied value, to prevent identity spoofing.
     const payload = {
       source: "mytradingmate",
       submission_id: submission_id || crypto.randomUUID(),
       type,
       subject: String(subject).slice(0, 200),
       details: details || {},
-      user_email: user_email || claims.claims.email || "",
+      user_email: claims.claims.email || "",
       created_at: created_at || new Date().toISOString(),
     };
 

@@ -74,7 +74,8 @@ Deno.serve(async (req) => {
       website_contact: { emoji: "🌐", label: "Website Contact", color: "#0ea5e9" },
     };
 
-    const info = typeLabels[type] || { emoji: "📬", label: type, color: "#3b82f6" };
+    const safeType = String(type).replace(/</g, "&lt;").replace(/>/g, "&gt;").slice(0, 50);
+    const info = typeLabels[type] || { emoji: "📬", label: safeType, color: "#3b82f6" };
     const safeSubject = String(subject).replace(/</g, "&lt;").replace(/>/g, "&gt;").slice(0, 200);
 
     // Build detail rows
