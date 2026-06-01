@@ -30,17 +30,17 @@ export const SignupEmail = ({
 }: SignupEmailProps) => (
   <Html lang="en" dir="ltr">
     <Head />
-    <Preview>Confirm your email for My Trading Mate</Preview>
+    <Preview>Confirm your email for {siteName}</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Img src="https://mytradingmate.lovable.app/icon-192.png" width="48" height="48" alt="My Trading Mate" style={logo} />
-        <Heading style={h1}>Welcome aboard! 🚀</Heading>
+        <Img src="https://mytradingmate.lovable.app/icon-192.png" width="48" height="48" alt={siteName} style={logo} />
+        <Heading style={h1}>Confirm your email</Heading>
         <Text style={text}>
           Thanks for signing up for{' '}
           <Link href={siteUrl} style={link}>
-            <strong>My Trading Mate</strong>
+            <strong>{siteName}</strong>
           </Link>
-          — Transformational Tools For Trading.
+          !
         </Text>
         <Text style={text}>
           Please confirm your email address (
@@ -50,7 +50,7 @@ export const SignupEmail = ({
           ) by clicking the button below:
         </Text>
         <Button style={button} href={confirmationUrl}>
-          Confirm My Email
+          Verify email
         </Button>
         <Text style={footer}>
           If you didn't create an account, you can safely ignore this email.
@@ -63,10 +63,10 @@ export const SignupEmail = ({
 export default SignupEmail
 
 const main = { backgroundColor: '#ffffff', fontFamily: "'DM Sans', Arial, sans-serif" }
-const container = { padding: '30px 25px' }
+const container = { padding: '32px 25px', maxWidth: '600px' }
 const logo = { marginBottom: '20px' }
 const h1 = {
-  fontSize: '24px',
+  fontSize: '22px',
   fontWeight: 'bold' as const,
   color: 'hsl(220, 40%, 15%)',
   margin: '0 0 20px',

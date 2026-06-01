@@ -28,23 +28,25 @@ export const InviteEmail = ({
 }: InviteEmailProps) => (
   <Html lang="en" dir="ltr">
     <Head />
-    <Preview>You've been invited to My Trading Mate</Preview>
+    <Preview>You've been invited to join {siteName}</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Img src="https://mytradingmate.lovable.app/icon-192.png" width="48" height="48" alt="My Trading Mate" style={logo} />
-        <Heading style={h1}>You've been invited! 🎉</Heading>
+        <Img src="https://mytradingmate.lovable.app/icon-192.png" width="48" height="48" alt={siteName} style={logo} />
+        <Heading style={h1}>You've been invited</Heading>
         <Text style={text}>
           You've been invited to join{' '}
           <Link href={siteUrl} style={link}>
-            <strong>My Trading Mate</strong>
+            <strong>{siteName}</strong>
           </Link>
-          — Transformational Tools For Trading. Click below to accept and create your account.
+          . Click the button below to accept the invitation and create your
+          account.
         </Text>
         <Button style={button} href={confirmationUrl}>
-          Accept Invitation
+          Accept invitation
         </Button>
         <Text style={footer}>
-          If you weren't expecting this invitation, you can safely ignore this email.
+          If you weren't expecting this invitation, you can safely ignore this
+          email.
         </Text>
       </Container>
     </Body>
@@ -54,10 +56,10 @@ export const InviteEmail = ({
 export default InviteEmail
 
 const main = { backgroundColor: '#ffffff', fontFamily: "'DM Sans', Arial, sans-serif" }
-const container = { padding: '30px 25px' }
+const container = { padding: '32px 25px', maxWidth: '600px' }
 const logo = { marginBottom: '20px' }
 const h1 = {
-  fontSize: '24px',
+  fontSize: '22px',
   fontWeight: 'bold' as const,
   color: 'hsl(220, 40%, 15%)',
   margin: '0 0 20px',

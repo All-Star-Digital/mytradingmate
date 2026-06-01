@@ -25,17 +25,17 @@ export const RecoveryEmail = ({
 }: RecoveryEmailProps) => (
   <Html lang="en" dir="ltr">
     <Head />
-    <Preview>Reset your password for My Trading Mate</Preview>
+    <Preview>Reset your password for {siteName}</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Img src="https://mytradingmate.lovable.app/icon-192.png" width="48" height="48" alt="My Trading Mate" style={logo} />
+        <Img src="https://mytradingmate.lovable.app/icon-192.png" width="48" height="48" alt={siteName} style={logo} />
         <Heading style={h1}>Reset your password</Heading>
         <Text style={text}>
-          We received a request to reset your password for My Trading Mate. Click
+          We received a request to reset your password for {siteName}. Click
           the button below to choose a new password.
         </Text>
         <Button style={button} href={confirmationUrl}>
-          Set New Password
+          Reset password
         </Button>
         <Text style={footer}>
           If you didn't request a password reset, you can safely ignore this
@@ -49,10 +49,10 @@ export const RecoveryEmail = ({
 export default RecoveryEmail
 
 const main = { backgroundColor: '#ffffff', fontFamily: "'DM Sans', Arial, sans-serif" }
-const container = { padding: '30px 25px' }
+const container = { padding: '32px 25px', maxWidth: '600px' }
 const logo = { marginBottom: '20px' }
 const h1 = {
-  fontSize: '24px',
+  fontSize: '22px',
   fontWeight: 'bold' as const,
   color: 'hsl(220, 40%, 15%)',
   margin: '0 0 20px',
