@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import InlineEmojiButton from "./InlineEmojiButton";
+import DOMPurify from "dompurify";
 
 interface EmailDraft {
   id: string;
@@ -294,7 +295,7 @@ const CreateEmailsSection = () => {
               </div>
               {previewMode ? (
                 <div className="border border-border rounded-xl overflow-hidden bg-white min-h-[300px]">
-                  <div className="p-4" dangerouslySetInnerHTML={{ __html: body }} />
+                  <div className="p-4" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(body) }} />
                 </div>
               ) : (
                 <textarea
