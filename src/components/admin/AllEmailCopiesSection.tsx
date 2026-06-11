@@ -4,6 +4,7 @@ import { Search, RefreshCw, Mail, AlertCircle, CheckCircle, Clock, ChevronDown, 
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import DOMPurify from "dompurify";
 
 interface EmailLog {
   id: string;
@@ -248,7 +249,7 @@ const AllEmailCopiesSection = () => {
                         <div className="border border-border rounded-xl overflow-hidden bg-white">
                           <div
                             className="p-4"
-                            dangerouslySetInnerHTML={{ __html: email.email_body }}
+                            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(email.email_body) }}
                           />
                         </div>
                       </td>
@@ -287,7 +288,7 @@ const AllEmailCopiesSection = () => {
                           <div className="mt-3">
                             <p className="text-xs text-muted-foreground mb-2">Live Preview:</p>
                             <div className="border border-border rounded-xl overflow-hidden bg-white">
-                              <div className="p-4" dangerouslySetInnerHTML={{ __html: editBody }} />
+                              <div className="p-4" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(editBody) }} />
                             </div>
                           </div>
                         )}
