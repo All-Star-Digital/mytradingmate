@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
     const safeDetails: Record<string, string> = {};
     if (details && typeof details === "object") {
       for (const [k, v] of Object.entries(details)) {
-        const key = String(k).slice(0, 50);
+        const key = String(k).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").slice(0, 50);
         const val = String(v || "").replace(/</g, "&lt;").replace(/>/g, "&gt;").slice(0, 2000);
         safeDetails[key] = val;
       }
