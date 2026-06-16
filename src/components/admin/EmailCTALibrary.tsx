@@ -294,7 +294,7 @@ const EmailCTALibrary = () => {
 
               {previewId === cta.id && (
                 <div className="border border-border rounded-lg overflow-hidden bg-white p-4 mt-2">
-                  <div dangerouslySetInnerHTML={{ __html: generateHTML(cta) }} />
+                  <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(generateHTML(cta), { FORCE_BODY: true }) }} />
                 </div>
               )}
             </div>
