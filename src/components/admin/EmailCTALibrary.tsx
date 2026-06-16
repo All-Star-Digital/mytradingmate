@@ -220,7 +220,7 @@ const EmailCTALibrary = () => {
       <div>
         <p className="text-xs text-muted-foreground mb-2">Live Preview:</p>
         <div className="border border-border rounded-xl overflow-hidden bg-white p-6 flex items-center justify-center">
-          <div dangerouslySetInnerHTML={{ __html: generateHTML(form) }} />
+          <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(generateHTML(form), { FORCE_BODY: true }) }} />
         </div>
       </div>
 
