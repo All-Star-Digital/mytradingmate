@@ -525,7 +525,7 @@ const Sidebar = ({ activeTab, onTabChange, accounts = [], activeAccountId, onSel
           </div>
         ))}
       </nav>
-      <div className={cn("p-4 border-t border-border space-y-2", collapsed && "p-2")}>
+      <div className={cn("shrink-0 p-4 border-t border-border space-y-2", collapsed && "p-2")}>
         {/* User avatar */}
         <div className={cn("flex items-center gap-2 px-2 py-1", collapsed && "justify-center px-0")}>
           <Avatar className={cn("shrink-0 border border-primary/20", collapsed ? "h-8 w-8" : "h-8 w-8")}>
