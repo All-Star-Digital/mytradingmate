@@ -5,6 +5,26 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
+import DOMPurify from "dompurify";
+
+// Escape user-controlled text before interpolating into raw HTML strings.
+const escapeHtml = (value: string | undefined): string =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+// Only allow safe link schemes; block javascript:, data:, etc.
+const sanitizeUrl = (value: string | undefined): string => {
+  const url = String(value ?? "").trim();
+  if (/^https?:\/\//i.test(url) || url.startsWith("#") || url.startsWith("/")) {
+    return escapeHtml(url);
+  }
+  return "#";
+};
+
 
 interface EmailCTA {
   id: string;
