@@ -7,6 +7,15 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+function escapeHtml(s: string): string {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 async function sendEmail(supabaseUrl: string, serviceRoleKey: string, to: string, subject: string, html: string, senderType: string) {
   try {
     const res = await fetch(`${supabaseUrl}/functions/v1/send-resend-email`, {
@@ -88,10 +97,11 @@ Deno.serve(async (req) => {
       if (profile?.email_reminders !== false) {
         const { data: userData } = await supabase.auth.admin.getUserById(reminder.user_id);
         if (userData?.user?.email) {
+          const safeMessage = escapeHtml(reminder.message);
           const html = `
             <div style="font-family:'DM Sans',Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
               <h2 style="color:#1a1a1a;margin-bottom:16px;">${title}</h2>
-              <p style="color:#555;font-size:16px;line-height:1.6;">${reminder.message}</p>
+              <p style="color:#555;font-size:16px;line-height:1.6;">${safeMessage}</p>
               <p style="color:#888;font-size:14px;margin-top:24px;">— My Trading Mate</p>
             </div>`;
           await sendEmail(supabaseUrl, serviceRoleKey, userData.user.email, title, html, "alerts");

@@ -5,6 +5,26 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { DeleteConfirmDialog, useDeleteConfirm } from "@/components/ui/delete-confirm-dialog";
+import DOMPurify from "dompurify";
+
+// Escape user-controlled text before interpolating into raw HTML strings.
+const escapeHtml = (value: string | undefined): string =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+// Only allow safe link schemes; block javascript:, data:, etc.
+const sanitizeUrl = (value: string | undefined): string => {
+  const url = String(value ?? "").trim();
+  if (/^https?:\/\//i.test(url) || url.startsWith("#") || url.startsWith("/")) {
+    return escapeHtml(url);
+  }
+  return "#";
+};
+
 
 interface EmailCTA {
   id: string;
@@ -102,16 +122,21 @@ const EmailCTALibrary = () => {
 
   const generateHTML = (cta: Partial<typeof form>) => {
     const isBlock = cta.cta_type === "block";
-    const btnStyle = `display:inline-block;padding:14px 32px;background-color:${cta.button_color};color:${cta.button_text_color};text-decoration:none;font-weight:600;font-size:16px;border-radius:${cta.button_border_radius};font-family:'DM Sans',Arial,sans-serif;`;
+    const safeUrl = sanitizeUrl(cta.button_url);
+    const safeText = escapeHtml(cta.button_text);
+    const safeHeadline = escapeHtml(cta.headline);
+    const safeSubtitle = escapeHtml(cta.subtitle);
+    const btnStyle = `display:inline-block;padding:14px 32px;background-color:${escapeHtml(cta.button_color)};color:${escapeHtml(cta.button_text_color)};text-decoration:none;font-weight:600;font-size:16px;border-radius:${escapeHtml(cta.button_border_radius)};font-family:'DM Sans',Arial,sans-serif;`;
     if (!isBlock) {
-      return `<a href="${cta.button_url}" style="${btnStyle}" target="_blank">${cta.button_text}</a>`;
+      return `<a href="${safeUrl}" style="${btnStyle}" target="_blank">${safeText}</a>`;
     }
-    return `<div style="background-color:${cta.background_color};padding:40px 30px;text-align:center;border-radius:12px;font-family:'DM Sans',Arial,sans-serif;">
-  ${cta.headline ? `<h2 style="font-size:22px;font-weight:700;color:#1a1a2e;margin:0 0 8px;">${cta.headline}</h2>` : ""}
-  ${cta.subtitle ? `<p style="font-size:14px;color:#6b7280;margin:0 0 24px;">${cta.subtitle}</p>` : ""}
-  <a href="${cta.button_url}" style="${btnStyle}" target="_blank">${cta.button_text}</a>
+    return `<div style="background-color:${escapeHtml(cta.background_color)};padding:40px 30px;text-align:center;border-radius:12px;font-family:'DM Sans',Arial,sans-serif;">
+  ${cta.headline ? `<h2 style="font-size:22px;font-weight:700;color:#1a1a2e;margin:0 0 8px;">${safeHeadline}</h2>` : ""}
+  ${cta.subtitle ? `<p style="font-size:14px;color:#6b7280;margin:0 0 24px;">${safeSubtitle}</p>` : ""}
+  <a href="${safeUrl}" style="${btnStyle}" target="_blank">${safeText}</a>
 </div>`;
   };
+
 
   const copyHTML = (cta: EmailCTA) => {
     navigator.clipboard.writeText(generateHTML(cta));
@@ -195,7 +220,7 @@ const EmailCTALibrary = () => {
       <div>
         <p className="text-xs text-muted-foreground mb-2">Live Preview:</p>
         <div className="border border-border rounded-xl overflow-hidden bg-white p-6 flex items-center justify-center">
-          <div dangerouslySetInnerHTML={{ __html: generateHTML(form) }} />
+          <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(generateHTML(form), { FORCE_BODY: true }) }} />
         </div>
       </div>
 
@@ -269,7 +294,7 @@ const EmailCTALibrary = () => {
 
               {previewId === cta.id && (
                 <div className="border border-border rounded-lg overflow-hidden bg-white p-4 mt-2">
-                  <div dangerouslySetInnerHTML={{ __html: generateHTML(cta) }} />
+                  <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(generateHTML(cta), { FORCE_BODY: true }) }} />
                 </div>
               )}
             </div>
