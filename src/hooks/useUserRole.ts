@@ -7,19 +7,18 @@ export type AppRole = "admin" | "moderator" | "user";
 export const useUserRole = () => {
   const { user } = useAuth();
   const [roles, setRoles] = useState<AppRole[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Track which user id the current roles were fetched for. This lets us derive
+  // `loading` during render instead of flipping it inside an effect, which
+  // avoids a race where `user` becomes set but `loading` is still false for one
+  // render — that briefly made admin route guards redirect away.
+  const [fetchedForUserId, setFetchedForUserId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) {
       setRoles([]);
-      setLoading(false);
+      setFetchedForUserId(null);
       return;
     }
-
-    // Reset to loading whenever the user changes so consumers don't briefly
-    // see loading=false with stale/empty roles (which caused admin route
-    // guards to redirect away before roles finished loading).
-    setLoading(true);
 
     let cancelled = false;
 
@@ -34,7 +33,7 @@ export const useUserRole = () => {
       if (!error && data) {
         setRoles(data.map((r) => r.role as AppRole));
       }
-      setLoading(false);
+      setFetchedForUserId(user.id);
     };
 
     fetchRoles();
@@ -44,9 +43,13 @@ export const useUserRole = () => {
     };
   }, [user]);
 
-  const isAdmin = roles.includes("admin");
-  const isModerator = roles.includes("moderator");
-  const hasRole = (role: AppRole) => roles.includes(role);
+  // Derived during render: if there is a user, we are loading until roles have
+  // been fetched for that exact user id. No user means nothing to load.
+  const loading = user ? fetchedForUserId !== user.id : false;
+
+  const isAdmin = !loading && roles.includes("admin");
+  const isModerator = !loading && roles.includes("moderator");
+  const hasRole = (role: AppRole) => !loading && roles.includes(role);
 
   return { roles, isAdmin, isModerator, hasRole, loading };
 };
